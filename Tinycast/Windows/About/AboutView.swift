@@ -24,7 +24,6 @@ struct AboutView: View {
                 .settingsAnchor(.aboutAbout)
                 updates
                 links
-                support
             }
             .formStyle(.grouped)
             .settingsScrollTarget(.about)
@@ -119,27 +118,6 @@ struct AboutView: View {
         }
     }
 
-    private var support: some View {
-        Section {
-            HStack(spacing: Theme.Spacing.xl) {
-                tile("heart.fill", tint: Theme.Colors.brand)
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    SettingsRowTitle(.aboutLinks, "Support")
-                        .font(.body.weight(.medium))
-                    Text("If it earns a place on your Mac, consider supporting its development.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: Theme.Spacing.lg)
-                Button("Support…") { mainApp.send(.showSupport) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.Colors.brand)
-            }
-            .padding(.vertical, Theme.Spacing.xs)
-        }
-    }
-
     /// Both tints are fixed hues, so an alpha on them holds up in both appearances.
     private func tile(_ symbol: String, tint: Color) -> some View {
         RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
@@ -153,7 +131,7 @@ struct AboutView: View {
     }
 
     private var footer: some View {
-        Text("© 2026 Abue Ammar · Released under AGPL-3.0")
+        Text("Valcast · Based on Tinycast (© 2026 Abue Ammar) · Released under AGPL-3.0")
             .font(.caption2)
             .foregroundStyle(.tertiary)
     }
@@ -175,22 +153,16 @@ private struct AboutLink: Identifiable {
     static let all: [AboutLink] = [
         AboutLink(
             id: "website", glyph: .symbol("globe"), title: String(localized: "Website"),
-            detail: "tinycast.dev",
-            url: URL(string: "https://tinycast.dev/")!),
+            detail: "valcast.vallepinto.com",
+            url: URL(string: "https://valcast.vallepinto.com/")!),
         AboutLink(
             id: "github", glyph: .brand("BrandGitHub"), title: "GitHub",
-            detail: "github.com/abue-ammar/tinycast",
-            url: URL(string: "https://github.com/abue-ammar/tinycast")!),
+            detail: "github.com/RVP97/valcast",
+            url: URL(string: "https://github.com/RVP97/valcast")!),
         AboutLink(
-            id: "discord", glyph: .brand("BrandDiscord"), title: "Discord",
-            detail: String(localized: "Join the Valcast community"),
-            url: URL(string: "https://discord.gg/v2Eeb4QQy3")!),
-        AboutLink(
-            id: "x", glyph: .brand("BrandX"), title: "X", detail: "@abue_ammar",
-            url: URL(string: "https://x.com/abue_ammar")!),
-        AboutLink(
-            id: "email", glyph: .symbol("envelope"), title: String(localized: "Email"),
-            detail: "hello@tinycast.dev", url: URL(string: "mailto:hello@tinycast.dev")!)
+            id: "license", glyph: .symbol("doc.text"), title: String(localized: "License"),
+            detail: "AGPL-3.0",
+            url: URL(string: "https://github.com/RVP97/valcast/blob/main/LICENSE")!)
     ]
 }
 

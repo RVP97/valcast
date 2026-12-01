@@ -255,7 +255,7 @@ struct RootPaletteView: View {
                     title: String(localized: "Changelog"),
                     systemImage: "clock.arrow.trianglehead.2.counterclockwise.rotate.90"
                 ) {
-                    if let url = URL(string: "https://tinycast.dev/changelog/") {
+                    if let url = URL(string: "https://github.com/RVP97/valcast/commits/main") {
                         openURL(url)
                     }
                 },
@@ -264,9 +264,6 @@ struct RootPaletteView: View {
                     startsSection: true
                 ) {
                     core.settingsCoordinator.showAbout()
-                },
-                PopoverMenuItem(title: String(localized: "Support Valcast"), systemImage: "heart") {
-                    core.supportCoordinator.showSupport()
                 },
                 PopoverMenuItem(
                     title: String(localized: "Settings"), systemImage: "gearshape", shortcut: "⌘,"
