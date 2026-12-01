@@ -7,6 +7,14 @@ import settingsShot from '../assets/screenshot-settings-color-picker.png';
 
 const views = [
   {
+    id: 'color',
+    title: 'System Color Picker & format history',
+    shortcut: '⌘N',
+    body: 'Sample any pixel on screen with Apple’s native NSColorSampler loupe. Every swatch saves to a searchable two-column history ready to copy in Hex, RGBA, HSL, Oklch, or SwiftUI Color syntax.',
+    image: colorHistoryShot,
+    alt: 'Valcast Color Picker History showing #3DF2B0 swatch and five copy formats',
+  },
+  {
     id: 'files',
     title: 'File Search with Spotlight content snippets',
     shortcut: 'Space Space',
@@ -15,18 +23,10 @@ const views = [
     alt: 'Valcast File Search showing results list and selectable code preview with metadata',
   },
   {
-    id: 'color',
-    title: 'System Color Picker and format history',
-    shortcut: '⌘N',
-    body: 'Sample any pixel on screen with Apple’s native NSColorSampler loupe. Every picked swatch saves to a searchable two-column history ready to copy in Hex, RGBA, HSL, Oklch, or SwiftUI Color syntax.',
-    image: colorHistoryShot,
-    alt: 'Valcast Color Picker History showing #3DF2B0 swatch and five copy formats',
-  },
-  {
     id: 'settings',
-    title: 'Per-feature settings and private iCloud Sync',
+    title: 'Per-feature settings & private iCloud Sync',
     shortcut: '⌘,',
-    body: 'Every tool in Valcast can be switched off cleanly, assigned an alias or global hotkey, and synced across Macs through your own Apple iCloud container with zero third-party servers.',
+    body: 'Every tool in Valcast stays off until you need it, supports custom aliases and global hotkeys, and syncs across Macs through your own Apple iCloud container with zero third-party servers.',
     image: settingsShot,
     alt: 'Valcast macOS Settings window displaying Color Picker toggle, format picker, and hotkeys',
   },
@@ -37,11 +37,11 @@ const views = [
   <div class="wrap">
     <div class="max-w-[58ch]">
       <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
-        Search filenames and file contents in one list.
+        Built for speed at every keystroke.
       </h2>
       <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
-        Summon Valcast over Finder to act on your current selection, or double-tap Space to jump
-        directly into two-column File Search.
+        Native AppKit surfaces that open instantly with zero lag. Switch views below to see how
+        Valcast handles color picking, Spotlight file search, and modular settings.
       </p>
     </div>
 
@@ -86,9 +86,9 @@ const views = [
         ))}
       </div>
 
-      <!-- Right: Sunlit travertine backdrop holding active native macOS window -->
+      <!-- Right: Sunlit travertine backdrop holding active native macOS window (clean squircle drop-shadow) -->
       <div class="lg:col-span-7">
-        <div class="relative overflow-hidden rounded-[20px] bg-[#D9CCB7] p-5 sm:p-9 lg:p-11">
+        <div class="relative overflow-hidden rounded-[22px] bg-[#D9CCB7] p-5 sm:p-9 lg:p-11">
           <Picture
             src={backdropStone}
             width={1200}
@@ -101,25 +101,25 @@ const views = [
             class="pointer-events-none absolute inset-0 h-full w-full object-cover"
           />
 
-          <div class="relative flex min-h-[240px] items-center justify-center sm:min-h-[410px]">
+          <div class="relative flex min-h-[240px] items-center justify-center sm:min-h-[420px]">
             {views.map((view, idx) => (
               <div
                 data-tour-panel={view.id}
                 class:list={[
-                  'w-full overflow-hidden rounded-[13px] shadow-[0_28px_68px_-14px_rgba(24,20,16,0.52),0_0_0_1px_rgba(0,0,0,0.28)]',
+                  'w-full',
                   idx === 0 ? 'block' : 'hidden',
                 ]}
               >
                 <Picture
                   src={view.image}
-                  width={1100}
-                  widths={[640, 1024]}
-                  sizes="(max-width: 1024px) 88vw, 640px"
+                  width={1500}
+                  widths={[750, 1125, 1500]}
+                  sizes="(max-width: 1024px) 88vw, 660px"
                   formats={['webp']}
                   fallbackFormat="png"
                   alt={view.alt}
                   loading="lazy"
-                  class="block h-auto w-full"
+                  class="macos-window-shot--warm block h-auto w-full"
                 />
               </div>
             ))}

@@ -2,35 +2,75 @@
 import { Picture } from 'astro:assets';
 import backdropSky from '../assets/backdrop-sky.jpg';
 import fileSearchShot from '../assets/screenshot-file-search.png';
+
+const brewCmd = 'brew install --cask rvp97/valcast/valcast';
+
+const proofMetrics = [
+  { value: '0', label: 'Accounts or sign-ins' },
+  { value: '0', label: 'Telemetry or tracking' },
+  { value: '$0', label: 'No Pro paywall, ever' },
+  { value: '< 100 MB', label: 'Native Swift 6 memory' },
+];
 ---
 
-<section id="top" class="bg-[#0A0A0C] pt-[104px] pb-[44px]">
+<section id="top" class="bg-[#0A0A0C] pt-[100px] pb-[56px]">
   <div class="wrap">
-    <!-- Asymmetric 12-col product hero header -->
-    <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-6" data-enter>
+    <!-- Asymmetric 12-col high-converting product hero -->
+    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-8" data-enter>
       <div class="lg:col-span-7">
-        <h1 class="text-[clamp(2.25rem,3.8vw,3.45rem)] font-medium leading-[1.06] tracking-[-0.04em] text-[#F2F3F5]">
-          Native macOS launcher for files, clipboard, and color.
+        <div class="mb-4 inline-flex items-center gap-2.5 rounded-full border border-white/[0.11] bg-[#141519] px-3.5 py-1.5 font-mono text-[12px] text-[#C8CDD6]">
+          <span class="h-1.5 w-1.5 rounded-full bg-[#3DF2B0]" aria-hidden="true"></span>
+          <span>
+            <span data-release-version-inline>v0.1.2</span> · macOS 26+ · Apple Silicon · Signed &amp; notarized
+          </span>
+        </div>
+
+        <h1 class="text-[clamp(2.4rem,4.3vw,3.85rem)] font-medium leading-[1.03] tracking-[-0.042em] text-[#F2F3F5]">
+          Everything on your Mac.<br />
+          <span class="text-[#9CA1AC]">Faster, native, and yours.</span>
         </h1>
       </div>
 
-      <div class="lg:col-span-4 lg:col-start-9">
-        <p class="text-[16px] leading-[1.58] text-[#B8BDC7]">
-          Swift 6 and AppKit on macOS 26+. Runs under 100 MB with Spotlight file search, native
-          Quick Look, AI chat, Raycast extensions, and private iCloud Sync.
+      <div class="lg:col-span-5 lg:pt-1">
+        <p class="text-[15.5px] leading-[1.6] text-[#B8BDC7]">
+          A native Swift 6 launcher that replaces Raycast without the 1 GB footprint, account
+          walls, or subscription. Spotlight file search, Quick Look, clipboard history, AI chat,
+          Raycast extensions, and free iCloud Sync — all under 100 MB.
         </p>
-        <div class="mt-5 flex flex-wrap items-center gap-3">
-          <a href="/download" class="btn btn--primary" data-download-cta>Download for macOS</a>
-          <a href="#install" class="btn btn--secondary">
-            Homebrew &amp; source
+
+        <div class="mt-5 flex flex-wrap items-center gap-2.5">
+          <a href="/download" class="btn btn--primary !px-4" data-download-cta>
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 3.5v9m0 0l-3.5-3.5M10 12.5l3.5-3.5M4 15.5h12" />
+            </svg>
+            <span>Download for macOS</span>
+            <span data-release-version class="hidden font-mono text-[12px] opacity-70"></span>
           </a>
+          <a href="#migrate" class="btn btn--secondary !px-4">
+            Switch from Raycast
+          </a>
+        </div>
+
+        <!-- One-click copyable Homebrew bar right above the fold -->
+        <div class="mt-3.5 flex items-center justify-between gap-2 rounded-[10px] border border-white/[0.1] bg-[#121317] px-3.5 py-2">
+          <div class="flex min-w-0 items-center gap-2 font-mono text-[12.5px]">
+            <span class="select-none text-[#3DF2B0]">$</span>
+            <code class="truncate text-[#D4D7DD]">{brewCmd}</code>
+          </div>
+          <button
+            type="button"
+            data-copy-hero-brew={brewCmd}
+            class="shrink-0 rounded-[6px] border border-white/[0.12] px-2.5 py-1 font-mono text-[11.5px] text-[#C8CDD6] transition-colors hover:border-white/30 hover:text-white cursor-pointer"
+          >
+            Copy
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- Luminous atmospheric daylight frame holding real dark macOS UI -->
+    <!-- Luminous atmospheric daylight stage with clean RGBA squircle drop-shadow (zero border artifacts) -->
     <div
-      class="relative mt-9 overflow-hidden rounded-[20px] bg-[#B8C6D2] px-4 py-7 sm:px-10 sm:py-9 lg:px-16 lg:py-10"
+      class="relative mt-10 overflow-hidden rounded-[22px] bg-[#B8C6D2] px-4 py-8 sm:px-10 sm:py-11 lg:px-16 lg:py-12"
       data-enter
     >
       <Picture
@@ -46,20 +86,51 @@ import fileSearchShot from '../assets/screenshot-file-search.png';
         class="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom"
       />
 
-      <div class="relative mx-auto max-w-[730px] overflow-hidden rounded-[14px] shadow-[0_34px_80px_-16px_rgba(12,16,24,0.62),0_0_0_1px_rgba(0,0,0,0.32)]">
+      <div class="relative mx-auto max-w-[750px]">
         <Picture
           src={fileSearchShot}
-          width={1200}
-          widths={[640, 1024, 1500]}
-          sizes="(max-width: 768px) 90vw, 730px"
+          width={1500}
+          widths={[750, 1125, 1500]}
+          sizes="(max-width: 768px) 92vw, 750px"
           formats={['webp']}
           fallbackFormat="png"
           alt="Valcast Search Files window showing local results, selectable SVG code preview, and file metadata"
           loading="eager"
           decoding="sync"
-          class="block h-auto w-full"
+          class="macos-window-shot block h-auto w-full"
         />
       </div>
     </div>
+
+    <!-- High-contrast 4-metric trust bar -->
+    <div class="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-white/[0.09] bg-white/[0.08] lg:grid-cols-4">
+      {proofMetrics.map((stat) => (
+        <div class="bg-[#0F1014] px-6 py-5">
+          <div class="font-mono text-[clamp(1.4rem,2.2vw,1.9rem)] font-medium tracking-[-0.03em] text-[#F2F3F5]">
+            {stat.value}
+          </div>
+          <div class="mt-1 text-[13.5px] text-[#8C919C]">{stat.label}</div>
+        </div>
+      ))}
+    </div>
   </div>
 </section>
+
+<script>
+  const heroCopyBtn = document.querySelector<HTMLButtonElement>('[data-copy-hero-brew]');
+  heroCopyBtn?.addEventListener('click', async () => {
+    const cmd = heroCopyBtn.dataset.copyHeroBrew;
+    if (!cmd) return;
+    try {
+      await navigator.clipboard.writeText(cmd);
+      heroCopyBtn.textContent = 'Copied';
+      heroCopyBtn.classList.add('text-[#3DF2B0]', 'border-[#3DF2B0]/40');
+      setTimeout(() => {
+        heroCopyBtn.textContent = 'Copy';
+        heroCopyBtn.classList.remove('text-[#3DF2B0]', 'border-[#3DF2B0]/40');
+      }, 1500);
+    } catch {
+      // Ignore clipboard denial
+    }
+  });
+</script>

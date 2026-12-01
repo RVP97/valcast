@@ -148,6 +148,19 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
+/* Native RGBA macOS window shadow that hugs true squircle corners without box-ring artifacts */
+.macos-window-shot {
+  filter:
+    drop-shadow(0 32px 60px rgba(10, 14, 22, 0.56))
+    drop-shadow(0 8px 18px rgba(10, 14, 22, 0.34));
+}
+
+.macos-window-shot--warm {
+  filter:
+    drop-shadow(0 28px 52px rgba(24, 20, 16, 0.46))
+    drop-shadow(0 6px 16px rgba(24, 20, 16, 0.26));
+}
+
 /* Keyboard keycap — crisp matte ink */
 .kbd {
   display: inline-flex;

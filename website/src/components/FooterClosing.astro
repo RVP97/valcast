@@ -4,10 +4,53 @@ const buildCommands = `git clone https://github.com/RVP97/valcast.git
 cd valcast
 xcodegen generate
 open Tinycast.xcodeproj`;
+
+const ethosPillars = [
+  {
+    title: 'Native Swift 6',
+    body: 'Built purely with SwiftUI and AppKit and zero third-party dependencies. Opens instantly and stays under 100 MB of memory.',
+  },
+  {
+    title: 'Local & private',
+    body: 'Your files, clipboard, notes, and snippets stay on your Mac — or sync directly through your own Apple iCloud container.',
+  },
+  {
+    title: 'Open source',
+    body: 'Full source on GitHub under GNU AGPL-3.0. Inspect every line, verify permissions, or build it yourself in Xcode.',
+  },
+  {
+    title: 'Free forever',
+    body: 'Every feature ships unlocked with no account sign-in, no telemetry, and no monthly Pro tier.',
+  },
+];
 ---
 
-<footer id="install" class="border-t border-white/[0.08] bg-[#0A0A0C] pt-[112px] pb-14 sm:pt-[128px]">
-  <div class="wrap">
+<footer id="install" class="border-t border-white/[0.08] bg-[#0A0A0C] pb-14">
+  <!-- Ethos Statement Band -->
+  <div class="border-b border-white/[0.08] bg-[#0E0F12] py-[88px] sm:py-[104px]">
+    <div class="wrap">
+      <div class="mx-auto max-w-[44ch] text-center">
+        <p class="text-[clamp(2rem,4vw,3.25rem)] font-medium leading-[1.08] tracking-[-0.04em] text-[#F2F3F5]">
+          No account. No telemetry.<br />
+          <span class="text-[#3DF2B0]">No subscription.</span>
+        </p>
+        <p class="mt-4 text-[15px] text-[#8C919C]">
+          The entire privacy policy, more or less.
+        </p>
+      </div>
+
+      <div class="mt-14 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        {ethosPillars.map((pillar) => (
+          <div class="border-t border-white/[0.09] pt-5">
+            <h3 class="text-[16px] font-medium text-[#F2F3F5]">{pillar.title}</h3>
+            <p class="mt-2 text-[14.5px] leading-[1.6] text-[#9CA1AC]">{pillar.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap pt-[96px] sm:pt-[112px]">
     <!-- Row 1: Download & Install Close -->
     <div class="grid grid-cols-1 items-start gap-12 pb-20 lg:grid-cols-12">
       <div class="lg:col-span-6">
@@ -98,10 +141,10 @@ open Tinycast.xcodeproj`;
       </a>
 
       <div class="flex flex-wrap items-center gap-x-7 gap-y-2 text-[14px] text-[#9CA1AC]">
-        <a href="#files" class="transition-colors hover:text-[#F2F3F5]">Files</a>
+        <a href="#files" class="transition-colors hover:text-[#F2F3F5]">Tour</a>
         <a href="#workflows" class="transition-colors hover:text-[#F2F3F5]">Features</a>
-        <a href="#sync" class="transition-colors hover:text-[#F2F3F5]">Sync</a>
-        <a href="#icon" class="transition-colors hover:text-[#F2F3F5]">Icon</a>
+        <a href="#migrate" class="transition-colors hover:text-[#F2F3F5]">Migrate</a>
+        <a href="#sync" class="transition-colors hover:text-[#F2F3F5]">Privacy</a>
         <a href="#compare" class="transition-colors hover:text-[#F2F3F5]">Compare</a>
         <a
           href="https://github.com/RVP97/valcast/releases"
@@ -191,6 +234,7 @@ open Tinycast.xcodeproj`;
 
   function applyRelease(info) {
     const versionBadges = document.querySelectorAll('[data-release-version]');
+    const inlineVersions = document.querySelectorAll('[data-release-version-inline]');
     const downloadLinks = document.querySelectorAll('[data-download-cta]');
     if (!info || !info.tag) {
       downloadLinks.forEach((el) => {
@@ -201,6 +245,9 @@ open Tinycast.xcodeproj`;
     versionBadges.forEach((el) => {
       el.textContent = info.tag;
       el.classList.remove('hidden');
+    });
+    inlineVersions.forEach((el) => {
+      el.textContent = info.tag;
     });
   }
 

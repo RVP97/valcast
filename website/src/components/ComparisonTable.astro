@@ -9,10 +9,23 @@ interface Row {
 
 const rows: Row[] = [
   {
+    capability: 'Price & Cloud Sync',
+    valcast: 'Free · Private Apple iCloud',
+    raycast: '$8–$10/mo Pro plan',
+    tinycast: 'Free · Private Apple iCloud',
+    valcastHighlight: true,
+  },
+  {
     capability: 'Runtime and resident memory',
     valcast: 'SwiftUI & AppKit (< 100 MB)',
     raycast: '1 GB+ on v2',
     tinycast: 'SwiftUI & AppKit (< 100 MB)',
+  },
+  {
+    capability: 'Signed installer & auto-updates',
+    valcast: 'Notarized DMG + Homebrew',
+    raycast: 'Notarized DMG + Homebrew',
+    tinycast: 'Notarized DMG + Homebrew',
   },
   {
     capability: 'Native ⌘Y Quick Look (QLPreviewPanel)',
@@ -63,12 +76,6 @@ const rows: Row[] = [
     valcastHighlight: true,
   },
   {
-    capability: 'Private Apple iCloud Sync',
-    valcast: 'Free (own Apple ID)',
-    raycast: 'Paid Pro plan',
-    tinycast: 'Free (own Apple ID)',
-  },
-  {
     capability: 'Raycast extensions & license',
     valcast: 'JavaScriptCore · AGPL-3.0',
     raycast: 'Native · Proprietary',
@@ -79,22 +86,22 @@ const rows: Row[] = [
 
 <section id="compare" class="bg-[#0A0A0C] py-[112px] sm:py-[128px]">
   <div class="wrap">
-    <div class="max-w-[60ch]">
+    <div class="max-w-[62ch]">
       <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
         Valcast, Raycast, and Tinycast side by side.
       </h2>
       <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
-        Valcast forks <a href="https://github.com/abue-ammar/tinycast" target="_blank" rel="noopener noreferrer" class="text-[#F2F3F5] underline decoration-white/25 underline-offset-4 hover:decoration-[#3DF2B0]">Tinycast</a> and adds the file search, Quick Look, color picker, clipboard, and keyboard tools Tinycast leaves out. Valcast requires macOS 26 or later and builds from source in Xcode with no notarized DMG installer yet.
+        Valcast builds on <a href="https://github.com/abue-ammar/tinycast" target="_blank" rel="noopener noreferrer" class="text-[#F2F3F5] underline decoration-white/25 underline-offset-4 hover:decoration-[#3DF2B0]">Tinycast’s</a> native Swift 6 foundation and adds Spotlight content search, native ⌘Y Quick Look, a system color picker, batch file actions, and clipboard transforms — shipped as a signed, notarized macOS app with Homebrew and automatic updates.
       </p>
     </div>
 
     <div class="mt-12 overflow-x-auto">
-      <table class="w-full min-w-[700px] border-collapse text-left">
+      <table class="w-full min-w-[720px] border-collapse text-left">
         <thead>
           <tr class="border-b border-white/[0.12]">
             <th class="py-4 pr-6 text-[13px] font-medium text-[#8C919C]">Capability</th>
-            <th class="w-[245px] px-5 py-4 text-[14px] font-medium text-[#F2F3F5]">Valcast</th>
-            <th class="w-[190px] px-5 py-4 text-[14px] font-medium text-[#8C919C]">Raycast</th>
+            <th class="w-[260px] px-5 py-4 text-[14px] font-medium text-[#F2F3F5]">Valcast</th>
+            <th class="w-[205px] px-5 py-4 text-[14px] font-medium text-[#8C919C]">Raycast</th>
             <th class="w-[235px] pl-5 py-4 text-[14px] font-medium text-[#8C919C]">Tinycast</th>
           </tr>
         </thead>
