@@ -28,7 +28,7 @@ env:
 jobs:
   build:
     if: github.repository == 'RVP97/valcast'
-    runs-on: macos-26
+    runs-on: xcode-27
     environment: release
     steps:
       - uses: actions/checkout@v4
