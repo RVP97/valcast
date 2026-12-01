@@ -51,8 +51,8 @@ func drawArrow(in context: CGContext) {
                 width: length - headLength + 2, height: shaft),
             cornerWidth: shaft / 2, cornerHeight: shaft / 2, transform: nil))
     context.move(to: tip)
-    context.addLine(to: tip.x + headLength, y: tip.y - headHeight / 2)
-    context.addLine(to: tip.x + headLength, y: tip.y + headHeight / 2)
+    context.addLine(to: CGPoint(x: tip.x + headLength, y: tip.y - headHeight / 2))
+    context.addLine(to: CGPoint(x: tip.x + headLength, y: tip.y + headHeight / 2))
     context.closePath()
     context.fillPath()
 }
