@@ -1,6 +1,6 @@
 ---
-import '@fontsource-variable/inter';
-import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
 import ogSource from '../assets/valcast-liquid-glass-icons.png';
@@ -11,8 +11,8 @@ interface Props {
 }
 
 const {
-  title = 'Valcast — Native macOS Launcher with Liquid Glass, File Search & Quick Look',
-  description = 'A pure SwiftUI and AppKit macOS launcher built for speed. Native Quick Look, Spotlight content search, system Color Picker, Clipboard History, Raycast extensions, and private iCloud Sync. Open source under AGPL-3.0.',
+  title = 'Valcast: native macOS launcher for files, clipboard, and color',
+  description = 'Swift 6 and AppKit launcher for macOS 26+ with local and Spotlight file search, native Quick Look, system color picker, clipboard filtering, and private iCloud Sync under AGPL-3.0.',
 } = Astro.props;
 
 const ogImage = await getImage({
@@ -26,12 +26,13 @@ const ogImageUrl = new URL(ogImage.src, Astro.site).toString();
 ---
 
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-type="software" data-radius="soft" data-buttons="solid">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#08090B" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta name="theme-color" content="#0A0A0C" />
 
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -46,27 +47,14 @@ const ogImageUrl = new URL(ogImage.src, Astro.site).toString();
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
-    <meta property="og:image:alt" content="Valcast Liquid Glass macOS app icon renditions" />
+    <meta property="og:image:alt" content="Valcast macOS Liquid Glass app icon renditions" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
   </head>
-  <body class="bg-[#08090B] text-[#F4F6F8] antialiased selection:bg-[#3DF2B0]/25">
+  <body>
     <slot />
-
-    <script>
-      const cards = document.querySelectorAll<HTMLElement>('.glass-card');
-      for (const card of cards) {
-        card.addEventListener('pointermove', (event) => {
-          const rect = card.getBoundingClientRect();
-          const x = ((event.clientX - rect.left) / rect.width) * 100;
-          const y = ((event.clientY - rect.top) / rect.height) * 100;
-          card.style.setProperty('--mouse-x', `${x}%`);
-          card.style.setProperty('--mouse-y', `${y}%`);
-        });
-      }
-    </script>
   </body>
 </html>

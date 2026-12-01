@@ -1,0 +1,168 @@
+---
+import { Picture } from 'astro:assets';
+import backdropStone from '../assets/backdrop-stone.jpg';
+import fileSearchShot from '../assets/screenshot-file-search.png';
+import colorHistoryShot from '../assets/screenshot-color-history.png';
+import settingsShot from '../assets/screenshot-settings-color-picker.png';
+
+const views = [
+  {
+    id: 'files',
+    title: 'File Search with Spotlight content snippets',
+    shortcut: 'Space Space',
+    body: 'Local FSEvents filename hits appear immediately while macOS Spotlight appends file-content matches with highlighted excerpts. Press Tab to scope inside a folder, Shift+Arrow to batch zip, copy, share, or trash multiple files, and drag-select text right inside the side preview.',
+    image: fileSearchShot,
+    alt: 'Valcast File Search showing results list and selectable code preview with metadata',
+  },
+  {
+    id: 'color',
+    title: 'System Color Picker and format history',
+    shortcut: '⌘N',
+    body: 'Sample any pixel on screen with Apple’s native NSColorSampler loupe. Every picked swatch saves to a searchable two-column history ready to copy in Hex, RGBA, HSL, Oklch, or SwiftUI Color syntax.',
+    image: colorHistoryShot,
+    alt: 'Valcast Color Picker History showing #3DF2B0 swatch and five copy formats',
+  },
+  {
+    id: 'settings',
+    title: 'Per-feature settings and private iCloud Sync',
+    shortcut: '⌘,',
+    body: 'Every tool in Valcast can be switched off cleanly, assigned an alias or global hotkey, and synced across Macs through your own Apple iCloud container with zero third-party servers.',
+    image: settingsShot,
+    alt: 'Valcast macOS Settings window displaying Color Picker toggle, format picker, and hotkeys',
+  },
+];
+---
+
+<section id="files" class="bg-[#0E0F12] py-[112px] sm:py-[128px]">
+  <div class="wrap">
+    <div class="max-w-[58ch]">
+      <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
+        Search filenames and file contents in one list.
+      </h2>
+      <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
+        Summon Valcast over Finder to act on your current selection, or double-tap Space to jump
+        directly into two-column File Search.
+      </p>
+    </div>
+
+    <div class="mt-12 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-10">
+      <!-- Left: Hairline interactive selector list -->
+      <div class="divide-y divide-white/[0.09] border-y border-white/[0.09] lg:col-span-5" role="tablist" aria-label="Valcast application views">
+        {views.map((view, idx) => (
+          <button
+            type="button"
+            role="tab"
+            data-tour-tab={view.id}
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            class:list={[
+              'tour-tab block w-full py-6 text-left transition-colors duration-150 cursor-pointer',
+              idx === 0 ? 'text-[#F2F3F5]' : 'text-[#8C919C] hover:text-[#D4D7DD]',
+            ]}
+          >
+            <div class="flex items-center justify-between gap-4">
+              <span class="flex items-center gap-3 text-[18px] font-medium tracking-[-0.02em]">
+                <span
+                  data-tour-indicator={view.id}
+                  class:list={[
+                    'h-4 w-[2px] rounded-full transition-colors',
+                    idx === 0 ? 'bg-[#3DF2B0]' : 'bg-white/15',
+                  ]}
+                  aria-hidden="true"
+                ></span>
+                <span>{view.title}</span>
+              </span>
+              <kbd class="kbd shrink-0">{view.shortcut}</kbd>
+            </div>
+            <p
+              data-tour-body={view.id}
+              class:list={[
+                'mt-3 pl-[14px] text-[15.5px] leading-[1.62] text-[#B8BDC7]',
+                idx === 0 ? 'block' : 'hidden',
+              ]}
+            >
+              {view.body}
+            </p>
+          </button>
+        ))}
+      </div>
+
+      <!-- Right: Sunlit travertine backdrop holding active native macOS window -->
+      <div class="lg:col-span-7">
+        <div class="relative overflow-hidden rounded-[20px] bg-[#D9CCB7] p-5 sm:p-9 lg:p-11">
+          <Picture
+            src={backdropStone}
+            width={1200}
+            widths={[640, 1024, 1200]}
+            sizes="(max-width: 1024px) 92vw, 720px"
+            formats={['webp']}
+            fallbackFormat="jpeg"
+            alt=""
+            loading="lazy"
+            class="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+
+          <div class="relative flex min-h-[240px] items-center justify-center sm:min-h-[410px]">
+            {views.map((view, idx) => (
+              <div
+                data-tour-panel={view.id}
+                class:list={[
+                  'w-full overflow-hidden rounded-[13px] shadow-[0_28px_68px_-14px_rgba(24,20,16,0.52),0_0_0_1px_rgba(0,0,0,0.28)]',
+                  idx === 0 ? 'block' : 'hidden',
+                ]}
+              >
+                <Picture
+                  src={view.image}
+                  width={1100}
+                  widths={[640, 1024]}
+                  sizes="(max-width: 1024px) 88vw, 640px"
+                  formats={['webp']}
+                  fallbackFormat="png"
+                  alt={view.alt}
+                  loading="lazy"
+                  class="block h-auto w-full"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const tourTabs = document.querySelectorAll<HTMLButtonElement>('[data-tour-tab]');
+  const tourBodies = document.querySelectorAll<HTMLElement>('[data-tour-body]');
+  const tourPanels = document.querySelectorAll<HTMLElement>('[data-tour-panel]');
+  const tourIndicators = document.querySelectorAll<HTMLElement>('[data-tour-indicator]');
+
+  for (const tab of tourTabs) {
+    tab.addEventListener('click', () => {
+      const id = tab.dataset.tourTab;
+      if (!id) return;
+
+      for (const t of tourTabs) {
+        const active = t.dataset.tourTab === id;
+        t.setAttribute('aria-selected', String(active));
+        t.classList.toggle('text-[#F2F3F5]', active);
+        t.classList.toggle('text-[#8C919C]', !active);
+        t.classList.toggle('hover:text-[#D4D7DD]', !active);
+      }
+      for (const b of tourBodies) {
+        const show = b.dataset.tourBody === id;
+        b.classList.toggle('block', show);
+        b.classList.toggle('hidden', !show);
+      }
+      for (const p of tourPanels) {
+        const show = p.dataset.tourPanel === id;
+        p.classList.toggle('block', show);
+        p.classList.toggle('hidden', !show);
+      }
+      for (const ind of tourIndicators) {
+        const active = ind.dataset.tourIndicator === id;
+        ind.classList.toggle('bg-[#3DF2B0]', active);
+        ind.classList.toggle('bg-white/15', !active);
+      }
+    });
+  }
+</script>

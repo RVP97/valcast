@@ -1,61 +1,49 @@
 ---
-const navLinks = [
-  { href: '#features', label: 'Features' },
-  { href: '#liquid-glass', label: 'Liquid Glass' },
+const links = [
+  { href: '#files', label: 'Files' },
+  { href: '#workflows', label: 'Workflows' },
+  { href: '#icon', label: 'Icon' },
   { href: '#compare', label: 'Compare' },
-  { href: '#open-source', label: 'Open Source' },
 ];
 ---
 
-<header class="sticky top-0 z-50 w-full px-4 pt-4 sm:px-6">
-  <div class="mx-auto max-w-6xl">
-    <nav
-      aria-label="Primary"
-      class="glass-pill flex h-14 items-center justify-between rounded-2xl px-4 sm:px-5"
-    >
-      <a
-        href="/"
-        class="group flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3DF2B0]/60 rounded-lg"
-      >
-        <img
-          src="/brand/valcast-lockup-dark.svg"
-          alt="Valcast"
-          width="112"
-          height="21"
-          class="h-[22px] w-auto transition-opacity duration-200 group-hover:opacity-90"
-        />
-      </a>
+<header class="fixed inset-x-0 top-0 z-50 h-[72px] border-b border-white/[0.08] bg-[#0A0A0C]">
+  <div class="wrap flex h-full items-center justify-between gap-6">
+    <a class="skip-link" href="#top">Skip to content</a>
 
-      <div class="hidden items-center gap-1 md:flex">
-        {navLinks.map((link) => (
-          <a
-            href={link.href}
-            class="rounded-lg px-3.5 py-1.5 text-[13.5px] font-medium text-[#9BA3B0] transition-colors duration-150 hover:bg-white/[0.05] hover:text-[#F4F6F8]"
-          >
-            {link.label}
-          </a>
-        ))}
-      </div>
+    <a href="#top" class="inline-flex items-center">
+      <img
+        src="/brand/valcast-lockup-dark.svg"
+        alt="Valcast"
+        width="106"
+        height="20"
+        class="h-5 w-auto"
+      />
+    </a>
 
-      <div class="flex items-center gap-2.5">
+    <nav aria-label="Primary" class="hidden items-center gap-8 md:flex">
+      {links.map((link) => (
         <a
-          href="https://github.com/RVP97/valcast"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex h-8.5 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[13px] font-medium text-[#E2E7EF] transition-colors hover:border-white/20 hover:bg-white/[0.08]"
+          href={link.href}
+          class="text-[15px] font-medium text-[#9CA1AC] transition-colors duration-150 hover:text-[#F2F3F5]"
         >
-          <svg class="h-4 w-4 text-[#9BA3B0]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
-          </svg>
-          <span class="hidden sm:inline">GitHub</span>
+          {link.label}
         </a>
-        <a
-          href="#install"
-          class="btn-mint inline-flex h-8.5 items-center rounded-xl px-3.5 text-[13px] font-semibold tracking-[-0.01em]"
-        >
-          Build for Mac
-        </a>
-      </div>
+      ))}
     </nav>
+
+    <div class="flex items-center gap-4">
+      <a
+        href="https://github.com/RVP97/valcast"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hidden text-[15px] font-medium text-[#9CA1AC] transition-colors hover:text-[#F2F3F5] sm:inline-flex"
+      >
+        GitHub
+      </a>
+      <a href="#install" class="btn btn--primary">
+        Get Valcast
+      </a>
+    </div>
   </div>
 </header>

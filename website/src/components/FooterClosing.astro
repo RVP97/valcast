@@ -1,0 +1,128 @@
+---
+const buildCommands = `git clone https://github.com/RVP97/valcast.git
+cd valcast
+xcodegen generate
+open Tinycast.xcodeproj`;
+---
+
+<footer id="install" class="border-t border-white/[0.08] bg-[#0A0A0C] pt-[112px] pb-14 sm:pt-[128px]">
+  <div class="wrap">
+    <!-- Row 1: Build & Open Source Close -->
+    <div class="grid grid-cols-1 items-start gap-12 pb-20 lg:grid-cols-12">
+      <div class="lg:col-span-6">
+        <h2 class="text-[clamp(2rem,3.8vw,3.15rem)] font-medium leading-[1.06] tracking-[-0.04em] text-[#F2F3F5]">
+          Build Valcast on macOS 26+.
+        </h2>
+        <p class="mt-4 max-w-[50ch] text-[16px] leading-[1.65] text-[#A4A9B4]">
+          Zero SwiftPM or CocoaPods dependencies. Requires Xcode, XcodeGen, and your own Apple
+          Development team in Config/Local.xcconfig if you enable private iCloud Sync. Published
+          under GNU AGPL-3.0.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a
+            href="https://github.com/RVP97/valcast"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--primary"
+          >
+            Get Valcast
+          </a>
+          <a
+            href="https://github.com/RVP97/valcast/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--secondary"
+          >
+            Read AGPL-3.0 license
+          </a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6">
+        <div class="matte-card overflow-hidden">
+          <div class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3">
+            <span class="font-mono text-[13px] text-[#8C919C]">zsh</span>
+            <button
+              type="button"
+              id="copy-build-cmd"
+              data-code={buildCommands}
+              class="rounded-[7px] border border-white/[0.12] px-3 py-1 font-mono text-[12px] text-[#D4D7DD] transition-colors hover:border-white/30 hover:text-white cursor-pointer"
+            >
+              Copy
+            </button>
+          </div>
+          <pre class="overflow-x-auto p-6 font-mono text-[14px] leading-[1.85] text-[#E6E8EC]"><code>git clone https://github.com/RVP97/valcast.git
+cd valcast
+xcodegen generate
+open Tinycast.xcodeproj</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Directory & Legal -->
+    <div class="flex flex-col justify-between gap-8 border-t border-white/[0.08] pt-10 md:flex-row md:items-center">
+      <a href="#top" class="inline-flex items-center">
+        <img
+          src="/brand/valcast-lockup-dark.svg"
+          alt="Valcast"
+          width="100"
+          height="19"
+          class="h-[19px] w-auto"
+        />
+      </a>
+
+      <div class="flex flex-wrap items-center gap-x-7 gap-y-2 text-[14px] text-[#9CA1AC]">
+        <a href="#files" class="transition-colors hover:text-[#F2F3F5]">Files</a>
+        <a href="#workflows" class="transition-colors hover:text-[#F2F3F5]">Workflows</a>
+        <a href="#icon" class="transition-colors hover:text-[#F2F3F5]">Icon</a>
+        <a href="#compare" class="transition-colors hover:text-[#F2F3F5]">Compare</a>
+        <a
+          href="https://github.com/RVP97/valcast"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="transition-colors hover:text-[#F2F3F5]"
+        >
+          GitHub
+        </a>
+        <a
+          href="https://github.com/RVP97/valcast/blob/main/LICENSE"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="transition-colors hover:text-[#F2F3F5]"
+        >
+          AGPL-3.0
+        </a>
+        <a
+          href="https://github.com/abue-ammar/tinycast"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="transition-colors hover:text-[#F2F3F5]"
+        >
+          Tinycast
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-8 text-[13px] text-[#7A808D]">
+      © 2026 Valcast. Modified from Tinycast (© 2026 Abue Ammar) under GNU AGPL-3.0.
+    </div>
+  </div>
+</footer>
+
+<script>
+  const copyBtn = document.getElementById('copy-build-cmd');
+  copyBtn?.addEventListener('click', async () => {
+    const code = copyBtn.getAttribute('data-code');
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy';
+      }, 1500);
+    } catch {
+      // Ignore clipboard denial
+    }
+  });
+</script>
