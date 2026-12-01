@@ -40,6 +40,7 @@ struct SettingsBackup: Codable {
         var appearance: String?
         var language: String?
         var calcNumberStyle: String?
+        var calcCopyFormat: String?
         var interfaceSize: String?
         var compactMode: Bool?
         var compactBarCommands: [String]?

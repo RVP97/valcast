@@ -180,6 +180,9 @@ enum SettingsSearchCatalog {
             .generalCalculator, "Number format",
             keywords: ["decimal", "comma", "separator", "locale", "region", "thousands"]),
         .init(
+            .generalCalculator, "Default copy format",
+            keywords: ["calculator", "copy", "formatted", "unformatted", "raw", "units", "question", "answer"]),
+        .init(
             .generalSearch, "Show suggestions",
             keywords: ["frequent", "recent", "recommended", "empty", "root search"]),
         .init(

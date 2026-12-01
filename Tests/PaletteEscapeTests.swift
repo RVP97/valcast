@@ -84,23 +84,23 @@ struct PaletteEscapeTests {
             .clearQuery,
             "an unsent chat draft clears before chat itself is left")
 
-        // Provenance, not the mode, decides whether there is anywhere to go back to.
+        // Sub-screens return to root search on Escape unless Close & Pop to Root is selected.
         expect(
             resolve(mode: .clipboard, canGoBack: true),
             .goBack,
             "a clipboard screen opened from the root search returns to it")
         expect(
             resolve(mode: .clipboard),
-            .hidePalette,
-            "the same screen summoned by its own hotkey is a root, so it hides")
+            .goBack,
+            "a clipboard screen summoned by its own hotkey still returns to the launcher")
         expect(
             resolve(mode: .ai, canGoBack: true),
             .goBack,
             "chat is no different: reached from the root, it goes back to it")
         expect(
             resolve(mode: .ai),
-            .hidePalette,
-            "chat summoned by its own hotkey hides rather than falling back to the launcher")
+            .goBack,
+            "chat summoned by its own hotkey returns to the launcher before hiding")
         expect(
             resolve(query: "notes", mode: .clipboard, canGoBack: true),
             .clearQuery,

@@ -22,6 +22,7 @@ enum SettingsBackupCoverage {
         "appearance": .appearance,
         "language": .language,
         "calcNumberStyle": .calcNumberStyle,
+        "calcCopyFormat": .calcCopyFormat,
         "interfaceSize": .interfaceSize,
         "compactMode": .compactMode,
         "compactBarCommands": .compactBarCommands,

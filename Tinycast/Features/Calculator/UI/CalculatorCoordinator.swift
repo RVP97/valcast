@@ -32,39 +32,50 @@ final class CalculatorCoordinator {
 
     /// History records the canonical answer; only what reaches the pasteboard is localized.
     private var format: CalcNumberFormat { core.calcNumberFormat }
+    private var copyFormat: CalcCopyFormat { core.settings.calcCopyFormat }
+
+    private func copyAndNotify(_ text: String) {
+        paletteCoordinator.hidePalette(restoreFocus: false)
+        Paster.copyPlainText(text)
+        let message =
+            text.count <= 40
+            ? String(localized: "Copied \(text)")
+            : String(localized: "Copied to Clipboard")
+        core.showMessage(message)
+    }
 
     func copyCalculatorResult(_ result: CalcResult) {
         guard case .value(let display, let copyText) = result.payload else { return }
         calcHistory.record(expression: result.expression, result: display)
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.copyPlainText(format.localized(copyText))
+        copyAndNotify(
+            copyFormat.apply(
+                expression: result.expression, display: display, copyText: copyText, format: format))
     }
 
     func copyFormattedResult(_ result: CalcResult) {
         guard case .value(let display, _) = result.payload else { return }
         calcHistory.record(expression: result.expression, result: display)
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.copyPlainText(format.localized(display))
+        copyAndNotify(format.localized(display))
     }
 
     func copyUnformattedResult(_ result: CalcResult) {
         guard case .value(let display, let copyText) = result.payload else { return }
         calcHistory.record(expression: result.expression, result: display)
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.copyPlainText(format.localized(CalcFormatter.unformattedAnswer(copyText)))
+        copyAndNotify(format.localized(CalcFormatter.unformattedAnswer(copyText)))
     }
 
     func copyQuestion(_ result: CalcResult) {
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.copyPlainText(format.localizedExpression(result.expression))
+        copyAndNotify(format.localizedExpression(result.expression))
     }
 
     func pasteCalculatorResult(_ result: CalcResult) {
         guard case .value(let display, let copyText) = result.payload else { return }
         calcHistory.record(expression: result.expression, result: display)
         let previous = windowController.previousApp
+        let text = copyFormat.apply(
+            expression: result.expression, display: display, copyText: copyText, format: format)
         paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.pasteString(format.localized(copyText), previousApp: previous)
+        Paster.pasteString(text, previousApp: previous)
     }
 
     /// `⌘↵` on the card: the answer becomes the query, so the next step chains onto it.
@@ -94,42 +105,43 @@ final class CalculatorCoordinator {
     func copyCalculationWithExpression(_ result: CalcResult) {
         guard case .value(let display, let copyText) = result.payload else { return }
         calcHistory.record(expression: result.expression, result: display)
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        let format = format
-        Paster.copyPlainText(
-            "\(format.localizedExpression(result.expression)) = \(format.localized(copyText))")
+        copyAndNotify(
+            CalcCopyFormat.expressionAndAnswer.apply(
+                expression: result.expression, display: display, copyText: copyText, format: format))
     }
 
     func copyHistoryEntry(_ entry: CalcHistoryEntry) {
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.copyPlainText(format.localized(entry.copyText))
+        copyAndNotify(
+            copyFormat.apply(
+                expression: entry.expression, display: entry.result, copyText: entry.copyText,
+                format: format))
     }
 
     func copyHistoryFormatted(_ entry: CalcHistoryEntry) {
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.copyPlainText(format.localized(entry.result))
+        copyAndNotify(format.localized(entry.result))
     }
 
     func copyHistoryUnformatted(_ entry: CalcHistoryEntry) {
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.copyPlainText(format.localized(CalcFormatter.unformattedAnswer(entry.copyText)))
+        copyAndNotify(format.localized(CalcFormatter.unformattedAnswer(entry.copyText)))
     }
 
     func copyHistoryExpression(_ entry: CalcHistoryEntry) {
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.copyPlainText(format.localizedExpression(entry.expression))
+        copyAndNotify(format.localizedExpression(entry.expression))
     }
 
     func copyHistoryCalculation(_ entry: CalcHistoryEntry) {
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        let format = format
-        Paster.copyPlainText(
-            "\(format.localizedExpression(entry.expression)) = \(format.localized(entry.copyText))")
+        copyAndNotify(
+            CalcCopyFormat.expressionAndAnswer.apply(
+                expression: entry.expression, display: entry.result, copyText: entry.copyText,
+                format: format))
     }
 
     func pasteHistoryEntry(_ entry: CalcHistoryEntry) {
         let previous = windowController.previousApp
+        let text = copyFormat.apply(
+            expression: entry.expression, display: entry.result, copyText: entry.copyText,
+            format: format)
         paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.pasteString(format.localized(entry.copyText), previousApp: previous)
+        Paster.pasteString(text, previousApp: previous)
     }
 }

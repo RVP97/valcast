@@ -125,6 +125,15 @@ struct GeneralSettingsView: View {
                     SettingsRowTitle(.generalCalculator, "Number format")
                     Text("With a decimal comma, use ; to separate arguments.")
                 }
+                Picker(selection: $settings.calcCopyFormat) {
+                    ForEach(CalcCopyFormat.allCases) { copyFormat in
+                        let sample = copyFormat.sample(for: core.calcNumberFormat)
+                        Text(verbatim: "\(copyFormat.title) (\(sample))").tag(copyFormat)
+                    }
+                } label: {
+                    SettingsRowTitle(.generalCalculator, "Default copy format")
+                    Text("Format used when copying or pasting a Calculator answer.")
+                }
             } header: {
                 SettingsSectionHeader(.generalCalculator)
             }

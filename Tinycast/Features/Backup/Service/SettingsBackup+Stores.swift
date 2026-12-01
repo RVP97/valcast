@@ -26,6 +26,7 @@ extension SettingsBackup {
             appearance: s.appearance.rawValue,
             language: s.language.rawValue,
             calcNumberStyle: s.calcNumberStyle.rawValue,
+            calcCopyFormat: s.calcCopyFormat.rawValue,
             interfaceSize: s.interfaceSize.rawValue,
             compactMode: s.compactMode,
             compactBarCommands: s.compactBarCommands.map(\.rawValue),
@@ -267,6 +268,10 @@ extension SettingsBackup {
         }
         if let raw = s.calcNumberStyle, let style = CalcNumberStyle(rawValue: raw) {
             settings.calcNumberStyle = style
+            count += 1
+        }
+        if let raw = s.calcCopyFormat, let copyFormat = CalcCopyFormat(rawValue: raw) {
+            settings.calcCopyFormat = copyFormat
             count += 1
         }
         if let flag = s.compactMode {

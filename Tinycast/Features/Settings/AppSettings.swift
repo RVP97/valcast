@@ -230,6 +230,11 @@ final class AppSettings {
         didSet { defaults.set(calcNumberStyle.rawValue, forKey: Key.calcNumberStyle.rawValue) }
     }
 
+    /// Which format lands on the pasteboard when pressing Return or Paste Answer in Calculator.
+    var calcCopyFormat: CalcCopyFormat {
+        didSet { defaults.set(calcCopyFormat.rawValue, forKey: Key.calcCopyFormat.rawValue) }
+    }
+
     /// Scales the palette and its floating siblings only. Read through `InterfaceSize.metrics`.
     var interfaceSize: InterfaceSize {
         didSet {
@@ -756,6 +761,7 @@ final class AppSettings {
         case .appearance: adopt(\.appearance, from: stored)
         case .language: adopt(\.language, from: stored)
         case .calcNumberStyle: adopt(\.calcNumberStyle, from: stored)
+        case .calcCopyFormat: adopt(\.calcCopyFormat, from: stored)
         case .interfaceSize: adopt(\.interfaceSize, from: stored)
         case .compactMode: adopt(\.compactMode, from: stored)
         case .compactBarCommands: adopt(\.compactBarCommands, from: stored)
@@ -928,6 +934,9 @@ final class AppSettings {
         calcNumberStyle =
             defaults.string(forKey: Key.calcNumberStyle.rawValue).flatMap(CalcNumberStyle.init)
             ?? .system
+        calcCopyFormat =
+            defaults.string(forKey: Key.calcCopyFormat.rawValue).flatMap(CalcCopyFormat.init)
+            ?? .formatted
         interfaceSize =
             defaults.string(forKey: Key.interfaceSize.rawValue).flatMap(InterfaceSize.init)
             ?? .standard

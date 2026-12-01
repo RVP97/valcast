@@ -255,6 +255,7 @@ final class ClipboardCoordinator {
         paletteCoordinator.hidePalette(restoreFocus: false)
         if Paster.copy(item, store: clipboardStore) {
             selectClip(item)
+            core.showMessage(String(localized: "Copied to Clipboard"))
         } else {
             reportUnavailable(item)
         }
@@ -262,8 +263,10 @@ final class ClipboardCoordinator {
 
     /// Unmarked, so a converted colour enters history itself — it is one you meant to keep.
     func copyColor(_ color: ColorValue, as format: ColorFormat) {
+        let text = format.string(for: color)
         paletteCoordinator.hidePalette(restoreFocus: false)
-        Paster.copyPlainText(format.string(for: color))
+        Paster.copyPlainText(text)
+        core.showMessage(String(localized: "Copied \(text)"))
     }
 
     func revealClip(_ item: ClipboardItem) {

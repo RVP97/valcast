@@ -1632,9 +1632,9 @@ struct RootPaletteView: View {
         open(.argumentOptions, highlighting: 0)
     }
 
-    /// An extension keeps its own stack, so it can have a step back the palette cannot see.
+    /// Any non-launcher screen can step back to root search, even when summoned via hotkey.
     private var hasBackStep: Bool {
-        vm.canGoBack || (vm.mode == .extensionCommand && extensions.navigationDepth > 1)
+        vm.canGoBack || vm.mode != .launcher
     }
 
     /// Never promises a step the click does not take: a root screen closes rather than backs.
@@ -1665,7 +1665,13 @@ struct RootPaletteView: View {
             core.extensionCoordinator.exitExtensionScreen()
             return
         }
-        if !vm.pop() { core.paletteCoordinator.hidePalette() }
+        if !vm.pop() {
+            if vm.mode != .launcher {
+                vm.prepare(mode: .launcher)
+            } else {
+                core.paletteCoordinator.hidePalette()
+            }
+        }
     }
 
     private func activateSelection() {
