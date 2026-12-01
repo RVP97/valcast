@@ -9,16 +9,20 @@ enum SpotlightFileSearch {
     static let maxResults = 60
 
     private static let excludedPathFragments = [
-        "/Library/Caches/",
-        "/Library/Logs/",
-        "/Library/Group Containers/",
-        "/Library/Application Support/CloudDocs/",
+        "/Library/",
         "/node_modules/",
         "/.git/",
         "/.Trash/",
-        "/System/Volumes/Preboot/",
-        "/System/Volumes/VM/",
-        "/private/var/"
+        "/System/",
+        "/private/",
+        "/usr/",
+        "/var/",
+        "/opt/"
+    ]
+
+    private static let excludedExtensions: Set<String> = [
+        "hazeldb", "sqlite", "sqlite3", "db", "db-wal", "db-shm",
+        "plist", "strings", "stringsdict", "nib", "car", "dylib", "o"
     ]
 
     /// Runs a multi-word Spotlight search (content + display name) sorted by most recent modification.
@@ -86,10 +90,13 @@ enum SpotlightFileSearch {
             guard let rawPtr = MDQueryGetResultAtIndex(mdQuery, index) else { continue }
             let item = Unmanaged<MDItem>.fromOpaque(rawPtr).takeUnretainedValue()
             guard let path = MDItemCopyAttribute(item, kMDItemPath) as? String else { continue }
-            if excludedPathFragments.contains(where: { path.contains($0) }) { continue }
+            if scopedFolder == nil, excludedPathFragments.contains(where: { path.contains($0) }) {
+                continue
+            }
 
             let url = URL(fileURLWithPath: path)
             if !includesHiddenFiles, url.lastPathComponent.hasPrefix(".") { continue }
+            if excludedExtensions.contains(url.pathExtension.lowercased()) { continue }
 
             var isDir: ObjCBool = false
             guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir) else { continue }

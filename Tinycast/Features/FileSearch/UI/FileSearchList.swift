@@ -163,16 +163,9 @@ struct FileSearchRow: View {
                     .truncationMode(.middle)
             }
             Spacer(minLength: 0)
-            if !showsLocation, result.matchKind == .content {
-                Text("Content")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Theme.Colors.cardFill))
-                    .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5))
-            } else if showsTabHint {
+            if showsTabHint {
                 KeyCapChip(text: "⇥", style: .outline, scale: .compact)
+                    .fixedSize()
                     .opacity(0.75)
                     .help("Press Tab to search inside folder")
             }
