@@ -99,6 +99,111 @@ enum CalcFormatter {
         }
         return String(bytes: output, encoding: .utf8)!
     }
+
+    /// Raw numeric text stripped of grouping, currency codes, and trailing units for formula paste.
+    static func unformattedAnswer(_ text: String) -> String {
+        let stripped = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: "")
+        guard !stripped.isEmpty else { return text }
+        let lowered = stripped.lowercased()
+        if lowered.hasPrefix("0x") || lowered.hasPrefix("0b") || lowered.hasPrefix("0o") {
+            return text
+        }
+        var index = stripped.startIndex
+        if stripped[index] == "-" || stripped[index] == "+" {
+            stripped.formIndex(after: &index)
+        }
+        let digitsStart = index
+        while index < stripped.endIndex, stripped[index].isASCII, stripped[index].isNumber {
+            stripped.formIndex(after: &index)
+        }
+        if index < stripped.endIndex, stripped[index] == "." {
+            stripped.formIndex(after: &index)
+            while index < stripped.endIndex, stripped[index].isASCII, stripped[index].isNumber {
+                stripped.formIndex(after: &index)
+            }
+        }
+        guard index > digitsStart else { return text }
+        if index < stripped.endIndex, stripped[index] == "e" || stripped[index] == "E" {
+            let expStart = index
+            stripped.formIndex(after: &index)
+            if index < stripped.endIndex, stripped[index] == "+" || stripped[index] == "-" {
+                stripped.formIndex(after: &index)
+            }
+            let expDigits = index
+            while index < stripped.endIndex, stripped[index].isASCII, stripped[index].isNumber {
+                stripped.formIndex(after: &index)
+            }
+            if index == expDigits { index = expStart }
+        }
+        let remainder = stripped[index...]
+        if remainder.contains(":") || remainder.contains(where: { $0.isASCII && $0.isNumber }) {
+            return text
+        }
+        return String(stripped[..<index])
+    }
+
+    /// Reverses a unit or currency conversion query (`100 usd to eur` → `100 eur to usd`).
+    static func swappedConversionQuery(_ query: String) -> String? {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let connectors = [" to ", " in ", " into ", " as ", " -> ", " → "]
+        var bestMatch: (range: Range<String.Index>, token: String)?
+        for token in connectors {
+            if let range = trimmed.range(of: token, options: [.caseInsensitive, .backwards]) {
+                if bestMatch == nil || range.lowerBound > bestMatch!.range.lowerBound {
+                    bestMatch = (range, token)
+                }
+            }
+        }
+        guard let match = bestMatch else { return nil }
+        let lhs = trimmed[..<match.range.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+        let rhs = trimmed[match.range.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !lhs.isEmpty, isUnitToken(rhs) else { return nil }
+
+        let connector = trimmed[match.range].trimmingCharacters(in: .whitespacesAndNewlines)
+        if let first = lhs.first, prefixCurrencySymbols.contains(first) {
+            let amount = lhs.dropFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+            guard isAmountToken(amount) else { return nil }
+            return "\(amount) \(rhs) \(connector) \(first)"
+        }
+
+        var idx = lhs.startIndex
+        if idx < lhs.endIndex, lhs[idx] == "-" || lhs[idx] == "+" { lhs.formIndex(after: &idx) }
+        let numStart = idx
+        while idx < lhs.endIndex,
+            lhs[idx].isASCII && (lhs[idx].isNumber || lhs[idx] == "." || lhs[idx] == ",")
+        {
+            lhs.formIndex(after: &idx)
+        }
+        guard idx > numStart else { return nil }
+        let amount = String(lhs[..<idx])
+        let sourceUnit = lhs[idx...].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isUnitToken(sourceUnit) else { return nil }
+        return "\(amount) \(rhs) \(connector) \(sourceUnit)"
+    }
+
+    private static let prefixCurrencySymbols: Set<Character> = ["$", "€", "£", "¥", "₹", "₩", "₽", "฿", "₪", "₿"]
+
+    private static func isUnitToken(_ text: String) -> Bool {
+        guard let first = text.first, !(first.isASCII && first.isNumber) else { return false }
+        return !text.contains(where: { "+*=()".contains($0) })
+    }
+
+    private static func isAmountToken(_ text: String) -> Bool {
+        guard !text.isEmpty else { return false }
+        var hasDigit = false
+        for (i, ch) in text.enumerated() {
+            if ch.isASCII && ch.isNumber {
+                hasDigit = true
+            } else if ch == "." || ch == "," || (i == 0 && (ch == "-" || ch == "+")) {
+                continue
+            } else {
+                return false
+            }
+        }
+        return hasDigit
+    }
 }
 
 extension Character {

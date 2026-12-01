@@ -363,6 +363,11 @@ struct LauncherScreen: PaletteScreen {
         {
             return true
         }
+        if case .calc(let result) = row(at: selection), result.isActionable,
+            CalcActionsMenu.perform(shortcut, result: result, core: core)
+        {
+            return true
+        }
         switch shortcut {
         case .hideFromSearch: return hideFromSearch(at: selection)
         case .quit, .forceQuit: return quit(at: selection, force: shortcut == .forceQuit)
@@ -375,7 +380,6 @@ struct LauncherScreen: PaletteScreen {
             guard rows.indices.contains(index) else { return false }
             activate(at: index)
             return true
-        case .copyCalculation: return copyCalculation(at: selection)
         case .openInApp, .showDetails:
             guard let meeting = meeting(at: selection) else { return false }
             return MeetingActionsMenu.perform(shortcut, meeting: meeting, core: core)
@@ -396,12 +400,6 @@ struct LauncherScreen: PaletteScreen {
             let deepLink = core.launcherCoordinator.deepLink(for: app)
         else { return false }
         core.launcherCoordinator.copyDeepLink(deepLink)
-        return true
-    }
-
-    private func copyCalculation(at selection: Int) -> Bool {
-        guard case .calc(let result) = row(at: selection), result.isActionable else { return false }
-        core.calculatorCoordinator.copyCalculationWithExpression(result)
         return true
     }
 

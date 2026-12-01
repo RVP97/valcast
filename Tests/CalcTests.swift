@@ -1881,6 +1881,7 @@ struct CalcTests {
 
         localeTests()
         chainTests()
+        copyAndSwapTests()
         phraseTests()
         wordingTests()
 
@@ -2604,6 +2605,43 @@ struct CalcTests {
         check(
             "now + 90 min [chains, localized]", expected: "false",
             got: chains(evaluateLocalized("now + 90 min", italian)))
+    }
+
+    static func copyAndSwapTests() {
+        for (input, expected) in [
+            ("1,234.56 EUR", "1234.56"),
+            ("16.09344 km", "16.09344"),
+            ("8,093.712845 m²", "8093.712845"),
+            ("4.168181825 km³", "4.168181825"),
+            ("24px", "24"),
+            ("15%", "15"),
+            ("-40 °C", "-40"),
+            ("1,234,567", "1234567"),
+            ("1.5e+16", "1.5e+16"),
+            ("2 hr 25 min", "2 hr 25 min"),
+            ("3:45 PM", "3:45 PM"),
+            ("0xFF", "0xFF"),
+            ("0b1010", "0b1010"),
+            ("Tuesday, 14 Apr", "Tuesday, 14 Apr"),
+        ] {
+            check(
+                input + " [unformatted]", expected: expected,
+                got: CalcFormatter.unformattedAnswer(input))
+        }
+        for (query, expected) in [
+            ("100 usd to eur", "100 eur to usd"),
+            ("10 in in cm", "10 cm in in"),
+            ("$50 to mxn", "50 mxn to $"),
+            ("10 m2 to ft2", "10 ft2 to m2"),
+            ("100 km/h to mph", "100 mph to km/h"),
+            ("2 + 2", "nil"),
+            ("255 to hex", "nil"),
+            ("ratio of 1920 to 1080", "nil"),
+        ] {
+            check(
+                query + " [swap]", expected: expected,
+                got: CalcFormatter.swappedConversionQuery(query) ?? "nil")
+        }
     }
 
     static func evaluate(_ query: String) -> CalcResult? {

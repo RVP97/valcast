@@ -84,16 +84,22 @@ struct CalculatorHistoryScreen: PaletteScreen {
     }
 
     func perform(_ shortcut: PaletteShortcut, at selection: Int) -> Bool {
+        if case .calc(let result) = row(at: selection), result.isActionable,
+            CalcActionsMenu.perform(shortcut, result: result, core: core)
+        {
+            return true
+        }
+        if let entry = entry(at: selection),
+            CalcHistoryActionsMenu.perform(shortcut, entry: entry, core: core)
+        {
+            return true
+        }
         switch shortcut {
         case .commandDelete, .delete:
             delete(at: selection)
             return true
         case .deleteAll:
             deleteAll()
-            return true
-        case .copyCalculation:
-            guard case .calc(let result) = row(at: selection), result.isActionable else { return false }
-            core.calculatorCoordinator.copyCalculationWithExpression(result)
             return true
         default: return false
         }
@@ -167,10 +173,34 @@ enum CalcHistoryActionsMenu {
                     core.calculatorCoordinator.copyHistoryEntry(entry)
                 },
                 PopoverMenuItem(
-                    title: String(localized: "Copy Expression"), systemImage: "doc.on.doc.fill",
+                    title: String(localized: "Paste Answer"), systemImage: "doc.on.clipboard",
+                    shortcut: "⇧⌘V"
+                ) {
+                    core.calculatorCoordinator.pasteHistoryEntry(entry)
+                },
+                PopoverMenuItem(
+                    title: String(localized: "Copy Formatted Answer"), systemImage: "textformat.123",
+                    startsSection: true, shortcut: "⇧⌘C"
+                ) {
+                    core.calculatorCoordinator.copyHistoryFormatted(entry)
+                },
+                PopoverMenuItem(
+                    title: String(localized: "Copy Unformatted Answer"), systemImage: "number",
+                    shortcut: "⌥⌘C"
+                ) {
+                    core.calculatorCoordinator.copyHistoryUnformatted(entry)
+                },
+                PopoverMenuItem(
+                    title: String(localized: "Copy Question"), systemImage: "quote.bubble",
                     shortcut: "⌘↵"
                 ) {
                     core.calculatorCoordinator.copyHistoryExpression(entry)
+                },
+                PopoverMenuItem(
+                    title: String(localized: "Copy Question & Answer"),
+                    systemImage: "doc.on.doc.fill", shortcut: "⇧⌘↵"
+                ) {
+                    core.calculatorCoordinator.copyHistoryCalculation(entry)
                 },
                 PopoverMenuItem(
                     title: String(localized: "Delete Entry"), systemImage: "trash", startsSection: true,
@@ -187,5 +217,27 @@ enum CalcHistoryActionsMenu {
                 }
             ]
         )
+    }
+
+    static func perform(_ shortcut: PaletteShortcut, entry: CalcHistoryEntry, core: AppCore) -> Bool {
+        switch shortcut {
+        case .pasteFile:
+            core.calculatorCoordinator.pasteHistoryEntry(entry)
+            return true
+        case .copyFile:
+            core.calculatorCoordinator.copyHistoryFormatted(entry)
+            return true
+        case .copyName:
+            core.calculatorCoordinator.copyHistoryUnformatted(entry)
+            return true
+        case .copyPath:
+            core.calculatorCoordinator.copyHistoryExpression(entry)
+            return true
+        case .copyCalculation:
+            core.calculatorCoordinator.copyHistoryCalculation(entry)
+            return true
+        default:
+            return false
+        }
     }
 }

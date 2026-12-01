@@ -914,7 +914,12 @@ the list (flat selection index 0, shifting rows by one) and Enter copies the ans
 `CalculatorHistoryStore`. ⌘↵ records it too, then `PaletteState.rewriteQuery` makes the answer the
 query with the caret after it, so the next step chains on. Only a `canChain` answer offers it:
 `CalcEngine` clears the flag on every `CalcDateTime` and `CalcTimeZone` answer, because a clock
-typed back reads as local time, and `CalcQuantity` clears it on a boolean.
+typed back reads as local time, and `CalcQuantity` clears it on a boolean. `CalcActionsMenu` also
+offers Paste Answer (`⇧⌘V`), Copy Formatted Answer (`⇧⌘C`, preserving grouping and units), Copy
+Unformatted Answer (`⌥⌘C`, `CalcFormatter.unformattedAnswer` stripping grouping and trailing
+currency/unit suffixes for spreadsheet paste), Copy Question (`⌃⌘C`), Copy Question & Answer
+(`⇧⌘↵`), Swap Units (`⌘D`, via `CalcFormatter.swappedConversionQuery`), and Refresh Exchange Rates
+(`⌘R` on currency cards).
 
 ## Number format
 

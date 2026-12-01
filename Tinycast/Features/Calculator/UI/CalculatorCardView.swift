@@ -162,25 +162,97 @@ enum CalcActionsMenu {
                 title: String(localized: "Copy Answer"), systemImage: "doc.on.doc", shortcut: "↵"
             ) {
                 core.calculatorCoordinator.copyCalculatorResult(result)
+            },
+            PopoverMenuItem(
+                title: String(localized: "Paste Answer"), systemImage: "doc.on.clipboard",
+                shortcut: "⇧⌘V"
+            ) {
+                core.calculatorCoordinator.pasteCalculatorResult(result)
+            },
+            PopoverMenuItem(
+                title: String(localized: "Copy Formatted Answer"), systemImage: "textformat.123",
+                startsSection: true, shortcut: "⇧⌘C"
+            ) {
+                core.calculatorCoordinator.copyFormattedResult(result)
+            },
+            PopoverMenuItem(
+                title: String(localized: "Copy Unformatted Answer"), systemImage: "number",
+                shortcut: "⌥⌘C"
+            ) {
+                core.calculatorCoordinator.copyUnformattedResult(result)
+            },
+            PopoverMenuItem(
+                title: String(localized: "Copy Question"), systemImage: "quote.bubble",
+                shortcut: "⌃⌘C"
+            ) {
+                core.calculatorCoordinator.copyQuestion(result)
+            },
+            PopoverMenuItem(
+                title: String(localized: "Copy Question & Answer"), systemImage: "doc.on.doc.fill",
+                shortcut: "⇧⌘↵"
+            ) {
+                core.calculatorCoordinator.copyCalculationWithExpression(result)
             }
         ]
+        var startedTools = false
         if result.canChain {
+            startedTools = true
             items.append(
                 PopoverMenuItem(
                     title: String(localized: "Put Answer in Search Bar"), systemImage: "text.cursor",
-                    shortcut: "⌘↵"
+                    startsSection: true, shortcut: "⌘↵"
                 ) {
                     core.calculatorCoordinator.putAnswerInSearchBar(result)
                 })
         }
-        items.append(
-            PopoverMenuItem(
-                title: String(localized: "Copy Calculation"), systemImage: "doc.on.doc.fill",
-                shortcut: "⇧⌘↵"
-            ) {
-                core.calculatorCoordinator.copyCalculationWithExpression(result)
-            })
+        if CalcFormatter.swappedConversionQuery(core.palette.query) != nil {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Swap Units"), systemImage: "arrow.left.arrow.right",
+                    startsSection: !startedTools, shortcut: "⌘D"
+                ) {
+                    core.calculatorCoordinator.swapConversionQuery()
+                })
+            startedTools = true
+        }
+        if result.isCurrency {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Refresh Exchange Rates"), systemImage: "arrow.clockwise",
+                    startsSection: !startedTools, shortcut: "⌘R"
+                ) {
+                    core.calculatorCoordinator.refreshExchangeRates()
+                })
+        }
         return PopoverMenuContent(
             header: core.calcNumberFormat.localizedExpression(result.expression), items: items)
+    }
+
+    static func perform(_ shortcut: PaletteShortcut, result: CalcResult, core: AppCore) -> Bool {
+        switch shortcut {
+        case .pasteFile:
+            core.calculatorCoordinator.pasteCalculatorResult(result)
+            return true
+        case .copyFile:
+            core.calculatorCoordinator.copyFormattedResult(result)
+            return true
+        case .copyName:
+            core.calculatorCoordinator.copyUnformattedResult(result)
+            return true
+        case .copyPath:
+            core.calculatorCoordinator.copyQuestion(result)
+            return true
+        case .copyCalculation:
+            core.calculatorCoordinator.copyCalculationWithExpression(result)
+            return true
+        case .duplicate:
+            return core.calculatorCoordinator.swapConversionQuery()
+        case .restart:
+            guard result.isCurrency else { return false }
+            core.calculatorCoordinator.refreshExchangeRates()
+            return true
+        default:
+            return false
+        }
     }
 }
