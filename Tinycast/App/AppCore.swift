@@ -61,6 +61,7 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var fileSearch = FileSearchSession(
         index: fileIndexer.index,
         includesHiddenFiles: { UserDefaults.standard.bool(forKey: "fileSearchIncludesHiddenFiles") })
+    let colorPickerStore = ColorPickerStore()
     let dictionary = DictionarySession()
     let menuSearch = MenuSearchSession()
     let windowSwitch = WindowSwitchSession()
@@ -218,6 +219,10 @@ final class AppCore {
         settings: settings, appIndex: appIndex, session: fileSearch, indexer: fileIndexer,
         palette: palette, paletteCoordinator: paletteCoordinator,
         windowController: windowController, core: self)
+    @ObservationIgnored private(set) lazy var colorPickerCoordinator = ColorPickerCoordinator(
+        settings: settings, appIndex: appIndex, store: colorPickerStore,
+        palette: palette, paletteCoordinator: paletteCoordinator,
+        windowController: windowController, core: self)
     @ObservationIgnored private(set) lazy var menuSearchCoordinator = MenuSearchCoordinator(
         settings: settings, appIndex: appIndex, session: menuSearch, palette: palette,
         paletteCoordinator: paletteCoordinator, core: self)
@@ -316,6 +321,7 @@ final class AppCore {
             extensions.start(appIndex: appIndex, coordinator: extensionCoordinator)
             extensionCoordinator.applyEnabled()
             fileSearchCoordinator.applyEnabled()
+            colorPickerCoordinator.applyEnabled()
             windowSwitchCoordinator.applyEnabled()
             menuSearchCoordinator.applyEnabled()
             fileSearchCoordinator.applyPolicy()
@@ -810,6 +816,7 @@ final class AppCore {
         track(
             { _ = $0.clipboardTextSearchEnabled }, reproject: { $0.applyClipboardTextSearch() })
         track({ _ = $0.fileSearchEnabled }, reproject: { $0.fileSearchCoordinator.applyEnabled() })
+        track({ _ = $0.colorPickerEnabled }, reproject: { $0.colorPickerCoordinator.applyEnabled() })
         track(
             { _ = $0.fileSearchShowInLauncher },
             reproject: { $0.fileSearchCoordinator.applyLauncherFiles() })

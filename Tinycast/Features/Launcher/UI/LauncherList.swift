@@ -47,12 +47,14 @@ struct LauncherList: View {
         case calc(CalcResult)
         case meeting(MeetingEvent, now: Date)
         case color(ColorValue)
+        case json(String)
 
         var sectionTitle: String {
             switch self {
             case .calc: return String(localized: "Calculator")
             case .meeting: return String(localized: "Meeting")
             case .color: return String(localized: "Color")
+            case .json: return String(localized: "JSON")
             }
         }
 
@@ -61,6 +63,7 @@ struct LauncherList: View {
             case .calc: return "calc-card"
             case .meeting: return "meeting-card"
             case .color: return "color-card"
+            case .json: return "json-card"
             }
         }
     }
@@ -278,7 +281,48 @@ private struct LeadCardView: View {
             MeetingCard(meeting: meeting, now: now, selected: selected)
         case .color(let color):
             ColorCard(color: color, selected: selected)
+        case .json(let pretty):
+            JSONPreviewCard(pretty: pretty, selected: selected)
         }
+    }
+}
+
+private struct JSONPreviewCard: View {
+    @Environment(\.metrics) private var metrics
+    let pretty: String
+    let selected: Bool
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: metrics.spacing.xs) {
+            HStack {
+                Label("Formatted JSON", systemImage: "curlybraces")
+                    .font(metrics.typography.keyCap)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("\(pretty.components(separatedBy: .newlines).count) lines")
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(.tertiary)
+            }
+            Text(pretty)
+                .font(.system(size: 11.5, design: .monospaced))
+                .lineLimit(6)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(metrics.spacing.md)
+        .background {
+            if selected {
+                shape.fill(Theme.Colors.selection)
+            } else {
+                Color.clear.glassEffect(.regular, in: shape)
+            }
+        }
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Theme.Colors.cardStroke, lineWidth: 1))
     }
 }
 

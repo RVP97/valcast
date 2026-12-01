@@ -20,6 +20,7 @@ struct LauncherScreen: PaletteScreen {
     private let results: [AppEntry]
     private let calc: CalcResult?
     private let color: ColorValue?
+    private let formattedJSON: String?
     /// Only the empty query pins favorites — a category shows its sections without one of its own.
     private let pinsFavorites: Bool
     private let pinnedFavorites: [FavoritesStore.Item]
@@ -74,6 +75,9 @@ struct LauncherScreen: PaletteScreen {
             ? CalcMemo.evaluate(vm.query, rates: currencyRates.rates, format: core.calcNumberFormat) : nil
         // After the calculator: `#FF5733` is never arithmetic, so the two can't both answer.
         let color = calc == nil && pinned == nil ? ColorValue.parse(vm.query) : nil
+        let trimmedQuery = vm.query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let formattedJSON = calc == nil && color == nil && pinned == nil
+            ? ClipboardTextTransform.prettyJSON(from: trimmedQuery) : nil
         let files = pinned == nil ? core.fileSearchCoordinator.launcherFiles(for: vm.query) : []
         let fallbacks = core.fallbackCoordinator.entries(for: vm.query)
         let pinsFavorites = vm.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -92,6 +96,7 @@ struct LauncherScreen: PaletteScreen {
         self.files = files
         self.fallbacks = fallbacks
         self.color = color
+        self.formattedJSON = formattedJSON
         self.pinsFavorites = pinsFavorites
         self.pinnedFavorites = pinnedFavorites
         self.meetingCount = pinsFavorites ? ordered.meetingCount : 0
@@ -101,6 +106,8 @@ struct LauncherScreen: PaletteScreen {
             self.rows = [.calc(calc)] + entries
         } else if let color {
             self.rows = [.color(color)] + entries
+        } else if let formattedJSON {
+            self.rows = [.json(formattedJSON)] + entries
         } else if let meeting {
             self.rows = [.meeting(meeting)] + entries
         } else {
@@ -113,6 +120,7 @@ struct LauncherScreen: PaletteScreen {
         case calc(CalcResult)
         case meeting(MeetingEvent)
         case color(ColorValue)
+        case json(String)
         case entry(AppEntry)
         /// Prefixed, because an application's entry id is the same bundle path a file hit carries.
         case file(FileSearchResult)
@@ -140,6 +148,7 @@ struct LauncherScreen: PaletteScreen {
             case .calc: return "calc-card"
             case .meeting: return "meeting-card"
             case .color: return "color-card"
+            case .json: return "json-card"
             case .entry(let app): return app.id
             case .file(let result): return "file-" + result.id
             case .fallback(let fallback, _): return "fallback-" + fallback.id
@@ -157,6 +166,7 @@ struct LauncherScreen: PaletteScreen {
         switch row(at: clampedSelection) {
         case .calc: return String(localized: "Copy Answer")
         case .color: return String(localized: "Copy Color")
+        case .json: return String(localized: "Copy Formatted JSON")
         case .meeting(let meeting):
             return meeting.link == nil
                 ? String(localized: "Open in Calendar") : String(localized: "Join Meeting")
@@ -220,7 +230,7 @@ struct LauncherScreen: PaletteScreen {
 
     private func isCardSelected(_ selection: Int) -> Bool {
         switch row(at: selection) {
-        case .calc, .meeting, .color: return true
+        case .calc, .meeting, .color, .json: return true
         case .entry, .file, .fallback, nil: return false
         }
     }
@@ -228,6 +238,7 @@ struct LauncherScreen: PaletteScreen {
     private var leadCard: LauncherList.LeadCard? {
         if let calc { return .calc(calc) }
         if let color { return .color(color) }
+        if let formattedJSON { return .json(formattedJSON) }
         return meeting.map { .meeting($0, now: now) }
     }
 
@@ -243,6 +254,29 @@ struct LauncherScreen: PaletteScreen {
             return result.isActionable ? CalcActionsMenu.content(result: result, core: core) : nil
         case .color(let color):
             return ColorActionsMenu.content(color: color, core: core)
+        case .json(let pretty):
+            var items = [
+                PopoverMenuItem(
+                    title: String(localized: "Copy Formatted JSON"), systemImage: "curlybraces",
+                    shortcut: "↵"
+                ) {
+                    Paster.copyPlainText(pretty)
+                    core.paletteCoordinator.hidePalette(restoreFocus: true)
+                    core.showMessage(String(localized: "Copied formatted JSON"))
+                }
+            ]
+            if let minified = ClipboardTextTransform.minifiedJSON(from: pretty) {
+                items.append(
+                    PopoverMenuItem(
+                        title: String(localized: "Copy Minified JSON"),
+                        systemImage: "arrow.right.to.line.compact"
+                    ) {
+                        Paster.copyPlainText(minified)
+                        core.paletteCoordinator.hidePalette(restoreFocus: true)
+                        core.showMessage(String(localized: "Copied minified JSON"))
+                    })
+            }
+            return PopoverMenuContent(header: String(localized: "JSON"), items: items)
         case .meeting(let meeting):
             return MeetingActionsMenu.content(meeting: meeting, core: core)
         case .entry(let app):
@@ -273,6 +307,10 @@ struct LauncherScreen: PaletteScreen {
         case .calc(let result): core.calculatorCoordinator.copyCalculatorResult(result)
         case .color(let color):
             core.clipboardCoordinator.copyColor(color, as: ColorFormat.primary(for: color))
+        case .json(let pretty):
+            Paster.copyPlainText(pretty)
+            core.paletteCoordinator.hidePalette(restoreFocus: true)
+            core.showMessage(String(localized: "Copied formatted JSON"))
         case .meeting(let meeting): core.calendarCoordinator.activateMeeting(id: meeting.id)
         case .entry(let app):
             core.launcherCoordinator.launch(
@@ -332,7 +370,11 @@ struct LauncherScreen: PaletteScreen {
         case .edit: return editItem(at: selection)
         case .copyPath: return copyQuicklink(at: selection)
         case .copyFile: return copyDeepLink(at: selection)
-        case .favoriteSlot(let index): return launchFavorite(at: index)
+        case .favoriteSlot(let index):
+            if launchFavorite(at: index) { return true }
+            guard rows.indices.contains(index) else { return false }
+            activate(at: index)
+            return true
         case .copyCalculation: return copyCalculation(at: selection)
         case .openInApp, .showDetails:
             guard let meeting = meeting(at: selection) else { return false }

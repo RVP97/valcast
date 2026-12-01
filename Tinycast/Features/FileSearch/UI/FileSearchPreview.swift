@@ -6,6 +6,7 @@ struct FileSearchPreview: View {
 
     @Environment(\.metrics) private var metrics
     let result: FileSearchResult?
+    var query: String = ""
     var onQuickLook: ((FileSearchResult) -> Void)?
     var onEnterFolder: ((URL) -> Void)?
 
@@ -22,7 +23,12 @@ struct FileSearchPreview: View {
                 .frame(maxWidth: .infinity)
                 .layoutPriority(1)
                 ScrollView {
-                    FileSearchInfoSection(result: result)
+                    VStack(alignment: .leading, spacing: 0) {
+                        if result.matchKind == .content, !query.isEmpty {
+                            ContentSnippetSection(result: result, query: query)
+                        }
+                        FileSearchInfoSection(result: result)
+                    }
                 }
                 .hideNativeScrollers()
                 .thinScrollbar()
@@ -31,6 +37,73 @@ struct FileSearchPreview: View {
         } else {
             Color.clear
         }
+    }
+}
+
+/// Highlighted excerpt showing where a Spotlight content match occurred.
+private struct ContentSnippetSection: View {
+    @Environment(\.metrics) private var metrics
+    let result: FileSearchResult
+    let query: String
+    @State private var snippet: ContentMatchSnippet?
+
+    var body: some View {
+        Group {
+            if let snippet {
+                VStack(alignment: .leading, spacing: metrics.spacing.xs) {
+                    HStack {
+                        Text("Matched Snippet")
+                            .font(metrics.typography.sectionHeader)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        if let location = snippet.locationLabel {
+                            Text(location)
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    Text(highlighted(snippet.text, token: snippet.matchedToken))
+                        .font(.system(size: 11.5, design: .monospaced))
+                        .lineLimit(4)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(metrics.spacing.sm)
+                        .background(
+                            RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
+                                .fill(Theme.Colors.cardFill)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
+                                .strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5)
+                        )
+                }
+                .padding(.top, metrics.spacing.md)
+            }
+        }
+        .task(id: "\(result.id)|\(query)") {
+            snippet = nil
+            let url = result.url
+            let currentQuery = query
+            let loaded = await Task.detached(priority: .userInitiated) {
+                ContentMatchSnippet.extract(from: url, query: currentQuery)
+            }.value
+            guard !Task.isCancelled else { return }
+            snippet = loaded
+        }
+    }
+
+    private func highlighted(_ text: String, token: String) -> AttributedString {
+        var attributed = AttributedString(text)
+        var searchStart = attributed.startIndex
+        while searchStart < attributed.endIndex,
+              let range = attributed[searchStart...].range(of: token, options: .caseInsensitive)
+        {
+            attributed[range].backgroundColor = Color.accentColor.opacity(0.25)
+            attributed[range].foregroundColor = .primary
+            attributed[range].inlinePresentationIntent = .stronglyEmphasized
+            searchStart = range.upperBound
+        }
+        return attributed
     }
 }
 
@@ -274,8 +347,7 @@ private struct FileSearchPreviewStage: View {
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5))
+                    .glassEffect(.regular.interactive(), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .padding(8)

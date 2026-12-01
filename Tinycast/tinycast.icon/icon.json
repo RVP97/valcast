@@ -1,22 +1,68 @@
 {
   "fill": {
-    "solid": "srgb:0.067,0.078,0.094,1.0"
+    "linear-gradient": [
+      "srgb:0.13,0.16,0.20,1.0",
+      "srgb:0.05,0.06,0.08,1.0"
+    ]
   },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.08,0.10,0.13,1.0",
+          "srgb:0.03,0.04,0.05,1.0"
+        ]
+      }
+    }
+  ],
   "groups": [
     {
       "layers": [
         {
-          "image-name": "thunder.svg",
-          "name": "valcast"
+          "image-name": "valcast-glow.svg",
+          "name": "valcast-ambient-glow"
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "valcast-v.svg",
+          "name": "valcast-chevron"
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.5
+        "opacity": 0.28
       },
+      "specular": true,
       "translucency": {
         "enabled": true,
-        "value": 0.5
+        "value": 0.25
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "valcast-bar.svg",
+          "name": "valcast-bar"
+        }
+      ],
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.48
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.22
       }
     }
   ],

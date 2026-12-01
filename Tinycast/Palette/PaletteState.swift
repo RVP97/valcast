@@ -24,6 +24,14 @@ final class PaletteState {
     var fileSearchFilter: FileSearchFilter = .all
     var fileSearchFolderScope: URL?
     var fileSearchFolderStack: [URL] = []
+    var fileSearchSelectedIDs: Set<String> = []
+    var fileSearchSelectionAnchor: Int?
+    /// Files currently selected in Finder when the palette was summoned over Finder.
+    var finderSelectedFiles: [FileSearchResult] = []
+    var clipboardSourceBundleID: String?
+    /// Recent launcher queries for ↑ recall on an empty bar.
+    var queryHistory: [String] = []
+    var queryHistoryIndex: Int?
     var emojiCategoryFilter: EmojiCategoryFilter = .all
     /// Nil means the configured default; zoom only overrides it for this picker session.
     var emojiGridColumnsOverride: EmojiGridColumns?

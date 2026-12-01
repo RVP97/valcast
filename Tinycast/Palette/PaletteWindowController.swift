@@ -88,6 +88,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
                 preferredInputSourceID: core.settings.autoSwitchInputSourceID)
             // Events go stale while the palette is closed, and the countdown only ticks while up.
             core.calendarCoordinator.paletteDidShow()
+            core.fileSearchCoordinator.refreshFinderSelection(previousApp: previousApp)
             core.palette.noteVisible(true)
             core.clipboardStore.setTextSearchActive(true)
             // Non-activating, so summoning never raises our own aux windows behind it.
@@ -479,7 +480,8 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
                 return true
             }
             guard Self.commandCharacter(from: event) != nil else { return false }
-            if self.core.palette.mode == .launcher || self.core.palette.mode == .clipboard,
+            if self.core.palette.mode == .launcher || self.core.palette.mode == .clipboard
+                || self.core.palette.mode == .fileSearch || self.core.palette.mode == .colorHistory,
                 let index = FavoriteSlots.index(forKeyCode: event.keyCode)
             {
                 self.core.palette.noteFavoriteSlot(index)
@@ -495,10 +497,14 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
                 self.core.paletteCoordinator.hidePalette()
                 return true
             case "y":
-                guard self.core.palette.mode == .fileSearch, !self.core.palette.menuOpen else {
-                    return false
+                guard !self.core.palette.menuOpen else { return false }
+                if self.core.palette.mode == .fileSearch {
+                    return self.core.fileSearchCoordinator.quickLookCurrentSelection()
                 }
-                return self.core.fileSearchCoordinator.quickLookCurrentSelection()
+                if self.core.palette.mode == .clipboard {
+                    return self.core.clipboardCoordinator.quickLookCurrentSelection()
+                }
+                return false
             case "c":
                 guard let responder = self.panel?.firstResponder,
                       Self.isReadOnlyPreviewResponder(responder)

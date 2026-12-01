@@ -40,6 +40,8 @@ enum AppSettingsKey: String, CaseIterable {
     case fileSearchRemovedDefaultPatterns = "fileSearchRemovedDefaultPatterns"
     case fileSearchShowInLauncher = "fileSearchShowInLauncher"
     case fileSearchIncludesHiddenFiles = "fileSearchIncludesHiddenFiles"
+    case colorPickerEnabled = "colorPickerEnabled"
+    case colorPickerFormat = "colorPickerFormat"
     case notesEnabled = "notesEnabled"
     case notesRendersMarkdown = "notesRendersMarkdown"
     case notesShowsFormattingBar = "notesShowsFormattingBar"

@@ -13,6 +13,7 @@ struct RootPaletteView: View {
     @Environment(EmojiIndex.self) private var emojiIndex
     @Environment(FrequentEmojiStore.self) private var frequentEmoji
     @Environment(FileSearchSession.self) private var fileSearch
+    @Environment(ColorPickerStore.self) private var colorPickerStore
     @Environment(DictionarySession.self) private var dictionary
     @Environment(MenuSearchSession.self) private var menuSearch
     @Environment(WindowSwitchSession.self) private var windowSwitch
@@ -84,6 +85,9 @@ struct RootPaletteView: View {
         case .fileSearch:
             return FileSearchScreen(
                 session: fileSearch, core: core, vm: vm, openActions: openActions)
+        case .colorHistory:
+            return ColorHistoryScreen(
+                store: colorPickerStore, core: core, vm: vm, openActions: openActions)
         case .menuSearch:
             return MenuSearchScreen(
                 session: menuSearch, core: core, vm: vm, openActions: openActions)
@@ -172,15 +176,36 @@ struct RootPaletteView: View {
 
     /// The clipboard type filter's rows; activating one is the only way the filter changes.
     private var clipboardFilterContent: PopoverMenuContent {
-        PopoverMenuContent(
-            items: ClipboardFilter.allCases.enumerated().map { index, filter in
+        var items: [PopoverMenuItem] = ClipboardFilter.allCases.enumerated().map { index, filter in
+            PopoverMenuItem(
+                title: filter.title, systemImage: filter.systemImage,
+                startsSection: index == 1
+            ) {
+                vm.clipboardFilter = filter
+            }
+        }
+        let apps = core.clipboardCoordinator.sourceApps()
+        if !apps.isEmpty {
+            items.append(
                 PopoverMenuItem(
-                    title: filter.title, systemImage: filter.systemImage,
-                    startsSection: index == 1
+                    title: String(localized: "All Apps"),
+                    systemImage: "square.grid.2x2",
+                    sectionTitle: String(localized: "Source App"),
+                    startsSection: true
                 ) {
-                    vm.clipboardFilter = filter
-                }
-            })
+                    vm.clipboardSourceBundleID = nil
+                })
+            for app in apps {
+                items.append(
+                    PopoverMenuItem(
+                        title: app.name,
+                        icon: app.path.map { .file(path: $0) } ?? .symbol("app")
+                    ) {
+                        vm.clipboardSourceBundleID = app.bundleID
+                    })
+            }
+        }
+        return PopoverMenuContent(items: items)
     }
 
     private var fileSearchFilterContent: PopoverMenuContent {
@@ -435,6 +460,7 @@ struct RootPaletteView: View {
             .onChange(of: vm.query) {
                 resetCompactSelection()
                 if vm.collapseQueryLineBreaks() { return }
+                if vm.mode == .fileSearch { core.fileSearchCoordinator.clearMultiSelection() }
                 land(restoringSelection: true)
                 if vm.mode == .fileSearch {
                     fileSearch.search(
@@ -457,13 +483,16 @@ struct RootPaletteView: View {
             .modifier(ExtensionSelectionForwarder(screen: extensionScreen, selection: vm.selection))
             // A narrower list means the old index points at a different row, or at none.
             .onChange(of: vm.clipboardFilter) { land(restoringSelection: true) }
+            .onChange(of: vm.clipboardSourceBundleID) { land(restoringSelection: true) }
             // The filter is part of the query, so narrowing re-runs it rather than thinning rows.
             .onChange(of: vm.fileSearchFilter) {
+                core.fileSearchCoordinator.clearMultiSelection()
                 land()
                 fileSearch.search(
                     vm.query, filter: vm.fileSearchFilter, scopedFolder: vm.fileSearchFolderScope)
             }
             .onChange(of: vm.fileSearchFolderScope) {
+                core.fileSearchCoordinator.clearMultiSelection()
                 land()
                 if vm.mode == .fileSearch {
                     fileSearch.search(
@@ -472,9 +501,12 @@ struct RootPaletteView: View {
             }
             .onChange(of: vm.mode) {
                 vm.clipboardFilter = .all
+                vm.clipboardSourceBundleID = nil
                 vm.fileSearchFilter = .all
                 vm.fileSearchFolderScope = nil
                 vm.fileSearchFolderStack.removeAll()
+                core.fileSearchCoordinator.clearMultiSelection()
+                vm.queryHistoryIndex = nil
                 vm.emojiCategoryFilter = .all
                 vm.emojiGridColumnsOverride = nil
                 if menuOpen { closeMenus() }
@@ -571,6 +603,10 @@ struct RootPaletteView: View {
                     core.paletteCoordinator.expandFromCompact()
                     return .handled
                 }
+                if vm.mode == .fileSearch, press.modifiers == .shift {
+                    return core.fileSearchCoordinator.extendMultiSelection(by: 1) ? .handled : .ignored
+                }
+                if vm.mode == .fileSearch { core.fileSearchCoordinator.clearMultiSelection() }
                 return moveVertically(1)
             }
             .onKeyPress(keys: [.upArrow], phases: [.down, .repeat]) { press in
@@ -582,6 +618,20 @@ struct RootPaletteView: View {
                     return .handled
                 }
                 if vm.isComposing { return .ignored }
+                if vm.mode == .fileSearch, press.modifiers == .shift {
+                    return core.fileSearchCoordinator.extendMultiSelection(by: -1) ? .handled : .ignored
+                }
+                if vm.mode == .fileSearch { core.fileSearchCoordinator.clearMultiSelection() }
+                // Recall recent launcher queries on ↑ when at the top of an empty search bar.
+                if vm.mode == .launcher, press.modifiers.isEmpty, vm.selection == 0,
+                   !vm.queryHistory.isEmpty,
+                   (vm.query.isEmpty || vm.queryHistoryIndex != nil)
+                {
+                    let nextIdx = vm.queryHistoryIndex.map { min($0 + 1, vm.queryHistory.count - 1) } ?? 0
+                    vm.queryHistoryIndex = nextIdx
+                    vm.rewriteQuery(vm.queryHistory[nextIdx])
+                    return .handled
+                }
                 return moveVertically(-1)
             }
             .onKeyPress(keys: [.leftArrow], phases: [.down, .repeat]) { press in
@@ -638,6 +688,10 @@ struct RootPaletteView: View {
                 // An open control list owns Escape before the palette beneath it.
                 if vm.isControlListOpen { return .ignored }
                 if vm.isComposing, !menuOpen { return .ignored }
+                if !menuOpen, vm.mode == .fileSearch, vm.fileSearchSelectedIDs.count > 1 {
+                    core.fileSearchCoordinator.clearMultiSelection()
+                    return .handled
+                }
                 if !menuOpen, vm.mode == .fileSearch, vm.query.isEmpty,
                     core.fileSearchCoordinator.popFolderScope()
                 {
@@ -846,7 +900,11 @@ struct RootPaletteView: View {
             if !isCollapsed, vm.mode == .clipboard {
                 headerGutter(width: metrics.spacing.md)
                 ClipboardFilterButton(
-                    filter: vm.clipboardFilter, isOpen: openMenu == .clipboardFilter,
+                    filter: vm.clipboardFilter,
+                    sourceAppName: vm.clipboardSourceBundleID.map {
+                        core.clipboardCoordinator.sourceAppName(for: $0)
+                    },
+                    isOpen: openMenu == .clipboardFilter,
                     action: toggleClipboardFilter)
             }
             if !isCollapsed, vm.mode == .fileSearch {
@@ -1620,6 +1678,13 @@ struct RootPaletteView: View {
             argumentFocused = incomplete
             searchFocused = false
             return
+        }
+        let trimmed = vm.query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if vm.mode == .launcher, !trimmed.isEmpty {
+            vm.queryHistory.removeAll { $0 == trimmed }
+            vm.queryHistory.insert(trimmed, at: 0)
+            if vm.queryHistory.count > 25 { vm.queryHistory.removeLast() }
+            vm.queryHistoryIndex = nil
         }
         let screen = screen
         screen.activate(at: selection(in: screen))

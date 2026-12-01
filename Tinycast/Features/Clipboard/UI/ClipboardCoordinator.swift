@@ -98,6 +98,82 @@ final class ClipboardCoordinator {
         }
     }
 
+    func quickLook(_ item: ClipboardItem) -> Bool {
+        let path: String?
+        switch item.kind {
+        case .image: path = item.imagePath
+        case .file: path = item.filePath
+        case .text: path = nil
+        }
+        guard let path, FileManager.default.fileExists(atPath: path) else { return false }
+        var isDir: ObjCBool = false
+        FileManager.default.fileExists(atPath: path, isDirectory: &isDir)
+        let fileResult = FileSearchResult(
+            url: URL(fileURLWithPath: path),
+            isDirectory: isDir.boolValue,
+            homeDirectory: FileManager.default.homeDirectoryForCurrentUser)
+        let callbacks = FileQuickLookController.Callbacks(
+            onOpen: { [weak self] _ in self?.openClip(item) },
+            onShowInFinder: { [weak self] _ in self?.revealClip(item) },
+            onStep: nil,
+            onDismiss: { [weak self] in self?.windowController.restoreKeyFocusIfVisible() }
+        )
+        core.fileSearchCoordinator.quickLookController.toggle(
+            fileResult,
+            anchorFrame: windowController.visibleFrame,
+            callbacks: callbacks)
+        return true
+    }
+
+    func quickLookCurrentSelection() -> Bool {
+        guard palette.mode == .clipboard else { return false }
+        var list = clipboardStore.search(palette.query, filter: palette.clipboardFilter)
+        if let sourceID = palette.clipboardSourceBundleID {
+            list = list.filter { $0.sourceBundleID == sourceID }
+        }
+        guard !list.isEmpty else { return false }
+        let index = min(max(palette.selection, 0), list.count - 1)
+        return quickLook(list[index])
+    }
+
+    func applyTransform(_ transformed: String, label: String) {
+        let previous = windowController.previousApp
+        if settings.clipboardDefaultAction == .copy {
+            Paster.copyPlainText(transformed)
+            paletteCoordinator.hidePalette(restoreFocus: true)
+            core.showMessage(String(localized: "Copied (\(label))"))
+        } else {
+            paletteCoordinator.hidePalette(restoreFocus: false)
+            Paster.pasteString(transformed, previousApp: previous)
+        }
+    }
+
+    func sourceApps() -> [(bundleID: String, name: String, path: String?)] {
+        var seen = Set<String>()
+        var apps: [(bundleID: String, name: String, path: String?)] = []
+        for item in clipboardStore.items {
+            guard let bundleID = item.sourceBundleID, !bundleID.isEmpty,
+                  seen.insert(bundleID).inserted
+            else { continue }
+            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+            let name = url.map {
+                FileManager.default.displayName(atPath: $0.path)
+                    .replacingOccurrences(of: ".app", with: "")
+            } ?? bundleID.split(separator: ".").last.map(String.init) ?? bundleID
+            apps.append((bundleID, name, url?.path))
+            if apps.count >= 12 { break }
+        }
+        return apps
+    }
+
+    func sourceAppName(for bundleID: String) -> String {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+            return FileManager.default.displayName(atPath: url.path)
+                .replacingOccurrences(of: ".app", with: "")
+        }
+        return bundleID.split(separator: ".").last.map(String.init) ?? bundleID
+    }
+
     /// A file's path stays valid text after the file goes, so this never reports it missing.
     func pasteAsPlainText(_ item: ClipboardItem) {
         let previous = windowController.previousApp

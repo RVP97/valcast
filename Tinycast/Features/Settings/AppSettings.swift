@@ -317,6 +317,14 @@ final class AppSettings {
         didSet { defaults.set(fileSearchEnabled, forKey: Key.fileSearchEnabled.rawValue) }
     }
 
+    var colorPickerEnabled: Bool {
+        didSet { defaults.set(colorPickerEnabled, forKey: Key.colorPickerEnabled.rawValue) }
+    }
+
+    var colorPickerFormat: String {
+        didSet { defaults.set(colorPickerFormat, forKey: Key.colorPickerFormat.rawValue) }
+    }
+
     /// Tilde-abbreviated, so a backup taken on one machine still points somewhere on another.
     var fileSearchScopes: [String] {
         didSet { defaults.set(fileSearchScopes, forKey: Key.fileSearchScopes.rawValue) }
@@ -767,6 +775,8 @@ final class AppSettings {
         case .fileSearchRemovedDefaultPatterns: adopt(\.fileSearchRemovedDefaultPatterns, from: stored)
         case .fileSearchShowInLauncher: adopt(\.fileSearchShowInLauncher, from: stored)
         case .fileSearchIncludesHiddenFiles: adopt(\.fileSearchIncludesHiddenFiles, from: stored)
+        case .colorPickerEnabled: adopt(\.colorPickerEnabled, from: stored)
+        case .colorPickerFormat: adopt(\.colorPickerFormat, from: stored)
         case .notesEnabled: adopt(\.notesEnabled, from: stored)
         case .notesRendersMarkdown: adopt(\.notesRendersMarkdown, from: stored)
         case .notesShowsFormattingBar: adopt(\.notesShowsFormattingBar, from: stored)
@@ -962,6 +972,8 @@ final class AppSettings {
         fileSearchShowInLauncher = defaults.bool(forKey: Key.fileSearchShowInLauncher.rawValue)
         fileSearchIncludesHiddenFiles = defaults.bool(
             forKey: Key.fileSearchIncludesHiddenFiles.rawValue)
+        colorPickerEnabled = defaults.object(forKey: Key.colorPickerEnabled.rawValue) as? Bool ?? true
+        colorPickerFormat = defaults.string(forKey: Key.colorPickerFormat.rawValue) ?? ColorPickerFormat.hex.rawValue
         notesEnabled = defaults.bool(forKey: Key.notesEnabled.rawValue)
         dictationEnabled = defaults.bool(forKey: Key.dictationEnabled.rawValue)
         dictationMode =

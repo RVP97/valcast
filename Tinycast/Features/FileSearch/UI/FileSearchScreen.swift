@@ -39,6 +39,8 @@ struct FileSearchScreen: PaletteScreen {
 
     var primaryActionTitle: String {
         if needsAccess { return String(localized: "Open Privacy Settings") }
+        let selectedCount = vm.fileSearchSelectedIDs.count
+        if selectedCount > 1 { return String(localized: "Open \(selectedCount) Items") }
         guard let result = result(at: vm.selection) else { return String(localized: "Open File") }
         return result.isDirectory ? String(localized: "Open Folder") : String(localized: "Open File")
     }
@@ -51,6 +53,10 @@ struct FileSearchScreen: PaletteScreen {
 
     func actions(at selection: Int) -> PopoverMenuContent? {
         guard let result = result(at: selection) else { return nil }
+        let batch = core.fileSearchCoordinator.selectedResults(fallback: result)
+        if batch.count > 1 {
+            return FileSearchActionsMenu.batchContent(results: batch, core: core)
+        }
         return FileSearchActionsMenu.content(
             result: result, core: core, target: vm.pasteTarget, inFileSearch: true)
     }
@@ -70,6 +76,11 @@ struct FileSearchScreen: PaletteScreen {
             return
         }
         guard let result = result(at: selection) else { return }
+        let batch = core.fileSearchCoordinator.selectedResults(fallback: result)
+        if batch.count > 1 {
+            core.fileSearchCoordinator.openMany(batch)
+            return
+        }
         core.fileSearchCoordinator.open(result)
     }
 
@@ -80,7 +91,16 @@ struct FileSearchScreen: PaletteScreen {
     }
 
     func perform(_ shortcut: PaletteShortcut, at selection: Int) -> Bool {
+        if case .favoriteSlot(let index) = shortcut {
+            guard rows.indices.contains(index) else { return false }
+            core.fileSearchCoordinator.open(rows[index])
+            return true
+        }
         guard let result = result(at: selection) else { return false }
+        let batch = core.fileSearchCoordinator.selectedResults(fallback: result)
+        if batch.count > 1 {
+            return FileSearchActionsMenu.performBatch(shortcut, results: batch, core: core)
+        }
         return FileSearchActionsMenu.perform(shortcut, result: result, core: core)
     }
 
@@ -99,9 +119,16 @@ struct FileSearchScreen: PaletteScreen {
                     title: listTitle,
                     results: rows,
                     selectedID: selected?.id,
+                    multiSelectedIDs: vm.fileSearchSelectedIDs,
                     scroll: scroll,
                     isSearchingContent: session.isSearchingContent,
-                    onSelect: { result in vm.selection = rows.firstIndex(of: result) ?? 0 },
+                    onSelect: { result in
+                        core.fileSearchCoordinator.clearMultiSelection()
+                        vm.selection = rows.firstIndex(of: result) ?? 0
+                    },
+                    onToggleMultiSelect: { result in
+                        core.fileSearchCoordinator.toggleMultiSelection(for: result)
+                    },
                     onActivate: { core.fileSearchCoordinator.open($0) },
                     onActions: { result in
                         if let index = rows.firstIndex(of: result) { vm.selection = index }
@@ -115,6 +142,7 @@ struct FileSearchScreen: PaletteScreen {
                     .frame(width: Theme.Size.hairline)
                 FileSearchPreview(
                     result: selected,
+                    query: vm.query,
                     onQuickLook: { core.fileSearchCoordinator.quickLook($0) },
                     onEnterFolder: { core.fileSearchCoordinator.enterFolderScope($0) }
                 )
@@ -202,14 +230,7 @@ struct FileSearchScopePill: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(
-            RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
-                .fill(hovered ? Theme.Colors.rowHover : Theme.Colors.cardFill)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
-                .strokeBorder(Theme.Colors.cardStroke, lineWidth: 1)
-        )
+        .glassEffect(.regular.interactive(), in: Capsule())
         .onHover { hovered = $0 }
         .help("\(tooltipPath)  ·  ⇧⇥ or ⌫ to go up")
     }
@@ -252,6 +273,12 @@ enum FileSearchActionsMenu {
 
         primary.append(
             PopoverMenuItem(
+                title: String(localized: "Open in Terminal"), systemImage: "terminal"
+            ) { coordinator.openInTerminal(result) }
+        )
+
+        primary.append(
+            PopoverMenuItem(
                 title: String(localized: "Get Info in Finder"), systemImage: "info.circle",
                 shortcut: "⌘I"
             ) { coordinator.showInfoInFinder(result) }
@@ -260,6 +287,12 @@ enum FileSearchActionsMenu {
         primary.append(
             PopoverMenuItem(title: String(localized: "Share…"), systemImage: "square.and.arrow.up") {
                 coordinator.share(result)
+            }
+        )
+
+        primary.append(
+            PopoverMenuItem(title: String(localized: "Compress (.zip)"), systemImage: "archivebox") {
+                coordinator.compress([result])
             }
         )
 
@@ -302,11 +335,61 @@ enum FileSearchActionsMenu {
                     title: String(localized: "Copy Path"), systemImage: "doc.on.clipboard", shortcut: "⌃⌘C"
                 ) { coordinator.copyPath(result) },
                 PopoverMenuItem(
+                    title: String(localized: "Copy Relative Path"), systemImage: "doc.on.clipboard"
+                ) { coordinator.copyRelativePath(result) },
+                PopoverMenuItem(
                     title: String(localized: "Move to Trash"), systemImage: "trash", startsSection: true,
                     shortcut: "⌃X", isDestructive: true
                 ) { coordinator.trash(result) }
             ]
         return PopoverMenuContent(header: result.name, items: items)
+    }
+
+    static func batchContent(results: [FileSearchResult], core: AppCore) -> PopoverMenuContent {
+        let coordinator = core.fileSearchCoordinator
+        let count = results.count
+        let items: [PopoverMenuItem] = [
+            PopoverMenuItem(
+                title: String(localized: "Open \(count) Items"), systemImage: "arrow.up.forward.app",
+                shortcut: "↵"
+            ) { coordinator.openMany(results) },
+            PopoverMenuItem(
+                title: String(localized: "Compress \(count) Items (.zip)"), systemImage: "archivebox"
+            ) { coordinator.compress(results) },
+            PopoverMenuItem(
+                title: String(localized: "Share \(count) Items…"), systemImage: "square.and.arrow.up"
+            ) { coordinator.shareMany(results) },
+            PopoverMenuItem(
+                title: String(localized: "Copy \(count) Files"), systemImage: "doc.on.clipboard",
+                startsSection: true, shortcut: "⇧⌘C"
+            ) { coordinator.copyFiles(results) },
+            PopoverMenuItem(
+                title: String(localized: "Copy \(count) Paths"), systemImage: "doc.on.clipboard",
+                shortcut: "⌃⌘C"
+            ) { coordinator.copyPaths(results) },
+            PopoverMenuItem(
+                title: String(localized: "Clear Selection"), systemImage: "xmark.circle",
+                startsSection: true, shortcut: "Esc"
+            ) { coordinator.clearMultiSelection() },
+            PopoverMenuItem(
+                title: String(localized: "Move \(count) Items to Trash"), systemImage: "trash",
+                startsSection: true, shortcut: "⌃X", isDestructive: true
+            ) { coordinator.trashMany(results) }
+        ]
+        return PopoverMenuContent(header: String(localized: "\(count) Items Selected"), items: items)
+    }
+
+    static func performBatch(
+        _ shortcut: PaletteShortcut, results: [FileSearchResult], core: AppCore
+    ) -> Bool {
+        let coordinator = core.fileSearchCoordinator
+        switch shortcut {
+        case .copyFile: coordinator.copyFiles(results)
+        case .copyPath: coordinator.copyPaths(results)
+        case .delete: coordinator.trashMany(results)
+        default: return false
+        }
+        return true
     }
 
     /// No ⌃⇧X: there is no "all" to trash, only the one row.

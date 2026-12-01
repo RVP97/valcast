@@ -197,6 +197,10 @@ final class LauncherCoordinator {
         case .openCamera:
             dismissPalette()
             Task { await core.cameraCoordinator.show() }
+        case .pickColor:
+            core.colorPickerCoordinator.pickColor()
+        case .colorHistory:
+            core.colorPickerCoordinator.showHistory()
         case .define:
             core.dictionaryCoordinator.show()
         case .openInBrowser, .runShellCommand:

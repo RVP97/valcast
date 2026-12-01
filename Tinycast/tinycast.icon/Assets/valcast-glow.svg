@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" role="img" aria-label="Valcast Glass Backing">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="62%" r="46%">
+      <stop offset="0%" stop-color="#3DF2B0" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#22B8CF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#1A1F26" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="8" y="8" width="84" height="84" rx="20" fill="url(#glow)"/>
+</svg>

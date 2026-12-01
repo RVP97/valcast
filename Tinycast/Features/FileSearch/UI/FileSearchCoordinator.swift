@@ -67,12 +67,53 @@ final class FileSearchCoordinator {
 
     /// Checks the switch before reading the session, so with it off the launcher observes nothing.
     func launcherFiles(for query: String) -> [FileSearchResult] {
-        guard settings.fileSearchEnabled, !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        else {
-            return []
+        guard settings.fileSearchEnabled else { return [] }
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let home = FileManager.default.homeDirectoryForCurrentUser
+
+        // When summoned over Finder with files selected and an empty bar, surface those immediately.
+        if trimmed.isEmpty {
+            return palette.finderSelectedFiles
+        }
+
+        // Smart paste: an existing pasted file path surfaces directly even if outside FileIndex scopes.
+        if let direct = Self.resolveDirectPath(trimmed, homeDirectory: home) {
+            return [direct]
+        }
+
+        let matchingFinder = palette.finderSelectedFiles.filter {
+            $0.name.localizedCaseInsensitiveContains(trimmed)
         }
         let results = showsFilesInLauncher && FileSearchQuery.answersLauncher(query) ? session.results : []
-        return FileSearchQuery.launcherResults(query, favorites: favoriteFiles, indexed: results)
+        let indexed = FileSearchQuery.launcherResults(query, favorites: favoriteFiles, indexed: results)
+        guard !matchingFinder.isEmpty else { return indexed }
+        var seen = Set(matchingFinder.map(\.id))
+        var merged = matchingFinder
+        for item in indexed where seen.insert(item.id).inserted {
+            merged.append(item)
+            if merged.count >= FileSearchQuery.launcherLimit { break }
+        }
+        return merged
+    }
+
+    private static func resolveDirectPath(_ text: String, homeDirectory: URL) -> FileSearchResult? {
+        let candidate: String
+        if text.hasPrefix("file://"), let url = URL(string: text), url.isFileURL {
+            candidate = url.path
+        } else if text == "~" {
+            candidate = homeDirectory.path
+        } else if text.hasPrefix("~/") {
+            candidate = homeDirectory.path + String(text.dropFirst(1))
+        } else if text.hasPrefix("/") {
+            candidate = text
+        } else {
+            return nil
+        }
+        let cleaned = candidate.trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: cleaned, isDirectory: &isDir) else { return nil }
+        return FileSearchResult(
+            url: URL(fileURLWithPath: cleaned), isDirectory: isDir.boolValue, homeDirectory: homeDirectory)
     }
 
     func applyLauncherFiles() {
@@ -132,7 +173,69 @@ final class FileSearchCoordinator {
         palette.fileSearchFolderStack.removeAll()
         palette.fileSearchFolderScope = nil
         palette.selection = 0
+        clearMultiSelection()
         session.search(palette.query, filter: palette.fileSearchFilter, scopedFolder: nil)
+    }
+
+    func clearMultiSelection() {
+        if !palette.fileSearchSelectedIDs.isEmpty {
+            palette.fileSearchSelectedIDs.removeAll()
+        }
+        palette.fileSearchSelectionAnchor = nil
+    }
+
+    func toggleMultiSelection(for result: FileSearchResult) {
+        let rows = session.results
+        if palette.fileSearchSelectedIDs.isEmpty, rows.indices.contains(palette.selection) {
+            palette.fileSearchSelectedIDs.insert(rows[palette.selection].id)
+        }
+        if palette.fileSearchSelectedIDs.contains(result.id) {
+            palette.fileSearchSelectedIDs.remove(result.id)
+        } else {
+            palette.fileSearchSelectedIDs.insert(result.id)
+        }
+        if let index = rows.firstIndex(of: result) {
+            palette.selection = index
+            palette.fileSearchSelectionAnchor = index
+        }
+    }
+
+    func extendMultiSelection(by delta: Int) -> Bool {
+        let rows = session.results
+        guard !rows.isEmpty else { return false }
+        let current = min(max(palette.selection, 0), rows.count - 1)
+        let anchor = palette.fileSearchSelectionAnchor ?? current
+        let next = min(max(current + delta, 0), rows.count - 1)
+        palette.fileSearchSelectionAnchor = anchor
+        palette.selection = next
+        let lower = min(anchor, next)
+        let upper = max(anchor, next)
+        palette.fileSearchSelectedIDs = Set(rows[lower...upper].map(\.id))
+        palette.followToken = UUID()
+        return true
+    }
+
+    func selectedResults(fallback: FileSearchResult?) -> [FileSearchResult] {
+        guard palette.fileSearchSelectedIDs.count > 1 else {
+            return fallback.map { [$0] } ?? []
+        }
+        return session.results.filter { palette.fileSearchSelectedIDs.contains($0.id) }
+    }
+
+    func refreshFinderSelection(previousApp: NSRunningApplication?) {
+        guard settings.fileSearchEnabled,
+              previousApp?.bundleIdentifier == "com.apple.finder"
+        else {
+            if !palette.finderSelectedFiles.isEmpty {
+                palette.finderSelectedFiles = []
+            }
+            return
+        }
+        Task { [weak self] in
+            let files = await FinderSelection.currentFiles()
+            guard let self, self.palette.isVisible else { return }
+            self.palette.finderSelectedFiles = files
+        }
     }
 
     func quickLookCurrentSelection() -> Bool {
@@ -254,6 +357,154 @@ final class FileSearchCoordinator {
     func copyPath(_ result: FileSearchResult) {
         Paster.copyPlainText(result.id)
         core.showMessage(String(localized: "Copied path"))
+    }
+
+    func copyRelativePath(_ result: FileSearchResult) {
+        let base: String
+        if let scoped = palette.fileSearchFolderScope {
+            base = scoped.path
+        } else {
+            base = FileManager.default.homeDirectoryForCurrentUser.path
+        }
+        let prefix = base.hasSuffix("/") ? base : base + "/"
+        let relative = result.id.hasPrefix(prefix)
+            ? String(result.id.dropFirst(prefix.count))
+            : result.id
+        Paster.copyPlainText(relative)
+        core.showMessage(String(localized: "Copied relative path"))
+    }
+
+    func openInTerminal(_ result: FileSearchResult) {
+        let directory = result.isDirectory ? result.url : result.url.deletingLastPathComponent()
+        paletteCoordinator.hidePalette(restoreFocus: false)
+        let preferredTerminals = [
+            "com.mitchellh.ghostty",
+            "com.googlecode.iterm2",
+            "dev.warp.Warp-Stable",
+            "com.apple.Terminal"
+        ]
+        let terminalURL = preferredTerminals
+            .compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
+            .first
+        Task {
+            do {
+                if let terminalURL {
+                    _ = try await NSWorkspace.shared.open(
+                        [directory],
+                        withApplicationAt: terminalURL,
+                        configuration: NSWorkspace.OpenConfiguration())
+                } else {
+                    _ = try await NSWorkspace.shared.open(
+                        directory, configuration: NSWorkspace.OpenConfiguration())
+                }
+            } catch {
+                await core.showNotice(
+                    title: String(localized: "Couldn’t Open Terminal"),
+                    message: error.localizedDescription,
+                    symbol: "terminal", tone: .danger)
+            }
+        }
+    }
+
+    func openMany(_ results: [FileSearchResult]) {
+        guard !results.isEmpty else { return }
+        clearMultiSelection()
+        paletteCoordinator.hidePalette(restoreFocus: false)
+        Task {
+            for item in results {
+                _ = try? await NSWorkspace.shared.open(
+                    item.url, configuration: NSWorkspace.OpenConfiguration())
+            }
+        }
+    }
+
+    func copyFiles(_ results: [FileSearchResult]) {
+        guard !results.isEmpty else { return }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.writeObjects(results.map { $0.url as NSURL })
+        clearMultiSelection()
+        core.showMessage(String(localized: "Copied \(results.count) files"))
+    }
+
+    func copyPaths(_ results: [FileSearchResult]) {
+        guard !results.isEmpty else { return }
+        Paster.copyPlainText(results.map(\.id).joined(separator: "\n"))
+        clearMultiSelection()
+        core.showMessage(String(localized: "Copied \(results.count) paths"))
+    }
+
+    func shareMany(_ results: [FileSearchResult]) {
+        guard !results.isEmpty, let anchor = paletteCoordinator.anchorView else { return }
+        let providers = results.compactMap { NSItemProvider(contentsOf: $0.url) }
+        guard !providers.isEmpty else { return }
+        let picker = NSSharingServicePicker(items: providers)
+        sharePicker = picker
+        picker.show(
+            relativeTo: CGRect(
+                x: anchor.bounds.maxX, y: anchor.bounds.midY, width: 0, height: 0),
+            of: anchor, preferredEdge: .maxX)
+    }
+
+    func compress(_ results: [FileSearchResult]) {
+        guard let first = results.first else { return }
+        let parentDir = first.url.deletingLastPathComponent()
+        let baseName = results.count == 1 ? first.name : "Archive"
+        var destination = parentDir.appendingPathComponent("\(baseName).zip")
+        var suffix = 2
+        while FileManager.default.fileExists(atPath: destination.path) {
+            destination = parentDir.appendingPathComponent("\(baseName) \(suffix).zip")
+            suffix += 1
+        }
+        let sourcePaths = results.map(\.url.path)
+        let destPath = destination.path
+        clearMultiSelection()
+        core.showMessage(String(localized: "Compressing \(results.count) items…"))
+        Task {
+            let success = await Task.detached(priority: .userInitiated) {
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+                proc.currentDirectoryURL = parentDir
+                let relativeInputs = sourcePaths.map { URL(fileURLWithPath: $0).lastPathComponent }
+                proc.arguments = ["-r", "-q", destPath] + relativeInputs
+                do {
+                    try proc.run()
+                    proc.waitUntilExit()
+                    return proc.terminationStatus == 0
+                } catch {
+                    return false
+                }
+            }.value
+            if success {
+                core.showMessage(String(localized: "Created \(destination.lastPathComponent)"))
+                AppLauncher.showInFinder(destination)
+            } else {
+                await core.showNotice(
+                    title: String(localized: "Couldn’t Compress Files"),
+                    message: String(localized: "Creating the zip archive failed."),
+                    symbol: "archivebox", tone: .danger)
+            }
+        }
+    }
+
+    func trashMany(_ results: [FileSearchResult]) {
+        guard !results.isEmpty else { return }
+        clearMultiSelection()
+        Task {
+            var trashed: [FileSearchResult] = []
+            for item in results {
+                let ok = await Task.detached(priority: .userInitiated) {
+                    (try? FileManager.default.trashItem(at: item.url, resultingItemURL: nil)) != nil
+                }.value
+                if ok { trashed.append(item) }
+            }
+            for item in trashed {
+                session.remove(item)
+            }
+            if !trashed.isEmpty {
+                core.showMessage(String(localized: "Moved \(trashed.count) items to Trash"))
+            }
+        }
     }
 
     func copyName(_ result: FileSearchResult) {

@@ -9,7 +9,11 @@ struct ClipboardScreen: PaletteScreen {
     let openActions: () -> Void
     let scrollToFollow: () -> Void
 
-    var rows: [ClipboardItem] { store.search(vm.query, filter: vm.clipboardFilter) }
+    var rows: [ClipboardItem] {
+        let base = store.search(vm.query, filter: vm.clipboardFilter)
+        guard let sourceID = vm.clipboardSourceBundleID else { return base }
+        return base.filter { $0.sourceBundleID == sourceID }
+    }
 
     var landingSelection: Int { store.landingIndex(in: vm.query, filter: vm.clipboardFilter) }
 
@@ -44,7 +48,15 @@ struct ClipboardScreen: PaletteScreen {
             deleteAll()
             return true
         case .pin: return pin(at: selection)
-        case .favoriteSlot(let index): return activatePinned(at: index)
+        case .quickLook:
+            guard let item = item(at: selection) else { return false }
+            return core.clipboardCoordinator.quickLook(item)
+        case .favoriteSlot(let index):
+            if activatePinned(at: index) { return true }
+            let list = rows
+            guard list.indices.contains(index) else { return false }
+            core.clipboardCoordinator.activate(list[index])
+            return true
         case .copyText:
             guard let item = item(at: selection), item.offersTextExtraction else { return false }
             core.clipboardCoordinator.copyImageText(item)
@@ -221,10 +233,31 @@ enum ClipboardActionsMenu {
         if item.kind != .text {
             items.append(
                 PopoverMenuItem(
+                    title: String(localized: "Quick Look"), systemImage: "eye", shortcut: "⌘Y"
+                ) {
+                    _ = core.clipboardCoordinator.quickLook(item)
+                })
+            items.append(
+                PopoverMenuItem(
                     title: String(localized: "Show in Finder"), systemImage: "folder", shortcut: "⌘F"
                 ) {
                     core.clipboardCoordinator.revealClip(item)
                 })
+        }
+        if item.kind == .text, let text = item.text, !text.isEmpty {
+            let transforms = ClipboardTextTransform.available(for: text)
+            for (index, transform) in transforms.enumerated() {
+                items.append(
+                    PopoverMenuItem(
+                        title: transform.title,
+                        systemImage: transform.systemImage,
+                        sectionTitle: index == 0 ? String(localized: "Transform") : nil,
+                        startsSection: index == 0
+                    ) {
+                        core.clipboardCoordinator.applyTransform(
+                            transform.output, label: transform.title)
+                    })
+            }
         }
         if item.kind == .file {
             items.append(
@@ -284,5 +317,84 @@ extension ClipboardDefaultAction {
         case .copy: return title
         case .pastePlainText: return String(localized: "Paste as Plain Text to \(target.name)")
         }
+    }
+}
+
+
+enum ClipboardTextTransform {
+    struct Option {
+        let title: String
+        let systemImage: String
+        let output: String
+    }
+
+    static func available(for text: String) -> [Option] {
+        var options: [Option] = []
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed != text, !trimmed.isEmpty {
+            options.append(Option(
+                title: String(localized: "Trim Whitespace"),
+                systemImage: "scissors",
+                output: trimmed))
+        }
+        if let pretty = prettyJSON(from: trimmed) {
+            options.append(Option(
+                title: String(localized: "Format JSON"),
+                systemImage: "curlybraces",
+                output: pretty))
+        }
+        if let minified = minifiedJSON(from: trimmed) {
+            options.append(Option(
+                title: String(localized: "Minify JSON"),
+                systemImage: "arrow.right.to.line.compact",
+                output: minified))
+        }
+        let upper = text.localizedUppercase
+        if upper != text {
+            options.append(Option(
+                title: String(localized: "UPPERCASE"),
+                systemImage: "textformat.size.larger",
+                output: upper))
+        }
+        let lower = text.localizedLowercase
+        if lower != text {
+            options.append(Option(
+                title: String(localized: "lowercase"),
+                systemImage: "textformat.size.smaller",
+                output: lower))
+        }
+        let titled = text.localizedCapitalized
+        if titled != text {
+            options.append(Option(
+                title: String(localized: "Title Case"),
+                systemImage: "textformat",
+                output: titled))
+        }
+        return options
+    }
+
+    static func prettyJSON(from text: String) -> String? {
+        guard (text.hasPrefix("{") && text.hasSuffix("}"))
+            || (text.hasPrefix("[") && text.hasSuffix("]")),
+            let data = text.data(using: .utf8),
+            let obj = try? JSONSerialization.jsonObject(with: data),
+            let formatted = try? JSONSerialization.data(
+                withJSONObject: obj, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
+            let str = String(data: formatted, encoding: .utf8)
+        else { return nil }
+        return str
+    }
+
+    static func minifiedJSON(from text: String) -> String? {
+        guard (text.hasPrefix("{") && text.hasSuffix("}"))
+            || (text.hasPrefix("[") && text.hasSuffix("]")),
+            let data = text.data(using: .utf8),
+            let obj = try? JSONSerialization.jsonObject(with: data),
+            let compact = try? JSONSerialization.data(
+                withJSONObject: obj, options: [.withoutEscapingSlashes]),
+            let str = String(data: compact, encoding: .utf8),
+            str != text
+        else { return nil }
+        return str
     }
 }

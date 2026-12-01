@@ -6,9 +6,11 @@ struct FileSearchList: View {
     let title: String
     let results: [FileSearchResult]
     let selectedID: FileSearchResult.ID?
+    let multiSelectedIDs: Set<FileSearchResult.ID>
     let scroll: ScrollIntent
     let isSearchingContent: Bool
     let onSelect: (FileSearchResult) -> Void
+    let onToggleMultiSelect: (FileSearchResult) -> Void
     let onActivate: (FileSearchResult) -> Void
     let onActions: (FileSearchResult) -> Void
     let onDropped: () -> Void
@@ -17,9 +19,11 @@ struct FileSearchList: View {
         title: String,
         results: [FileSearchResult],
         selectedID: FileSearchResult.ID?,
+        multiSelectedIDs: Set<FileSearchResult.ID> = [],
         scroll: ScrollIntent,
         isSearchingContent: Bool = false,
         onSelect: @escaping (FileSearchResult) -> Void,
+        onToggleMultiSelect: @escaping (FileSearchResult) -> Void = { _ in },
         onActivate: @escaping (FileSearchResult) -> Void,
         onActions: @escaping (FileSearchResult) -> Void,
         onDropped: @escaping () -> Void
@@ -27,9 +31,11 @@ struct FileSearchList: View {
         self.title = title
         self.results = results
         self.selectedID = selectedID
+        self.multiSelectedIDs = multiSelectedIDs
         self.scroll = scroll
         self.isSearchingContent = isSearchingContent
         self.onSelect = onSelect
+        self.onToggleMultiSelect = onToggleMultiSelect
         self.onActivate = onActivate
         self.onActions = onActions
         self.onDropped = onDropped
@@ -52,7 +58,15 @@ struct FileSearchList: View {
                         HStack(spacing: metrics.spacing.sm) {
                             SectionHeader(title: title, isFirst: true)
                             Spacer(minLength: 0)
-                            if isSearchingContent {
+                            if multiSelectedIDs.count > 1 {
+                                Text("\(multiSelectedIDs.count) selected")
+                                    .font(.system(size: 10.5, weight: .medium))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(Theme.Colors.cardFill))
+                                    .padding(.trailing, metrics.spacing.sm)
+                            } else if isSearchingContent {
                                 ProgressView()
                                     .controlSize(.mini)
                                     .padding(.trailing, metrics.spacing.sm)
@@ -65,15 +79,23 @@ struct FileSearchList: View {
                                 title: String(localized: "Matches in Content"),
                                 isFirst: index == 0)
                         }
+                        let isRowSelected = result.id == selectedID || multiSelectedIDs.contains(result.id)
                         FileSearchRow(
                             result: result,
-                            selected: result.id == selectedID,
-                            showsTabHint: result.isDirectory && result.id == selectedID
+                            selected: isRowSelected,
+                            showsTabHint: result.isDirectory && result.id == selectedID && multiSelectedIDs.count <= 1
                         )
                         .selectionFrame(result.id == selectedID)
                         .contentShape(Rectangle())
                         .onRowClick(
-                            select: { onSelect(result) }, activate: { onActivate(result) },
+                            select: {
+                                if NSEvent.modifierFlags.contains(.command) {
+                                    onToggleMultiSelect(result)
+                                } else {
+                                    onSelect(result)
+                                }
+                            },
+                            activate: { onActivate(result) },
                             drag: result.rowDrag(dropped: onDropped)
                         )
                         .onRightClick { onActions(result) }
