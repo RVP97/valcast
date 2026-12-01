@@ -6,32 +6,59 @@ const colorFormats = [
   { label: 'SwiftUI', value: 'Color(red: 0.239, green: 0.949, blue: 0.690)' },
 ];
 
-const builtInSuites = [
-  'Calculator & Currency',
-  'Snippets',
-  'Quicklinks',
-  'Window Management',
-  'Floating Notes',
-  'Emoji Picker',
-  'Apple Shortcuts',
-  'Menu Bar Search',
-  'Raycast Extensions (JSC)',
+const fullSuite = [
+  {
+    name: 'App launcher',
+    detail: 'Fuzzy app search, pinned favorites, aliases, quit or restart running apps, and built-in app uninstaller.',
+  },
+  {
+    name: 'Inline calculator',
+    detail: 'Math, units, live fiat and crypto rates, time zones, and natural dates like "days till 9 Apr".',
+  },
+  {
+    name: 'AI chat & Quick Actions',
+    detail: 'Apple Intelligence, Claude, Codex, Cursor, Grok, OpenCode, or your own API key, plus MCP tools and select-text actions.',
+  },
+  {
+    name: 'Window management & Rooms',
+    detail: '35 keyboard commands for halves, thirds, nudges, and displays, plus saved layouts, Rooms, and window switching.',
+  },
+  {
+    name: 'Snippets & Quicklinks',
+    detail: 'Expand keywords into Markdown or dynamic placeholders in any app, and launch parameterized URLs or folders.',
+  },
+  {
+    name: 'Calendar, notes & dictation',
+    detail: 'Join your next meeting, keep a floating note, dictate by hotkey, search menu bars, and run Apple Shortcuts.',
+  },
+  {
+    name: 'Hyper key & per-app hotkeys',
+    detail: 'Turn Caps Lock into Hyper, bind app-specific chords, trigger 32 system actions, and auto-switch input sources.',
+  },
+  {
+    name: 'Raycast extensions in JSC',
+    detail: 'Install extensions from the Raycast Store with no Node or build step, rendered natively in SwiftUI.',
+  },
+  {
+    name: 'Emoji, dictionary & camera',
+    detail: 'Search emoji and symbols, look up system definitions, or open a quick camera check right from the palette.',
+  },
 ];
 ---
 
 <section id="workflows" class="bg-[#0A0A0C] py-[112px] sm:py-[128px]">
   <div class="wrap">
-    <div class="max-w-[58ch]">
+    <div class="max-w-[60ch]">
       <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
-        Keyboard workflows without Electron overhead.
+        One palette for everything you do all day.
       </h2>
       <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
-        Every shortcut stays native to AppKit, so Quick Look, clipboard filtering, color sampling,
-        and Raycast extensions respond in milliseconds.
+        Valcast keeps Tinycast’s complete native command suite and adds the daily file, clipboard,
+        color, and keyboard tools power users rely on. Most modules stay off until you switch them on.
       </p>
     </div>
 
-    <!-- Clean 2x2 Matte Card Grid -->
+    <!-- Clean 2x2 Matte Card Grid for Valcast's Flagship Daily Tools -->
     <div class="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
       <!-- Card 1: Real macOS Quick Look -->
       <article class="matte-card flex flex-col justify-between overflow-hidden p-7 sm:p-8">
@@ -45,7 +72,7 @@ const builtInSuites = [
           </p>
         </div>
 
-        <div class="mt-8 rounded-[12px] bg-[#1C1E24] p-4 border border-white/[0.08]">
+        <div class="mt-8 rounded-[12px] border border-white/[0.08] bg-[#1C1E24] p-4">
           <div class="flex items-center justify-between border-b border-white/[0.07] pb-3 text-[13px]">
             <span class="font-medium text-[#F2F3F5]">spec-sheet.pdf</span>
             <span class="font-mono text-[12px] text-[#3DF2B0]">QLPreviewPanel</span>
@@ -79,7 +106,7 @@ const builtInSuites = [
           </p>
         </div>
 
-        <div class="mt-8 rounded-[12px] bg-[#1C1E24] p-4 border border-white/[0.08]">
+        <div class="mt-8 rounded-[12px] border border-white/[0.08] bg-[#1C1E24] p-4">
           <div class="flex items-center justify-between border-b border-white/[0.07] pb-3 text-[13px]">
             <span class="text-[#9CA1AC]">Filter: <span class="text-[#F2F3F5]">Xcode</span></span>
             <span class="flex gap-1"><kbd class="kbd">⌘</kbd><kbd class="kbd">P</kbd></span>
@@ -113,7 +140,7 @@ const builtInSuites = [
           </p>
         </div>
 
-        <div class="mt-8 rounded-[12px] bg-[#1C1E24] p-4 border border-white/[0.08]">
+        <div class="mt-8 rounded-[12px] border border-white/[0.08] bg-[#1C1E24] p-4">
           <div class="flex items-center justify-between border-b border-white/[0.07] pb-3">
             <div class="flex items-center gap-2.5">
               <span class="h-4 w-4 rounded-[4px] bg-[#3DF2B0]" aria-hidden="true"></span>
@@ -138,26 +165,35 @@ const builtInSuites = [
         </div>
       </article>
 
-      <!-- Card 4: Keyboard Ergonomics + Raycast Extensions -->
+      <!-- Card 4: Keyboard Ergonomics + Smart Paste -->
       <article class="matte-card flex flex-col justify-between overflow-hidden p-7 sm:p-8">
         <div>
           <h3 class="text-[20px] font-medium leading-[1.3] tracking-[-0.02em] text-[#F2F3F5]">
-            Quick-open with ⌘1–⌘9 and run Raycast extensions
+            Quick-open with ⌘1–⌘9 and Smart Paste
           </h3>
           <p class="mt-2.5 max-w-[46ch] text-[16px] leading-[1.55] text-[#C8CDD6]">
-            Recall previous queries with ↑, paste file paths, JSON, or hex codes directly into the
-            bar, and run Raycast extensions natively in JavaScriptCore.
+            Launch any result row directly by number, tap ↑ on an empty bar to recall prior queries,
+            or paste file paths, JSON, and hex colors directly into the prompt.
           </p>
         </div>
 
-        <div class="mt-8 rounded-[12px] bg-[#1C1E24] p-4 border border-white/[0.08]">
-          <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] text-[#D4D7DD] sm:grid-cols-3">
-            {builtInSuites.map((item) => (
-              <div class="truncate py-1">{item}</div>
-            ))}
+        <div class="mt-8 rounded-[12px] border border-white/[0.08] bg-[#1C1E24] p-4">
+          <div class="space-y-2.5 text-[13px]">
+            <div class="flex items-center justify-between border-b border-white/[0.07] pb-2.5 text-[#D4D7DD]">
+              <span class="font-mono text-[12.5px]">~/Desktop/release-notes.md</span>
+              <span class="font-mono text-[12px] text-[#3DF2B0]">File actions</span>
+            </div>
+            <div class="flex items-center justify-between border-b border-white/[0.07] pb-2.5 text-[#D4D7DD]">
+              <span class="font-mono text-[12.5px]">{"{\"ok\":true,\"items\":4}"}</span>
+              <span class="font-mono text-[12px] text-[#9CA1AC]">Formatted JSON</span>
+            </div>
+            <div class="flex items-center justify-between text-[#D4D7DD]">
+              <span class="font-mono text-[12.5px]">#3DF2B0</span>
+              <span class="font-mono text-[12px] text-[#9CA1AC]">Color swatch</span>
+            </div>
           </div>
-          <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3 text-[12.5px] text-[#9CA1AC]">
-            <span>Smart Paste: paths, JSON, colors</span>
+          <div class="mt-4 flex items-center justify-between border-t border-white/[0.07] pt-3 text-[12.5px] text-[#9CA1AC]">
+            <span>Numeric launch on every list</span>
             <span class="flex items-center gap-1">
               <kbd class="kbd">⌘</kbd><kbd class="kbd">1</kbd>
               <span class="px-0.5 text-[#6E7480]">to</span>
@@ -166,6 +202,25 @@ const builtInSuites = [
           </div>
         </div>
       </article>
+    </div>
+
+    <!-- Full Native Suite Directory (hairline 3-column architectural index) -->
+    <div class="mt-20">
+      <div class="flex flex-wrap items-baseline justify-between gap-4 border-b border-white/[0.1] pb-4">
+        <h3 class="text-[22px] font-medium tracking-[-0.025em] text-[#F2F3F5]">
+          Full native feature set
+        </h3>
+        <span class="text-[14px] text-[#8C919C]">Zero Electron · Zero third-party dependencies</span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+        {fullSuite.map((item) => (
+          <div class="border-b border-white/[0.08] py-6">
+            <h4 class="text-[16px] font-medium text-[#F2F3F5]">{item.name}</h4>
+            <p class="mt-1.5 text-[15px] leading-[1.6] text-[#9CA1AC]">{item.detail}</p>
+          </div>
+        ))}
+      </div>
     </div>
   </div>
 </section>

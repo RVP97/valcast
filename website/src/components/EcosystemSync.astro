@@ -1,0 +1,95 @@
+---
+const syncScope = [
+  {
+    item: 'Snippets, Quicklinks & Aliases',
+    where: 'Private iCloud (CloudKit)',
+  },
+  {
+    item: 'Favorites, Hotkeys & Window Layouts',
+    where: 'Private iCloud (CloudKit)',
+  },
+  {
+    item: 'Floating Notes & Workspace Rooms',
+    where: 'Private iCloud (CloudKit)',
+  },
+  {
+    item: 'Dotfiles & Git-tracked config',
+    where: 'Optional settings.json mirror',
+  },
+  {
+    item: 'Clipboard History & Keychain exclusions',
+    where: 'Local Mac only (3-month retention)',
+  },
+  {
+    item: 'AI chat, Calendar & Snippets listener',
+    where: 'Off by default until enabled',
+  },
+];
+
+const integrations = [
+  {
+    group: 'macOS system APIs',
+    items: 'Spotlight metadata, QLPreviewPanel, NSColorSampler, Finder selection, Apple Shortcuts, Calendar, System Settings, and Apple Intelligence.',
+  },
+  {
+    group: 'AI providers & MCP',
+    items: 'Apple Intelligence, Claude, Codex, Cursor, Grok, OpenCode, or your own API key, paired with Model Context Protocol servers.',
+  },
+  {
+    group: 'Raycast Store extensions',
+    items: 'Runs community extensions directly in JavaScriptCore and renders them in native SwiftUI with no Node runtime.',
+  },
+  {
+    group: 'One-click Raycast import',
+    items: 'Reads Raycast v2.0+ .rayconfig exports: shortcuts, favorites, snippets, quicklinks, aliases, clipboard history, and preferences.',
+  },
+];
+---
+
+<section id="sync" class="bg-[#0E0F12] py-[112px] sm:py-[128px]">
+  <div class="wrap">
+    <div class="max-w-[62ch]">
+      <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
+        Private iCloud Sync and deep macOS integration.
+      </h2>
+      <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
+        Valcast syncs across your Macs through your own Apple ID and CloudKit container with no
+        third-party accounts or subscription servers. Permissions are requested only when a module
+        first needs them, and restoring a backup can never auto-enable keystroke listening or
+        extensions.
+      </p>
+    </div>
+
+    <div class="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <!-- Left: iCloud & Privacy Boundary Table -->
+      <div class="lg:col-span-6">
+        <div class="border-b border-white/[0.12] pb-3.5 text-[15px] font-medium text-[#F2F3F5]">
+          Where your data lives
+        </div>
+        <dl class="divide-y divide-white/[0.08]">
+          {syncScope.map((row) => (
+            <div class="flex flex-col justify-between gap-1 py-4 sm:flex-row sm:items-baseline sm:gap-4">
+              <dt class="text-[15px] font-medium text-[#E6E8EC]">{row.item}</dt>
+              <dd class="font-mono text-[13px] text-[#9CA1AC] sm:text-right">{row.where}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <!-- Right: Integrations & Raycast Migration -->
+      <div class="lg:col-span-6">
+        <div class="border-b border-white/[0.12] pb-3.5 text-[15px] font-medium text-[#F2F3F5]">
+          Connects with your existing setup
+        </div>
+        <div class="divide-y divide-white/[0.08]">
+          {integrations.map((entry) => (
+            <div class="py-4">
+              <h3 class="text-[15.5px] font-medium text-[#F2F3F5]">{entry.group}</h3>
+              <p class="mt-1.5 text-[15px] leading-[1.6] text-[#9CA1AC]">{entry.items}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
