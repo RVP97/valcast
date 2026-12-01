@@ -44,6 +44,10 @@ final class UninstallCoordinator {
     /// The palette is already up, so this swaps the sub-screen rather than re-showing it.
     func beginUninstall(_ app: AppEntry) {
         guard app.kind == .application else { return }
+        if !FileManager.default.fileExists(atPath: app.url.path) {
+            appIndex.removeApplication(id: app.id, url: app.url)
+            removeUninstalledReferences(app)
+        }
         // What stops a name or a shared bundle-ID namespace being misattributed.
         let others = appIndex.apps.filter { $0.kind == .application && $0.id != app.id }
         session.begin(
@@ -87,7 +91,8 @@ final class UninstallCoordinator {
             let report = await UninstallRunner.moveToTrash(items)
             session.setTrashing(false)
 
-            if report.removedBundle {
+            if report.removedBundle || !FileManager.default.fileExists(atPath: app.url.path) {
+                appIndex.removeApplication(id: app.id, url: app.url)
                 removeUninstalledReferences(app)
                 await appIndex.refresh()
             }
@@ -115,7 +120,7 @@ final class UninstallCoordinator {
                 title: String(localized: "Couldn’t Open Get Info"),
                 message: String(
                     localized: """
-                        Allow Tinycast to control Finder in System Settings › Privacy & Security \
+                        Allow Valcast to control Finder in System Settings › Privacy & Security \
                         › Automation, then try again.
                         """),
                 symbol: "info.circle", tone: .danger)

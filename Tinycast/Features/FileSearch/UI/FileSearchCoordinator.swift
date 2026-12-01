@@ -122,6 +122,8 @@ final class FileSearchCoordinator {
     }
 
     func rebuildIndex() {
+        applyEnabled()
+        applyPolicy()
         indexer.rebuild()
     }
 

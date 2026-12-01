@@ -19710,6 +19710,58 @@
         }
       }
     },
+    "Accessibility is required to finish setting up Valcast.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedienungshilfen sind erforderlich, um die Einrichtung von Valcast abzuschließen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesibilidad es obligatoria para terminar de configurar Valcast."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’accessibilité est requise pour terminer la configuration de Valcast."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcastのセットアップを完了するにはアクセシビリティが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast 설정을 완료하려면 손쉬운 사용 권한이 필요합니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Acessibilidade é obrigatória para concluir a configuração do Valcast."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для завершения настройки Valcast требуется доступ к универсальному доступу."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要“辅助功能”权限才能完成 Valcast 的设置。"
+          }
+        }
+      }
+    },
     "Accessibility lets Tinycast paste clipboard items and insert snippets.": {
       "localizations": {
         "de": {
@@ -23596,6 +23648,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "请在“系统设置”中允许 Tinycast 使用麦克风。"
+          }
+        }
+      }
+    },
+    "Allow Valcast to control Finder in System Settings › Privacy & Security › Automation, then try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube Valcast in „Systemeinstellungen › Datenschutz & Sicherheit › Automation“, den Finder zu steuern, und versuche es dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite que Valcast controle el Finder en Ajustes del Sistema › Privacidad y seguridad › Automatización y vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez Valcast à contrôler le Finder dans Réglages Système › Confidentialité et sécurité › Automatisation, puis réessayez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定 › プライバシーとセキュリティ › オートメーションで、ValcastにFinderの操作を許可してから、もう一度お試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정 › 개인정보 보호 및 보안 › 자동화에서 Valcast가 Finder를 제어하도록 허용한 다음 다시 시도하십시오."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permita que o Valcast controle o Finder em Ajustes do Sistema › Privacidade e Segurança › Automação e tente novamente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите Valcast управлять Finder в разделе «Системные настройки» › «Конфиденциальность и безопасность» › «Автоматизация», затем повторите попытку."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“系统设置”›“隐私与安全性”›“自动化”中允许 Valcast 控制访达，然后重试。"
+          }
+        }
+      }
+    },
+    "Allow access so pasting, snippets, and file search work smoothly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube den Zugriff, damit Einfügen, Snippets und Dateisuche reibungslos funktionieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite el acceso para que el pegado, los snippets y la búsqueda de archivos funcionen sin problemas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez l’accès pour que le collage, les snippets et la recherche de fichiers fonctionnent parfaitement."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペースト、スニペット、ファイル検索がスムーズに動作するようアクセスを許可します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "붙여넣기, 스니펫, 파일 검색이 원활하게 작동하도록 접근을 허용하십시오."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permita o acesso para que colar, snippets e busca de arquivos funcionem perfeitamente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите доступ, чтобы вставка, сниппеты и поиск файлов работали без сбоев."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许访问，使粘贴、文本片段和文件搜索流畅运行。"
           }
         }
       }
@@ -35171,6 +35327,58 @@
         }
       }
     },
+    "Choose Your Style": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle deinen Stil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige tu estilo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez votre style"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スタイルを選択"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스타일 선택"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha seu estilo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите стиль"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择外观样式"
+          }
+        }
+      }
+    },
     "Choose a .rayconfig file exported from Raycast v2.0 or newer.": {
       "localizations": {
         "de": {
@@ -40273,6 +40481,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "紧凑"
+          }
+        }
+      }
+    },
+    "Compact Bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kompakte Leiste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra compacta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barre compacte"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンパクトバー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컴팩트 바"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra compacta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компактная строка"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紧凑栏"
           }
         }
       }
@@ -59659,6 +59919,58 @@
         }
       }
     },
+    "File Search reads your disk directly to build a private index on this Mac. In System Settings › Privacy & Security › Full Disk Access, turn on Valcast. If it isn’t listed, click + and choose Valcast from Applications. If access still shows as required, quit and reopen Valcast.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dateisuche liest deinen Datenträger direkt, um auf diesem Mac einen privaten Index zu erstellen. Aktiviere Valcast in „Systemeinstellungen › Datenschutz & Sicherheit › Festplattenvollzugriff“. Falls Valcast nicht aufgeführt ist, klicke auf „+“ und wähle Valcast im Ordner „Programme“ aus. Wenn der Zugriff weiterhin als erforderlich angezeigt wird, beende Valcast und öffne es erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La búsqueda de archivos lee tu disco directamente para crear un índice privado en este Mac. En Ajustes del Sistema › Privacidad y seguridad › Acceso total al disco, activa Valcast. Si no aparece en la lista, haz clic en + y elige Valcast en Aplicaciones. Si el acceso sigue apareciendo como necesario, sal de Valcast y vuelve a abrirlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La recherche de fichiers lit directement votre disque pour créer un index privé sur ce Mac. Dans Réglages Système › Confidentialité et sécurité › Accès complet au disque, activez Valcast. S’il ne figure pas dans la liste, cliquez sur + et choisissez Valcast dans Applications. Si l’accès est toujours signalé comme requis, quittez puis rouvrez Valcast."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル検索は、ディスクを直接読み取って、このMac上にプライベートなインデックスを作成します。システム設定 › プライバシーとセキュリティ › フルディスクアクセスで、Valcastをオンにしてください。一覧にない場合は、+をクリックして「アプリケーション」からValcastを選択します。それでもアクセスが必要と表示される場合は、Valcastを終了してからもう一度開いてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 검색은 디스크를 직접 읽어 이 Mac에 비공개 색인을 만듭니다. 시스템 설정 › 개인정보 보호 및 보안 › 전체 디스크 접근 권한에서 Valcast를 켜십시오. 목록에 없으면 +를 클릭하고 응용 프로그램에서 Valcast를 선택하십시오. 그래도 접근 권한이 필요하다고 표시되면 Valcast를 종료한 후 다시 여십시오."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Busca de Arquivos lê seu disco diretamente para criar um índice privado neste Mac. Em Ajustes do Sistema › Privacidade e Segurança › Acesso Total ao Disco, ative o Valcast. Se ele não estiver na lista, clique em + e escolha o Valcast em Aplicativos. Se o acesso ainda aparecer como necessário, encerre e reabra o Valcast."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск файлов напрямую читает ваш диск, чтобы создать закрытый индекс на этом Mac. В разделе «Системные настройки» › «Конфиденциальность и безопасность» › «Доступ ко всему диску» включите Valcast. Если его нет в списке, нажмите «+» и выберите Valcast в папке «Программы». Если доступ по-прежнему отображается как необходимый, завершите Valcast и откройте его снова."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件搜索会直接读取你的磁盘，在这台 Mac 上建立私有索引。请在“系统设置”›“隐私与安全性”›“完全磁盘访问权限”中打开 Valcast。如果列表中没有，请点按 +，然后从“应用程序”中选取 Valcast。如果仍显示需要访问权限，请退出并重新打开 Valcast。"
+          }
+        }
+      }
+    },
     "File index": {
       "localizations": {
         "de": {
@@ -59707,6 +60019,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件索引"
+          }
+        }
+      }
+    },
+    "File index not built yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateiindex noch nicht erstellt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El índice de archivos aún no se ha creado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Index des fichiers non créé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルインデックスはまだ作成されていません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 색인이 아직 구축되지 않음"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Índice de arquivos ainda não criado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Индекс файлов еще не создан"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未建立文件索引"
           }
         }
       }
@@ -62584,6 +62948,58 @@
         }
       }
     },
+    "Full Window": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollständiges Fenster"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventana completa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenêtre complète"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルウィンドウ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 창"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Janela completa"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полное окно"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整窗口"
+          }
+        }
+      }
+    },
     "Fullscreen": {
       "localizations": {
         "de": {
@@ -63258,6 +63674,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "授予访问权限…"
+          }
+        }
+      }
+    },
+    "Grant Permissions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berechtigungen erteilen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conceder permisos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accorder les autorisations"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "権限を許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "권한 허용"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conceder permissões"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предоставить разрешения"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授予权限"
           }
         }
       }
@@ -75461,6 +75929,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "要允许 %@ 运行其工具吗？"
+          }
+        }
+      }
+    },
+    "Lets File Search index folders across your Mac for instant results.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ermöglicht der Dateisuche, Ordner auf deinem Mac für sofortige Ergebnisse zu indizieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite que la búsqueda de archivos indexe carpetas en tu Mac para ofrecer resultados al instante."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permet à la recherche de fichiers d’indexer les dossiers de votre Mac pour des résultats instantanés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル検索がMac全体のフォルダをインデックスし、瞬時に結果を表示できるようにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 검색이 Mac의 폴더를 색인하여 즉시 결과를 표시할 수 있게 합니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite que a Busca de Arquivos indexe pastas no seu Mac para resultados instantâneos."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позволяет поиску файлов индексировать папки на Mac для мгновенных результатов."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许文件搜索为 Mac 上的文件夹建立索引以提供即时结果。"
+          }
+        }
+      }
+    },
+    "Lets Valcast paste clipboard items, insert snippets, and manage windows.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ermöglicht Valcast das Einfügen aus der Zwischenablage, Snippets und die Fensterverwaltung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite a Valcast pegar elementos del portapapeles, insertar snippets y gestionar ventanas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permet à Valcast de coller le presse-papiers, d’insérer des snippets et de gérer les fenêtres."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcastがクリップボードのペースト、スニペットの挿入、ウィンドウ管理を行えるようにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast가 클립보드 항목을 붙여넣고, 스니펫을 삽입하며, 윈도우를 관리할 수 있게 합니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite que o Valcast cole itens da área de transferência, insira snippets e gerencie janelas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позволяет Valcast вставлять элементы из буфера обмена, применять сниппеты и управлять окнами."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许 Valcast 粘贴剪贴板项目、插入文本片段并管理窗口。"
           }
         }
       }
@@ -95233,6 +95805,110 @@
         }
       }
     },
+    "Opens as a slim bar and expands as soon as you type.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet als schmale Leiste und erweitert sich, sobald du tippst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se abre como una barra compacta y se expande en cuanto escribes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’ouvre comme une fine barre et se développe dès que vous saisissez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリムなバーとして開き、入力するとすぐに展開されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슬림한 바로 열리며 입력하는 즉시 확장됩니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre como uma barra compacta e se expande assim que você digita."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывается компактной строкой и разворачивается при вводе."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以精简搜索栏打开，输入时即刻展开。"
+          }
+        }
+      }
+    },
+    "Opens expanded with favorites, recent apps, and suggestions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet erweitert mit Favoriten, zuletzt genutzten Apps und Vorschlägen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se abre expandida con favoritos, apps recientes y sugerencias."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’ouvre développée avec vos favoris, apps récentes et suggestions."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お気に入り、最近使ったアプリ、提案を表示した状態で開きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "즐겨찾기, 최근 앱 및 제안과 함께 확장된 상태로 열립니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre expandida com favoritos, apps recentes e sugestões."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывается развернутым с избранным, недавними приложениями и подсказками."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开打开，显示收藏、最近使用的应用和建议。"
+          }
+        }
+      }
+    },
     "Opens to": {
       "localizations": {
         "de": {
@@ -99662,6 +100338,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "按下以开始或停止"
+          }
+        }
+      }
+    },
+    "Press ↵ to build the index now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücke ↵, um den Index jetzt zu erstellen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa ↵ para crear el índice ahora."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez sur ↵ pour créer l’index maintenant."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↵を押して今すぐインデックスを作成します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↵ 키를 눌러 지금 색인을 구축하십시오."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressione ↵ para criar o índice agora."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите ↵, чтобы создать индекс сейчас."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 ↵ 立即建立索引。"
+          }
+        }
+      }
+    },
+    "Press ↵ to rebuild the index, or open Settings ▸ File Search.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücke ↵, um den Index neu zu erstellen, oder öffne Einstellungen ▸ Dateisuche."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa ↵ para reconstruir el índice o abre Ajustes ▸ Búsqueda de archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez sur ↵ pour reconstruire l’index, ou ouvrez Réglages ▸ Recherche de fichiers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↵を押してインデックスを再構築するか、設定 ▸ ファイル検索を開いてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↵ 키를 눌러 색인을 다시 구축하거나 설정 ▸ 파일 검색을 여십시오."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressione ↵ para reconstruir o índice ou abra Ajustes ▸ Busca de Arquivos."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите ↵, чтобы перестроить индекс, или откройте «Настройки» ▸ «Поиск файлов»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 ↵ 重建索引，或打开“设置”▸“文件搜索”。"
           }
         }
       }
@@ -143657,6 +144437,58 @@
         }
       }
     },
+    "Valcast was updated while it was running. Open Settings again after it relaunches.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast wurde aktualisiert, während es lief. Öffne die Einstellungen nach dem Neustart erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast se actualizó mientras estaba abierto. Abre Ajustes de nuevo cuando vuelva a abrirse."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast a été mis à jour pendant son exécution. Rouvrez les Réglages après son redémarrage."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcastは実行中にアップデートされました。再起動後に、もう一度設定を開いてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast가 실행 중에 업데이트되었습니다. 다시 실행한 후 설정을 다시 여십시오."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Valcast foi atualizado enquanto estava aberto. Abra os Ajustes novamente depois que ele reabrir."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast обновился во время работы. Откройте настройки снова после перезапуска."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast 在运行期间已更新。请在它重新打开后再次打开“设置”。"
+          }
+        }
+      }
+    },
     "Value": {
       "comment": "The secret value of an HTTP header",
       "localizations": {
@@ -146740,6 +147572,58 @@
         }
       }
     },
+    "You can grant Full Disk Access now or later in Settings › File Search.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst den Festplattenvollzugriff jetzt oder später unter Einstellungen › Dateisuche erteilen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes conceder Acceso total al disco ahora o más tarde en Ajustes › Búsqueda de archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez accorder l’accès complet au disque maintenant ou plus tard dans Réglages › Recherche de fichiers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルディスクアクセスは今すぐ、または後で設定 › ファイル検索から許可できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 디스크 접근 권한은 지금 또는 나중에 설정 › 파일 검색에서 허용할 수 있습니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você pode conceder Acesso Total ao Disco agora ou depois em Ajustes › Busca de Arquivos."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ ко всему диску можно выдать сейчас или позже в «Настройках» › «Поиск файлов»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可以现在授予完全磁盘访问权限，或稍后在“设置”›“文件搜索”中授予。"
+          }
+        }
+      }
+    },
     "You can recover it from the Trash in Finder.": {
       "localizations": {
         "de": {
@@ -146840,6 +147724,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭后，“检查更新”仍然可用。"
+          }
+        }
+      }
+    },
+    "You can switch anytime in Settings › General.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst dies jederzeit unter Einstellungen › Allgemein ändern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes cambiarlo en cualquier momento en Ajustes › General."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez changer à tout moment dans Réglages › Général."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定 › 一般からいつでも切り替えられます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 › 일반에서 언제든지 전환할 수 있습니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você pode alterar a qualquer momento em Ajustes › Geral."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключить можно в любое время в «Настройках» › «Основные»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可以随时在“设置”›“通用”中切换。"
           }
         }
       }

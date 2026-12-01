@@ -32,6 +32,7 @@ struct FileSearchSettingsView: View {
 }
 
 private struct FileSearchAccessSection: View {
+    @Environment(AppSettings.self) private var settings
     @Environment(MainAppLink.self) private var mainApp
     @State private var granted = Permissions.hasFullDiskAccess()
     /// Nothing announces a grant made in System Settings, so the pane asks while it is open.
@@ -67,27 +68,33 @@ private struct FileSearchAccessSection: View {
                     """
                     File Search reads your disk directly to build a private index on this Mac. \
                     In System Settings › Privacy & Security › Full Disk Access, turn on \
-                    Tinycast. If it isn’t listed, click + and choose Tinycast from \
-                    Applications. If access still shows as required, quit and reopen Tinycast.
+                    Valcast. If it isn’t listed, click + and choose Valcast from \
+                    Applications. If access still shows as required, quit and reopen Valcast.
                     """
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
         }
-        .onAppear(perform: refresh)
+        .onAppear { refresh(forceNotify: true) }
         .onReceive(refreshTimer) { _ in refresh() }
     }
 
-    private func refresh() {
+    private func refresh(forceNotify: Bool = false) {
         let now = Permissions.hasFullDiskAccess()
-        guard now != granted else { return }
+        let changed = now != granted
         granted = now
-        mainApp.send(.refreshFileAccess)
+        let outOfSync =
+            settings.fileSearchEnabled && now
+            && (mainApp.status.fileIndex == .needsAccess || mainApp.status.fileIndex == .off)
+        if forceNotify || changed || outOfSync {
+            mainApp.send(.refreshFileAccess)
+        }
     }
 }
 
 private struct FileSearchIndexSection: View {
+    @Environment(AppSettings.self) private var settings
     @Environment(MainAppLink.self) private var mainApp
 
     /// The index lives in the main app, which crawls and maps it.
@@ -121,9 +128,11 @@ private struct FileSearchIndexSection: View {
     }
 
     private var canRebuild: Bool {
+        guard settings.fileSearchEnabled else { return false }
         switch status {
-        case .ready, .failed: return true
-        case .off, .needsAccess, .building: return false
+        case .ready, .failed, .off: return true
+        case .needsAccess: return Permissions.hasFullDiskAccess()
+        case .building: return false
         }
     }
 

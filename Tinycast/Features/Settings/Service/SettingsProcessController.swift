@@ -28,12 +28,18 @@ final class SettingsProcessController {
     }
 
     func show(_ request: SettingsRequest) {
+        // Activate now so cooperative handoff to the Settings process is permitted.
+        NSApp.activate()
+        if let link, !link.isOpen || isChildTerminated(link) {
+            didClose(error: nil)
+        }
         guard let link else { return launch(request) }
         let id = UUID()
         pendingShow = (id, request)
         guard !isClosing else { return }
         mirror?.flush()
         link.send(.show(id, request))
+        activateSettings()
     }
 
     func focus() -> Bool {
@@ -71,7 +77,7 @@ final class SettingsProcessController {
                     title: String(localized: "Relaunch Valcast?"),
                     message: String(
                         localized: """
-                            Tinycast was updated while it was running. \
+                            Valcast was updated while it was running. \
                             Open Settings again after it relaunches.
                             """),
                     symbol: "arrow.down.circle", confirmTitle: String(localized: "Relaunch"), tone: .neutral,
@@ -107,7 +113,19 @@ final class SettingsProcessController {
         guard let pid = link?.childProcessIdentifier,
             let settings = NSRunningApplication(processIdentifier: pid)
         else { return }
-        settings.activate(from: .current)
+        NSApp.yieldActivation(to: settings)
+        if !settings.activate(from: .current) {
+            settings.activate()
+        }
+    }
+
+    private func isChildTerminated(
+        _ link: ProcessLink<SettingsWire.ToSettings, SettingsWire.ToMainApp>
+    ) -> Bool {
+        guard let pid = link.childProcessIdentifier,
+            let settings = NSRunningApplication(processIdentifier: pid)
+        else { return false }
+        return settings.isTerminated
     }
 
     private func didClose(error: Error?) {

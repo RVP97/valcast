@@ -25,8 +25,11 @@ struct MenuBarMenu: View {
         }
         Divider()
         Button("Check for Updates…") { AppCore.shared.updateCoordinator.checkForUpdates() }
-        Button("Settings…") { AppCore.shared.settingsCoordinator.showSettings() }
-            .keyboardShortcut(",")
+        Button("Settings…") {
+            NSApp.activate()
+            AppCore.shared.settingsCoordinator.showSettings()
+        }
+        .keyboardShortcut(",")
         Divider()
         // No ⌘Q: the app menu binds it to Close Settings, and two contradictory ⌘Qs is a lie.
         Button("Quit \(appName)") { NSApp.terminate(nil) }

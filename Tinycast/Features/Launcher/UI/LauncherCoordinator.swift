@@ -263,17 +263,17 @@ final class LauncherCoordinator {
             dismissPalette()
             Task { await BackupActions.runImportCommand(core: core) }
         case .importFromRaycast:
-            dismissPalette()
             settingsCoordinator.showBackupSettings()
+            dismissPalette()
         case .checkForUpdates:
             dismissPalette()
             core.updateCoordinator.checkForUpdates()
         case .settings:
-            dismissPalette()
             settingsCoordinator.showSettings()
-        case .about:
             dismissPalette()
+        case .about:
             settingsCoordinator.showAbout()
+            dismissPalette()
         case .support:
             dismissPalette()
             core.supportCoordinator.showSupport()

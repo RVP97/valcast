@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class OnboardingModel {
     enum Step: Int, CaseIterable {
-        case welcome, accessibility, importData, ready
+        case welcome, layout, permissions, importData, ready
     }
 
     enum ImportStatus {

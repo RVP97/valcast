@@ -1,41 +1,228 @@
 import SwiftUI
 
 enum OnboardingSetupPages {
-    struct Pasting: View {
-        let trusted: Bool
+    struct LayoutChoice: View {
+        @Binding var compactMode: Bool
         let compact: Bool
 
         var body: some View {
             VStack(spacing: compact ? Theme.Spacing.xl : Theme.Spacing.xxl) {
-                Icon(symbol: "accessibility", compact: compact)
-                Header(title: "Paste in Active App") {
-                    Text("Accessibility lets Valcast paste clipboard items and insert snippets.")
+                Header(title: "Choose Your Style") {
+                    Text("You can switch anytime in Settings › General.")
+                        .foregroundStyle(.secondary)
+                }
+                HStack(spacing: Theme.Spacing.xl) {
+                    LayoutCard(
+                        title: "Full Window",
+                        subtitle: "Opens expanded with favorites, recent apps, and suggestions.",
+                        isCompactPreview: false,
+                        selected: !compactMode
+                    ) { compactMode = false }
+                    LayoutCard(
+                        title: "Compact Bar",
+                        subtitle: "Opens as a slim bar and expands as soon as you type.",
+                        isCompactPreview: true,
+                        selected: compactMode
+                    ) { compactMode = true }
+                }
+            }
+            .frame(maxWidth: Theme.Onboarding.importOptionsWidth)
+        }
+    }
+
+    private struct LayoutCard: View {
+        let title: LocalizedStringKey
+        let subtitle: LocalizedStringKey
+        let isCompactPreview: Bool
+        let selected: Bool
+        let action: () -> Void
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Theme.Radius.dialog, style: .continuous)
+            Button(action: action) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                    preview
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 112)
+                        .background(Theme.Colors.cardFill, in: RoundedRectangle(cornerRadius: Theme.Radius.row))
+                    HStack(spacing: Theme.Spacing.sm) {
+                        Text(title)
+                            .font(.headline)
+                        Spacer(minLength: 0)
+                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                            .font(.body)
+                            .foregroundStyle(selected ? Theme.Colors.brand : Color.secondary.opacity(0.5))
+                            .accessibilityHidden(true)
+                    }
+                    Text(subtitle)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(Theme.Onboarding.fileCardInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(
+                    selected ? Theme.Onboarding.importItemSelectedFill : Theme.Onboarding.fileCardFill,
+                    in: shape
+                )
+                .overlay {
+                    shape.strokeBorder(
+                        selected ? Theme.Colors.brand : Color.primary.opacity(0.08),
+                        lineWidth: selected ? Theme.Size.dropHintStroke : Theme.Size.hairline
+                    )
+                    .allowsHitTesting(false)
+                }
+                .contentShape(shape)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+
+        private var preview: some View {
+            VStack(spacing: Theme.Spacing.xs) {
+                RoundedRectangle(cornerRadius: Theme.Radius.barControl, style: .continuous)
+                    .fill(Color.primary.opacity(0.14))
+                    .frame(height: 18)
+                    .overlay(alignment: .leading) {
+                        HStack(spacing: Theme.Spacing.xs) {
+                            Circle()
+                                .fill(Theme.Colors.brand.opacity(0.8))
+                                .frame(width: 6, height: 6)
+                            Capsule()
+                                .fill(Color.primary.opacity(0.28))
+                                .frame(width: 56, height: 4)
+                        }
+                        .padding(.horizontal, Theme.Spacing.sm)
+                    }
+                if !isCompactPreview {
+                    VStack(spacing: Theme.Spacing.xs) {
+                        ForEach(0..<3, id: \.self) { index in
+                            RoundedRectangle(cornerRadius: Theme.Radius.menu, style: .continuous)
+                                .fill(index == 0 ? Theme.Colors.brand.opacity(0.28) : Color.primary.opacity(0.06))
+                                .frame(height: 14)
+                                .overlay(alignment: .leading) {
+                                    HStack(spacing: Theme.Spacing.xs) {
+                                        RoundedRectangle(cornerRadius: 2)
+                                            .fill(Color.primary.opacity(0.24))
+                                            .frame(width: 8, height: 8)
+                                        Capsule()
+                                            .fill(Color.primary.opacity(index == 0 ? 0.5 : 0.22))
+                                            .frame(width: index == 1 ? 68 : 48, height: 3.5)
+                                    }
+                                    .padding(.horizontal, Theme.Spacing.sm)
+                                }
+                        }
+                    }
+                    .padding(.top, Theme.Spacing.xxs)
+                }
+            }
+            .padding(Theme.Spacing.md)
+            .frame(maxWidth: 180)
+            .background(
+                Color.primary.opacity(0.07),
+                in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.12), lineWidth: Theme.Size.hairline)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    struct PermissionsPage: View {
+        let accessibilityTrusted: Bool
+        let fullDiskAccess: Bool
+        let compact: Bool
+
+        var body: some View {
+            VStack(spacing: compact ? Theme.Spacing.xl : Theme.Spacing.xxl) {
+                Header(title: "Grant Permissions") {
+                    Text("Allow access so pasting, snippets, and file search work smoothly.")
                         .foregroundStyle(.secondary)
                 }
                 VStack(spacing: Theme.Spacing.lg) {
-                    HStack(spacing: Theme.Spacing.md) {
-                        Text("Accessibility").fontWeight(.medium)
-                        Text(verbatim: "·").accessibilityHidden(true)
-                        Label {
-                            Text(trusted ? "Granted" : "Not granted")
-                        } icon: {
-                            Image(systemName: trusted ? "checkmark.circle.fill" : "circle.dashed")
-                        }
-                        .foregroundStyle(trusted ? Theme.Colors.success : .secondary)
-                    }
-                    .font(.callout)
-                    .padding(.horizontal, Theme.Spacing.xl)
-                    .padding(.vertical, Theme.Spacing.sm)
-                    .background(Theme.Colors.cardFill, in: Capsule())
-                    .accessibilityElement(children: .combine)
-                    if !trusted {
-                        Text("Required to finish setting up Valcast.")
-                            .font(.callout).foregroundStyle(.secondary)
-                    }
+                    PermissionCard(
+                        symbol: "accessibility",
+                        title: "Accessibility",
+                        badge: accessibilityTrusted ? nil : "Required",
+                        description: "Lets Valcast paste clipboard items, insert snippets, and manage windows.",
+                        granted: accessibilityTrusted,
+                        openSettings: Permissions.openAccessibilitySettings)
+                    PermissionCard(
+                        symbol: "externaldrive",
+                        title: "Full Disk Access",
+                        badge: fullDiskAccess ? nil : "Optional",
+                        description: "Lets File Search index folders across your Mac for instant results.",
+                        granted: fullDiskAccess,
+                        openSettings: Permissions.openFullDiskAccessSettings)
+                }
+                if !accessibilityTrusted {
+                    Text("Accessibility is required to finish setting up Valcast.")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else if !fullDiskAccess {
+                    Text("You can grant Full Disk Access now or later in Settings › File Search.")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
             }
             .multilineTextAlignment(.center)
-            .frame(maxWidth: Theme.Onboarding.setupWidth)
+            .frame(maxWidth: Theme.Onboarding.importOptionsWidth)
+        }
+    }
+
+    private struct PermissionCard: View {
+        let symbol: String
+        let title: LocalizedStringKey
+        let badge: LocalizedStringKey?
+        let description: LocalizedStringKey
+        let granted: Bool
+        let openSettings: () -> Void
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Theme.Radius.dialog, style: .continuous)
+            HStack(spacing: Theme.Spacing.xl) {
+                Image(systemName: symbol)
+                    .font(.system(size: Theme.Onboarding.fileGlyphSize * 0.85, weight: .semibold))
+                    .foregroundStyle(Theme.Onboarding.emblemInk)
+                    .frame(width: Theme.Onboarding.featureIconSize, height: Theme.Onboarding.featureIconSize)
+                    .background(Theme.Onboarding.featureIconFill, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    HStack(spacing: Theme.Spacing.sm) {
+                        Text(title).font(.headline)
+                        if let badge {
+                            Text(badge)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, Theme.Spacing.sm)
+                                .padding(.vertical, Theme.Spacing.xxs)
+                                .background(Theme.Colors.cardFill, in: Capsule())
+                        }
+                    }
+                    Text(description)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if granted {
+                    Label("Granted", systemImage: "checkmark.circle.fill")
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(Theme.Colors.success)
+                } else {
+                    Button("Grant Access", action: openSettings)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+            }
+            .padding(Theme.Onboarding.fileCardInset)
+            .background(Theme.Onboarding.fileCardFill, in: shape)
+            .overlay {
+                shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: Theme.Size.hairline)
+                    .allowsHitTesting(false)
+            }
         }
     }
 

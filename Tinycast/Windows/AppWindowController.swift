@@ -150,10 +150,13 @@ final class AppWindowController: NSObject, NSWindowDelegate {
         if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
         // `NSApp.activate` is async, so re-assert next turn — never onto a window closed since.
         DispatchQueue.main.async { [weak self, weak window] in
             guard let window, self?.window === window else { return }
+            NSApp.activate()
             window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
         }
     }
 }

@@ -58,7 +58,7 @@ final class FileIndexer {
     func refreshAccess() {
         guard isEnabled else { return }
         let granted = Permissions.hasFullDiskAccess()
-        if granted, status == .needsAccess {
+        if granted, status == .needsAccess || status == .off {
             activate()
         } else if !granted, status != .needsAccess {
             resetIndex()
@@ -67,7 +67,18 @@ final class FileIndexer {
     }
 
     func rebuild() {
-        guard isEnabled, status != .needsAccess else { return }
+        guard isEnabled else { return }
+        guard Permissions.hasFullDiskAccess() else {
+            resetIndex()
+            status = .needsAccess
+            return
+        }
+        guard let policy else { return }
+        guard !policy.roots.isEmpty else {
+            resetIndex(policy: policy)
+            status = .ready(items: 0, builtAt: .now)
+            return
+        }
         build(after: .zero)
     }
 

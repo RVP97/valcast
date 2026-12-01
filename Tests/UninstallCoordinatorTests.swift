@@ -12,9 +12,10 @@ struct UninstallCoordinatorTests {
                 let session = UninstallSession()
                 let core = AppCore()
                 core.confirmed = confirmed
+                let appIndex = AppIndex()
                 let coordinator = UninstallCoordinator(
                     session: session, palette: PaletteState(), paletteCoordinator: PaletteCoordinator(),
-                    appIndex: AppIndex(), runningApps: RunningAppsMonitor(), hotKeys: HotKeyManager(),
+                    appIndex: appIndex, runningApps: RunningAppsMonitor(), hotKeys: HotKeyManager(),
                     favorites: FavoritesStore(), visibility: VisibilityStore(),
                     ranking: LauncherRankingStore(),
                     aliases: AliasStore(), core: core)
@@ -35,6 +36,9 @@ struct UninstallCoordinatorTests {
                 expect(
                     UninstallRunner.moved == (confirmed && quitSucceeded ? session.selectedCandidates : []),
                     "only a confirmed uninstall whose quit succeeds reaches the runner")
+                expect(
+                    appIndex.removedIDs == (confirmed && quitSucceeded ? [AppEntry().id] : []),
+                    "a completed uninstall evicts the app from the launcher index immediately")
                 expect(
                     core.notices == (confirmed && !quitSucceeded ? ["Nothing Was Moved"] : []),
                     "a refused quit explains why no files moved")
@@ -154,8 +158,11 @@ struct PaletteCoordinator {
     func hidePalette(restoreFocus: Bool) {}
 }
 
-struct AppIndex {
+@MainActor
+final class AppIndex {
     let apps: [AppEntry] = []
+    var removedIDs: [String] = []
+    func removeApplication(id: String, url: URL) { removedIDs.append(id) }
     func refresh() async {}
 }
 

@@ -405,8 +405,8 @@ final class AppIndex {
     private(set) var unlistedCommands: Set<CommandID> = []
     private var nameCache = BundleNameCache()
     private var paneCache: SettingsPaneScanner.Cache?
-    private var isRefreshing = false
-    /// Set when a refresh lands mid-scan, so a scope edit is never silently dropped.
+    @ObservationIgnored private var activeRefresh: Task<Void, Never>?
+    /// Set when a refresh lands mid-scan, so a scope edit or uninstall is never silently dropped.
     private var refreshPending = false
     private let ranking: LauncherRankingStore
     private let aliases: AliasStore
@@ -579,31 +579,48 @@ final class AppIndex {
         }
     }
 
+    /// Evicts a trashed or vanished app immediately without waiting for the next full scan.
+    func removeApplication(id: String, url: URL) {
+        let targetPath = url.resolvingSymlinksInPath().standardizedFileURL.path
+        let updated = discoveredEntries.filter { entry in
+            guard entry.kind == .application else { return true }
+            return entry.id != id
+                && entry.url.resolvingSymlinksInPath().standardizedFileURL.path != targetPath
+        }
+        guard updated.count != discoveredEntries.count else { return }
+        discoveredEntries = updated
+        publishEntries()
+    }
+
     /// Re-scan on every open; reopens collapse, and an unchanged set does no UI work.
     func refresh() async {
-        guard !isRefreshing else {
+        if let activeRefresh {
             refreshPending = true
+            await activeRefresh.value
             return
         }
-        isRefreshing = true
-        defer { isRefreshing = false }
-        repeat {
-            refreshPending = false
-            let scopes = settings?.searchScopes ?? SearchScopes.defaults
-            let reusingPanes = paneCache
-            let languages = BundleLocalization.indexedLanguages(SystemLanguages.preferred)
-            let reusing = BundleNameCache(reusing: nameCache, languages: languages)
-            let (found, cache, panes) = await Task.detached(priority: .utility) {
-                AppIndex.scan(
-                    scopes: scopes, languages: languages, cache: reusing, paneCache: reusingPanes)
-            }.value
-            nameCache = cache
-            paneCache = panes
-            guard found != discoveredEntries else { continue }
-            discoveredEntries = found
-            publishEntries()
-        } while refreshPending
-        onScan?()
+        let task = Task { @MainActor in
+            defer { activeRefresh = nil }
+            repeat {
+                refreshPending = false
+                let scopes = settings?.searchScopes ?? SearchScopes.defaults
+                let reusingPanes = paneCache
+                let languages = BundleLocalization.indexedLanguages(SystemLanguages.preferred)
+                let reusing = BundleNameCache(reusing: nameCache, languages: languages)
+                let (found, cache, panes) = await Task.detached(priority: .utility) {
+                    AppIndex.scan(
+                        scopes: scopes, languages: languages, cache: reusing, paneCache: reusingPanes)
+                }.value
+                nameCache = cache
+                paneCache = panes
+                guard found != discoveredEntries else { continue }
+                discoveredEntries = found
+                publishEntries()
+            } while refreshPending
+            onScan?()
+        }
+        activeRefresh = task
+        await task.value
     }
 
     /// Out of the index *and* unknown to LaunchServices, so dropping a search scope isn't a delete.

@@ -76,6 +76,7 @@ final class OnboardingCoordinator {
                 runImport: { [weak self] in
                     if let self { model.run(core: core) }
                 },
+                onFullDiskAccessGranted: { [weak self] in self?.core.fileIndexer.refreshAccess() },
                 finish: { [weak self] in self?.finishOnboarding(model) },
                 setMarkAnchor: { [weak chrome] in chrome?.markAnchor = $0 }
             )

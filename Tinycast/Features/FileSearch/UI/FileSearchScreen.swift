@@ -34,11 +34,16 @@ struct FileSearchScreen: PaletteScreen {
 
     private var needsAccess: Bool { indexer.status == .needsAccess }
 
-    /// ↵ on the access hint opens the one pane that can fix it.
-    var actsWithoutRows: Bool { needsAccess }
+    private var canRebuildFromEmpty: Bool {
+        !indexer.hasIndex && (indexer.status == .failed || indexer.status == .off)
+    }
+
+    /// ↵ on the access or empty-index hint runs the one action that can fix it.
+    var actsWithoutRows: Bool { needsAccess || canRebuildFromEmpty }
 
     var primaryActionTitle: String {
         if needsAccess { return String(localized: "Open Privacy Settings") }
+        if canRebuildFromEmpty { return String(localized: "Rebuild Index") }
         let selectedCount = vm.fileSearchSelectedIDs.count
         if selectedCount > 1 { return String(localized: "Open \(selectedCount) Items") }
         guard let result = result(at: vm.selection) else { return String(localized: "Open File") }
@@ -73,6 +78,10 @@ struct FileSearchScreen: PaletteScreen {
     func activate(at selection: Int) {
         if needsAccess {
             core.fileSearchCoordinator.openFullDiskAccessSettings()
+            return
+        }
+        if canRebuildFromEmpty {
+            core.fileSearchCoordinator.rebuildIndex()
             return
         }
         guard let result = result(at: selection) else { return }
@@ -171,8 +180,13 @@ struct FileSearchScreen: PaletteScreen {
         } else if !indexer.hasIndex, indexer.status == .failed {
             EmptyResults(
                 text: String(localized: "Couldn’t build the file index"),
-                detail: String(localized: "Try Rebuild Index in Settings ▸ File Search."),
+                detail: String(localized: "Press ↵ to rebuild the index, or open Settings ▸ File Search."),
                 systemImage: "exclamationmark.triangle")
+        } else if !indexer.hasIndex, indexer.status == .off {
+            EmptyResults(
+                text: String(localized: "File index not built yet"),
+                detail: String(localized: "Press ↵ to build the index now."),
+                systemImage: "externaldrive")
         } else if session.state != .ready {
             Color.clear
         } else if let scoped = vm.fileSearchFolderScope, isShowingRecents {
