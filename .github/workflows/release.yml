@@ -9,8 +9,8 @@ on:
       channel:
         description: "Release channel"
         type: choice
-        options: [beta, stable]
-        default: beta
+        options: [stable, beta]
+        default: stable
       version:
         description: "Base version, e.g. 0.2.0 (no channel suffix)"
         type: string
@@ -224,17 +224,27 @@ jobs:
 
       - name: Update Homebrew cask
         env:
+          TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           CASK: ${{ steps.meta.outputs.cask_name }}
           VERSION: ${{ steps.meta.outputs.full_version }}
           DMG_FILE: ${{ steps.meta.outputs.dmg_file }}
         run: |
-          if [ -z "${TAP_TOKEN}" ]; then
-            echo "::warning::HOMEBREW_TAP_TOKEN secret not set — skipping cask bump."
+          if [ -z "${TAP_DEPLOY_KEY}" ] && [ -z "${TAP_TOKEN}" ]; then
+            echo "::warning::Neither HOMEBREW_TAP_DEPLOY_KEY nor HOMEBREW_TAP_TOKEN is set — skipping cask bump."
             exit 0
           fi
           SHA="$(shasum -a 256 "dist/${DMG_FILE}" | awk '{print $1}')"
-          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/RVP97/homebrew-valcast.git" tap
+          if [ -n "${TAP_DEPLOY_KEY}" ]; then
+            KEY_FILE="$(mktemp)"
+            trap 'rm -f "$KEY_FILE"' EXIT
+            printf '%s\n' "${TAP_DEPLOY_KEY}" > "$KEY_FILE"
+            chmod 600 "$KEY_FILE"
+            export GIT_SSH_COMMAND="ssh -i $KEY_FILE -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+            git clone --depth 1 "git@github.com:RVP97/homebrew-valcast.git" tap
+          else
+            git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/RVP97/homebrew-valcast.git" tap
+          fi
           CASK_FILE="tap/Casks/${CASK}.rb"
           if [ ! -f "$CASK_FILE" ]; then
             echo "::error::$CASK_FILE not found in tap."
