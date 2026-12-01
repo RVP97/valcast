@@ -1,11 +1,13 @@
 {
-  "fill": "automatic",
+  "fill": {
+    "solid": "srgb:0.067,0.078,0.094,1.0"
+  },
   "groups": [
     {
       "layers": [
         {
           "image-name": "thunder.svg",
-          "name": "thunder"
+          "name": "valcast"
         }
       ],
       "shadow": {

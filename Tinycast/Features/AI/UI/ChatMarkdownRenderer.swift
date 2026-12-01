@@ -30,11 +30,11 @@ struct ChatMarkdownRenderer {
     /// The strip a code block leaves above its code for the language and the Copy button.
     static let codeHeaderHeight: CGFloat = 16
     /// Marks the current match while the string is built; citations inserted later move it.
-    private static let currentMatch = NSAttributedString.Key("TinycastChatFindCurrent")
+    private static let currentMatch = NSAttributedString.Key("ValcastChatFindCurrent")
     /// A reply is untrusted text, so a `file:` or app-scheme link must never open on a click.
     private static let openableSchemes: Set<String> = ["http", "https", "mailto"]
     /// The source a formula's attachment character stands for, which is what copying it gives.
-    static let mathSource = NSAttributedString.Key("TinycastMathSource")
+    static let mathSource = NSAttributedString.Key("ValcastMathSource")
 
     private let source: ChatMarkdownSource
     private var typography: InterfaceMetrics.Typography { source.metrics.typography }

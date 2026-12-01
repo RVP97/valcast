@@ -257,7 +257,7 @@ final class CodexAppServerClient {
                 params: [
                     "clientInfo": [
                         "name": "tinycast",
-                        "title": "Tinycast",
+                        "title": "Valcast",
                         "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
                             ?? "0"
                     ],
@@ -415,7 +415,7 @@ final class CodexAppServerClient {
         default:
             _ = try? send(
                 CodexAppServerProtocol.errorResponse(
-                    id: id, message: "Tinycast does not expose Codex tools."))
+                    id: id, message: "Valcast does not expose Codex tools."))
             return
         }
         _ = try? send(CodexAppServerProtocol.response(id: id, result: result))

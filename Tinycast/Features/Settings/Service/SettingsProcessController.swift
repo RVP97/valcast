@@ -68,7 +68,7 @@ final class SettingsProcessController {
         Task {
             guard
                 await core.confirm(
-                    title: String(localized: "Relaunch Tinycast?"),
+                    title: String(localized: "Relaunch Valcast?"),
                     message: String(
                         localized: """
                             Tinycast was updated while it was running. \

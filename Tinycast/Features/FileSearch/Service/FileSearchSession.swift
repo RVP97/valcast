@@ -31,13 +31,23 @@ final class FileSearchSession {
     }
 
     /// No debounce: a search costs milliseconds, and the worker already runs only the newest.
-    init(index: FileIndex) {
+    init(index: FileIndex, includeContentSearch: Bool = true) {
         searchOperation = { query, filter in
             await Task.detached(priority: .userInitiated) {
                 guard let prepared = FileSearchQuery.prepare(query) else {
                     return index.recent(filter: filter)
                 }
-                return index.search(prepared, filter: filter)
+                let nameHits = index.search(prepared, filter: filter)
+                guard includeContentSearch, !Task.isCancelled else { return nameHits }
+                let contentHits = SpotlightFileSearch.search(query, filter: filter)
+                guard !contentHits.isEmpty else { return nameHits }
+                var seen = Set(nameHits.map(\.id))
+                var merged = nameHits
+                for hit in contentHits where seen.insert(hit.id).inserted {
+                    merged.append(hit)
+                    if merged.count >= FileSearchQuery.resultLimit { break }
+                }
+                return merged
             }.value
         }
     }

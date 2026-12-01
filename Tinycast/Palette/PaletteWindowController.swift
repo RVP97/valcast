@@ -156,6 +156,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         core.inputSourceSwitcher.endSession()
         core.calendarCoordinator.paletteDidHide()
         core.roomCoordinator.paletteDidHide()
+        core.fileSearchCoordinator.paletteDidHide()
         core.palette.noteVisible(false)
         core.clipboardStore.setTextSearchActive(false)
         // Drop the anchor, so the next summon re-resolves for the screen in use then.
@@ -230,10 +231,16 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     // MARK: - NSWindowDelegate
 
     /// Not for a dialog or a modal: hiding tears down a running command.
+    func restoreKeyFocusIfVisible() {
+        guard isVisible else { return }
+        panel?.makeKeyAndOrderFront(nil)
+    }
+
     func windowDidResignKey(_ notification: Notification) {
         commandEscapeTap.disable()
         guard isVisible, !core.isShowingDialog else { return }
         if core.palette.menuOpen { return }
+        if core.fileSearchCoordinator.isQuickLookVisible { return }
         // A file panel sets its own level under ours, so sink rather than dismiss.
         if NSApp.modalWindow != nil {
             panel?.level = .normal

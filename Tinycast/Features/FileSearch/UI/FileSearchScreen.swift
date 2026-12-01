@@ -145,6 +145,9 @@ enum FileSearchActionsMenu {
                 PopoverMenuItem(
                     title: String(localized: "Show in Finder"), systemImage: "folder", shortcut: "⌘↵"
                 ) { coordinator.showInFinder(result) },
+                PopoverMenuItem(
+                    title: String(localized: "Quick Look"), systemImage: "eye", shortcut: "⌘Y"
+                ) { coordinator.quickLook(result) },
                 PopoverMenuItem(title: String(localized: "Share…"), systemImage: "square.and.arrow.up") {
                     coordinator.share(result)
                 }
@@ -177,6 +180,7 @@ enum FileSearchActionsMenu {
     static func perform(_ shortcut: PaletteShortcut, result: FileSearchResult, core: AppCore) -> Bool {
         let coordinator = core.fileSearchCoordinator
         switch shortcut {
+        case .quickLook: coordinator.quickLook(result)
         case .toggleFavorite: core.favorites.toggle(result)
         case .copyFile: coordinator.copyFile(result)
         case .copyName: coordinator.copyName(result)

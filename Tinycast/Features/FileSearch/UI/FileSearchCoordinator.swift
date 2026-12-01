@@ -9,6 +9,7 @@ final class FileSearchCoordinator {
     private let palette: PaletteState
     private let paletteCoordinator: PaletteCoordinator
     private let windowController: PaletteWindowController
+    private let quickLookController = FileQuickLookController()
     private var sharePicker: NSSharingServicePicker?
     private unowned let core: AppCore
 
@@ -93,6 +94,22 @@ final class FileSearchCoordinator {
         guard settings.fileSearchEnabled else { return }
         indexer.refreshAccess()
         paletteCoordinator.togglePalette(mode: .fileSearch, seeding: query.isEmpty ? nil : query)
+    }
+
+    var isQuickLookVisible: Bool { quickLookController.isVisible }
+
+    func paletteDidHide() {
+        quickLookController.dismiss(notify: false)
+    }
+
+    func quickLook(_ result: FileSearchResult) {
+        quickLookController.toggle(
+            result,
+            metrics: settings.interfaceSize.metrics,
+            anchorFrame: windowController.visibleFrame,
+            onOpen: { [weak self] in self?.open(result) },
+            onShowInFinder: { [weak self] in self?.showInFinder(result) },
+            onDismiss: { [weak self] in self?.windowController.restoreKeyFocusIfVisible() })
     }
 
     func open(_ result: FileSearchResult) {

@@ -17,7 +17,7 @@ struct MathFormula: Hashable, Sendable {
     /// Rides the one character an inline formula stands on in `MarkdownBlock.inline`'s result.
     enum Attribute: AttributedStringKey {
         typealias Value = MathFormula
-        static let name = "TinycastMathFormula"
+        static let name = "ValcastMathFormula"
     }
 
     /// What an inline formula occupies in the drawn text, and so in what find searches.
