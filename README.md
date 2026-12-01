@@ -1,63 +1,68 @@
 <h1 align="center">
-  <a href="https://tinycast.dev"><img src="docs/images/icon.png" alt="Tinycast app icon" width="128" height="128"></a><br>
-  Tinycast
+  <a href="https://valcast.vallepinto.com"><img src="docs/brand-assets/valcast-icon.svg" alt="Valcast app icon" width="128" height="128"></a><br>
+  Valcast
 </h1>
 
 <p align="center">
-  A native macOS launcher built for productivity. Fast, lightweight, and open source.
+  A native SwiftUI &amp; AppKit macOS launcher with Liquid Glass, Raycast-grade File Search, native <code>⌘Y</code> Quick Look, a system Color Picker, and private Apple iCloud Sync.
 </p>
 
 <p align="center">
-  <a href="https://tinycast.dev"><strong>Website</strong></a> ·
-  <a href="#install"><strong>Install</strong></a> ·
-  <a href="https://tinycast.dev/docs/"><strong>Docs</strong></a> ·
-  <a href="https://tinycast.dev/support"><strong>Support</strong></a>
+  <a href="https://valcast.vallepinto.com"><strong>Website</strong></a> ·
+  <a href="#what-valcast-adds"><strong>Features</strong></a> ·
+  <a href="#build-from-source"><strong>Build from Source</strong></a> ·
+  <a href="#license--attribution"><strong>AGPL-3.0 License</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/abue-ammar/tinycast/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/release/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;label=RELEASE&amp;logo=lu:Tag&amp;valueColor=60A5FA" /><img alt="Latest release" src="https://shieldcn.dev/github/release/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;label=RELEASE&amp;logo=lu:Tag&amp;valueColor=2563EB" /></picture></a>
-  <a href="https://github.com/abue-ammar/tinycast/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/downloads/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;label=DOWNLOADS&amp;logo=lu:CloudDownload&amp;valueColor=A78BFA" /><img alt="Total downloads" src="https://shieldcn.dev/github/downloads/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;label=DOWNLOADS&amp;logo=lu:CloudDownload&amp;valueColor=7C3AED" /></picture></a>
-  <a href="https://github.com/abue-ammar/tinycast/actions/workflows/release.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/ci/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;workflow=release.yml&amp;label=BUILD&amp;logo=lu:Hammer&amp;valueColor=4ADE80" /><img alt="Release build status" src="https://shieldcn.dev/github/ci/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;workflow=release.yml&amp;label=BUILD&amp;logo=lu:Hammer&amp;valueColor=16A34A" /></picture></a>
-  <a href="https://discord.gg/v2Eeb4QQy3"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/DISCORD-JOIN.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=discord&amp;valueColor=A5B4FC" /><img alt="Join the Tinycast Discord" src="https://shieldcn.dev/badge/DISCORD-JOIN.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=discord&amp;valueColor=5865F2" /></picture></a>
-  <br>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-26%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple" /><img alt="macOS 26 or later" src="https://shieldcn.dev/badge/MACOS-26%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple" /></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SWIFT-6.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=swift&amp;valueColor=FB923C" /><img alt="Swift 6" src="https://shieldcn.dev/badge/SWIFT-6.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=swift&amp;valueColor=EA580C" /></picture>
-  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-AGPL--3.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale" /><img alt="License: AGPL-3.0" src="https://shieldcn.dev/badge/LICENSE-AGPL--3.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale" /></picture></a>
+  <img src="docs/brand-assets/screenshot-file-search.png" alt="Valcast File Search with selectable preview and metadata" width="760">
 </p>
+
+Built with **Swift 6**, **SwiftUI**, and **AppKit** — zero third-party dependencies, zero Electron, zero subscriptions, and zero telemetry. Under 100 MB resident memory, with native JavaScriptCore support for Raycast extensions.
+
+Valcast is an open-source fork of [Tinycast](https://github.com/abue-ammar/tinycast) (Copyright © 2026 Abue Ammar), published under the same [GNU Affero General Public License v3.0](LICENSE).
+
+## What Valcast Adds
+
+- **Refined File Search:** Instant local `FSEvents` filename index merged asynchronously with Spotlight content matches (`Matches in Content`) and highlighted excerpts, `⇥` tab-into-folder scoping, `⇧↑`/`⇧↓` & `⌘`-click multi-file batch actions (Open, Copy, Compress `.zip`, Share, Move to Trash), live Finder selection actions, Open in Terminal, Copy Relative Path, selectable & copyable side previews, and `Space` `Space` instant launch from the palette.
+- **Built-in macOS `⌘Y` Quick Look:** Native `QLPreviewPanel.shared()` with macOS toolbar, Live Text, Markup, Share, spring zoom, and live `↑`/`↓` result stepping across both File Search and Clipboard History.
+- **Native Color Picker & History:** System-wide `NSColorSampler` screen eyedropper (`Pick Color`), two-column `Color Picker History` (`Hex`, `RGBA`, `HSL`, `Oklch`, `SwiftUI`), and a dedicated **Settings ▸ Color Picker** toggle and format selector.
+- **Smarter Clipboard History:** Native `⌘Y` Quick Look on images and files, `⌘P` filtering by source app, and inline text transforms (Trim, Format/Minify JSON, `UPPERCASE`, `lowercase`, `Title Case`).
+- **Zero-Friction Keyboard Ergonomics:** `⌘1`–`⌘9` quick-open on any result list, `↑` query history recall on an empty search bar, and Smart Paste for file paths, formatted JSON cards, and live color swatches.
+- **Apple Liquid Glass Identity:** Multi-layer `.icon` bundle following Apple's Liquid Glass HIG (Default, Dark, Clear, and Tinted appearances).
 
 <p align="center">
-  <img src="docs/screenshot.jpg" alt="Tinycast command palette">
+  <img src="docs/brand-assets/valcast-liquid-glass-icons.png" alt="Valcast Liquid Glass icon renditions: Default, Dark, Clear, Tinted" width="680">
 </p>
 
-Built with SwiftUI and AppKit. No dependencies, no Electron, no telemetry. It runs your Raycast
-extensions, too.
+## Build from Source
 
-[Explore all features →](https://tinycast.dev/#features)
-
-For anything private, feel free to email [hello@tinycast.dev](mailto:hello@tinycast.dev).
-
-## Install
-
-On an Apple silicon Mac with macOS 26 or newer:
+Requires **macOS 26 or later** (macOS 27 strongly recommended), **Xcode**, and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```sh
-brew install --cask tinycast
-brew install --cask tinycast@beta
+git clone https://github.com/RVP97/valcast.git
+cd valcast
+xcodegen generate
+open Tinycast.xcodeproj
 ```
 
-- **DMG:** notarized, download from [Releases](https://github.com/abue-ammar/tinycast/releases). Drag `Tinycast.app` to `/Applications`.
-- **Intel Mac:** install from [Homebrew tap](https://github.com/abue-ammar/homebrew-tinycast).
+1. Select the **Release** configuration for optimized performance and memory usage.
+2. To enable private **Apple iCloud Sync**, create `Config/Local.xcconfig` (gitignored) with your own Apple Developer team, bundle identifier, CloudKit container, and provisioning profile (see [docs/signing.md](docs/signing.md)).
 
-## Support
+### Website (`valcast.vallepinto.com`)
 
-Tinycast is free and stays free. If it earns a place on your Mac, consider supporting its
-development. Thank you!
+The static landing page lives in [website/](website/) and is built with **Astro** (`output: 'static'`) for Cloudflare Workers Static Assets:
 
-<p align="center">
-  <a href="https://tinycast.dev/support"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SUPPORT-CARD.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:CircleDollarSign&amp;logoColor=A78BFA&amp;valueColor=A78BFA" /><img alt="Support by card payment" src="https://shieldcn.dev/badge/SUPPORT-CARD.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=light&amp;logo=lu:CircleDollarSign&amp;logoColor=7C3AED&amp;valueColor=7C3AED" /></picture></a>
-  <a href="https://tinycast.dev/support?method=crypto"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SUPPORT-CRYPTO.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Bitcoin&amp;logoColor=FBBF24&amp;valueColor=FBBF24" /><img alt="Support with crypto" src="https://shieldcn.dev/badge/SUPPORT-CRYPTO.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Bitcoin&amp;logoColor=B45309&amp;valueColor=B45309" /></picture></a>
-</p>
+```sh
+cd website
+bun install
+bun run dev:3000   # or: bun run dev (via portless)
+bun run build
+```
 
-## License
+## License & Attribution
 
-Tinycast is licensed under the [AGPL-3.0 license](LICENSE).
+Valcast is free and open-source software licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
+
+- **Upstream project:** [abue-ammar/tinycast](https://github.com/abue-ammar/tinycast) — Copyright © 2026 Abue Ammar.
+- **Valcast repository:** [RVP97/valcast](https://github.com/RVP97/valcast) — Homepage: [https://valcast.vallepinto.com](https://valcast.vallepinto.com).

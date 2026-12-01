@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Navbar from '../components/Navbar.astro';
+import Hero from '../components/Hero.astro';
+import FeatureBento from '../components/FeatureBento.astro';
+import LiquidGlassShowcase from '../components/LiquidGlassShowcase.astro';
+import ComparisonTable from '../components/ComparisonTable.astro';
+import OpenSourceSection from '../components/OpenSourceSection.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<BaseLayout>
+  <Navbar />
+  <main>
+    <Hero />
+    <FeatureBento />
+    <LiquidGlassShowcase />
+    <ComparisonTable />
+    <OpenSourceSection />
+  </main>
+  <Footer />
+</BaseLayout>
