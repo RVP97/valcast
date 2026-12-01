@@ -2,67 +2,137 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Floating Quick Look panel for File Search results, toggled with ⌘Y.
+@MainActor
+@Observable
+final class FileQuickLookModel {
+    var result: FileSearchResult
+    var index: Int
+    var total: Int
+    var canNavigate: Bool
+    var canDrillIntoFolder: Bool
+
+    init(
+        result: FileSearchResult,
+        index: Int,
+        total: Int,
+        canNavigate: Bool,
+        canDrillIntoFolder: Bool
+    ) {
+        self.result = result
+        self.index = index
+        self.total = total
+        self.canNavigate = canNavigate
+        self.canDrillIntoFolder = canDrillIntoFolder
+    }
+}
+
+/// Raycast-inspired floating Quick Look panel with live ↑/↓ result navigation, metadata, and actions.
 @MainActor
 final class FileQuickLookController: NSObject, NSWindowDelegate {
-    private var panel: FileQuickLookPanel?
-    private var currentID: String?
-    private var onOpen: (() -> Void)?
-    private var onShowInFinder: (() -> Void)?
-    private var onDismiss: (() -> Void)?
+    struct Callbacks {
+        let onOpen: (FileSearchResult) -> Void
+        let onShowInFinder: (FileSearchResult) -> Void
+        let onShowInfo: (FileSearchResult) -> Void
+        let onCopyFile: (FileSearchResult) -> Void
+        let onCopyName: (FileSearchResult) -> Void
+        let onCopyPath: (FileSearchResult) -> Void
+        let onEnterFolder: ((URL) -> Void)?
+        let onStep: ((Int) -> (result: FileSearchResult, index: Int, total: Int)?)?
+        let onDismiss: () -> Void
+    }
 
-    private static let defaultWidth: CGFloat = 820
-    private static let defaultHeight: CGFloat = 600
-    private static let screenMargin: CGFloat = 24
+    private var panel: FileQuickLookPanel?
+    private var model: FileQuickLookModel?
+    private var callbacks: Callbacks?
+
+    private static let defaultWidth: CGFloat = 880
+    private static let defaultHeight: CGFloat = 640
+    private static let minWidth: CGFloat = 560
+    private static let minHeight: CGFloat = 420
+    private static let screenMargin: CGFloat = 32
 
     var isVisible: Bool { panel?.isVisible == true }
 
     func toggle(
         _ result: FileSearchResult,
+        index: Int,
+        total: Int,
+        canNavigate: Bool,
+        canDrillIntoFolder: Bool,
         metrics: InterfaceMetrics,
         anchorFrame: CGRect?,
-        onOpen: @escaping () -> Void,
-        onShowInFinder: @escaping () -> Void,
-        onDismiss: @escaping () -> Void
+        callbacks: Callbacks
     ) {
-        if isVisible, currentID == result.id {
+        if isVisible, model?.result.id == result.id {
             dismiss()
             return
         }
         present(
             result,
+            index: index,
+            total: total,
+            canNavigate: canNavigate,
+            canDrillIntoFolder: canDrillIntoFolder,
             metrics: metrics,
             anchorFrame: anchorFrame,
-            onOpen: onOpen,
-            onShowInFinder: onShowInFinder,
-            onDismiss: onDismiss)
+            callbacks: callbacks)
     }
 
     func present(
         _ result: FileSearchResult,
+        index: Int,
+        total: Int,
+        canNavigate: Bool,
+        canDrillIntoFolder: Bool,
         metrics: InterfaceMetrics,
         anchorFrame: CGRect?,
-        onOpen: @escaping () -> Void,
-        onShowInFinder: @escaping () -> Void,
-        onDismiss: @escaping () -> Void
+        callbacks: Callbacks
     ) {
+        if let model, isVisible {
+            model.result = result
+            model.index = index
+            model.total = total
+            model.canNavigate = canNavigate
+            model.canDrillIntoFolder = canDrillIntoFolder
+            self.callbacks = callbacks
+            panel?.makeKeyAndOrderFront(nil)
+            return
+        }
+
         dismiss(notify: false)
-        currentID = result.id
-        self.onOpen = onOpen
-        self.onShowInFinder = onShowInFinder
-        self.onDismiss = onDismiss
+        let model = FileQuickLookModel(
+            result: result,
+            index: index,
+            total: total,
+            canNavigate: canNavigate,
+            canDrillIntoFolder: canDrillIntoFolder)
+        self.model = model
+        self.callbacks = callbacks
 
         let screen = screenFor(anchorFrame: anchorFrame) ?? NSScreen.main ?? NSScreen.screens.first
-        let visible = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1200, height: 800)
+        let visible = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1280, height: 800)
         let size = NSSize(
             width: min(Self.defaultWidth, visible.width - Self.screenMargin * 2),
             height: min(Self.defaultHeight, visible.height - Self.screenMargin * 2))
 
         let hosting = NSHostingView(
             rootView: FileQuickLookView(
-                result: result,
-                onOpen: { [weak self] in self?.triggerOpen() },
-                onShowInFinder: { [weak self] in self?.triggerShowInFinder() },
+                model: model,
+                onStep: { [weak self] delta in self?.step(by: delta) },
+                onOpen: { [weak self] in self?.runClosing { $0.onOpen($1) } },
+                onShowInFinder: { [weak self] in self?.runClosing { $0.onShowInFinder($1) } },
+                onCopyFile: { [weak self] in self?.runKeepingOpen { $0.onCopyFile($1) } },
+                onEnterFolder: { [weak self] url in self?.enterFolder(url) },
+                onOpenFileURL: { [weak self] url in
+                    guard let self else { return }
+                    let child = FileSearchResult(
+                        url: url,
+                        isDirectory: false,
+                        homeDirectory: FileManager.default.homeDirectoryForCurrentUser)
+                    let cb = self.callbacks
+                    self.dismiss(notify: false)
+                    cb?.onOpen(child)
+                },
                 onClose: { [weak self] in self?.dismiss() }
             )
             .environment(\.metrics, metrics)
@@ -71,14 +141,10 @@ final class FileQuickLookController: NSObject, NSWindowDelegate {
         hosting.setFrameSize(size)
 
         let panel = FileQuickLookPanel(content: hosting)
+        panel.minSize = NSSize(width: Self.minWidth, height: Self.minHeight)
         panel.delegate = self
         panel.onKey = { [weak self] key in
-            guard let self else { return }
-            switch key {
-            case .close: self.dismiss()
-            case .open: self.triggerOpen()
-            case .showInFinder: self.triggerShowInFinder()
-            }
+            self?.handleKey(key)
         }
         self.panel = panel
 
@@ -86,18 +152,22 @@ final class FileQuickLookController: NSObject, NSWindowDelegate {
             x: visible.midX - size.width / 2,
             y: visible.midY - size.height / 2)
         panel.setFrameOrigin(origin)
+        panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
         panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.14
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
+        }
     }
 
     func dismiss(notify: Bool = true) {
         guard let closing = panel else { return }
         panel = nil
-        currentID = nil
-        let dismissCallback = notify ? onDismiss : nil
-        onOpen = nil
-        onShowInFinder = nil
-        onDismiss = nil
+        model = nil
+        let dismissCallback = notify ? callbacks?.onDismiss : nil
+        callbacks = nil
         closing.delegate = nil
         closing.onKey = nil
         closing.orderOut(nil)
@@ -108,16 +178,56 @@ final class FileQuickLookController: NSObject, NSWindowDelegate {
         dismiss()
     }
 
-    private func triggerOpen() {
-        let callback = onOpen
-        dismiss(notify: false)
-        callback?()
+    private func handleKey(_ key: FileQuickLookPanel.Key) {
+        switch key {
+        case .close:
+            dismiss()
+        case .previous:
+            step(by: -1)
+        case .next:
+            step(by: 1)
+        case .open:
+            runClosing { $0.onOpen($1) }
+        case .showInFinder:
+            runClosing { $0.onShowInFinder($1) }
+        case .showInfo:
+            runClosing { $0.onShowInfo($1) }
+        case .copyFile:
+            runKeepingOpen { $0.onCopyFile($1) }
+        case .copyName:
+            runKeepingOpen { $0.onCopyName($1) }
+        case .copyPath:
+            runKeepingOpen { $0.onCopyPath($1) }
+        case .drillIntoFolder:
+            guard let model, model.canDrillIntoFolder, model.result.isDirectory else { return }
+            enterFolder(model.result.url)
+        }
     }
 
-    private func triggerShowInFinder() {
-        let callback = onShowInFinder
+    private func step(by delta: Int) {
+        guard let model, model.canNavigate,
+              let next = callbacks?.onStep?(delta)
+        else { return }
+        model.result = next.result
+        model.index = next.index
+        model.total = next.total
+    }
+
+    private func enterFolder(_ url: URL) {
+        let onEnter = callbacks?.onEnterFolder
+        dismiss(notify: true)
+        onEnter?(url)
+    }
+
+    private func runClosing(_ action: (Callbacks, FileSearchResult) -> Void) {
+        guard let callbacks, let result = model?.result else { return }
         dismiss(notify: false)
-        callback?()
+        action(callbacks, result)
+    }
+
+    private func runKeepingOpen(_ action: (Callbacks, FileSearchResult) -> Void) {
+        guard let callbacks, let result = model?.result else { return }
+        action(callbacks, result)
     }
 
     private func screenFor(anchorFrame: CGRect?) -> NSScreen? {
@@ -130,8 +240,15 @@ final class FileQuickLookController: NSObject, NSWindowDelegate {
 private final class FileQuickLookPanel: NSPanel, AnimatedPanel {
     enum Key {
         case close
+        case previous
+        case next
         case open
         case showInFinder
+        case showInfo
+        case copyFile
+        case copyName
+        case copyPath
+        case drillIntoFolder
     }
 
     var onKey: ((Key) -> Void)?
@@ -141,7 +258,7 @@ private final class FileQuickLookPanel: NSPanel, AnimatedPanel {
     init(content: NSView) {
         super.init(
             contentRect: NSRect(origin: .zero, size: content.frame.size),
-            styleMask: [.borderless, .fullSizeContentView, .nonactivatingPanel],
+            styleMask: [.borderless, .resizable, .fullSizeContentView, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
@@ -166,11 +283,16 @@ private final class FileQuickLookPanel: NSPanel, AnimatedPanel {
             return
         }
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        let char = ASCIIKeyboardLayout.character(for: event)?.lowercased()
+            ?? event.charactersIgnoringModifiers?.lowercased()
+
         if modifiers == .command {
-            let char = ASCIIKeyboardLayout.character(for: event)?.lowercased()
-                ?? event.charactersIgnoringModifiers?.lowercased()
             if char == "y" {
                 onKey(.close)
+                return
+            }
+            if char == "i" {
+                onKey(.showInfo)
                 return
             }
             if Int(event.keyCode) == kVK_Return || Int(event.keyCode) == kVK_ANSI_KeypadEnter {
@@ -178,10 +300,41 @@ private final class FileQuickLookPanel: NSPanel, AnimatedPanel {
                 return
             }
         }
+        if modifiers == [.command, .shift], char == "c" {
+            onKey(.copyFile)
+            return
+        }
+        if modifiers == [.command, .option], char == "c" {
+            onKey(.copyName)
+            return
+        }
+        if modifiers == [.command, .control], char == "c" {
+            onKey(.copyPath)
+            return
+        }
+        if modifiers == .control {
+            if char == "p" {
+                onKey(.previous)
+                return
+            }
+            if char == "n" {
+                onKey(.next)
+                return
+            }
+        }
         if modifiers.isEmpty {
             switch Int(event.keyCode) {
             case kVK_Escape, kVK_Space:
                 onKey(.close)
+                return
+            case kVK_UpArrow:
+                onKey(.previous)
+                return
+            case kVK_DownArrow:
+                onKey(.next)
+                return
+            case kVK_Tab:
+                onKey(.drillIntoFolder)
                 return
             case kVK_Return, kVK_ANSI_KeypadEnter:
                 onKey(.open)
@@ -196,10 +349,18 @@ private final class FileQuickLookPanel: NSPanel, AnimatedPanel {
 
 private struct FileQuickLookView: View {
     @Environment(\.metrics) private var metrics
-    let result: FileSearchResult
+    let model: FileQuickLookModel
+    let onStep: (Int) -> Void
     let onOpen: () -> Void
     let onShowInFinder: () -> Void
+    let onCopyFile: () -> Void
+    let onEnterFolder: (URL) -> Void
+    let onOpenFileURL: (URL) -> Void
     let onClose: () -> Void
+
+    @State private var metadata = FileMetadataSnapshot()
+
+    private var result: FileSearchResult { model.result }
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: metrics.radius.panel, style: .continuous)
@@ -212,42 +373,120 @@ private struct FileQuickLookView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider()
+            Rectangle()
+                .fill(Theme.Colors.separator)
+                .frame(height: Theme.Size.hairline)
             previewBody
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(metrics.spacing.lg)
-            Divider()
+                .padding(.horizontal, metrics.spacing.lg)
+                .padding(.vertical, metrics.spacing.md)
+            Rectangle()
+                .fill(Theme.Colors.separator)
+                .frame(height: Theme.Size.hairline)
             footer
         }
         .background { Color.clear.glassEffect(.regular, in: shape) }
         .clipShape(shape)
         .overlay(shape.strokeBorder(Theme.Colors.cardStroke, lineWidth: 1))
+        .task(id: result.id) {
+            metadata = FileMetadataSnapshot()
+            let url = result.url
+            let isDir = result.isDirectory
+            let loaded = await Task.detached(priority: .userInitiated) {
+                FileMetadataSnapshot.load(for: url, isDirectory: isDir)
+            }.value
+            guard !Task.isCancelled else { return }
+            metadata = loaded
+        }
     }
 
     private var header: some View {
-        HStack(spacing: metrics.spacing.sm) {
-            Image(systemName: result.isDirectory ? "folder" : "doc")
+        HStack(spacing: metrics.spacing.md) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: result.id))
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 28, height: 28)
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: metrics.spacing.sm) {
+                    Text(result.name)
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if result.matchKind == .content {
+                        Text("Content Match")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Theme.Colors.cardFill))
+                            .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5))
+                    }
+                }
+                HStack(spacing: metrics.spacing.sm) {
+                    Text(result.parentPath)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    let summary = metadata.summary(isDirectory: result.isDirectory)
+                    if !summary.isEmpty {
+                        Text("·")
+                            .foregroundStyle(.quaternary)
+                        Text(summary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(result.name)
-                    .font(metrics.typography.rowTitle)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(result.parentPath)
-                    .font(metrics.typography.keyCap)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
             }
-            Spacer()
+
+            Spacer(minLength: metrics.spacing.md)
+
+            if model.canNavigate, model.total > 1 {
+                HStack(spacing: 2) {
+                    Button { onStep(-1) } label: {
+                        Image(systemName: "chevron.up")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(model.index <= 0)
+                    .opacity(model.index <= 0 ? 0.35 : 0.85)
+                    .help("Previous result (↑)")
+
+                    Text("\(model.index + 1) / \(model.total)")
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+
+                    Button { onStep(1) } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(model.index >= model.total - 1)
+                    .opacity(model.index >= model.total - 1 ? 0.35 : 0.85)
+                    .help("Next result (↓)")
+                }
+                .padding(.horizontal, 4)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(Theme.Colors.cardFill))
+                .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5))
+            }
+
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
-                    .padding(6)
+                    .frame(width: 24, height: 24)
+                    .background(Circle().fill(Theme.Colors.cardFill))
+                    .overlay(Circle().strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5))
             }
             .buttonStyle(.plain)
-            .keyboardShortcut(.cancelAction)
+            .help("Close Quick Look (⌘Y or Esc)")
         }
         .padding(.horizontal, metrics.spacing.lg)
         .padding(.vertical, metrics.spacing.md)
@@ -256,15 +495,14 @@ private struct FileQuickLookView: View {
     @ViewBuilder
     private var previewBody: some View {
         if result.isDirectory {
-            VStack(spacing: metrics.spacing.sm) {
-                Image(systemName: "folder")
-                    .font(.system(size: 56))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.tertiary)
-                Text(result.name)
-                    .font(metrics.typography.rowTitle)
-                    .foregroundStyle(.secondary)
-            }
+            FolderContentsPreviewView(
+                folderURL: result.url,
+                maxRows: 50,
+                onOpenFolder: model.canDrillIntoFolder ? onEnterFolder : nil,
+                onOpenFile: onOpenFileURL
+            )
+            .clipShape(cardShape)
+            .overlay(cardShape.strokeBorder(Theme.Colors.cardStroke, lineWidth: 1))
         } else {
             FileSearchSurface(url: result.url)
                 .clipShape(cardShape)
@@ -273,22 +511,77 @@ private struct FileQuickLookView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: metrics.spacing.md) {
-            Spacer()
-            Button(action: onShowInFinder) {
-                Label("Show in Finder ⌘↵", systemImage: "folder")
+        HStack(spacing: metrics.spacing.lg) {
+            HStack(spacing: metrics.spacing.md) {
+                if model.canNavigate, model.total > 1 {
+                    HStack(spacing: 4) {
+                        KeyCapChip(text: "↑", style: .outline, scale: .compact)
+                        KeyCapChip(text: "↓", style: .outline, scale: .compact)
+                        Text("Navigate")
+                            .font(metrics.typography.keyCap)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if model.canDrillIntoFolder, result.isDirectory {
+                    HStack(spacing: 4) {
+                        KeyCapChip(text: "⇥", style: .outline, scale: .compact)
+                        Text("Search Inside")
+                            .font(metrics.typography.keyCap)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                HStack(spacing: 4) {
+                    KeyCapChip(text: "⌘Y", style: .outline, scale: .compact)
+                    Text("Close")
+                        .font(metrics.typography.keyCap)
+                        .foregroundStyle(.secondary)
+                }
             }
-            .buttonStyle(.plain)
-            .font(metrics.typography.keyCap)
-            .foregroundStyle(.secondary)
 
-            Button(action: onOpen) {
-                Label(result.isDirectory ? "Open Folder ↵" : "Open File ↵", systemImage: "arrow.up.forward.app")
+            Spacer(minLength: metrics.spacing.md)
+
+            HStack(spacing: metrics.spacing.md) {
+                Button(action: onCopyFile) {
+                    HStack(spacing: 5) {
+                        Text("Copy File")
+                            .font(metrics.typography.keyCap)
+                            .foregroundStyle(.secondary)
+                        KeyCapChip(text: "⇧⌘C", style: .outline, scale: .compact)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                Button(action: onShowInFinder) {
+                    HStack(spacing: 5) {
+                        Text("Show in Finder")
+                            .font(metrics.typography.keyCap)
+                            .foregroundStyle(.secondary)
+                        KeyCapChip(text: "⌘↵", style: .outline, scale: .compact)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                Button(action: onOpen) {
+                    HStack(spacing: 6) {
+                        Text(result.isDirectory ? "Open Folder" : "Open File")
+                            .font(.system(size: 12, weight: .medium))
+                        KeyCapChip(text: "↵", style: .filled, scale: .compact)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
+                            .fill(Theme.Colors.selection)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
+                            .strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5)
+                    )
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
-            .font(metrics.typography.keyCap)
         }
         .padding(.horizontal, metrics.spacing.lg)
-        .padding(.vertical, metrics.spacing.sm)
+        .padding(.vertical, metrics.spacing.sm + 2)
     }
 }

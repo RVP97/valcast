@@ -7,29 +7,76 @@ struct FileSearchList: View {
     let results: [FileSearchResult]
     let selectedID: FileSearchResult.ID?
     let scroll: ScrollIntent
+    let isSearchingContent: Bool
     let onSelect: (FileSearchResult) -> Void
     let onActivate: (FileSearchResult) -> Void
     let onActions: (FileSearchResult) -> Void
     let onDropped: () -> Void
 
+    init(
+        title: String,
+        results: [FileSearchResult],
+        selectedID: FileSearchResult.ID?,
+        scroll: ScrollIntent,
+        isSearchingContent: Bool = false,
+        onSelect: @escaping (FileSearchResult) -> Void,
+        onActivate: @escaping (FileSearchResult) -> Void,
+        onActions: @escaping (FileSearchResult) -> Void,
+        onDropped: @escaping () -> Void
+    ) {
+        self.title = title
+        self.results = results
+        self.selectedID = selectedID
+        self.scroll = scroll
+        self.isSearchingContent = isSearchingContent
+        self.onSelect = onSelect
+        self.onActivate = onActivate
+        self.onActions = onActions
+        self.onDropped = onDropped
+    }
+
     private var firstRowSelected: Bool {
         selectedID != nil && selectedID == results.first?.id
+    }
+
+    private var firstContentMatchIndex: Int? {
+        results.firstIndex { $0.matchKind == .content }
     }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    SectionHeader(title: title, isFirst: true)
-                    ForEach(results) { result in
-                        FileSearchRow(result: result, selected: result.id == selectedID)
-                            .selectionFrame(result.id == selectedID)
-                            .contentShape(Rectangle())
-                            .onRowClick(
-                                select: { onSelect(result) }, activate: { onActivate(result) },
-                                drag: result.rowDrag(dropped: onDropped)
-                            )
-                            .onRightClick { onActions(result) }
+                    let contentIndex = firstContentMatchIndex
+                    if contentIndex != 0 {
+                        HStack(spacing: metrics.spacing.sm) {
+                            SectionHeader(title: title, isFirst: true)
+                            Spacer(minLength: 0)
+                            if isSearchingContent {
+                                ProgressView()
+                                    .controlSize(.mini)
+                                    .padding(.trailing, metrics.spacing.sm)
+                            }
+                        }
+                    }
+                    ForEach(Array(results.enumerated()), id: \.element.id) { index, result in
+                        if index == contentIndex {
+                            SectionHeader(
+                                title: String(localized: "Matches in Content"),
+                                isFirst: index == 0)
+                        }
+                        FileSearchRow(
+                            result: result,
+                            selected: result.id == selectedID,
+                            showsTabHint: result.isDirectory && result.id == selectedID
+                        )
+                        .selectionFrame(result.id == selectedID)
+                        .contentShape(Rectangle())
+                        .onRowClick(
+                            select: { onSelect(result) }, activate: { onActivate(result) },
+                            drag: result.rowDrag(dropped: onDropped)
+                        )
+                        .onRightClick { onActions(result) }
                     }
                 }
                 .padding(.horizontal, metrics.spacing.md)
@@ -60,16 +107,19 @@ struct FileSearchRow: View {
     let result: FileSearchResult
     let selected: Bool
     let showsLocation: Bool
+    let showsTabHint: Bool
     let slot: Character?
     @State private var image: NSImage?
     @State private var hovered = false
 
     init(
-        result: FileSearchResult, selected: Bool, showsLocation: Bool = false, slot: Character? = nil
+        result: FileSearchResult, selected: Bool, showsLocation: Bool = false,
+        showsTabHint: Bool = false, slot: Character? = nil
     ) {
         self.result = result
         self.selected = selected
         self.showsLocation = showsLocation
+        self.showsTabHint = showsTabHint
         self.slot = slot
         _image = State(initialValue: IconCache.cachedFitted(forFile: result.id))
     }
@@ -80,7 +130,7 @@ struct FileSearchRow: View {
         return .clear
     }
 
-    /// A folder is named by where it sits: half the hits are some `src` or `Tinycast`.
+    /// A folder is named by where it sits: half the hits are some `src` or `Valcast`.
     private var label: Text {
         guard !showsLocation, result.isDirectory, !result.parentName.isEmpty else {
             return Text(result.name)
@@ -113,6 +163,19 @@ struct FileSearchRow: View {
                     .truncationMode(.middle)
             }
             Spacer(minLength: 0)
+            if !showsLocation, result.matchKind == .content {
+                Text("Content")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Theme.Colors.cardFill))
+                    .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5))
+            } else if showsTabHint {
+                KeyCapChip(text: "⇥", style: .outline, scale: .compact)
+                    .opacity(0.75)
+                    .help("Press Tab to search inside folder")
+            }
             SlotChordReveal(slot: slot) {
                 if showsLocation {
                     Text(result.isDirectory ? "Folder" : "File")

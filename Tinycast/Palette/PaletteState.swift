@@ -22,6 +22,8 @@ final class PaletteState {
         didSet { if oldValue != clipboardFilter { restoredSelection = nil } }
     }
     var fileSearchFilter: FileSearchFilter = .all
+    var fileSearchFolderScope: URL?
+    var fileSearchFolderStack: [URL] = []
     var emojiCategoryFilter: EmojiCategoryFilter = .all
     /// Nil means the configured default; zoom only overrides it for this picker session.
     var emojiGridColumnsOverride: EmojiGridColumns?

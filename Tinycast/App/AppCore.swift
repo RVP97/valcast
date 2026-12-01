@@ -58,7 +58,9 @@ final class AppCore {
     let runningApps = RunningAppsMonitor()
     let palette = PaletteState()
     let fileIndexer = FileIndexer()
-    @ObservationIgnored private(set) lazy var fileSearch = FileSearchSession(index: fileIndexer.index)
+    @ObservationIgnored private(set) lazy var fileSearch = FileSearchSession(
+        index: fileIndexer.index,
+        includesHiddenFiles: { UserDefaults.standard.bool(forKey: "fileSearchIncludesHiddenFiles") })
     let dictionary = DictionarySession()
     let menuSearch = MenuSearchSession()
     let windowSwitch = WindowSwitchSession()

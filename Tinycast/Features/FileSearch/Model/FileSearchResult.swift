@@ -1,6 +1,11 @@
 import Foundation
 
 struct FileSearchResult: Identifiable, Equatable, Sendable {
+    enum MatchKind: Equatable, Sendable {
+        case name
+        case content
+    }
+
     let id: String
     let url: URL
     let name: String
@@ -8,6 +13,7 @@ struct FileSearchResult: Identifiable, Equatable, Sendable {
     /// The enclosing folder's own name, which is what tells two same-named folders apart.
     let parentName: String
     let isDirectory: Bool
+    let matchKind: MatchKind
 
     var favoriteKey: String {
         URL(filePath: id, directoryHint: isDirectory ? .isDirectory : .notDirectory).absoluteString
@@ -21,7 +27,9 @@ struct FileSearchResult: Identifiable, Equatable, Sendable {
     }
 
     /// `url` is taken as given: index paths are already real, and standardizing one costs a stat.
-    init(url: URL, isDirectory: Bool, homeDirectory: URL) {
+    init(
+        url: URL, isDirectory: Bool, homeDirectory: URL, matchKind: MatchKind = .name
+    ) {
         let parent = url.deletingLastPathComponent()
         self.id = url.path
         self.url = url
@@ -30,6 +38,7 @@ struct FileSearchResult: Identifiable, Equatable, Sendable {
             parent.path, homePath: homeDirectory.path)
         self.parentName = parent.path == "/" ? "" : parent.lastPathComponent
         self.isDirectory = isDirectory
+        self.matchKind = matchKind
     }
 
     private static func abbreviate(_ path: String, homePath: String) -> String {

@@ -436,7 +436,10 @@ struct RootPaletteView: View {
                 resetCompactSelection()
                 if vm.collapseQueryLineBreaks() { return }
                 land(restoringSelection: true)
-                if vm.mode == .fileSearch { fileSearch.search(vm.query, filter: vm.fileSearchFilter) }
+                if vm.mode == .fileSearch {
+                    fileSearch.search(
+                        vm.query, filter: vm.fileSearchFilter, scopedFolder: vm.fileSearchFolderScope)
+                }
                 if vm.mode == .launcher { core.fileSearchCoordinator.searchFromLauncher(vm.query) }
                 if vm.mode == .dictionary { dictionary.lookUp(vm.query) }
                 if vm.mode == .menuSearch { menuSearch.filter(vm.query) }
@@ -457,11 +460,21 @@ struct RootPaletteView: View {
             // The filter is part of the query, so narrowing re-runs it rather than thinning rows.
             .onChange(of: vm.fileSearchFilter) {
                 land()
-                fileSearch.search(vm.query, filter: vm.fileSearchFilter)
+                fileSearch.search(
+                    vm.query, filter: vm.fileSearchFilter, scopedFolder: vm.fileSearchFolderScope)
+            }
+            .onChange(of: vm.fileSearchFolderScope) {
+                land()
+                if vm.mode == .fileSearch {
+                    fileSearch.search(
+                        vm.query, filter: vm.fileSearchFilter, scopedFolder: vm.fileSearchFolderScope)
+                }
             }
             .onChange(of: vm.mode) {
                 vm.clipboardFilter = .all
                 vm.fileSearchFilter = .all
+                vm.fileSearchFolderScope = nil
+                vm.fileSearchFolderStack.removeAll()
                 vm.emojiCategoryFilter = .all
                 vm.emojiGridColumnsOverride = nil
                 if menuOpen { closeMenus() }
@@ -470,7 +483,8 @@ struct RootPaletteView: View {
                 if vm.mode != .uninstall { uninstall.cancel() }
                 // Entering with no query is the blank screen's own request for recents.
                 if vm.mode == .fileSearch {
-                    fileSearch.search(vm.query, filter: vm.fileSearchFilter)
+                    fileSearch.search(
+                        vm.query, filter: vm.fileSearchFilter, scopedFolder: vm.fileSearchFolderScope)
                 } else if vm.mode == .launcher {
                     core.fileSearchCoordinator.searchFromLauncher(vm.query)
                 } else {
@@ -624,6 +638,11 @@ struct RootPaletteView: View {
                 // An open control list owns Escape before the palette beneath it.
                 if vm.isControlListOpen { return .ignored }
                 if vm.isComposing, !menuOpen { return .ignored }
+                if !menuOpen, vm.mode == .fileSearch, vm.query.isEmpty,
+                    core.fileSearchCoordinator.popFolderScope()
+                {
+                    return .handled
+                }
                 switch PaletteEscapeAction.resolve(
                     menuOpen: menuOpen, menuQuery: vm.menuQuery,
                     argumentFocused: argumentFocused != nil, query: vm.query, mode: vm.mode,
@@ -806,6 +825,12 @@ struct RootPaletteView: View {
             }
             // slot + xl equals a row's icon + lg, so the query starts where the row titles do.
             headerGutter(width: metrics.spacing.xl)
+            if !isCollapsed, vm.mode == .fileSearch, let scopedFolder = vm.fileSearchFolderScope {
+                FileSearchScopePill(folder: scopedFolder) {
+                    core.fileSearchCoordinator.clearFolderScope()
+                }
+                headerGutter(width: metrics.spacing.sm)
+            }
             // One structural position: a field inside a branch loses first responder when it flips.
             headerField
                 .simultaneousGesture(TapGesture().onEnded { resetCompactSelection() })
