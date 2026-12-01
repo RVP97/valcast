@@ -209,6 +209,7 @@ extension ClipboardRetention: SettingsFileToken {
         case .threeMonths: 90
         case .sixMonths: 180
         case .year: 365
+        case .twoYears: 730
         case .forever: "forever"
         }
     }

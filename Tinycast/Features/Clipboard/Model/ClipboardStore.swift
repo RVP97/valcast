@@ -90,6 +90,7 @@ enum ClipboardRetention: Int, CaseIterable, Identifiable, Sendable {
     case threeMonths = 90
     case sixMonths = 180
     case year = 365
+    case twoYears = 730
     case forever = -1
 
     var id: Int { rawValue }
@@ -102,6 +103,7 @@ enum ClipboardRetention: Int, CaseIterable, Identifiable, Sendable {
         case .threeMonths: return String(localized: "3 Months")
         case .sixMonths: return String(localized: "6 Months")
         case .year: return String(localized: "1 Year")
+        case .twoYears: return String(localized: "2 Years")
         case .forever: return String(localized: "Forever")
         }
     }
