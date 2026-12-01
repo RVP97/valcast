@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 100 100" role="img" aria-label="Valcast">
+  <rect width="100" height="100" rx="23" fill="#111418"/>
+  <path d="M26 30 L50 56 L74 30" fill="none" stroke="#F4F6F8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="34" y="66" width="32" height="13" rx="6.5" fill="#3DF2B0"/>
+</svg>
