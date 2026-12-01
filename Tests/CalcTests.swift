@@ -49,22 +49,22 @@ struct CalcTests {
             "CalcCopyFormat.formatted", expected: "$1,234.56",
             got: CalcCopyFormat.formatted.apply(
                 expression: "1000 + 234.56", display: "$1,234.56", copyText: "1234.56 USD",
-                format: .period))
+                format: .english))
         check(
             "CalcCopyFormat.unformatted", expected: "1234.56",
             got: CalcCopyFormat.unformatted.apply(
                 expression: "1000 + 234.56", display: "$1,234.56", copyText: "1234.56 USD",
-                format: .period))
+                format: .english))
         check(
             "CalcCopyFormat.plain", expected: "1234.56 USD",
             got: CalcCopyFormat.plain.apply(
                 expression: "1000 + 234.56", display: "$1,234.56", copyText: "1234.56 USD",
-                format: .period))
+                format: .english))
         check(
             "CalcCopyFormat.expressionAndAnswer", expected: "1000 + 234.56 = $1,234.56",
             got: CalcCopyFormat.expressionAndAnswer.apply(
                 expression: "1000 + 234.56", display: "$1,234.56", copyText: "1234.56 USD",
-                format: .period))
+                format: .english))
 
         // Compact thousands suffix — attached `k` is a number suffix; spaced `k` remains Kelvin
         expectDisplay("10k", "10,000")
