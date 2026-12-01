@@ -81,8 +81,7 @@ struct OnboardingView: View {
         case .welcome:
             welcome
         case .layout:
-            OnboardingSetupPages.LayoutChoice(
-                compactMode: Bindable(settings).compactMode, compact: compact)
+            OnboardingSetupPages.LayoutChoice(compact: compact)
         case .permissions:
             OnboardingSetupPages.PermissionsPage(
                 accessibilityTrusted: accessibilityTrusted, fullDiskAccess: fullDiskAccess,

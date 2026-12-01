@@ -2,7 +2,7 @@ import SwiftUI
 
 enum OnboardingSetupPages {
     struct LayoutChoice: View {
-        @Binding var compactMode: Bool
+        @Environment(AppSettings.self) private var settings
         let compact: Bool
 
         var body: some View {
@@ -16,14 +16,14 @@ enum OnboardingSetupPages {
                         title: "Full Window",
                         subtitle: "Opens expanded with favorites, recent apps, and suggestions.",
                         isCompactPreview: false,
-                        selected: !compactMode
-                    ) { compactMode = false }
+                        selected: !settings.compactMode
+                    ) { settings.compactMode = false }
                     LayoutCard(
                         title: "Compact Bar",
                         subtitle: "Opens as a slim bar and expands as soon as you type.",
                         isCompactPreview: true,
-                        selected: compactMode
-                    ) { compactMode = true }
+                        selected: settings.compactMode
+                    ) { settings.compactMode = true }
                 }
             }
             .frame(maxWidth: Theme.Onboarding.importOptionsWidth)
@@ -149,14 +149,14 @@ enum OnboardingSetupPages {
                         badge: accessibilityTrusted ? nil : "Required",
                         description: "Lets Valcast paste clipboard items, insert snippets, and manage windows.",
                         granted: accessibilityTrusted,
-                        openSettings: Permissions.openAccessibilitySettings)
+                        openSettings: { Permissions.openAccessibilitySettings() })
                     PermissionCard(
                         symbol: "externaldrive",
                         title: "Full Disk Access",
                         badge: fullDiskAccess ? nil : "Optional",
                         description: "Lets File Search index folders across your Mac for instant results.",
                         granted: fullDiskAccess,
-                        openSettings: Permissions.openFullDiskAccessSettings)
+                        openSettings: { Permissions.openFullDiskAccessSettings() })
                 }
                 if !accessibilityTrusted {
                     Text("Accessibility is required to finish setting up Valcast.")
@@ -177,7 +177,7 @@ enum OnboardingSetupPages {
         let badge: LocalizedStringKey?
         let description: LocalizedStringKey
         let granted: Bool
-        let openSettings: () -> Void
+        let openSettings: @MainActor () -> Void
 
         var body: some View {
             let shape = RoundedRectangle(cornerRadius: Theme.Radius.dialog, style: .continuous)
