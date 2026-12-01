@@ -11,7 +11,7 @@ struct PlainTextSurface: NSViewRepresentable {
             ?? .monospacedSystemFont(ofSize: 11, weight: .regular),
         .foregroundColor: NSColor.textColor
     ]
-    private static let inset = NSSize(width: 3, height: 3)
+    private static let inset = NSSize(width: 8, height: 8)
 
     /// The text last set, so a re-render compares Swift strings rather than bridging the view's.
     final class Coordinator {
@@ -22,11 +22,13 @@ struct PlainTextSurface: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let scrollView = NSTextView.scrollableTextView()
+        scrollView.drawsBackground = false
         guard let textView = scrollView.documentView as? NSTextView else { return scrollView }
-        // Selectable so users can highlight and ⌘C text from both the side preview and Quick Look.
+        // Selectable so users can highlight and ⌘C text directly from the side preview.
         textView.isEditable = false
         textView.isSelectable = true
         textView.allowsUndo = false
+        textView.drawsBackground = false
         textView.textContainerInset = Self.inset
         return scrollView
     }

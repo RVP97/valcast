@@ -1,5 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
+import PDFKit
+@preconcurrency import QuickLookUI
 import SwiftUI
 
 final class PalettePanel: NSPanel, AnimatedPanel {
@@ -21,6 +23,7 @@ final class PalettePanel: NSPanel, AnimatedPanel {
     /// Inline argument fields use arrows at their text boundaries to continue their focus ring.
     var onHeaderFieldBoundaryArrow: ((HeaderFieldBoundary) -> Bool)?
     var onDismissMenu: (() -> Void)?
+    weak var quickLookController: FileQuickLookController?
     private var dismissingMouseButton: Int?
     /// Arms hover from `sendEvent`, the one place both event streams pass through.
     weak var paletteState: PaletteState? {
@@ -164,8 +167,9 @@ final class PalettePanel: NSPanel, AnimatedPanel {
         guard !view.isHidden, view.alphaValue > 0,
             view.bounds.intersection(view.visibleRect).contains(local)
         else { return false }
-        if let field = view as? NSTextField { return field.isEditable }
-        if let text = view as? NSTextView { return text.isEditable }
+        if let field = view as? NSTextField { return field.isEditable || field.isSelectable }
+        if let text = view as? NSTextView { return text.isEditable || text.isSelectable }
+        if view is PDFView { return true }
         return view.subviews.contains { isEditableText(in: $0, at: point) }
     }
 
@@ -310,6 +314,18 @@ final class PalettePanel: NSPanel, AnimatedPanel {
             child.orderOut(nil)
         }
         super.orderOut(sender)
+    }
+
+    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool {
+        quickLookController?.canAcceptPreviewPanelControl() ?? false
+    }
+
+    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        quickLookController?.attachPreviewPanel(panel)
+    }
+
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        quickLookController?.detachPreviewPanel(panel)
     }
 
     override var canBecomeKey: Bool { true }

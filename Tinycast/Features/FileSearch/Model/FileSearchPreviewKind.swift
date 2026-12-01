@@ -30,6 +30,14 @@ enum FileSearchPreviewKind: Equatable, Sendable {
     private static func declared(_ type: UTType) -> Self {
         if type.conforms(to: .pdf) { return .pdf }
         if type.conforms(to: .movie) || type.conforms(to: .audio) { return .media }
+        if type.conforms(to: .plainText)
+            || type.conforms(to: .sourceCode)
+            || type.conforms(to: .json)
+            || type.conforms(to: .yaml)
+            || type.conforms(to: .xml)
+        {
+            return .text
+        }
         return .quickLook
     }
 

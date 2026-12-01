@@ -9,7 +9,7 @@ final class FileSearchCoordinator {
     private let palette: PaletteState
     private let paletteCoordinator: PaletteCoordinator
     private let windowController: PaletteWindowController
-    private let quickLookController = FileQuickLookController()
+    let quickLookController = FileQuickLookController()
     private var sharePicker: NSSharingServicePicker?
     private unowned let core: AppCore
 
@@ -146,17 +146,10 @@ final class FileSearchCoordinator {
 
     func quickLook(_ result: FileSearchResult) {
         let inFileSearch = palette.mode == .fileSearch
-        let results = inFileSearch ? session.results : [result]
-        let currentIndex = results.firstIndex(where: { $0.id == result.id }) ?? 0
 
         let callbacks = FileQuickLookController.Callbacks(
             onOpen: { [weak self] item in self?.open(item) },
             onShowInFinder: { [weak self] item in self?.showInFinder(item) },
-            onShowInfo: { [weak self] item in self?.showInfoInFinder(item) },
-            onCopyFile: { [weak self] item in self?.copyFile(item) },
-            onCopyName: { [weak self] item in self?.copyName(item) },
-            onCopyPath: { [weak self] item in self?.copyPath(item) },
-            onEnterFolder: inFileSearch ? { [weak self] url in self?.enterFolderScope(url) } : nil,
             onStep: inFileSearch ? { [weak self] delta in
                 guard let self else { return nil }
                 let list = self.session.results
@@ -172,11 +165,6 @@ final class FileSearchCoordinator {
 
         quickLookController.toggle(
             result,
-            index: currentIndex,
-            total: results.count,
-            canNavigate: inFileSearch && results.count > 1,
-            canDrillIntoFolder: inFileSearch,
-            metrics: settings.interfaceSize.metrics,
             anchorFrame: windowController.visibleFrame,
             callbacks: callbacks)
     }

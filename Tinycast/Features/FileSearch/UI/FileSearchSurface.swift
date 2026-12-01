@@ -30,20 +30,26 @@ struct FileSearchSurface: View {
     }
 
     private func sniff() async {
-        guard FileSearchPreviewKind(pathExtension: url.pathExtension) == nil else { return }
+        let declared = FileSearchPreviewKind(pathExtension: url.pathExtension)
+        guard declared == nil || declared == .text else { return }
         let url = url
-        let read = await Task.detached(priority: .userInitiated) { Self.readHead(of: url) }.value
+        let read = await Task.detached(priority: .userInitiated) {
+            Self.readHead(of: url, declared: declared)
+        }.value
         // Cancelling the selection does not stop the read, so a late one must not land on the next.
         guard !Task.isCancelled else { return }
         sniffed = read
     }
 
-    private nonisolated static func readHead(of url: URL) -> Sniffed {
+    private nonisolated static func readHead(of url: URL, declared: FileSearchPreviewKind?) -> Sniffed {
         guard let handle = try? FileHandle(forReadingFrom: url) else {
             return Sniffed(url: url, kind: .quickLook, text: nil)
         }
         defer { try? handle.close() }
         let head = (try? handle.read(upToCount: headLimit)) ?? Data()
+        if declared == .text {
+            return Sniffed(url: url, kind: .text, text: String(decoding: head, as: UTF8.self))
+        }
         let kind = FileSearchPreviewKind(
             pathExtension: url.pathExtension, head: head, isWholeFile: head.count < headLimit)
         let text = kind == .text ? String(decoding: head, as: UTF8.self) : nil
