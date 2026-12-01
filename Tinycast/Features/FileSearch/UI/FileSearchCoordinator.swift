@@ -135,6 +135,15 @@ final class FileSearchCoordinator {
         session.search(palette.query, filter: palette.fileSearchFilter, scopedFolder: nil)
     }
 
+    func quickLookCurrentSelection() -> Bool {
+        guard palette.mode == .fileSearch else { return false }
+        let results = session.results
+        guard !results.isEmpty else { return false }
+        let index = min(max(palette.selection, 0), results.count - 1)
+        quickLook(results[index])
+        return true
+    }
+
     func quickLook(_ result: FileSearchResult) {
         let inFileSearch = palette.mode == .fileSearch
         let results = inFileSearch ? session.results : [result]

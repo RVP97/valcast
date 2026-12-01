@@ -44,6 +44,7 @@ final class FileQuickLookController: NSObject, NSWindowDelegate {
     private var panel: FileQuickLookPanel?
     private var model: FileQuickLookModel?
     private var callbacks: Callbacks?
+    private var isPresenting = false
 
     private static let defaultWidth: CGFloat = 880
     private static let defaultHeight: CGFloat = 640
@@ -51,7 +52,8 @@ final class FileQuickLookController: NSObject, NSWindowDelegate {
     private static let minHeight: CGFloat = 420
     private static let screenMargin: CGFloat = 32
 
-    var isVisible: Bool { panel?.isVisible == true }
+    /// True as soon as the panel is allocated, before `makeKeyAndOrderFront` resigns the palette's key.
+    var isVisible: Bool { panel != nil }
 
     func toggle(
         _ result: FileSearchResult,
@@ -153,8 +155,10 @@ final class FileQuickLookController: NSObject, NSWindowDelegate {
             y: visible.midY - size.height / 2)
         panel.setFrameOrigin(origin)
         panel.alphaValue = 0
+        isPresenting = true
         panel.makeKeyAndOrderFront(nil)
         panel.orderFrontRegardless()
+        isPresenting = false
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.14
             ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -166,6 +170,7 @@ final class FileQuickLookController: NSObject, NSWindowDelegate {
         guard let closing = panel else { return }
         panel = nil
         model = nil
+        isPresenting = false
         let dismissCallback = notify ? callbacks?.onDismiss : nil
         callbacks = nil
         closing.delegate = nil
@@ -175,6 +180,7 @@ final class FileQuickLookController: NSObject, NSWindowDelegate {
     }
 
     func windowDidResignKey(_ notification: Notification) {
+        guard !isPresenting else { return }
         dismiss()
     }
 
@@ -287,6 +293,20 @@ private final class FileQuickLookPanel: NSPanel, AnimatedPanel {
             ?? event.charactersIgnoringModifiers?.lowercased()
 
         if modifiers == .command {
+            if char == "c" {
+                if let responder = firstResponder,
+                   responder.tryToPerform(#selector(NSText.copy(_:)), with: nil)
+                {
+                    return
+                }
+            }
+            if char == "a" {
+                if let responder = firstResponder,
+                   responder.tryToPerform(#selector(NSText.selectAll(_:)), with: nil)
+                {
+                    return
+                }
+            }
             if char == "y" {
                 onKey(.close)
                 return
@@ -439,6 +459,7 @@ private struct FileQuickLookView: View {
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
             }
+            .textSelection(.enabled)
 
             Spacer(minLength: metrics.spacing.md)
 

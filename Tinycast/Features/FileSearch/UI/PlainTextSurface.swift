@@ -23,9 +23,10 @@ struct PlainTextSurface: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let scrollView = NSTextView.scrollableTextView()
         guard let textView = scrollView.documentView as? NSTextView else { return scrollView }
-        // Unselectable, as QuickLook's is: a selectable view would take the search field's caret.
+        // Selectable so users can highlight and ⌘C text from both the side preview and Quick Look.
         textView.isEditable = false
-        textView.isSelectable = false
+        textView.isSelectable = true
+        textView.allowsUndo = false
         textView.textContainerInset = Self.inset
         return scrollView
     }

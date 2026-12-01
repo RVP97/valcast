@@ -6,7 +6,7 @@ struct PDFSurface: NSViewRepresentable {
     let url: URL
 
     func makeNSView(context: Context) -> PDFView {
-        let view = PreviewPDFView()
+        let view = PDFView()
         view.autoScales = true
         view.displayMode = .singlePageContinuous
         return view
@@ -21,6 +21,3 @@ struct PDFSurface: NSViewRepresentable {
         view.document = nil
     }
 }
-
-/// Clicking a page must not move the keyboard off the search field.
-private final class PreviewPDFView: PDFView, KeyboardFocusRefusing {}

@@ -10,6 +10,8 @@ final class PalettePanel: NSPanel, AnimatedPanel {
 
     /// Bare backspace, which the field editor swallows before `onKeyPress` could see it.
     var onBareBackspace: (() -> Bool)?
+    /// Double-space on an empty launcher query opens File Search without triggering macOS period substitution.
+    var onSpaceKey: (() -> Bool)?
     /// Escape, which a focused form field answers before `onKeyPress` could see it.
     var onEscape: (() -> Bool)?
     /// Command chords the field editor swallows, plus the ones no main menu handles.
@@ -30,8 +32,11 @@ final class PalettePanel: NSPanel, AnimatedPanel {
     /// Nil until a field takes focus; a non-activating panel can only scope input to this.
     var fieldEditorContext: NSTextInputContext? { fieldEditor?.inputContext }
 
-    /// SwiftUI's text fields all edit through the window's one shared field editor.
-    private var fieldEditor: NSTextView? { firstResponder as? NSTextView }
+    /// SwiftUI's text fields all edit through the window's one shared editable field editor.
+    private var fieldEditor: NSTextView? {
+        guard let tv = firstResponder as? NSTextView, tv.isEditable else { return nil }
+        return tv
+    }
 
     func selectAllFieldEditorText() {
         fieldEditor?.selectAll(nil)
@@ -211,6 +216,14 @@ final class PalettePanel: NSPanel, AnimatedPanel {
             Int(event.keyCode) == kVK_Escape,
             event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]),
             onEscape?() == true
+        {
+            return
+        }
+        if event.type == .keyDown,
+            Int(event.keyCode) == kVK_Space,
+            event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]),
+            fieldEditor?.hasMarkedText() != true,
+            onSpaceKey?() == true
         {
             return
         }

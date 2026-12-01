@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import PDFKit
 import SwiftUI
 
 @MainActor
@@ -103,6 +104,15 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     // Isolated so teardown may touch the main-actor monitor; the block is already weak.
     isolated deinit {
         if let pasteMonitor { NSEvent.removeMonitor(pasteMonitor) }
+    }
+
+    /// True when focus is inside a selectable, read-only preview view (PDF, text, or metadata).
+    private static func isReadOnlyPreviewResponder(_ responder: NSResponder) -> Bool {
+        if responder is PDFView { return true }
+        if let textView = responder as? NSTextView, !textView.isEditable, textView.isSelectable {
+            return true
+        }
+        return false
     }
 
     /// The character a bare-⌘ chord names, through the ASCII layout so an IME cannot move it.
@@ -405,6 +415,22 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
             core.palette.prepare(mode: .launcher)
             return true
         }
+        panel.onSpaceKey = { [weak self] in
+            guard let self,
+                  core.palette.mode == .launcher,
+                  core.settings.fileSearchEnabled,
+                  !core.palette.menuOpen,
+                  !core.palette.isEditingField
+            else { return false }
+            let editor = self.panel?.firstResponder as? NSTextView
+            let liveText = editor?.string ?? core.palette.query
+            guard liveText == " " else { return false }
+            editor?.string = ""
+            core.palette.query = ""
+            core.fileIndexer.refreshAccess()
+            core.palette.push(mode: .fileSearch)
+            return true
+        }
         installPasteMonitor()
         panel.onEscape = { [weak self] in
             guard let self else { return false }
@@ -467,6 +493,21 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
             case "w":
                 self.core.paletteCoordinator.hidePalette()
                 return true
+            case "y":
+                guard self.core.palette.mode == .fileSearch, !self.core.palette.menuOpen else {
+                    return false
+                }
+                return self.core.fileSearchCoordinator.quickLookCurrentSelection()
+            case "c":
+                guard let responder = self.panel?.firstResponder,
+                      Self.isReadOnlyPreviewResponder(responder)
+                else { return false }
+                return responder.tryToPerform(#selector(NSText.copy(_:)), with: nil)
+            case "a":
+                guard let responder = self.panel?.firstResponder,
+                      Self.isReadOnlyPreviewResponder(responder)
+                else { return false }
+                return responder.tryToPerform(#selector(NSText.selectAll(_:)), with: nil)
             default:
                 return false
             }
