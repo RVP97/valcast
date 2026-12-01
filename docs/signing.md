@@ -58,16 +58,28 @@ environment deploys from `main` only, so a workflow pushed to any other branch c
 
 Export the Developer ID identity alone: `security export -t identities` bundles every identity in
 the keychain. In Keychain Access, open **My Certificates**, select
-`Developer ID Application: … (J656U8XZ93)`, choose **File → Export Items…** and save a `.p12` with a
+`Developer ID Application: Rodrigo Valle Pinto (JWDA82S3B5)`, choose **File → Export Items…** and save a `.p12` with a
 password. Then:
 
 ```sh
-base64 -i DeveloperID.p12 | gh secret set DEVELOPER_ID_P12_BASE64 --env release --repo abue-ammar/tinycast
-gh secret set DEVELOPER_ID_P12_PASSWORD --env release --repo abue-ammar/tinycast
-base64 -i AuthKey_<key-id>.p8 | gh secret set NOTARY_KEY_P8_BASE64 --env release --repo abue-ammar/tinycast
-gh secret set NOTARY_KEY_ID --env release --repo abue-ammar/tinycast --body "<key-id>"
-gh secret set NOTARY_ISSUER_ID --env release --repo abue-ammar/tinycast --body "<issuer-id>"
-gh secret set UPDATE_SIGNING_KEY --env release --repo abue-ammar/tinycast
+base64 -i DeveloperID.p12 | gh secret set DEVELOPER_ID_P12_BASE64 --env release --repo RVP97/valcast
+gh secret set DEVELOPER_ID_P12_PASSWORD --env release --repo RVP97/valcast
+base64 -i AuthKey_<key-id>.p8 | gh secret set NOTARY_KEY_P8_BASE64 --env release --repo RVP97/valcast
+gh secret set NOTARY_KEY_ID --env release --repo RVP97/valcast --body "<key-id>"
+gh secret set NOTARY_ISSUER_ID --env release --repo RVP97/valcast --body "<issuer-id>"
+gh secret set UPDATE_SIGNING_KEY --env release --repo RVP97/valcast
+gh secret set CLOUDKIT_MANAGEMENT_TOKEN --env release --repo RVP97/valcast
+gh secret set HOMEBREW_TAP_TOKEN --env release --repo RVP97/valcast
+```
+
+For local releases via `./Scripts/release.sh`, store the same App Store Connect API key in your Mac's
+Keychain once under `valcast-notary`:
+
+```sh
+xcrun notarytool store-credentials valcast-notary \
+  --key ~/path/to/AuthKey_<key-id>.p8 \
+  --key-id "<key-id>" \
+  --issuer "<issuer-id>"
 ```
 
 The password and the private key go in at `gh`'s prompt, never through `--body`, which would leave

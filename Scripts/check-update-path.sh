@@ -9,7 +9,8 @@ case "$CHANNEL" in
     *) echo "✗ unknown channel: $CHANNEL" >&2 && exit 1 ;;
 esac
 
-TAG="$(gh release list --exclude-drafts --limit 50 --json tagName,isPrerelease \
+REPO="${REPO:-RVP97/valcast}"
+TAG="$(gh release list --repo "$REPO" --exclude-drafts --limit 50 --json tagName,isPrerelease \
     --jq "[.[] | select(.isPrerelease == $PRERELEASE)][0].tagName // empty")"
 if [ -z "$TAG" ]; then
     echo "No earlier $CHANNEL release, so no copy to update from."
@@ -18,8 +19,8 @@ fi
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-ZIP="Tinycast-${TAG#v}.zip"
-gh release download "$TAG" --pattern "$ZIP" --dir "$WORK"
+ZIP="Valcast-${TAG#v}.zip"
+gh release download "$TAG" --repo "$REPO" --pattern "$ZIP" --dir "$WORK"
 ditto -x -k "$WORK/$ZIP" "$WORK/expanded"
 OLD="$(find "$WORK/expanded" -maxdepth 1 -name '*.app' | head -n1)"
 [ -n "$OLD" ] || { echo "✗ $ZIP holds no app" >&2 && exit 1; }

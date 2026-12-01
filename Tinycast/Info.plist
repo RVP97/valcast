@@ -26,7 +26,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>Raycast and Tinycast URL Scheme</string>
+			<string>Raycast and Valcast URL Scheme</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>raycast</string>
@@ -66,20 +66,20 @@
 	<key>NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Tinycast uses automation to perform system actions you explicitly run.</string>
+	<string>Valcast uses automation to perform system actions you explicitly run.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Tinycast shows a camera preview so you can check yourself, and take a photo to the clipboard.</string>
+	<string>Valcast shows a camera preview so you can check yourself, and take a photo to the clipboard.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Tinycast records audio only while you use Dictation, to transcribe it on your Mac.</string>
+	<string>Valcast records audio only while you use Dictation, to transcribe it on your Mac.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Tinycast accesses your events to show your schedule and let you join meetings.</string>
+	<string>Valcast accesses your events to show your schedule and let you join meetings.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Tinycast lets extensions you run read and edit your reminders.</string>
+	<string>Valcast lets extensions you run read and edit your reminders.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Tinycast uses Bluetooth access only when you run the Toggle Bluetooth action.</string>
+	<string>Valcast uses Bluetooth access only when you run the Toggle Bluetooth action.</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Tinycast</string>
+	<string>Valcast</string>
 	<key>TinycastUpdatePublicKey</key>
-	<string>CSzrQKht5GxZW2nVLbWEunvUChqDkeFLP64xSQRWN9E=</string>
+	<string>/SjhgI4PvLr7aWB4OjMpsEIqJk+CF1MGR876uOvnUGo=</string>
 </dict>
 </plist>

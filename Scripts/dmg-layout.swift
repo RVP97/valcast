@@ -31,10 +31,10 @@ enum Layout {
 }
 
 enum Palette {
-    static let ink = CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)
-    static let lavender = CGColor(srgbRed: 0.886, green: 0.835, blue: 1, alpha: 1)
+    static let ink = CGColor(srgbRed: 0.039, green: 0.039, blue: 0.047, alpha: 1)
+    static let pill = CGColor(srgbRed: 0.875, green: 0.969, blue: 0.933, alpha: 1)
     static func brand(_ alpha: CGFloat) -> CGColor {
-        CGColor(srgbRed: 0.525, green: 0.231, blue: 1, alpha: alpha)
+        CGColor(srgbRed: 0.239, green: 0.949, blue: 0.690, alpha: alpha)
     }
 }
 
@@ -43,7 +43,7 @@ enum Palette {
 func drawArrow(in context: CGContext) {
     let tip = CGPoint(x: Layout.canvas.width / 2 - 57, y: Layout.applications.y)
     let length: CGFloat = 114, shaft: CGFloat = 11, headLength: CGFloat = 26, headHeight: CGFloat = 40
-    context.setFillColor(Palette.lavender)
+    context.setFillColor(Palette.pill)
     context.addPath(
         CGPath(
             roundedRect: CGRect(
@@ -51,8 +51,8 @@ func drawArrow(in context: CGContext) {
                 width: length - headLength + 2, height: shaft),
             cornerWidth: shaft / 2, cornerHeight: shaft / 2, transform: nil))
     context.move(to: tip)
-    context.addLine(to: CGPoint(x: tip.x + headLength, y: tip.y - headHeight / 2))
-    context.addLine(to: CGPoint(x: tip.x + headLength, y: tip.y + headHeight / 2))
+    context.addLine(to: tip.x + headLength, y: tip.y - headHeight / 2)
+    context.addLine(to: tip.x + headLength, y: tip.y + headHeight / 2)
     context.closePath()
     context.fillPath()
 }
@@ -69,7 +69,7 @@ func drawLabelPills(in context: CGContext) {
             return CTLineGetTypographicBounds(line, nil, nil, nil)
         }.max() ?? 0
     let size = CGSize(width: (textWidth + 38).rounded(.up), height: 26)
-    context.setFillColor(Palette.lavender)
+    context.setFillColor(Palette.pill)
     for icon in [Layout.applications, Layout.app] {
         let center = CGPoint(x: icon.x, y: icon.y + Layout.labelOffset)
         let pill = CGRect(

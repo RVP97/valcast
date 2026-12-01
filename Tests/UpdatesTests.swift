@@ -100,9 +100,9 @@ struct UpdatesTests {
     // MARK: - ReleaseChannel
 
     static func derivesChannels() {
-        let stable = ReleaseChannel(bundleID: "com.abueammar.tinycast")
-        let beta = ReleaseChannel(bundleID: "com.abueammar.tinycast.beta")
-        let dev = ReleaseChannel(bundleID: "com.abueammar.tinycast.dev")
+        let stable = ReleaseChannel(bundleID: "com.rovapin.valcast")
+        let beta = ReleaseChannel(bundleID: "com.rovapin.valcast.beta")
+        let dev = ReleaseChannel(bundleID: "com.rovapin.valcast.dev")
 
         expect(stable == .stable, "the stable bundle id is the stable channel")
         expect(beta == .beta, "the beta bundle id is the beta channel")

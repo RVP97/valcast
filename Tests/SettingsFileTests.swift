@@ -375,8 +375,8 @@ struct SettingsFileTests {
 
     private static func testPaths() {
         let expected = [
-            ("com.abueammar.tinycast", "tinycast"), ("com.abueammar.tinycast.dev", "tinycast-dev"),
-            ("com.abueammar.tinycast.beta", "tinycast-beta"), ("org.example.cast", "org.example.cast")
+            ("com.rovapin.valcast", "valcast"), ("com.rovapin.valcast.dev", "valcast-dev"),
+            ("com.rovapin.valcast.beta", "valcast-beta"), ("org.example.cast", "org.example.cast")
         ]
         for (bundleID, folder) in expected {
             check(

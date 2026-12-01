@@ -6,12 +6,30 @@ the signing identity itself is in [signing.md](signing.md).
 ## Packaging a DMG locally
 
 ```sh
-./Scripts/build-dmg.sh            # -> build/Tinycast-<version>.dmg (version from project.yml)
-./Scripts/build-dmg.sh 0.5.7      # -> build/Tinycast-0.5.7.dmg
+./Scripts/build-dmg.sh            # -> build/Valcast-<version>.dmg (version from project.yml)
+./Scripts/build-dmg.sh 0.1.0      # -> build/Valcast-0.1.0.dmg
 ```
 
-It builds a Release `Tinycast.app` signed with `Tinycast Self-Signed` and packs it with
-`Scripts/make-dmg.sh`, which CI uses too. Official per-channel releases are built by CI, below.
+It builds a Release `Valcast.app` signed with `Tinycast Self-Signed` (or `SIGNING_IDENTITY` if set)
+and packs it with `Scripts/make-dmg.sh`, which releases use too.
+
+## Releasing from your Mac (one command)
+
+Once your Developer ID certificate, `Valcast Developer ID` provisioning profile, `valcast-notary`
+keychain profile, and CloudKit Production schema are in place (see [signing.md](signing.md)), run:
+
+```sh
+./Scripts/release.sh 0.1.0          # stable release -> GitHub Releases + RVP97/homebrew-valcast
+./Scripts/release.sh 0.1.0 beta     # beta prerelease
+./Scripts/release.sh 0.1.0 --skip-publish   # build, sign, notarize & verify locally without uploading
+```
+
+`Scripts/release.sh` builds a Release arm64 `Valcast.app`, checks slices and signatures, notarizes
+and staples both the DMG and app, zips and signs with the Ed25519 update key in macOS Keychain
+(`com.rovapin.valcast.update-signing-key`), uploads `Valcast-<version>.dmg`, `Valcast.dmg` (so
+`https://valcast.vallepinto.com/download` always resolves to the latest DMG), `Valcast-<version>.zip`,
+and `Valcast-<version>.zip.sig` to GitHub Releases on `RVP97/valcast`, and bumps
+`RVP97/homebrew-valcast`.
 
 The DMG opens as a styled install window: the Applications folder on the left, the app on the right
 and an arrow between them. `make-dmg.sh` mounts a writable image, and `Scripts/dmg-layout.swift`
@@ -140,20 +158,16 @@ pings `@everyone`.
 
 ### Homebrew casks
 
-`tinycast` and `tinycast@beta` are in [homebrew/cask](https://github.com/Homebrew/homebrew-cask),
-where Homebrew's autobump bot bumps each one after a release.
+Valcast ships from the [`RVP97/homebrew-valcast`](https://github.com/RVP97/homebrew-valcast) tap:
 
-`tinycast-universal` is the only cask left in the
-[`homebrew-tinycast`](https://github.com/abue-ammar/homebrew-tinycast) tap, and the `universal` job
-is the only job that touches it: its last step rewrites the cask's `version` + `sha256` and pushes.
-The tap's `tap_migrations.json` hands anyone who installed `tinycast` or `tinycast@beta` from the tap
-to homebrew/cask on `brew update`.
+```sh
+brew install --cask rvp97/valcast/valcast
+brew install --cask rvp97/valcast/valcast@beta
+```
 
-The step needs a `HOMEBREW_TAP_TOKEN` repo secret: a fine-grained PAT with **Contents: read/write**
-on the tap repo. Without the secret the step logs a warning and skips; the release still publishes.
-The `sed` is anchored to `^  version` / `^  sha256`, so a cask's two-space indent on those lines is
-load-bearing.
-
-Both stable casks install `Tinycast.app` under `com.abueammar.tinycast`, so `tinycast-universal`
-declares `conflicts_with cask: "tinycast"`. `tinycast` requires `arch: :arm64`; `tinycast-universal`
-installs on any Mac.
+Both `Scripts/release.sh` and `.github/workflows/release.yml` automatically update the matching cask's
+`version` and `sha256` and push to `RVP97/homebrew-valcast`. In CI, that step requires a
+`HOMEBREW_TAP_TOKEN` secret (a fine-grained PAT with **Contents: read/write** on
+`RVP97/homebrew-valcast`); without it, the workflow logs a warning and still publishes the GitHub
+Release. The `sed` is anchored to `^  version` / `^  sha256`, so each cask's two-space indent on
+those lines is load-bearing.

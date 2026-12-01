@@ -836,7 +836,7 @@ final class AppIndex {
         }
     }
 
-    private static let ownBundlePrefix = "com.abueammar.tinycast"
+    private static let ownBundlePrefix = "com.rovapin.valcast"
 
     private func signals(
         for entry: AppEntry, usage: LauncherRankingStore.Snapshot

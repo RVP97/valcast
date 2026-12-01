@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://valcast.vallepinto.com"><strong>Website</strong></a> ·
+  <a href="#install"><strong>Download</strong></a> ·
   <a href="#what-valcast-adds"><strong>Features</strong></a> ·
   <a href="#build-from-source"><strong>Build from Source</strong></a> ·
   <a href="#license--attribution"><strong>AGPL-3.0 License</strong></a>
@@ -34,6 +35,22 @@ Valcast is an open-source fork of [Tinycast](https://github.com/abue-ammar/tinyc
 <p align="center">
   <img src="docs/brand-assets/valcast-liquid-glass-icons.png" alt="Valcast Liquid Glass icon renditions: Default, Dark, Clear, Tinted" width="680">
 </p>
+
+## Install
+
+Requires **Apple Silicon** and **macOS 26 (Tahoe) or later**.
+
+### Direct Download
+
+Download the latest signed and notarized `.dmg` from **[valcast.vallepinto.com/download](https://valcast.vallepinto.com/download)** (or from [GitHub Releases](https://github.com/RVP97/valcast/releases/latest)), open it, and drag **Valcast** to Applications.
+
+### Homebrew
+
+```sh
+brew install --cask rvp97/valcast/valcast
+```
+
+Once installed, Valcast checks GitHub Releases and updates itself automatically.
 
 ## Build from Source
 

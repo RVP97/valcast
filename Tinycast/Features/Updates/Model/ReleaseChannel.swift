@@ -9,8 +9,8 @@ enum ReleaseChannel: Sendable {
 
     init(bundleID: String?) {
         switch bundleID {
-        case "com.abueammar.tinycast": self = .stable
-        case "com.abueammar.tinycast.beta": self = .beta
+        case "com.rovapin.valcast": self = .stable
+        case "com.rovapin.valcast.beta": self = .beta
         default: self = .development
         }
     }

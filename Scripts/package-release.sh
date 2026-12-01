@@ -3,12 +3,18 @@
 set -euo pipefail
 
 APP="${1:?usage: package-release.sh <app> <dmg> <zip>}" DMG="${2:?}" ZIP="${3:?}"
-: "${SIGNING_IDENTITY:?}" "${NOTARY_KEY_P8_BASE64:?}" "${NOTARY_KEY_ID:?}" "${NOTARY_ISSUER_ID:?}"
-: "${UPDATE_SIGNING_KEY:?}"
-KEY="$(mktemp)"
-trap 'rm -f "$KEY"' EXIT
-base64 --decode <<< "$NOTARY_KEY_P8_BASE64" > "$KEY"
-AUTH=(--key "$KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
+: "${SIGNING_IDENTITY:?}" "${UPDATE_SIGNING_KEY:?}"
+KEY=""
+trap '[ -z "$KEY" ] || rm -f "$KEY"' EXIT
+
+if [ -n "${NOTARY_KEYCHAIN_PROFILE:-}" ]; then
+    AUTH=(--keychain-profile "$NOTARY_KEYCHAIN_PROFILE")
+else
+    : "${NOTARY_KEY_P8_BASE64:?}" "${NOTARY_KEY_ID:?}" "${NOTARY_ISSUER_ID:?}"
+    KEY="$(mktemp)"
+    base64 --decode <<< "$NOTARY_KEY_P8_BASE64" > "$KEY"
+    AUTH=(--key "$KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
+fi
 
 mkdir -p "$(dirname "$ZIP")"
 "$(dirname "$0")/make-dmg.sh" "$APP" "$DMG"
