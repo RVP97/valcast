@@ -471,7 +471,7 @@ struct FileSearchTests {
     }
 
     static func previewKind() {
-        expect(FileSearchPreviewKind(pathExtension: "swift") == .quickLook, "declared text")
+        expect(FileSearchPreviewKind(pathExtension: "swift") == .text, "declared source code is text")
         expect(FileSearchPreviewKind(pathExtension: "pdf") == .pdf, "a PDF draws in process")
         expect(FileSearchPreviewKind(pathExtension: "mov") == .media, "a movie plays")
         expect(FileSearchPreviewKind(pathExtension: "jsx") == nil, "undeclared waits on bytes")

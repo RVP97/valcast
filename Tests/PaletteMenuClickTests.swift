@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+@preconcurrency import QuickLookUI
 import SwiftUI
 
 @MainActor
@@ -19,6 +20,13 @@ final class PaletteState {
 enum PaletteMode {
     case launcher, quicklinkEditor
     var isNativeEditor: Bool { self == .quicklinkEditor }
+}
+
+@MainActor
+final class FileQuickLookController {
+    func canAcceptPreviewPanelControl() -> Bool { false }
+    func attachPreviewPanel(_ panel: QLPreviewPanel) {}
+    func detachPreviewPanel(_ panel: QLPreviewPanel) {}
 }
 
 @MainActor
@@ -170,11 +178,15 @@ struct PaletteMenuClickTests {
         field.isEditable = false
         textArea.isEditable = false
         check(
+            panel.cursor(at: NSPoint(x: 100, y: 180)) === NSCursor.iBeam,
+            "selectable text views use the text cursor")
+        textArea.isSelectable = false
+        check(
             panel.cursor(at: NSPoint(x: 100, y: 116)) === NSCursor.arrow,
             "noneditable text fields retain the arrow")
         check(
             panel.cursor(at: NSPoint(x: 100, y: 180)) === NSCursor.arrow,
-            "noneditable text views retain the arrow")
+            "unselectable text views retain the arrow")
         state.mode = .launcher
         state.searchFieldFrame = CGRect(x: 350, y: 40, width: 250, height: 23)
         check(

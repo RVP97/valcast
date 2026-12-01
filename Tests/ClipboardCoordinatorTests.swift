@@ -221,11 +221,28 @@ final class AppCore {
     var onEdit: (() -> Void)?
     var messages: [String] = []
     let cloudSyncCoordinator = CloudSyncCoordinator()
+    let fileSearchCoordinator = FileSearchCoordinator()
     func editClipboardText(_ text: String) async -> String? { onEdit?(); return editedText }
     func showMessage(_ text: String, tone: DialogTone = .neutral) { messages.append(text) }
     func showProgress(_ text: String) {}
     func applyClipboardTextSearch() {}
     func confirm(title: String, message: String, symbol: String, confirmTitle: String) async -> Bool { false }
+}
+
+@MainActor
+final class FileSearchCoordinator {
+    let quickLookController = FileQuickLookController()
+}
+
+@MainActor
+final class FileQuickLookController {
+    struct Callbacks {
+        let onOpen: (FileSearchResult) -> Void
+        let onShowInFinder: (FileSearchResult) -> Void
+        let onStep: ((Int) -> (result: FileSearchResult, index: Int, total: Int)?)?
+        let onDismiss: () -> Void
+    }
+    func toggle(_ result: FileSearchResult, anchorFrame: CGRect?, callbacks: Callbacks) {}
 }
 
 @MainActor
@@ -258,6 +275,8 @@ final class ClipboardManager {
 @MainActor
 final class PaletteWindowController {
     var previousApp: NSRunningApplication? { nil }
+    var visibleFrame: CGRect? { nil }
+    func restoreKeyFocusIfVisible() {}
     func pasteKeepingWindowOpen(_ item: ClipboardItem, store: ClipboardStore) -> Bool { true }
 }
 
@@ -289,6 +308,7 @@ enum Paster {
     }
     @discardableResult
     static func copyPlainText(_ text: String) -> Bool { plainCopies.append(text); return true }
+    static func pasteString(_ text: String, previousApp: NSRunningApplication?) {}
     static func paste(
         _ item: ClipboardItem, store: ClipboardStore, previousApp: NSRunningApplication?
     ) -> Bool { true }

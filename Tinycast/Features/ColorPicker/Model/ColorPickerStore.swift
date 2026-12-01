@@ -1,5 +1,5 @@
-import AppKit
 import Foundation
+import Observation
 
 enum ColorPickerFormat: String, CaseIterable, Identifiable, Sendable {
     case hex

@@ -542,7 +542,7 @@ enum IconCache {
     static func icon(for source: EntryIcon, fileURL: URL) -> NSImage { NSImage() }
 }
 enum CommandID: String, Sendable {
-    case fixture
+    case fixture, support
     var sfSymbol: String { "" }
     var tint: IconTint { .gray }
     var hotKeyAction: HotKeyAction? { nil }

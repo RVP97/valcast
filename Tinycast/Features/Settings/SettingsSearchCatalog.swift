@@ -108,8 +108,8 @@ enum SettingsSearchCatalog {
     static let entries: [SettingsSearchEntry] =
         general + iCloudSync + applications + systemSettings + systemActions + commands + quicklinks
         + appleShortcuts + fallbacks + clipboard + snippets + fileSearch + windowManagement
-        + navigation + notes + calendar + emoji + ai + quickActions + dictation + extensions + permissions
-        + backup + about
+        + navigation + notes + calendar + emoji + colorPicker + ai + quickActions + dictation
+        + extensions + permissions + backup + about
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -566,6 +566,15 @@ enum SettingsSearchCatalog {
         .init(
             .emojiAppearance, "Column Count",
             keywords: ["columns", "density", "zoom", "six", "eight", "ten"])
+    ]
+
+    private static let colorPicker: [SettingsSearchEntry] = [
+        .init(
+            pane: .colorPicker,
+            keywords: ["eyedropper", "sample", "pick", "loupe", "hex", "rgb", "hsl", "oklch"]),
+        .init(
+            group: .colorPickerCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher", "history"])
     ]
 
     private static let calendar: [SettingsSearchEntry] = [

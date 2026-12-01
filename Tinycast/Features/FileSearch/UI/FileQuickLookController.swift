@@ -132,11 +132,10 @@ final class FileQuickLookController: NSObject, QLPreviewPanelDataSource, QLPrevi
     // MARK: - QLPreviewPanelDelegate
 
     nonisolated func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {
-        nonisolated(unsafe) let unsafePanel = panel
         nonisolated(unsafe) let unsafeEvent = event
         return MainActor.assumeIsolated {
-            guard let unsafePanel, let unsafeEvent else { return false }
-            return handlePanelEvent(unsafePanel, event: unsafeEvent)
+            guard let panel, let unsafeEvent else { return false }
+            return handlePanelEvent(panel, event: unsafeEvent)
         }
     }
 

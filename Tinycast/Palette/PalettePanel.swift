@@ -316,16 +316,16 @@ final class PalettePanel: NSPanel, AnimatedPanel {
         super.orderOut(sender)
     }
 
-    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool {
-        quickLookController?.canAcceptPreviewPanelControl() ?? false
+    override nonisolated func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool {
+        MainActor.assumeIsolated { quickLookController?.canAcceptPreviewPanelControl() ?? false }
     }
 
-    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
-        quickLookController?.attachPreviewPanel(panel)
+    override nonisolated func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated { quickLookController?.attachPreviewPanel(panel) }
     }
 
-    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
-        quickLookController?.detachPreviewPanel(panel)
+    override nonisolated func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated { quickLookController?.detachPreviewPanel(panel) }
     }
 
     override var canBecomeKey: Bool { true }

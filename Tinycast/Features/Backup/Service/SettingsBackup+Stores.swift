@@ -17,6 +17,8 @@ extension SettingsBackup {
             hyperKeySecureInputCompatibility: s.hyperKeySecureInputCompatibility,
             emojiSkinTone: s.emojiSkinTone.rawValue,
             emojiGridColumns: s.emojiGridColumns.rawValue,
+            colorPickerEnabled: s.colorPickerEnabled,
+            colorPickerFormat: s.colorPickerFormat,
             showInMenuBar: s.showInMenuBar,
             automaticallyCheckForUpdates: s.automaticallyCheckForUpdates,
             popToRootSeconds: s.popToRootTimeout.rawValue,
@@ -225,6 +227,14 @@ extension SettingsBackup {
         }
         if let raw = s.emojiGridColumns, let columns = EmojiGridColumns(rawValue: raw) {
             settings.emojiGridColumns = columns
+            count += 1
+        }
+        if let flag = s.colorPickerEnabled {
+            settings.colorPickerEnabled = flag
+            count += 1
+        }
+        if let raw = s.colorPickerFormat, ColorPickerFormat(rawValue: raw) != nil {
+            settings.colorPickerFormat = raw
             count += 1
         }
         if let show = s.showInMenuBar {
