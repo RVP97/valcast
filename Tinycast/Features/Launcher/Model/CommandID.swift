@@ -52,6 +52,16 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case about = "command:about"
     case support = "command:support"
     case quit = "command:quit"
+    case toggleKeepAwake = "command:toggle-keep-awake"
+    case keepAwakeFor15Minutes = "command:keep-awake-15-minutes"
+    case keepAwakeFor1Hour = "command:keep-awake-1-hour"
+    case keepAwakeFor2Hours = "command:keep-awake-2-hours"
+    case keepAwakeUntil = "command:keep-awake-until"
+    case startTimer = "command:start-timer"
+    case showTimers = "command:show-timers"
+    case searchProcesses = "command:search-processes"
+    case freePort = "command:free-port"
+    case searchContacts = "command:search-contacts"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -131,6 +141,16 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .about: return "About Valcast"
         case .support: return "Support Valcast"
         case .quit: return "Quit Valcast"
+        case .toggleKeepAwake: return "Toggle Keep Awake"
+        case .keepAwakeFor15Minutes: return "Keep Awake for 15 Minutes"
+        case .keepAwakeFor1Hour: return "Keep Awake for 1 Hour"
+        case .keepAwakeFor2Hours: return "Keep Awake for 2 Hours"
+        case .keepAwakeUntil: return "Keep Awake Until…"
+        case .startTimer: return "Start Timer"
+        case .showTimers: return "Show Timers"
+        case .searchProcesses: return "Search Processes"
+        case .freePort: return "Free Port"
+        case .searchContacts: return "Search Contacts"
         }
     }
 
@@ -183,6 +203,14 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .about: return "info.circle.fill"
         case .support: return "heart.fill"
         case .quit: return "power"
+        case .toggleKeepAwake, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours:
+            return "cup.and.heat.waves.fill"
+        case .keepAwakeUntil: return "alarm.fill"
+        case .startTimer: return "timer"
+        case .showTimers: return "hourglass"
+        case .searchProcesses: return "cpu.fill"
+        case .freePort: return "network"
+        case .searchContacts: return "person.crop.circle.fill"
         }
     }
 
@@ -209,6 +237,11 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .mint
         case .exportSettings, .importSettings, .importFromRaycast: return .cyan
         case .support, .pickColor, .colorHistory: return .pink
+        case .toggleKeepAwake, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours,
+            .keepAwakeUntil, .startTimer, .showTimers:
+            return .orange
+        case .searchProcesses, .freePort: return .graphite
+        case .searchContacts: return .gray
         }
     }
 

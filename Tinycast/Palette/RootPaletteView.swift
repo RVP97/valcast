@@ -138,6 +138,16 @@ struct RootPaletteView: View {
         case .extensionCommand:
             return ExtensionCommandScreen(
                 screen: extensionScreen, extensions: extensions, vm: vm, openActions: openActions)
+        case .keepAwake:
+            return KeepAwakeScreen(coordinator: core.keepAwakeCoordinator, query: vm.query)
+        case .timers:
+            return TimersScreen(coordinator: core.timerCoordinator, query: vm.query)
+        case .processes:
+            return ProcessesScreen(coordinator: core.processesCoordinator, query: vm.query)
+        case .freePort:
+            return FreePortScreen(coordinator: core.processesCoordinator, query: vm.query)
+        case .contacts:
+            return ContactsScreen(coordinator: core.contactsCoordinator, query: vm.query)
         }
     }
 

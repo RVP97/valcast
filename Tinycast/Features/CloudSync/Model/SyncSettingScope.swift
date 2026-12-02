@@ -40,7 +40,8 @@ enum SyncSettingScope {
             .builtInCommands, .quicklinkCommands, .aiCommands, .quickActionCommands,
             .dictationShortcut, .fileSearchCommands, .notesCommands, .snippetsCommands,
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
-            .clipboardCommands, .emojiCommands, .calendarCommands:
+            .clipboardCommands, .emojiCommands, .calendarCommands, .utilitiesCommands,
+            .contactsCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -59,7 +60,8 @@ enum SyncSettingScope {
             .emojiGridColumns, .calendarShowInLauncher, .calendarLauncherLimit, .calendarSpan,
             .joinWindowMinutes, .autoJoinConfirms, .autoJoinNamedProvidersOnly, .meetingBrowser,
             .calendarMenuBarDisplay, .menuBarEvents, .menuBarLinkedEventsOnly,
-            .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent, .extensionsShowInLauncher:
+            .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent, .extensionsShowInLauncher,
+            .keepAwakeMode, .keepAwakeShowsInMenuBar, .timersPlaySound:
             .otherSettings
         }
     }

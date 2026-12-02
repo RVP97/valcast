@@ -237,6 +237,65 @@
         }
       }
     },
+    "NSContactsUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast durchsucht deine Kontakte, damit du ihnen aus dem Launcher schreiben, sie anrufen oder ihnen eine Nachricht senden kannst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast searches your contacts so you can email, call or message them from the launcher."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast busca en tus contactos para que puedas escribirles, llamarlos o enviarles mensajes desde el lanzador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast recherche dans vos contacts pour que vous puissiez leur écrire, les appeler ou leur envoyer un message depuis le lanceur."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcastは連絡先を検索し、ランチャーからメール、電話、メッセージを送れるようにします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast는 연락처를 검색하여 런처에서 이메일, 전화, 메시지를 보낼 수 있게 합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast pesquisa seus contatos para que você possa enviar e-mails, ligar ou mandar mensagens pelo iniciador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast ищет по вашим контактам, чтобы вы могли написать, позвонить или отправить сообщение прямо из лаунчера."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 搜索你的通讯录，让你可以直接从启动器发送邮件、拨打电话或发送信息。"
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {

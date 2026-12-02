@@ -73,6 +73,8 @@
 	<string>Valcast records audio only while you use Dictation, to transcribe it on your Mac.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Valcast accesses your events to show your schedule and let you join meetings.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Valcast searches your contacts so you can email, call or message them from the launcher.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Valcast lets extensions you run read and edit your reminders.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>

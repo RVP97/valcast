@@ -132,4 +132,8 @@ enum AppSettingsKey: String, CaseIterable {
     case iCloudSyncDisabledCategories = "iCloudSyncDisabledCategories"
     case iCloudSyncOptedInCategories = "iCloudSyncOptedInCategories"
     case allowedDeepLinks = "allowedDeepLinks"
+    case keepAwakeMode = "keepAwakeMode"
+    case keepAwakeShowsInMenuBar = "keepAwakeShowsInMenuBar"
+    case timersPlaySound = "timersPlaySound"
+    case contactsEnabled = "contactsEnabled"
 }

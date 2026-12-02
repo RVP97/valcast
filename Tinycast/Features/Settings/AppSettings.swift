@@ -728,6 +728,23 @@ final class AppSettings {
         didSet { defaults.set(allowedDeepLinks, forKey: Key.allowedDeepLinks.rawValue) }
     }
 
+    var keepAwakeMode: KeepAwakeMode {
+        didSet { defaults.set(keepAwakeMode.rawValue, forKey: Key.keepAwakeMode.rawValue) }
+    }
+
+    var keepAwakeShowsInMenuBar: Bool {
+        didSet { defaults.set(keepAwakeShowsInMenuBar, forKey: Key.keepAwakeShowsInMenuBar.rawValue) }
+    }
+
+    var timersPlaySound: Bool {
+        didSet { defaults.set(timersPlaySound, forKey: Key.timersPlaySound.rawValue) }
+    }
+
+    /// Consent as well as a switch: no contact is read while it is off.
+    var contactsEnabled: Bool {
+        didSet { defaults.set(contactsEnabled, forKey: Key.contactsEnabled.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -849,6 +866,10 @@ final class AppSettings {
         case .iCloudSyncDisabledCategories: adopt(\.iCloudSyncDisabledCategories, from: stored)
         case .iCloudSyncOptedInCategories: adopt(\.iCloudSyncOptedInCategories, from: stored)
         case .allowedDeepLinks: adopt(\.allowedDeepLinks, from: stored)
+        case .keepAwakeMode: adopt(\.keepAwakeMode, from: stored)
+        case .keepAwakeShowsInMenuBar: adopt(\.keepAwakeShowsInMenuBar, from: stored)
+        case .timersPlaySound: adopt(\.timersPlaySound, from: stored)
+        case .contactsEnabled: adopt(\.contactsEnabled, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1128,5 +1149,12 @@ final class AppSettings {
             (defaults.stringArray(forKey: Key.iCloudSyncOptedInCategories.rawValue) ?? [])
                 .compactMap(SyncCategory.init(rawValue:)))
         allowedDeepLinks = defaults.stringArray(forKey: Key.allowedDeepLinks.rawValue) ?? []
+        keepAwakeMode =
+            defaults.string(forKey: Key.keepAwakeMode.rawValue).flatMap(KeepAwakeMode.init(rawValue:))
+            ?? .display
+        keepAwakeShowsInMenuBar =
+            defaults.object(forKey: Key.keepAwakeShowsInMenuBar.rawValue) as? Bool ?? true
+        timersPlaySound = defaults.object(forKey: Key.timersPlaySound.rawValue) as? Bool ?? true
+        contactsEnabled = defaults.bool(forKey: Key.contactsEnabled.rawValue)
     }
 }

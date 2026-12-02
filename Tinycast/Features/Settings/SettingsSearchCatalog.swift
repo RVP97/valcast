@@ -109,7 +109,7 @@ enum SettingsSearchCatalog {
         general + iCloudSync + applications + systemSettings + systemActions + commands + quicklinks
         + appleShortcuts + fallbacks + clipboard + snippets + fileSearch + windowManagement
         + navigation + notes + calendar + emoji + colorPicker + ai + quickActions + dictation
-        + extensions + permissions + backup + about
+        + extensions + permissions + backup + about + utilities + contacts
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -569,6 +569,34 @@ enum SettingsSearchCatalog {
         .init(
             .emojiAppearance, "Column Count",
             keywords: ["columns", "density", "zoom", "six", "eight", "ten"])
+    ]
+
+    private static let utilities: [SettingsSearchEntry] = [
+        .init(
+            pane: .utilities,
+            keywords: ["caffeinate", "sleep", "timer", "countdown", "process", "kill", "port"]),
+        .init(
+            group: .utilitiesCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher"]),
+        .init(
+            .utilitiesKeepAwake, "Prevent",
+            keywords: ["display", "screen", "system", "sleep", "caffeinate"]),
+        .init(
+            .utilitiesKeepAwake, "Show in menu bar",
+            keywords: ["indicator", "status", "icon"]),
+        .init(
+            .utilitiesTimers, "Play a sound when a timer ends",
+            keywords: ["alert", "chime", "notification"])
+    ]
+
+    private static let contacts: [SettingsSearchEntry] = [
+        .init(pane: .contacts, keywords: ["people", "address book", "email", "phone", "call"]),
+        .init(
+            .contactsContacts, "Search contacts from Valcast",
+            keywords: ["permission", "privacy", "access"]),
+        .init(
+            group: .contactsCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher"])
     ]
 
     private static let colorPicker: [SettingsSearchEntry] = [

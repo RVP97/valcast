@@ -70,6 +70,12 @@ extension SettingsTab {
         case .colorPicker: [.pickColor, .colorHistory]
         case .calendar:
             [.joinNextMeeting, .mySchedule, .createEvent, .copyMeetingLink, .openInCalendar]
+        case .utilities:
+            [
+                .toggleKeepAwake, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours,
+                .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses, .freePort
+            ]
+        case .contacts: [.searchContacts]
         default: []
         }
     }

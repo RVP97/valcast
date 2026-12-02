@@ -27,6 +27,11 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case snippetEditor
     case dictionary
     case extensionCommand
+    case keepAwake
+    case timers
+    case processes
+    case freePort
+    case contacts
 
     var id: String { rawValue }
 
@@ -58,6 +63,11 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .snippets, .snippetEditor: return "curlybraces"
         case .dictionary: return "book.closed"
         case .extensionCommand: return "puzzlepiece.extension"
+        case .keepAwake: return "cup.and.heat.waves.fill"
+        case .timers: return "timer"
+        case .processes: return "cpu.fill"
+        case .freePort: return "network"
+        case .contacts: return "person.crop.circle.fill"
         }
     }
     var placeholder: String {
@@ -88,6 +98,11 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .dictionary: return String(localized: "Look up a word…")
         // Replaced by the command's own `searchBarPlaceholder` whenever it declares one.
         case .extensionCommand: return String(localized: "Search…")
+        case .keepAwake: return String(localized: "Keep awake for how long? Try 45m or 17:30…")
+        case .timers: return String(localized: "Start a timer, like 25m or 5 min tea…")
+        case .processes: return String(localized: "Search processes…")
+        case .freePort: return String(localized: "Type a port number…")
+        case .contacts: return String(localized: "Search contacts…")
         }
     }
 }

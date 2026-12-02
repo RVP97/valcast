@@ -32,6 +32,8 @@ struct SettingsDetailView: View {
             case .permissions: PermissionsSettingsView()
             case .backup: BackupSettingsView()
             case .about: AboutView()
+            case .utilities: UtilitiesSettingsView()
+            case .contacts: ContactsSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
