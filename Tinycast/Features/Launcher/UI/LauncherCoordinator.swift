@@ -201,6 +201,12 @@ final class LauncherCoordinator {
             core.colorPickerCoordinator.pickColor()
         case .colorHistory:
             core.colorPickerCoordinator.showHistory()
+        case .searchBrowserTabs:
+            core.browserCoordinator.show(.tabs)
+        case .searchBrowserBookmarks:
+            core.browserCoordinator.show(.bookmarks)
+        case .searchBrowserHistory:
+            core.browserCoordinator.show(.history)
         case .define:
             core.dictionaryCoordinator.show()
         case .openInBrowser, .runShellCommand:

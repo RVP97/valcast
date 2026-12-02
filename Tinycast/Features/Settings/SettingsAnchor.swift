@@ -142,6 +142,11 @@ extension SettingsAnchor {
 
     static let aboutAbout = Self(tab: .about, title: "About")
     static let aboutLinks = Self(tab: .about, title: "Links")
+
+    static let browserBrowser = Self(tab: .browser, title: "Browser")
+    static let browserCommands = Self(tab: .browser, title: "Commands")
+    static let browserBrowsers = Self(tab: .browser, title: "Browsers")
+    static let browserPermissions = Self(tab: .browser, title: "Permissions")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

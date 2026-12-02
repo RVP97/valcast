@@ -310,6 +310,9 @@ final class DeepLinkCoordinator {
         case .searchCustomCommands: core.customCommandCoordinator.showCustomCommands(query: text)
         case .searchMenuItems: core.menuSearchCoordinator.show(query: text)
         case .switchWindows: core.windowSwitchCoordinator.show(query: text)
+        case .searchBrowserTabs: core.browserCoordinator.show(.tabs, query: text)
+        case .searchBrowserBookmarks: core.browserCoordinator.show(.bookmarks, query: text)
+        case .searchBrowserHistory: core.browserCoordinator.show(.history, query: text)
         default: return false
         }
         return true

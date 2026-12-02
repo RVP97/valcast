@@ -52,6 +52,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case about = "command:about"
     case support = "command:support"
     case quit = "command:quit"
+    case searchBrowserTabs = "command:search-browser-tabs"
+    case searchBrowserBookmarks = "command:search-browser-bookmarks"
+    case searchBrowserHistory = "command:search-browser-history"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -131,6 +134,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .about: return "About Valcast"
         case .support: return "Support Valcast"
         case .quit: return "Quit Valcast"
+        case .searchBrowserTabs: return "Search Open Tabs"
+        case .searchBrowserBookmarks: return "Search Bookmarks"
+        case .searchBrowserHistory: return "Search Browser History"
         }
     }
 
@@ -183,6 +189,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .about: return "info.circle.fill"
         case .support: return "heart.fill"
         case .quit: return "power"
+        case .searchBrowserTabs: return "rectangle.stack.fill"
+        case .searchBrowserBookmarks: return "bookmark.fill"
+        case .searchBrowserHistory: return "clock.fill"
         }
     }
 
@@ -209,6 +218,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .mint
         case .exportSettings, .importSettings, .importFromRaycast: return .cyan
         case .support, .pickColor, .colorHistory: return .pink
+        case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory: return .blue
         }
     }
 

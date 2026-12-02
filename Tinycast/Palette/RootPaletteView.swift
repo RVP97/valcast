@@ -93,6 +93,9 @@ struct RootPaletteView: View {
                 session: menuSearch, core: core, vm: vm, openActions: openActions)
         case .switchWindows:
             return WindowSwitchScreen(session: windowSwitch, core: core)
+        case .browserTabs, .browserBookmarks, .browserHistory:
+            return BrowserScreen(
+                kind: vm.mode.browserSearchKind ?? .tabs, session: core.browserSession, core: core)
         case .rooms:
             return RoomsScreen(coordinator: core.roomCoordinator, session: core.roomSession, vm: vm)
         case .roomWindows:

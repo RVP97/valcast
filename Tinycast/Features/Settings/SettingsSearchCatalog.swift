@@ -109,7 +109,7 @@ enum SettingsSearchCatalog {
         general + iCloudSync + applications + systemSettings + systemActions + commands + quicklinks
         + appleShortcuts + fallbacks + clipboard + snippets + fileSearch + windowManagement
         + navigation + notes + calendar + emoji + colorPicker + ai + quickActions + dictation
-        + extensions + permissions + backup + about
+        + extensions + permissions + backup + about + browser
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -729,5 +729,26 @@ enum SettingsSearchCatalog {
         .init(
             group: .aboutLinks, "Links",
             keywords: ["github", "source", "issues", "website", "license"])
+    ]
+
+    private static let browser: [SettingsSearchEntry] = [
+        .init(
+            pane: .browser,
+            keywords: ["tabs", "bookmarks", "history", "safari", "chrome", "arc", "web"]),
+        .init(
+            .browserBrowser, "Enable Browser search",
+            keywords: ["tabs", "bookmarks", "history"]),
+        .init(
+            group: .browserCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher", "tabs", "bookmarks", "history"]),
+        .init(
+            group: .browserBrowsers, "Browsers",
+            keywords: ["safari", "chrome", "arc", "brave", "edge", "vivaldi", "orion"]),
+        .init(
+            .browserPermissions, "Automation",
+            keywords: ["apple events", "permission", "privacy", "tabs"]),
+        .init(
+            .browserPermissions, "Full Disk Access",
+            keywords: ["permission", "privacy", "safari", "history"])
     ]
 }

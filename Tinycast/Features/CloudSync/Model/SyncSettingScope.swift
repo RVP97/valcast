@@ -61,6 +61,8 @@ enum SyncSettingScope {
             .calendarMenuBarDisplay, .menuBarEvents, .menuBarLinkedEventsOnly,
             .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent, .extensionsShowInLauncher:
             .otherSettings
+        case .browserApps: nil
+        case .browserCommands: .hotkeysAndAliases
         }
     }
 }

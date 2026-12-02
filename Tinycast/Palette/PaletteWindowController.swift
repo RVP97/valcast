@@ -494,6 +494,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
                 self.core.palette.notePinChord()
                 return true
             case "w":
+                if self.core.browserCoordinator.closeSelectedTab() { return true }
                 self.core.paletteCoordinator.hidePalette()
                 return true
             case "y":

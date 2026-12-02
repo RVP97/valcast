@@ -68,6 +68,7 @@ extension SettingsTab {
         case .clipboard: [.clipboardHistory, .pasteSequentially]
         case .emoji: [.searchEmoji]
         case .colorPicker: [.pickColor, .colorHistory]
+        case .browser: [.searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory]
         case .calendar:
             [.joinNextMeeting, .mySchedule, .createEvent, .copyMeetingLink, .openInCalendar]
         default: []
