@@ -45,6 +45,18 @@ enum BrowserTabAccess {
         return listing
     }
 
+    /// Skips every browser not already allowed, so a launcher summon never raises a consent prompt.
+    @concurrent
+    static func listAuthorized(_ browsers: [BrowserApp]) async -> Listing {
+        await list(browsers.filter(isAuthorized))
+    }
+
+    private nonisolated static func isAuthorized(_ browser: BrowserApp) -> Bool {
+        let target = NSAppleEventDescriptor(bundleIdentifier: browser.bundleID)
+        guard let address = target.aeDesc else { return false }
+        return AEDeterminePermissionToAutomateTarget(address, typeWildCard, typeWildCard, false) == noErr
+    }
+
     @concurrent
     static func perform(_ source: String) async -> Outcome {
         switch execute(source) {

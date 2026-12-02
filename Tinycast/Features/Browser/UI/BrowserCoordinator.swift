@@ -21,6 +21,7 @@ final class BrowserCoordinator {
     @ObservationIgnored private unowned let core: AppCore
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var summonTask: Task<Void, Never>?
+    @ObservationIgnored private var summonGeneration = 0
     @ObservationIgnored private var isClosingTab = false
 
     init(
@@ -38,6 +39,7 @@ final class BrowserCoordinator {
     func applyEnabled() {
         appIndex.setCommandsVisible(Self.commands, settings.browserEnabled)
         guard !settings.browserEnabled else { return }
+        dropSummonTabs()
         stop()
         if palette.mode.browserSearchKind != nil { palette.prepare(mode: .launcher) }
     }
@@ -46,16 +48,29 @@ final class BrowserCoordinator {
 
     /// Re-reads on every summon: tabs open and close while the palette is away.
     func launcherShown() {
-        summonTask?.cancel()
-        guard showsTabsInLauncher else { return dropSummonTabs() }
+        dropSummonTabs()
+        guard showsTabsInLauncher else { return }
         let browsers = BrowserTabAccess.running(BrowserApp.decode(settings.browserApps))
         summonIcons = BrowserAppIcon.resolve(browsers)
+        let generation = summonGeneration
         summonTask = Task { [weak self] in
-            let listing = await BrowserTabAccess.list(browsers)
-            guard !Task.isCancelled, let self else { return }
+            let listing = await BrowserTabAccess.listAuthorized(browsers)
+            guard let self, !Task.isCancelled, generation == summonGeneration, palette.isVisible,
+                showsTabsInLauncher
+            else { return }
             summonTask = nil
             summonTabs = listing.items
         }
+    }
+
+    /// Tracked by `AppCore`: switching it off mid-summon drops the copy and any read in flight.
+    func applyLauncherTabs() {
+        if !showsTabsInLauncher { dropSummonTabs() }
+    }
+
+    /// Synchronous on hide, so no tab list outlives the summon it was read for.
+    func paletteDidHide() {
+        dropSummonTabs()
     }
 
     /// Needs two characters, so a single letter doesn't fill the launcher with tabs.
@@ -67,6 +82,7 @@ final class BrowserCoordinator {
     }
 
     private func dropSummonTabs() {
+        summonGeneration &+= 1
         summonTask?.cancel()
         summonTask = nil
         if !summonTabs.isEmpty { summonTabs = [] }
@@ -118,7 +134,8 @@ final class BrowserCoordinator {
             ? String(localized: "Open in \(item.browser.name)") : String(localized: "Switch to Tab")
     }
 
-    func actions(for item: BrowserItem) -> PopoverMenuContent {
+    /// ⌘W closes a tab only on Search Open Tabs; in the launcher it still closes the palette.
+    func actions(for item: BrowserItem, inLauncher: Bool = false) -> PopoverMenuContent {
         var items = [
             PopoverMenuItem(
                 title: primaryActionTitle(for: item),
@@ -135,7 +152,7 @@ final class BrowserCoordinator {
             items.append(
                 PopoverMenuItem(
                     title: String(localized: "Close Tab"), systemImage: "xmark.square",
-                    startsSection: true, shortcut: "⌘W", isDestructive: true
+                    startsSection: true, shortcut: inLauncher ? nil : "⌘W", isDestructive: true
                 ) { self.closeTab(item) })
         }
         return PopoverMenuContent(header: item.displayTitle, items: items)
@@ -169,7 +186,7 @@ final class BrowserCoordinator {
             let outcome = await BrowserTabAccess.perform(script)
             self.isClosingTab = false
             guard outcome == .done else { return await self.reportUnreachable(item, outcome: outcome) }
-            self.summonTabs.removeAll { $0 == item }
+            self.summonTabs = BrowserTabScript.removing(item, from: self.summonTabs)
             guard self.session.generation == generation else { return }
             self.session.remove(tab: item)
         }

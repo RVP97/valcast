@@ -265,11 +265,14 @@ struct LauncherScreen: PaletteScreen {
 
     /// An error card is selectable but has no action: it must drive neither the pill nor ⌘K.
     func hasPrimaryAction(at selection: Int) -> Bool {
-        switch row(at: selection) {
-        case .calc(let result): return result.isActionable
-        case .contact(let card): return core.contactsCoordinator.canContact(card)
-        default: return true
-        }
+        guard case .calc(let result) = row(at: selection) else { return true }
+        return result.isActionable
+    }
+
+    /// A card with no email or number still opens in Contacts through ⌘K and ⌘↵.
+    func isPrimaryActionEnabled(at selection: Int) -> Bool {
+        guard case .contact(let card) = row(at: selection) else { return true }
+        return core.contactsCoordinator.canContact(card)
     }
 
     func actions(at selection: Int) -> PopoverMenuContent? {
@@ -320,7 +323,7 @@ struct LauncherScreen: PaletteScreen {
         case .contact(let card):
             return core.contactsCoordinator.actions(for: card)
         case .tab(let item):
-            return core.browserCoordinator.actions(for: item)
+            return core.browserCoordinator.actions(for: item, inLauncher: true)
         case .fallback(let fallback, let app):
             return FallbackActionsMenu.content(
                 fallback: fallback, entry: app, query: vm.query, core: core)
@@ -397,6 +400,10 @@ struct LauncherScreen: PaletteScreen {
 
     func perform(_ shortcut: PaletteShortcut, at selection: Int) -> Bool {
         if shortcut == .toggleFavorite { return toggleFavorite(at: selection) }
+        if shortcut == .copyText, case .tab(let item) = row(at: selection) {
+            core.browserCoordinator.copyTitle(item)
+            return true
+        }
         if let file = file(at: selection),
             FileSearchActionsMenu.perform(shortcut, result: file, core: core)
         {

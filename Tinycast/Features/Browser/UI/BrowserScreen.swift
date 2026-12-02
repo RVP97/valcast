@@ -22,7 +22,7 @@ struct BrowserScreen: PaletteScreen {
     func hasActions(at selection: Int) -> Bool { item(at: selection) != nil }
 
     func actions(at selection: Int) -> PopoverMenuContent? {
-        item(at: selection).map(coordinator.actions(for:))
+        item(at: selection).map { coordinator.actions(for: $0) }
     }
 
     func activate(at selection: Int) {

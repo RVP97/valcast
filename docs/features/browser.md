@@ -79,11 +79,14 @@ the main actor. The feature ships **off** and is turned on in Settings › Brows
 ## In the launcher
 
 With **Show open tabs in launcher** on (`browserTabsShowInLauncher`, off by default), every launcher
-summon reads the running browsers' tabs once (`BrowserCoordinator.launcherShown`), and a query of two
+summon reads the tabs of running browsers that Automation already allows, never prompting
+(`BrowserTabAccess.listAuthorized`), and a query of two
 characters or more adds an **Open Tabs** section of up to three hits after Files and Contacts. The
-copy is dropped when the palette hides, so no tab list outlives the summon. A tab row is not an
+copy is dropped synchronously when the palette hides or the switch turns off, and a read that
+finishes after either is discarded. A tab row is not an
 `AppEntry`: like a file hit it has no `Kind`, alias, learned ranking or Hide from Search. ↵ switches
-to the tab, ⌘↵ copies the URL, and ⌘K offers the same menu as Search Open Tabs.
+to the tab, ⌘↵ copies the URL, ⇧⌘T copies the title, and ⌘K offers the same menu as Search Open
+Tabs; there ⌘W still closes the palette, so Close Tab is offered without it.
 
 ## Not done
 

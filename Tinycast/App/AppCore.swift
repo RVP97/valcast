@@ -868,6 +868,9 @@ final class AppCore {
         track({ _ = $0.colorPickerEnabled }, reproject: { $0.colorPickerCoordinator.applyEnabled() })
         track({ _ = $0.browserEnabled }, reproject: { $0.browserCoordinator.applyEnabled() })
         track(
+            { _ = $0.browserTabsShowInLauncher },
+            reproject: { $0.browserCoordinator.applyLauncherTabs() })
+        track(
             palette,
             {
                 _ = $0.isVisible
