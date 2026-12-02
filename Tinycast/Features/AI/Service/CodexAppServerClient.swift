@@ -138,7 +138,11 @@ final class CodexAppServerClient {
         case .missing(let path):
             throw ClientError.launchFailed(InstalledAILaunch.missingCommandMessage(path))
         case .automatic:
-            guard let found = await ExecutableLocator.locate("codex") else {
+            guard
+                let found = await ExecutableLocator.locate(
+                    "codex", extraHomePaths: InstalledAIKind.codex.extraExecutablePaths,
+                    fallbacks: InstalledAIKind.codex.bundledExecutablePaths)
+            else {
                 throw ClientError.executableMissing
             }
             executable = found

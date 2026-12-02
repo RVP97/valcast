@@ -79,12 +79,21 @@ enum InstalledAIKind: String, CaseIterable, Codable, Identifiable, Sendable {
                 """)
     }
 
+    /// OpenAI's own copy inside the ChatGPT app, used only when no standalone `codex` is found.
+    var bundledExecutablePaths: [String] {
+        switch self {
+        case .codex: return ["/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"]
+        case .claude, .grok, .openCode, .cursor: return []
+        }
+    }
+
     /// Installs that put their command outside every shared `bin` the locator already walks.
     var extraExecutablePaths: [String] {
         switch self {
         case .claude: return [".claude/local/claude"]
         case .grok: return [".grok/bin/grok"]
-        case .codex, .openCode, .cursor: return []
+        case .codex: return ["Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"]
+        case .openCode, .cursor: return []
         }
     }
 

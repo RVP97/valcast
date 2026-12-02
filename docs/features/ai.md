@@ -178,6 +178,9 @@ picker. ⌘J hands a Quick AI conversation to the window.
   home and credential-store setting; Claude, Grok, OpenCode and Cursor inherit their normal configuration. Tinycast
   never reads those credential files, browser cookies or undocumented web endpoints. A Codex route
   with no account is ready only when `account/read` explicitly says `requiresOpenaiAuth: false`.
+  With no standalone `codex` on the shell's PATH or in a well-known prefix, Codex falls back to the
+  unmodified copy OpenAI ships inside the ChatGPT app (`InstalledAIKind.bundledExecutablePaths`),
+  which shares the same `~/.codex` sign-in; a standalone install always wins.
 - **An installed route is the reader's own tool under its maker's terms.** Each one's provider pane
   says so (`InstalledAIKind.termsNotice`), states that use counts toward the reader's plan and that
   Valcast is not affiliated, and links the maker's terms. Valcast never offers a sign-in for these

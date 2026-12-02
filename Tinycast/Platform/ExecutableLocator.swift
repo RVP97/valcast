@@ -2,10 +2,12 @@ import Foundation
 
 /// Finds a user's CLI the way their Terminal would; the app's own PATH is Finder's.
 enum ExecutableLocator {
-    /// `extraHomePaths` are home-relative executable paths for installs that own no shared `bin`.
+    /// `extraHomePaths` are home-relative executable paths for installs that own no shared `bin`;
+    /// `fallbacks` are absolute ones, tried last so a standalone install always wins.
     nonisolated static func locate(
         _ command: String,
         extraHomePaths: [String] = [],
+        fallbacks: [String] = [],
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) async -> URL? {
         // The shell's answer wins: a stale install in a well-known prefix can shadow the working one.
@@ -13,8 +15,10 @@ enum ExecutableLocator {
             let url = URL(fileURLWithPath: path)
             if isExecutable(url) { return url }
         }
-        return wellKnown(command, extraHomePaths: extraHomePaths, environment: environment)
-            .first(where: isExecutable)
+        let candidates =
+            wellKnown(command, extraHomePaths: extraHomePaths, environment: environment)
+            + fallbacks.map { URL(fileURLWithPath: $0) }
+        return candidates.first(where: isExecutable)
     }
 
     /// An npm or Homebrew CLI is `env node`, and Finder's PATH has no `node` for it to find.
