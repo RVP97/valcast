@@ -59,6 +59,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case searchBrowserHistory = "command:search-browser-history"
     case captureText = "command:capture-text"
     case captureScreenshot = "command:capture-screenshot"
+    case askAIAboutScreen = "command:ask-ai-about-screen"
     case toggleKeepAwake = "command:toggle-keep-awake"
     case keepAwakeFor15Minutes = "command:keep-awake-15-minutes"
     case keepAwakeFor1Hour = "command:keep-awake-1-hour"
@@ -155,6 +156,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchBrowserHistory: return "Search Browser History"
         case .captureText: return "Capture Text from Screen"
         case .captureScreenshot: return "Capture Screenshot to Clipboard"
+        case .askAIAboutScreen: return "Ask AI About Screen"
         case .toggleKeepAwake: return "Toggle Keep Awake"
         case .keepAwakeFor15Minutes: return "Keep Awake for 15 Minutes"
         case .keepAwakeFor1Hour: return "Keep Awake for 1 Hour"
@@ -224,6 +226,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchBrowserHistory: return "clock.fill"
         case .captureText: return "text.viewfinder"
         case .captureScreenshot: return "camera.viewfinder"
+        case .askAIAboutScreen: return "sparkle.magnifyingglass"
         case .toggleKeepAwake, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours:
             return "cup.and.heat.waves.fill"
         case .keepAwakeUntil: return "alarm.fill"
@@ -260,7 +263,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .support, .pickColor, .colorHistory: return .pink
         case .showPerformance: return .green
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory: return .blue
-        case .captureText, .captureScreenshot: return .cyan
+        case .captureText, .captureScreenshot, .askAIAboutScreen: return .cyan
         case .createScriptCommand: return .green
         case .toggleKeepAwake, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours,
             .keepAwakeUntil, .startTimer, .showTimers:

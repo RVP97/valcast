@@ -7,8 +7,15 @@ final class ScreenCaptureCoordinator {
     enum Kind {
         case text
         case screenshot
+        case askAI
 
-        var command: CommandID { self == .text ? .captureText : .captureScreenshot }
+        var command: CommandID {
+            switch self {
+            case .text: .captureText
+            case .screenshot: .captureScreenshot
+            case .askAI: .askAIAboutScreen
+            }
+        }
     }
 
     /// Long enough for the window server to composite a frame without the overlay in it.
@@ -36,6 +43,8 @@ final class ScreenCaptureCoordinator {
 
     func applyEnabled() {
         appIndex.setCommandsVisible([.captureText, .captureScreenshot], settings.screenCaptureEnabled)
+        appIndex.setCommandsVisible(
+            [.askAIAboutScreen], settings.screenCaptureEnabled && settings.aiEnabled)
         guard !settings.screenCaptureEnabled else { return }
         capture?.cancel()
         overlay.cancel()
@@ -44,6 +53,12 @@ final class ScreenCaptureCoordinator {
     func captureText() { start(.text) }
 
     func captureScreenshot() { start(.screenshot) }
+
+    /// Needs both switches: the screen is read by this feature and the picture is sent by AI's.
+    func askAIAboutScreen() {
+        guard settings.aiEnabled else { return }
+        start(.askAI)
+    }
 
     /// The folder screenshots are saved in: the chosen one, else the Desktop.
     var screenshotFolder: URL {
@@ -80,7 +95,7 @@ final class ScreenCaptureCoordinator {
     private func run(_ kind: Kind) async {
         guard Permissions.hasScreenRecording() else { return await explainPermission(for: kind) }
         let target = await overlay.select(
-            allowsWindows: kind == .screenshot, metrics: settings.interfaceSize.metrics)
+            allowsWindows: kind != .text, metrics: settings.interfaceSize.metrics)
         guard let target else { return }
         do {
             try await Task.sleep(for: Self.overlayClearance)
@@ -90,6 +105,7 @@ final class ScreenCaptureCoordinator {
             switch kind {
             case .text: try await recognize(png)
             case .screenshot: await deliver(png)
+            case .askAI: core.aiChatCoordinator.askAbout(screenshot: png)
             }
         } catch is CancellationError {
         } catch {

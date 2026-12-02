@@ -543,6 +543,19 @@ final class AIChatCoordinator {
         return true
     }
 
+    /// Ask AI About Screen: a new chat with the capture staged, the question left to the reader.
+    func askAbout(screenshot png: Data) {
+        guard settings.aiEnabled else { return }
+        newChat()
+        showWindow()
+        let chat = chats.window
+        guard capabilities(for: chat).images else {
+            core.showMessage(ChatAttachmentRefusal.imagesUnsupported.message, tone: .neutral)
+            return
+        }
+        stage(files: [], pasted: png, into: chat)
+    }
+
     /// A drop or the paperclip: the same refusals as a paste, since the route is what decides.
     func attach(files: [URL], to chat: AIChatState) {
         let files = files.filter(\.isFileURL)

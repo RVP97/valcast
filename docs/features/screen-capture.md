@@ -1,9 +1,10 @@
 # Screen Capture
 
-Two launcher commands, each bindable to a global shortcut like any built-in command: **Capture Text
-from Screen** reads the text (or a QR code or barcode) in a region and copies it, and **Capture
-Screenshot to Clipboard** copies a region or window as a PNG and can also save it to a folder. Both
-start from the same full-screen selector. The feature is off by default and lives in
+Three launcher commands, each bindable to a global shortcut like any built-in command: **Capture Text
+from Screen** reads the text (or a QR code or barcode) in a region and copies it, **Capture
+Screenshot to Clipboard** copies a region or window as a PNG and can also save it to a folder, and
+**Ask AI About Screen** opens a new AI Chat with a region or window attached. All three start from
+the same full-screen selector. The feature is off by default and lives in
 `Tinycast/Features/ScreenCapture/`.
 
 ## Invariants
@@ -30,8 +31,15 @@ start from the same full-screen selector. The feature is off by default and live
 
 `ScreenCaptureCoordinator` (on `AppCore`) owns one run at a time: it hides the palette, checks the
 grant, asks `ScreenCaptureOverlayController` for a `ScreenCaptureTarget`, captures with
-`ScreenCaptureRunner` off the main actor, then either recognizes or delivers. Turning the feature off
-hides both commands and cancels a run in flight.
+`ScreenCaptureRunner` off the main actor, then recognizes, delivers or hands the PNG to
+`AIChatCoordinator.askAbout(screenshot:)`. Turning the feature off hides every command and cancels a
+run in flight. Ask AI About Screen also needs AI on, so it is listed only while both switches are,
+and AppCore re-applies the pane's commands when either moves.
+
+Ask AI About Screen never touches the pasteboard or a folder: the capture goes straight into a new
+chat in the AI Chat window as a staged picture, through the same path a pasted image takes, so it
+is bounded by `AIAttachmentBudget` and sends nothing until the reader writes a question and sends
+it. A chat whose route takes no images opens empty and says so, as pasting a picture would.
 
 ## The selector
 

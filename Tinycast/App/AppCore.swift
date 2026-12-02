@@ -878,8 +878,10 @@ final class AppCore {
                 _ = $0.query
             }, reproject: { $0.browserCoordinator.paletteChanged() })
         track(
-            { _ = $0.screenCaptureEnabled },
-            reproject: { $0.screenCaptureCoordinator.applyEnabled() })
+            {
+                _ = $0.screenCaptureEnabled
+                _ = $0.aiEnabled
+            }, reproject: { $0.screenCaptureCoordinator.applyEnabled() })
         track(
             { _ = $0.fileSearchShowInLauncher },
             reproject: { $0.fileSearchCoordinator.applyLauncherFiles() })

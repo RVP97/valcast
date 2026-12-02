@@ -1033,6 +1033,8 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
 - Capture Screenshot copies a PNG that appears in Clipboard History; Space switches to picking a
   window and back; with saving on, the file lands in the chosen folder without replacing one
 - Neither the overlay nor the cursor appears in the capture
+- Ask AI About Screen is listed only with AI on too; it opens a new AI Chat with the capture staged,
+  sends nothing until you do, and on a text-only model opens the chat and says it takes no images
 
 ### Settings and backup
 

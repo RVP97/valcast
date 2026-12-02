@@ -47,7 +47,7 @@ enum DeepLinkConsentPolicy {
         case .fixGrammar, .rewrite, .translate, .summarize, .pasteSequentially, .openCamera,
             .joinNextMeeting, .copyMeetingLink, .openInCalendar, .captureWindowLayout, .openInBrowser,
             .runShellCommand, .switchToPreviousRoom, .tidyCurrentRoom, .quit, .captureText,
-            .captureScreenshot, .createScriptCommand, .toggleKeepAwake, .keepAwakeFor15Minutes,
+            .captureScreenshot, .askAIAboutScreen, .createScriptCommand, .toggleKeepAwake, .keepAwakeFor15Minutes,
             .keepAwakeFor1Hour, .keepAwakeFor2Hours:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,

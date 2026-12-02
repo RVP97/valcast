@@ -216,6 +216,8 @@ final class LauncherCoordinator {
             core.screenCaptureCoordinator.captureText()
         case .captureScreenshot:
             core.screenCaptureCoordinator.captureScreenshot()
+        case .askAIAboutScreen:
+            core.screenCaptureCoordinator.askAIAboutScreen()
         case .define:
             core.dictionaryCoordinator.show()
         case .openInBrowser, .runShellCommand:

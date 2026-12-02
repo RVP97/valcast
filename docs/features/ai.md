@@ -976,6 +976,10 @@ stays quiet, and each refresh earns one notice at most, the most severe.
 
 ## Web search and attachments
 
+Screen Capture's Ask AI About Screen stages a capture in a new window chat
+(`askAbout(screenshot:)`), refused like a pasted picture where the route takes no images; see
+[Screen Capture](screen-capture.md).
+
 `AIRequest.webSearch`, `AIMessage.images` and `AIMessage.documents` are provider-neutral; each
 route maps them itself:
 
