@@ -181,13 +181,17 @@ final class BrowserCoordinator {
         guard !isClosingTab, let location = item.tabLocation else { return }
         let script = BrowserTabScript.closing(item.browser, location: location)
         let generation = session.generation
+        let summon = summonGeneration
         isClosingTab = true
         Task {
             let outcome = await BrowserTabAccess.perform(script)
             self.isClosingTab = false
             guard outcome == .done else { return await self.reportUnreachable(item, outcome: outcome) }
-            self.summonTabs = BrowserTabScript.removing(item, from: self.summonTabs)
-            guard self.session.generation == generation else { return }
+            // Only the copy the tab was listed in: a re-read already reflects the close.
+            if self.summonGeneration == summon, self.summonTabs.contains(item) {
+                self.summonTabs = BrowserTabScript.removing(item, from: self.summonTabs)
+            }
+            guard self.session.generation == generation, self.session.items.contains(item) else { return }
             self.session.remove(tab: item)
         }
     }
