@@ -64,6 +64,13 @@ final class AIChatSurfacesState {
         return true
     }
 
+    /// A conversation begun elsewhere, saved as it arrives so it is in history like any other.
+    func showInWindow(_ session: ChatSession) {
+        let next = makeState()
+        next.adopt(session)
+        show(next)
+    }
+
     /// An empty chat is already new, so it only drops a preset picked in it; staged files stay.
     func newWindowChat() {
         guard window.session.messages.isEmpty else {

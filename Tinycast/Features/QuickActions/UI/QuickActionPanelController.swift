@@ -19,7 +19,8 @@ final class QuickActionPanelController: NSObject, NSWindowDelegate {
         metrics: InterfaceMetrics,
         languages: [Locale.Language],
         onRetranslate: @escaping (Locale.Language) -> Void,
-        onReplace: @escaping (String) -> Void
+        onReplace: @escaping (String) -> Void,
+        onContinueInChat: (() -> Void)? = nil
     ) {
         dismiss()
         self.state = state
@@ -32,6 +33,12 @@ final class QuickActionPanelController: NSObject, NSWindowDelegate {
                 languages: languages,
                 onReplace: { [weak self] in self?.replace(state.output) },
                 onCopy: { [weak self] in self?.copyOutput() },
+                onContinueInChat: onContinueInChat.map { proceed in
+                    { [weak self] in
+                        self?.dismiss()
+                        proceed()
+                    }
+                },
                 onCancel: { [weak self] in self?.dismiss() },
                 onRetranslate: { [weak self] in self?.onRetranslate?($0) },
                 onOpenLanguageSettings: { [weak self] in self?.openLanguageSettings() },

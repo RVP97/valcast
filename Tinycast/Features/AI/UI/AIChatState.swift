@@ -80,6 +80,13 @@ final class AIChatState {
         usePreset(preset)
     }
 
+    /// Only a fresh state takes one, so no transcript or reply in progress is ever replaced.
+    func adopt(_ seeded: ChatSession) {
+        guard session.messages.isEmpty, !isStreaming else { return }
+        session = seeded
+        history.save(seeded)
+    }
+
     /// Asks again for the last reply; the question and its attachments go out as they first did.
     @discardableResult
     func regenerate(

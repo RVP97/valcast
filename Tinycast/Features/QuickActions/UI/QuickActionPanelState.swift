@@ -14,6 +14,8 @@ final class QuickActionPanelState {
 
     let action: QuickAction
     let original: String
+    /// Read once at the start, and only for a custom prompt that names `{clipboard}`.
+    let clipboard: String?
     private(set) var output = ""
     private(set) var phase: Phase = .running
     var targetLanguage: Locale.Language
@@ -32,9 +34,13 @@ final class QuickActionPanelState {
 
     var canReplace: Bool { phase == .finished && !output.isEmpty }
 
-    init(action: QuickAction, original: String, targetLanguage: Locale.Language) {
+    init(
+        action: QuickAction, original: String, clipboard: String? = nil,
+        targetLanguage: Locale.Language
+    ) {
         self.action = action
         self.original = original
+        self.clipboard = clipboard
         self.targetLanguage = targetLanguage
     }
 

@@ -114,6 +114,20 @@ prompt, because importing them would change results without the reader seeing th
 injected directory so the harness gets a throwaway one. Name and instructions must be non-empty;
 nothing else is rejected, including a name a shipped action already uses.
 
+**A custom prompt takes `{selection}`, `{clipboard}` and `{date}`**, resolved by the snippets'
+`SnippetTemplateEngine`, so every date token and modifier a snippet accepts works here too. Only
+the clock-derived tokens are written into the instructions, from an injected
+`QuickActionPrompt.Clock`. `{selection}` and `{clipboard}` become the labels `[Text]` and
+`[Clipboard]`, and the material itself travels in the message under `Text:` and `Clipboard:`,
+after the boundary, so a placeholder can never lift untrusted text into the rules. The clipboard is
+read only for a prompt that names it (`readsClipboard`), after the selection read has restored any
+clipboard a borrowed ⌘C displaced, and kept on `QuickActionPanelState` for a rerun.
+
+**Continue in Chat** sits at the leading end of the panel's footer while AI is on, for every action
+but Translate. It dismisses the panel and opens the AI Chat window on a new saved conversation whose
+first turn is the action's name with the selection, and the result as its reply, on the action's own
+model (`AIChatCoordinator.continueQuickAction`). Nothing is sent until the reader asks a follow-up.
+
 **Replace / Preview rides the record.** `QuickActionSettings` keys on `BuiltInQuickAction`, which
 cannot hold a UUID, and a parallel dictionary would outlive what it described. On the record, a delete
 takes the choice with it.
@@ -303,6 +317,10 @@ failure handler, so automatic expansion stays silent as before.
   confirm the shortcut, the Replace choice and the checkbox all survived.
 - Delete a custom action with a shortcut bound: the dialog asks first, the row leaves both Settings
   and ⌘Space, and the chord is free for something else to take.
+- A custom prompt with `{date}` and `{clipboard}` answers with today's date and what was copied;
+  one without `{clipboard}` never reads the clipboard
+- Continue in Chat on a finished result opens AI Chat on a saved chat holding the selection and the
+  result, and is absent for Translate and while AI is off
 - Type "quick actions" in ⌘Space: the section lists the shipped four beside the custom ones.
 - Give Fix Grammar and a custom action an alias in the pane, then type each alias in ⌘Space.
 - Press a shortcut with Tinycast's own Settings window frontmost: refused, with a HUD.

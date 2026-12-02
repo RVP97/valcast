@@ -55,6 +55,7 @@ struct AIChatTests {
         transcriptsExportAndDropOnlyATrailingReply()
         await regenerateAsksTheSameQuestionAgain()
         await editingAQuestionResendsFromIt()
+        adoptedSessionsAreSavedOnlyIntoAnEmptyChat()
         await requestsIdentifyTheirConversation()
         await aConversationIsLiveOnOneSurfaceAtATime()
         await theWindowFollowsTheOpenPolicy()
@@ -1348,6 +1349,22 @@ extension AIChatTests {
         expect(
             store.session(id: chat.session.id)?.messages.map(\.text) == ["Why?", "Second"],
             "the stored transcript holds only the new reply")
+    }
+
+    static func adoptedSessionsAreSavedOnlyIntoAnEmptyChat() {
+        let (store, directory) = temporaryStore("adopt")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let chat = AIChatState(history: store)
+        let seeded = ChatSession(messages: [
+            ChatMessage(role: .user, text: "Rewrite\n\nteh cat"),
+            ChatMessage(role: .assistant, text: "The cat")
+        ])
+        chat.adopt(seeded)
+        expect(
+            store.session(id: seeded.id)?.messages.map(\.text) == ["Rewrite\n\nteh cat", "The cat"],
+            "a Quick Action continued in chat is saved as its first turn")
+        chat.adopt(ChatSession(messages: [ChatMessage(role: .user, text: "Other")]))
+        expect(chat.session.id == seeded.id, "a chat with a transcript is never replaced")
     }
 
     static func editingAQuestionResendsFromIt() async {

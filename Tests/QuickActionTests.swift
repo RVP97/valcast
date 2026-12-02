@@ -24,6 +24,7 @@ struct QuickActionTests {
         refusalsNameTheirOwnCause()
         customActionsCarryTheirOwnIdentity()
         customActionsKeepTheBoundary()
+        customPromptsResolvePlaceholders()
         customActionsSurviveARelaunch()
         customActionsNeverWriteOverWhatTheyCouldNotRead()
 
@@ -351,6 +352,33 @@ struct QuickActionTests {
         expect(
             !QuickActionSettings().previewsResult(.custom(replacing)),
             "the choice travels on the record, so deleting it takes the choice too")
+    }
+
+    static func customPromptsResolvePlaceholders() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let clock = QuickActionPrompt.Clock(
+            now: Date(timeIntervalSince1970: 1_767_225_600), calendar: calendar,
+            locale: Locale(identifier: "en_US_POSIX"), timeZone: .gmt)
+        let record = CustomQuickAction(
+            name: "Reply", instructions: "On {date}, answer {selection} using {clipboard}.")
+        let instructions = QuickActionPrompt.instructions(for: .custom(record), clock: clock)
+        expect(
+            instructions.hasPrefix(QuickActionPrompt.boundary)
+                && !instructions.contains("{date}")
+                && instructions.contains("answer [Text] using [Clipboard].")
+                && instructions.contains("2026"),
+            "a date resolves, while the selection and clipboard are only named in the rules")
+        expect(
+            QuickActionPrompt.readsClipboard(.custom(record))
+                && !QuickActionPrompt.readsClipboard(
+                    .custom(CustomQuickAction(name: "Plain", instructions: "Shorten {selection}.")))
+                && !QuickActionPrompt.readsClipboard(.builtIn(.rewrite)),
+            "only a custom prompt that names the clipboard reads it")
+        expect(
+            QuickActionPrompt.message(for: .custom(record), selection: "hi", clipboard: "notes")
+                == "Text:\nhi\n\nClipboard:\nnotes",
+            "the clipboard travels as material beside the selection")
     }
 
     static func customActionsKeepTheBoundary() {

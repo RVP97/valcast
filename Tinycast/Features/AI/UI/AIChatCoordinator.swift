@@ -151,6 +151,22 @@ final class AIChatCoordinator {
         openChat(id: target.id)
     }
 
+    /// A Quick Action's result opens as a saved chat; nothing is sent until the reader asks.
+    func continueQuickAction(
+        title: String, selection: String, result: String, model: AIModelSelection?
+    ) {
+        guard settings.aiEnabled else { return }
+        speech.stop()
+        let session = ChatSession(
+            messages: [
+                ChatMessage(role: .user, text: title + "\n\n" + selection),
+                ChatMessage(role: .assistant, text: result)
+            ],
+            model: model)
+        chats.showInWindow(session)
+        showWindow()
+    }
+
     /// Quick AI's ⌘J: the conversation, its staged files and the half-typed line all move over.
     func continueInWindow(draft: String) {
         chats.continueQuickAIInWindow(draft: draft)

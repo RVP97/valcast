@@ -45986,6 +45986,58 @@
         }
       }
     },
+    "Continue in Chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Chat fortsetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar en el chat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer dans le chat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットで続ける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "채팅에서 계속"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar no chat"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить в чате"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在聊天中继续"
+          }
+        }
+      }
+    },
     "Control characters must be escaped": {
       "localizations": {
         "de": {
@@ -158713,6 +158765,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用偏好间距"
+          }
+        }
+      }
+    },
+    "Use {selection}, {clipboard} or {date} to refer to the selected text, the clipboard or today’s date.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit {selection}, {clipboard} oder {date} verweist du auf den markierten Text, die Zwischenablage oder das heutige Datum."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa {selection}, {clipboard} o {date} para referirte al texto seleccionado, al portapapeles o a la fecha de hoy."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisez {selection}, {clipboard} ou {date} pour désigner le texte sélectionné, le presse-papiers ou la date du jour."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{selection}、{clipboard}、{date} で、選択したテキスト、クリップボード、今日の日付を参照できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{selection}, {clipboard}, {date}로 선택한 텍스트, 클립보드, 오늘 날짜를 가리킬 수 있습니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use {selection}, {clipboard} ou {date} para se referir ao texto selecionado, à área de transferência ou à data de hoje."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используйте {selection}, {clipboard} или {date}, чтобы сослаться на выделенный текст, буфер обмена или сегодняшнюю дату."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 {selection}、{clipboard} 或 {date} 指代所选文本、剪贴板或今天的日期。"
           }
         }
       }

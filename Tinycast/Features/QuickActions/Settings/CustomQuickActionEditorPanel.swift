@@ -140,6 +140,14 @@ struct CustomQuickActionEditorPanel: View {
             )
             .font(.caption)
             .foregroundStyle(.secondary)
+            Text(
+                """
+                Use {selection}, {clipboard} or {date} to refer to the selected text, the clipboard \
+                or today’s date.
+                """
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
     }
 

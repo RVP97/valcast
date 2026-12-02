@@ -239,8 +239,13 @@ final class QuickActionCoordinator {
             core.showMessage(error.localizedDescription, tone: .danger)
             return
         }
+        // After the selection read, which restores any clipboard a borrowed copy displaced.
+        let clipboard =
+            QuickActionPrompt.readsClipboard(action)
+            ? NSPasteboard.general.string(forType: .string) ?? "" : nil
         let state = QuickActionPanelState(
-            action: action, original: selection, targetLanguage: targetLanguage)
+            action: action, original: selection, clipboard: clipboard,
+            targetLanguage: targetLanguage)
         let previews = store.settings.previewsResult(action)
         if previews { present(state, target: target) }
         await perform(state, target: target, previewing: previews)
@@ -315,7 +320,7 @@ final class QuickActionCoordinator {
         }
         let provider = try core.quickActionProvider(for: state.action)
         return try await QuickActionRunner.run(
-            state.action, selection: state.original, using: provider,
+            state.action, selection: state.original, clipboard: state.clipboard, using: provider,
             instructionOverride: store.settings.instructionOverride(for: state.action),
             onDelta: { delta in
                 guard streaming else { return }
@@ -368,7 +373,16 @@ final class QuickActionCoordinator {
             },
             onReplace: { [weak self] text in
                 self?.deliver(text, to: target, action: state.action)
-            })
+            },
+            onContinueInChat: settings.aiEnabled && !state.action.usesTranslationFramework
+                ? { [weak self] in self?.continueInChat(state) } : nil)
+    }
+
+    /// The selection and the result become a chat's first turn, so a follow-up is a typed question.
+    private func continueInChat(_ state: QuickActionPanelState) {
+        core.aiChatCoordinator.continueQuickAction(
+            title: state.action.title, selection: state.original, result: state.output,
+            model: store.model(for: state.action))
     }
 
     private func rerun(_ state: QuickActionPanelState, target: Target) {
