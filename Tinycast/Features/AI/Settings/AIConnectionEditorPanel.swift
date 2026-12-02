@@ -78,12 +78,14 @@ struct AIConnectionEditorPanel: View {
                         )
                         .settingsEditorTextField()
                     }
-                    editorField("API Key") {
-                        RevealableSecureField(
-                            title: String(localized: "API Key"), text: $key,
-                            prompt: Text(apiKeyPlaceholder)
-                        )
-                        .settingsEditorTextField()
+                    if asksForKey {
+                        editorField("API Key") {
+                            RevealableSecureField(
+                                title: String(localized: "API Key"), text: $key,
+                                prompt: Text(apiKeyPlaceholder)
+                            )
+                            .settingsEditorTextField()
+                        }
                     }
                     if storedKeyMatchesTarget {
                         Label("A key is already stored in Keychain", systemImage: "lock.fill")
@@ -369,6 +371,8 @@ struct AIConnectionEditorPanel: View {
         case .anthropic: example = "claude-sonnet-4-6"
         case .gemini: example = "gemini-3.7-flash"
         case .openRouter: example = "openai/gpt-5.4-mini"
+        case .ollama: example = "llama3.2"
+        case .lmStudio: example = "qwen/qwen3-8b"
         }
         return String(localized: "Model ID (e.g. \(example))")
     }
@@ -376,6 +380,11 @@ struct AIConnectionEditorPanel: View {
     /// Discovery honours the Save rule: a retarget asks for a key rather than reuse the old host's.
     private var storedKeyMatchesTarget: Bool {
         target.hasStoredKey && AIEndpointPolicy.sameDestination(connection, target.connection)
+    }
+
+    private var asksForKey: Bool {
+        !connection.provider.isLocal || target.hasStoredKey
+            || !AIEndpointPolicy.isLoopback(connection.baseURL)
     }
 
     private var apiKeyPlaceholder: String {

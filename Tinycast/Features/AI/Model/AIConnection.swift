@@ -5,6 +5,8 @@ enum AIProviderKind: String, CaseIterable, Codable, Identifiable, Sendable {
     case anthropic
     case gemini
     case openRouter
+    case ollama
+    case lmStudio
     case openAICompatible
 
     var id: String { rawValue }
@@ -15,6 +17,8 @@ enum AIProviderKind: String, CaseIterable, Codable, Identifiable, Sendable {
         case .anthropic: return "Anthropic Claude"
         case .gemini: return "Google Gemini"
         case .openRouter: return "OpenRouter"
+        case .ollama: return "Ollama"
+        case .lmStudio: return "LM Studio"
         case .openAICompatible: return String(localized: "OpenAI Compatible")
         }
     }
@@ -25,9 +29,16 @@ enum AIProviderKind: String, CaseIterable, Codable, Identifiable, Sendable {
         case .anthropic: return "https://api.anthropic.com"
         case .gemini: return "https://generativelanguage.googleapis.com/v1beta/openai"
         case .openRouter: return "https://openrouter.ai/api/v1"
+        case .ollama: return "http://localhost:11434/v1"
+        case .lmStudio: return "http://localhost:1234/v1"
         case .openAICompatible: return "https://api.openai.com/v1"
         }
     }
+
+    /// A server on this Mac needs no key, so its editor never asks for one.
+    var isLocal: Bool { self == .ollama || self == .lmStudio }
+
+    var catalogStatesVision: Bool { self == .openRouter || self == .ollama }
 
     func apiShape(for baseURL: URL?) -> AIHTTPConfiguration.APIShape {
         if self == .anthropic { return .anthropic }
@@ -43,7 +54,7 @@ enum AIProviderKind: String, CaseIterable, Codable, Identifiable, Sendable {
         case .openRouter: return true
         case .openAI: return apiShape(for: baseURL) == .openAIResponses
         case .anthropic: return baseURL?.host()?.lowercased() == "api.anthropic.com"
-        case .gemini, .openAICompatible: return false
+        case .gemini, .ollama, .lmStudio, .openAICompatible: return false
         }
     }
 }
@@ -74,7 +85,7 @@ struct AIConnection: Codable, Equatable, Identifiable, Sendable {
     var provider: AIProviderKind
     var baseURL: String
     var models: [String]
-    /// Models the catalog marked as taking images — only OpenRouter's says, so only it is gated.
+    /// Models the catalog marked as taking images; only OpenRouter's and Ollama's say, so are gated.
     var visionModels: [String]
     var reasoningOptions: [String: ReasoningOptions]?
     var outputLimits: [String: Int]?
@@ -108,7 +119,7 @@ struct AIConnection: Codable, Equatable, Identifiable, Sendable {
         case _ where takesThinkingField: return ReasoningOptions.ladder
         case .anthropic: return ["low", "medium", "high", "xhigh", "max"]
         case .gemini: return ["minimal", "low", "medium", "high", none]
-        case .openAI, .openAICompatible: return ReasoningOptions.ladder + [none]
+        case .openAI, .ollama, .lmStudio, .openAICompatible: return ReasoningOptions.ladder + [none]
         }
     }
 
@@ -156,7 +167,7 @@ struct AIConnection: Codable, Equatable, Identifiable, Sendable {
 
     func capabilities(for model: String) -> AIModelCapabilities {
         AIModelCapabilities(
-            images: provider != .openRouter || visionModels.contains(model),
+            images: !provider.catalogStatesVision || visionModels.contains(model),
             // Only the two shapes whose bodies Tinycast writes; a gateway bills the upload first.
             documents: provider == .openAI || provider == .anthropic,
             webSearch: provider.offersWebSearch(at: URL(string: baseURL)), tools: true)

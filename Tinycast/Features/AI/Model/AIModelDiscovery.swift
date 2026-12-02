@@ -154,6 +154,37 @@ enum AIModelDiscovery {
             ?? models.first { $0.name.caseInsensitiveCompare(query) == .orderedSame }
     }
 
+    /// Ollama's `/v1/models` says nothing of input, so each model's native `/api/show` is asked.
+    static func ollamaShowRequest(
+        baseURL: URL, model: String, headers: [String: String] = [:]
+    ) -> URLRequest? {
+        guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
+            return nil
+        }
+        var path = components.path
+        while path.hasSuffix("/") { path.removeLast() }
+        for suffix in ["/chat/completions", "/v1"] where path.hasSuffix(suffix) {
+            path.removeLast(suffix.count)
+        }
+        components.path = path + "/api/show"
+        guard let url = components.url,
+            let body = try? JSONSerialization.data(withJSONObject: ["model": model])
+        else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
+        request.httpBody = body
+        return request
+    }
+
+    static func ollamaInputModalities(_ data: Data) -> [String]? {
+        struct Show: Decodable { let capabilities: [String]? }
+        guard let capabilities = (try? JSONDecoder().decode(Show.self, from: data))?.capabilities
+        else { return nil }
+        return capabilities.contains("vision") ? ["text", "image"] : ["text"]
+    }
+
     private static func catalogURL(
         provider: AIProviderKind, baseURL: URL, usesNativeGemini: Bool
     ) -> URL? {
@@ -311,6 +342,9 @@ extension AIConnection {
             if let limit = entry.maxOutputTokens {
                 if outputLimits == nil { outputLimits = [:] }
                 outputLimits?[entry.id] = limit
+            }
+            if entry.acceptsImages == true, !visionModels.contains(entry.id) {
+                visionModels.append(entry.id)
             }
             guard reasoningOptions?[entry.id] == nil, let options = entry.reasoningOptions,
                 !options.efforts.isEmpty

@@ -360,8 +360,8 @@ picker. ⌘J hands a Quick AI conversation to the window.
 `AIModelSelection` has seven cases: `.appleIntelligence`, `.codex`, `.claude`, `.grok`, `.openCode`,
 `.cursor` and `.api`.
 The first needs no connection at all. The next five name a model from an installed command and carry
-no credential. `.api` points at one `AIConnection`; `AIProviderKind` exposes four named presets plus a
-custom OpenAI-compatible route. Decoding still accepts the old `.chatGPT` spelling and writes it back
+no credential. `.api` points at one `AIConnection`; `AIProviderKind` exposes four named cloud presets, two
+local servers and a custom OpenAI-compatible route. Decoding still accepts the old `.chatGPT` spelling and writes it back
 as `.codex`, so an existing selection survives the rename.
 
 | Setting            | Transport                                          | Default base URL                                          |
@@ -376,12 +376,22 @@ as `.codex`, so an existing selection survives the rename.
 | Anthropic Claude   | Anthropic Messages                                 | `https://api.anthropic.com`                               |
 | Google Gemini      | Gemini's OpenAI-compatible API                     | `https://generativelanguage.googleapis.com/v1beta/openai` |
 | OpenRouter         | OpenAI-compatible                                  | `https://openrouter.ai/api/v1`                            |
+| Ollama             | OpenAI-compatible, on this Mac                     | `http://localhost:11434/v1`                               |
+| LM Studio          | OpenAI-compatible, on this Mac                     | `http://localhost:1234/v1`                                |
 | OpenAI Compatible  | OpenAI-compatible                                  | user-editable                                             |
 
 The base URL stays editable for every preset because gateways and organization proxies are legitimate
 destinations. `AIHTTPConfiguration.endpointURL` accepts a complete endpoint or appends the transport's
 completion path. Gemini requests identify Tinycast through `x-goog-api-client`; OpenRouter requests
 carry the app title.
+
+Ollama and LM Studio are the custom route with a local address filled in: loopback already needs no
+key, so their editor shows no key field while the base URL stays on this Mac (`isLocal`), and both
+list models from `/v1/models`. Ollama's list says nothing about input, so discovery also asks each
+model's native `/api/show` and reads `vision` from its `capabilities`; like OpenRouter, Ollama then
+offers images only for a model its catalog marked (`catalogStatesVision`), and `adoptCatalog` marks a
+saved one when the editor reopens. LM Studio's list does not say either, so it takes images like
+any other OpenAI-compatible endpoint.
 
 Only the OpenAI preset directed at `api.openai.com` uses Responses. An OpenAI preset pointed at a
 gateway, and the OpenAI Compatible preset at any address, retain Chat Completions. A saved direct

@@ -905,6 +905,35 @@ struct AIProviderTests {
                 && !direct.capabilities(for: "model-a").webSearch,
             "a vendor API takes images and has no search switch")
 
+        let ollama = AIConnection(
+            provider: .ollama, models: ["llama3.2", "llava"], visionModels: ["llava"])
+        expect(
+            ollama.baseURL == "http://localhost:11434/v1"
+                && AIConnection(provider: .lmStudio).baseURL == "http://localhost:1234/v1"
+                && ollama.provider.apiShape(for: URL(string: ollama.baseURL)) == .openAICompatible
+                && !ollama.capabilities(for: "llama3.2").images
+                && ollama.capabilities(for: "llava").images
+                && AIConnection(provider: .lmStudio, models: ["m"]).capabilities(for: "m").images,
+            "local presets speak Chat Completions, and only Ollama gates images by its catalog")
+        let show = AIModelDiscovery.ollamaShowRequest(
+            baseURL: URL(string: "http://localhost:11434/v1/")!, model: "llava")
+        expect(
+            show?.url?.absoluteString == "http://localhost:11434/api/show"
+                && show?.httpMethod == "POST"
+                && show.flatMap(\.httpBody).flatMap { String(data: $0, encoding: .utf8) }
+                    == #"{"model":"llava"}"#,
+            "Ollama's model details come from its native API beside /v1")
+        expect(
+            AIModelDiscovery.ollamaInputModalities(
+                Data(#"{"capabilities":["completion","vision"]}"#.utf8)) == ["text", "image"]
+                && AIModelDiscovery.ollamaInputModalities(
+                    Data(#"{"capabilities":["completion"]}"#.utf8)) == ["text"]
+                && AIModelDiscovery.ollamaInputModalities(Data("{}".utf8)) == nil,
+            "Ollama's vision capability becomes image input, and silence states nothing")
+        var adopted = AIConnection(provider: .ollama, models: ["llava"])
+        adopted.adoptCatalog([.init(id: "llava", name: "llava", inputModalities: ["text", "image"])])
+        expect(adopted.visionModels == ["llava"], "reopening the editor adopts a saved model's vision")
+
         let gemini = Data(
             """
             {"models":[
