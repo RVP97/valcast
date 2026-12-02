@@ -172,6 +172,85 @@ enum LauncherMatch {
     }
 }
 
+/// The fallback pass for a query nothing aligns with: `chorme` for Chrome, `xcdoe` for Xcode.
+extension LauncherMatch {
+    /// How many edits a typo may cost: none below four letters or in an ideographic query.
+    static func typoBudget(_ query: SearchText) -> Int? {
+        var letters = 0
+        for unit in query.units {
+            if isIdeographic(unit) { return nil }
+            if !isSeparator(unit) { letters += 1 }
+        }
+        guard letters >= 4 else { return nil }
+        return letters >= 7 ? 2 : 1
+    }
+
+    /// The fewest Damerau–Levenshtein edits turning the query into a word's start, or nil past `budget`.
+    static func typoDistance(_ query: SearchText, in target: SearchText, budget: Int) -> Int? {
+        let q = query.units
+        let t = target.units
+        guard q.count >= 2, t.count + budget >= q.count else { return nil }
+        var best = budget + 1
+        withUnsafeTemporaryAllocation(of: Int.self, capacity: 3 * (q.count + 1)) { rows in
+            for start in t.indices where opensTypo(q, t, start, humps: target.humps) {
+                let distance = typoDistance(q, t, from: start, budget: best - 1, rows: rows)
+                if let distance { best = distance }
+                if best <= 1 { break }
+            }
+        }
+        return best <= budget ? best : nil
+    }
+
+    /// A typo keeps the first letter, or swaps it with the second; nothing else is worth a scan.
+    private static func opensTypo(_ q: [UInt16], _ t: [UInt16], _ start: Int, humps: [Int]) -> Bool {
+        let isWordStart =
+            start == 0 || (isSeparator(t[start - 1]) && !isSeparator(t[start])) || humps.contains(start)
+        guard isWordStart else { return false }
+        return t[start] == q[0] || (t[start] == q[1] && start + 1 < t.count && t[start + 1] == q[0])
+    }
+
+    /// Restricted edit distance with a free end in the text, three rows of `rows` rolling.
+    private static func typoDistance(
+        _ q: [UInt16], _ t: [UInt16], from start: Int, budget: Int, rows: UnsafeMutableBufferPointer<Int>
+    ) -> Int? {
+        let width = q.count + 1
+        let length = min(t.count - start, q.count + budget)
+        guard budget >= 0, length + budget >= q.count else { return nil }
+        var (older, previous, current) = (0, width, 2 * width)
+        for column in 0..<width { rows[previous + column] = column }
+        var best = Int.max
+        for row in 1...length {
+            let unit = t[start + row - 1]
+            rows[current] = row
+            var rowBest = row
+            for column in 1..<width {
+                var cell = min(
+                    rows[previous + column] + 1, rows[current + column - 1] + 1,
+                    rows[previous + column - 1] + (unit == q[column - 1] ? 0 : 1))
+                if row > 1, column > 1, unit == q[column - 2], t[start + row - 2] == q[column - 1] {
+                    cell = min(cell, rows[older + column - 2] + 1)
+                }
+                rows[current + column] = cell
+                rowBest = min(rowBest, cell)
+            }
+            best = min(best, rows[current + width - 1])
+            if rowBest > budget { break }
+            (older, previous, current) = (previous, current, older)
+        }
+        return best <= budget ? best : nil
+    }
+
+    /// Han, kana and Hangul: an edit there changes the word, and a reading is not what was typed.
+    private static func isIdeographic(_ unit: UInt16) -> Bool {
+        switch unit {
+        case 0x1100...0x11FF, 0x2E80...0x9FFF, 0xA960...0xA97F, 0xAC00...0xDFFF, 0xF900...0xFAFF,
+            0xFF65...0xFFDC:
+            true
+        default: false
+        }
+    }
+}
+
 /// How loose a fuzzy hit may be and still show.
 enum SearchSensitivity: String, CaseIterable, Identifiable, Sendable {
     case low
@@ -189,6 +268,9 @@ enum SearchSensitivity: String, CaseIterable, Identifiable, Sendable {
         case .high: String(localized: "High")
         }
     }
+
+    /// High means exactly what was typed, so it never reads a typo.
+    var allowsTypos: Bool { self != .high }
 
     /// `queryLength` is in the units the outcome was scored against.
     func accepts(_ outcome: LauncherMatch.Outcome, queryLength: Int) -> Bool {

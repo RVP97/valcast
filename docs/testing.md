@@ -364,6 +364,18 @@ swiftc -O -swift-version 6 Tinycast/Features/Emoji/Model/{EmojiCatalog,EmojiData
 /tmp/EmojiSearchPerformanceTests --languages fr,ja
 ```
 
+`Tests/LauncherSearchPerformanceTests.swift` ranks a synthetic 2,000-entry launcher index, strict queries
+against [typo](features/launcher.md#typo-tolerance) ones, prints mean and p95 as JSON and exits non-zero
+past its 4 ms budget or when a typo misses its app:
+
+```sh
+L=Tinycast/Features/Launcher/Model
+swiftc -O -swift-version 6 $L/{SearchRelevance,ScriptRomanization,LauncherMatch,EntryNaming}.swift \
+    $L/{LauncherOrder,LauncherRankingStore}.swift \
+    Tests/LauncherSearchPerformanceTests.swift -o /tmp/LauncherSearchPerformanceTests
+/tmp/LauncherSearchPerformanceTests
+```
+
 `Tests/NotesEditorPerformanceTests.swift` installs a 100,000-character note in a real rendered editor and
 prints, as JSON, the median over 30 runs of the install with its full restyle, one typed character at
 the end, middle and start, the window fit's height read after an install and after each of those
