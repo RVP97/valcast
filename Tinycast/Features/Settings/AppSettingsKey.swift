@@ -134,4 +134,8 @@ enum AppSettingsKey: String, CaseIterable {
     case allowedDeepLinks = "allowedDeepLinks"
     case browserEnabled = "browserEnabled"
     case browserApps = "browserApps"
+    case screenCaptureEnabled = "screenCaptureEnabled"
+    case screenCaptureDetectsCodes = "screenCaptureDetectsCodes"
+    case screenCaptureSavesScreenshots = "screenCaptureSavesScreenshots"
+    case screenCaptureFolder = "screenCaptureFolder"
 }

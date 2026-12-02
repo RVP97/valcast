@@ -56,6 +56,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case searchBrowserTabs = "command:search-browser-tabs"
     case searchBrowserBookmarks = "command:search-browser-bookmarks"
     case searchBrowserHistory = "command:search-browser-history"
+    case captureText = "command:capture-text"
+    case captureScreenshot = "command:capture-screenshot"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -139,6 +141,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchBrowserTabs: return "Search Open Tabs"
         case .searchBrowserBookmarks: return "Search Bookmarks"
         case .searchBrowserHistory: return "Search Browser History"
+        case .captureText: return "Capture Text from Screen"
+        case .captureScreenshot: return "Capture Screenshot to Clipboard"
         }
     }
 
@@ -195,6 +199,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchBrowserTabs: return "rectangle.stack.fill"
         case .searchBrowserBookmarks: return "bookmark.fill"
         case .searchBrowserHistory: return "clock.fill"
+        case .captureText: return "text.viewfinder"
+        case .captureScreenshot: return "camera.viewfinder"
         }
     }
 
@@ -223,6 +229,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .support, .pickColor, .colorHistory: return .pink
         case .showPerformance: return .green
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory: return .blue
+        case .captureText, .captureScreenshot: return .cyan
         }
     }
 

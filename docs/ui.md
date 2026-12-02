@@ -668,6 +668,11 @@ alike.
   capsule, anchor and dwell, and either pill replaces the other. It leads with the room's door glyph
   in `Color.primary`, then its name and up to six app icons at `menuIcon` size. It names a subject
   rather than a tone, so it has no glow or rim. It lives in `Features/WindowManagement/UI/`; see [window-rooms.md](features/window-rooms.md#the-current-room).
+- **`ScreenCaptureHUDController`'s pill** shares that presenter too. It leads with what was captured:
+  a `screenCaptureThumbnail`-tall thumbnail decoded small from the PNG, or a `success` checkmark for
+  copied text, then the title and a secondary detail. Its full-screen selector dims with
+  `screenCaptureDim` and outlines the selection with `screenCaptureStroke`; see
+  [screen-capture.md](features/screen-capture.md#the-selector).
 - **`HUDPresenter`** is what keeps those controllers from duplicating each other: one panel at a
   time, replace rather than stack, fade in, sit out its dwell, fade away, centred horizontally on
   a screen. The HUDs differ only in their content, their anchor (`edgeInset(hudEdgeOffset 48)` for

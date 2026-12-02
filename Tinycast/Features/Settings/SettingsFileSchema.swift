@@ -175,6 +175,10 @@ enum SettingsFileSchema {
                     ? BrowserApp.decode(chosen).map(\.rawValue) : nil
             }
         case .browserCommands: return launcher.commandsBinding(for: key, owner: .browser)
+        case .screenCaptureDetectsCodes: return bind(settings, \.screenCaptureDetectsCodes)
+        case .screenCaptureSavesScreenshots: return bind(settings, \.screenCaptureSavesScreenshots)
+        case .screenCaptureFolder: return bind(settings, \.screenCaptureFolder, accept: folder)
+        case .screenCaptureCommands: return launcher.commandsBinding(for: key, owner: .screenCapture)
         }
     }
 

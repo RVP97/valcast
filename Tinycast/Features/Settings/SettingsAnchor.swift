@@ -88,6 +88,10 @@ extension SettingsAnchor {
     static let navigationCommands = Self(tab: .navigation, title: "Commands")
     static let navigationMenuSearch = Self(tab: .navigation, title: "Search Menu Bar Items")
 
+    static let screenCaptureScreenCapture = Self(tab: .screenCapture, title: "Screen Capture")
+    static let screenCaptureOptions = Self(tab: .screenCapture, title: "Options")
+    static let screenCaptureCommands = Self(tab: .screenCapture, title: "Commands")
+
     static let windowManagementWindowManagement = Self(
         tab: .windowManagement, title: "Window Management")
     static let windowManagementLayouts = Self(tab: .windowManagement, title: "Window Layouts")

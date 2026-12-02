@@ -500,6 +500,9 @@ run SystemActionTests      Tinycast/Features/SystemActions/Model/SystemAction.sw
 run MicrophoneMuteTests    Tinycast/Features/SystemActions/Service/SystemActionFailure.swift \
                            Tinycast/Features/SystemActions/Service/SystemActionRunner+Microphone.swift
 run VolumeTests            Tinycast/Features/SystemActions/Model/VolumeLevel.swift
+run ScreenCaptureTests     Tinycast/Features/ScreenCapture/Model/ScreenCaptureGeometry.swift \
+                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureReading.swift \
+                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureFileName.swift
 run WindowCommandTests     Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
                            Tinycast/Features/WindowManagement/Model/WindowCycle.swift \
                            Tinycast/Features/WindowManagement/Model/WindowPlacementEngine.swift \

@@ -3,7 +3,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         appleShortcuts,
         fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes, calendar, emoji,
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
-        browser
+        browser, screenCapture
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -41,6 +41,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .backup: "backup"
         case .about: "about"
         case .browser: "browser"
+        case .screenCapture: "screen-capture"
         }
     }
 
@@ -72,6 +73,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .backup: return String(localized: "Backup")
         case .about: return String(localized: "About")
         case .browser: return String(localized: "Browser")
+        case .screenCapture: return String(localized: "Screen Capture")
         }
     }
 
@@ -103,6 +105,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .backup: return "arrow.up.arrow.down.circle.fill"
         case .about: return "info.circle.fill"
         case .browser: return "safari.fill"
+        case .screenCapture: return "text.viewfinder"
         }
     }
 
@@ -120,6 +123,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .appleShortcuts, .dictation, .colorPicker: return .pink
         case .ai: return .purple
         case .clipboard, .quickActions: return .indigo
+        case .screenCapture: return .cyan
         case .snippets: return .brown
         case .browser: return .blue
         }
@@ -153,8 +157,8 @@ enum SettingsSection: CaseIterable, Identifiable {
             // Everyday tools first; AI and extensions are opt-in extras.
             return [
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
-                .calendar, .emoji, .colorPicker, .dictation, .ai, .quickActions, .extensions,
-                .browser
+                .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
+                .extensions, .browser
             ]
         case .advanced: return [.backup, .about]
         }

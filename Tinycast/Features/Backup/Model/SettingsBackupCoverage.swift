@@ -76,7 +76,9 @@ enum SettingsBackupCoverage {
         "menuBarLinkedEventsOnly": .menuBarLinkedEventsOnly,
         "calendarMenuBarHidesWhenEmpty": .calendarMenuBarHidesWhenEmpty,
         "hideCurrentEvent": .hideCurrentEvent,
-        "supportReminders": .supportReminders
+        "supportReminders": .supportReminders,
+        "screenCaptureDetectsCodes": .screenCaptureDetectsCodes,
+        "screenCaptureSavesScreenshots": .screenCaptureSavesScreenshots
     ]
 
     /// The `SettingsData` fields no `AppSettings` key stands behind, and what they read instead.
@@ -215,6 +217,10 @@ enum SettingsBackupCoverage {
         AppSettingsKey.iCloudSyncDisabledCategories.rawValue:
             "Which categories sync is each Mac's own choice, made in its iCloud Sync pane.",
         AppSettingsKey.iCloudSyncOptedInCategories.rawValue:
-            "Which categories sync is each Mac's own choice, made in its iCloud Sync pane."
+            "Which categories sync is each Mac's own choice, made in its iCloud Sync pane.",
+        AppSettingsKey.screenCaptureEnabled.rawValue:
+            "Reading the screen is an opt-in capability on this Mac; a backup must not enable it.",
+        AppSettingsKey.screenCaptureFolder.rawValue:
+            "Names a folder on this Mac; the one a backup lands on may not have it."
     ]
 }

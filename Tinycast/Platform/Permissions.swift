@@ -117,4 +117,24 @@ enum Permissions {
         else { return }
         NSWorkspace.shared.open(url)
     }
+
+    /// Preflight never prompts, so it is safe to ask on every capture.
+    static func hasScreenRecording() -> Bool {
+        CGPreflightScreenCaptureAccess()
+    }
+
+    /// Lists Tinycast under Screen Recording; macOS prompts once and then only System Settings can.
+    @discardableResult
+    static func requestScreenRecording() -> Bool {
+        CGRequestScreenCaptureAccess()
+    }
+
+    @MainActor
+    static func openScreenRecordingSettings() {
+        guard
+            let url = URL(
+                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+        else { return }
+        NSWorkspace.shared.open(url)
+    }
 }

@@ -14,7 +14,7 @@ in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), the 
 - **Off by default, and only the pane turns it on.** `settingsFileEnabled` has no key in the file and is
   excluded from backups: a file or an import must never switch on something that reads a file.
 - **A capability grant never has a key.** Snippets, Extensions, Calendar access, Auto Join, Camera
-  Preview, Quick Actions, MCP, Browser search and clipboard text recognition are switched on only in
+  Preview, Quick Actions, MCP, Browser search, clipboard text recognition and Screen Capture are switched on only in
   the app, which asks first. `SettingsFileTests` checks those paths stay absent.
 - **Removing a key ships a migration that strips it.** The import reports a key it no longer knows on
   every launch, until a change made in the app rewrites the file. See [migrations.md](../migrations.md).
@@ -138,6 +138,7 @@ Where a number has a special case, the case is a word:
 | `windowManagement.gap`                  | 0 to 64                                                                     |
 | `browser.browsers`                      | a list of `"safari"`, `"chrome"`, `"arc"`, `"brave"`, `"edge"`, `"vivaldi"`, `"orion"` |
 | `snippets.folder`, `notes.folder`       | an absolute or `~/` path, or `null` for Application Support                 |
+| `screenCapture.folder`                  | an absolute or `~/` path, or `null` for the Desktop                         |
 
 On first launch, `general.language` is set to the primary system language if supported, otherwise
 `"en"`. That explicit choice is saved; later system-language changes do not change it.

@@ -207,6 +207,10 @@ final class LauncherCoordinator {
             core.browserCoordinator.show(.bookmarks)
         case .searchBrowserHistory:
             core.browserCoordinator.show(.history)
+        case .captureText:
+            core.screenCaptureCoordinator.captureText()
+        case .captureScreenshot:
+            core.screenCaptureCoordinator.captureScreenshot()
         case .define:
             core.dictionaryCoordinator.show()
         case .openInBrowser, .runShellCommand:

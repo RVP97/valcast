@@ -69,6 +69,7 @@ extension SettingsTab {
         case .emoji: [.searchEmoji]
         case .colorPicker: [.pickColor, .colorHistory]
         case .browser: [.searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory]
+        case .screenCapture: [.captureText, .captureScreenshot]
         case .calendar:
             [.joinNextMeeting, .mySchedule, .createEvent, .copyMeetingLink, .openInCalendar]
         default: []
