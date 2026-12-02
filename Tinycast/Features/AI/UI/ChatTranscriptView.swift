@@ -226,6 +226,7 @@ private struct ChatMessageView: View, @MainActor Equatable {
                 if let editDraft {
                     ChatMessageEditor(
                         text: Binding(get: { editDraft }, set: { self.editDraft = $0 }),
+                        allowsEmpty: !message.images.isEmpty || !message.documents.isEmpty,
                         onCancel: { self.editDraft = nil },
                         onSend: {
                             self.editDraft = nil
@@ -237,6 +238,9 @@ private struct ChatMessageView: View, @MainActor Equatable {
                 }
             }
             .contentShape(Rectangle())
+            .onChange(of: onEdit == nil) { _, locked in
+                if locked { editDraft = nil }
+            }
             .onHover { isHovered in
                 if isHovered {
                     withAnimation(.easeOut(duration: Theme.Duration.chatFooter)) {
@@ -470,9 +474,14 @@ private struct EditMessageButton: View {
 private struct ChatMessageEditor: View {
     @Environment(\.metrics) private var metrics
     @Binding var text: String
+    let allowsEmpty: Bool
     let onCancel: () -> Void
     let onSend: () -> Void
     @FocusState private var focused: Bool
+
+    private var canSend: Bool {
+        allowsEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: metrics.spacing.md) {
@@ -481,7 +490,7 @@ private struct ChatMessageEditor: View {
                 .font(metrics.typography.rowTitle)
                 .lineLimit(1...12)
                 .focused($focused)
-                .onSubmit(onSend)
+                .onSubmit { if canSend { onSend() } }
                 .onKeyPress(.escape) {
                     onCancel()
                     return .handled
@@ -491,7 +500,7 @@ private struct ChatMessageEditor: View {
                     .buttonStyle(.modalAction(.cancel))
                 Button("Send", action: onSend)
                     .buttonStyle(.modalAction(.primary))
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(!canSend)
             }
         }
         .padding(.horizontal, metrics.spacing.xl)

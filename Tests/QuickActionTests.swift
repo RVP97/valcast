@@ -376,6 +376,12 @@ struct QuickActionTests {
                 && !QuickActionPrompt.readsClipboard(.builtIn(.rewrite)),
             "only a custom prompt that names the clipboard reads it")
         expect(
+            !QuickActionPrompt.readsClipboard(
+                .custom(CustomQuickAction(name: "Literal", instructions: "Quote [Clipboard] as is.")))
+                && QuickActionPrompt.readsClipboard(
+                    .custom(CustomQuickAction(name: "Loud", instructions: "Use {clipboard | uppercase}."))),
+            "the placeholder, not its label or its modifiers, decides whether the clipboard is read")
+        expect(
             QuickActionPrompt.message(for: .custom(record), selection: "hi", clipboard: "notes")
                 == "Text:\nhi\n\nClipboard:\nnotes",
             "the clipboard travels as material beside the selection")

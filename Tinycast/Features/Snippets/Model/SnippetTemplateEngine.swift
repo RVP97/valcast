@@ -72,6 +72,8 @@ enum SnippetTemplateEngine {
         let missingArguments: [MissingArgument]
         /// Counts nested `{snippet:…}` too, which a parse of the top-level text alone would miss.
         let readsSelection: Bool
+        /// The current clipboard only; `{clipboard:N}` history entries are not a fresh read.
+        let readsClipboard: Bool
     }
 
     /// Formatting the result asks for: none for a snippet, percent-encoding for a quicklink URL.
@@ -141,7 +143,8 @@ enum SnippetTemplateEngine {
             text: expansion.text,
             cursorOffsetFromEnd: expansion.cursorCharacterOffset.map { expansion.text.count - $0 },
             missingArguments: expansion.missingArguments,
-            readsSelection: expansion.readsSelection
+            readsSelection: expansion.readsSelection,
+            readsClipboard: expansion.readsClipboard
         )
     }
 
@@ -151,6 +154,7 @@ enum SnippetTemplateEngine {
         var missingArguments: [MissingArgument] = []
         var missingArgumentNames = Set<String>()
         var readsSelection = false
+        var readsClipboard = false
 
         mutating func append(_ value: String) {
             text += value
@@ -163,6 +167,7 @@ enum SnippetTemplateEngine {
             }
             text += nested.text
             readsSelection = readsSelection || nested.readsSelection
+            readsClipboard = readsClipboard || nested.readsClipboard
             for argument in nested.missingArguments {
                 addMissingArgument(argument)
             }
@@ -248,6 +253,7 @@ enum SnippetTemplateEngine {
             case .literal(let value):
                 result.append(value)
             case .clipboard(let offset, let modifiers):
+                if offset == 0 { result.readsClipboard = true }
                 let value =
                     offset < context.clipboardHistory.count
                     ? context.clipboardHistory[offset] : ""

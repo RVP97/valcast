@@ -156,7 +156,7 @@ enum AIModelDiscovery {
 
     /// Ollama's `/v1/models` says nothing of input, so each model's native `/api/show` is asked.
     static func ollamaShowRequest(
-        baseURL: URL, model: String, headers: [String: String] = [:]
+        baseURL: URL, model: String, apiKey: String = "", headers: [String: String] = [:]
     ) -> URLRequest? {
         guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
             return nil
@@ -173,6 +173,9 @@ enum AIModelDiscovery {
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !apiKey.isEmpty {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         request.httpBody = body
         return request

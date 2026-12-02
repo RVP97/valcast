@@ -428,7 +428,7 @@ struct AIConnectionEditorPanel: View {
             discovery = .failed(error.localizedDescription, allowsManualEntry: false)
             return
         }
-        let enteredKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        let enteredKey = asksForKey ? key.trimmingCharacters(in: .whitespacesAndNewlines) : ""
         let apiKey: String
         if !enteredKey.isEmpty {
             apiKey = enteredKey
@@ -531,7 +531,8 @@ struct AIConnectionEditorPanel: View {
                 ?? String(localized: "Enter a valid provider base URL.")
             return
         }
-        error = onSave(connection, key, requestHeaders, target.isNew)
+        // A key hidden because the endpoint turned local is never sent there or kept.
+        error = onSave(connection, asksForKey ? key : "", requestHeaders, target.isNew)
     }
 }
 

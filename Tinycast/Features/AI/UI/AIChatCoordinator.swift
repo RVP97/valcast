@@ -169,6 +169,7 @@ final class AIChatCoordinator {
 
     /// Quick AI's ⌘J: the conversation, its staged files and the half-typed line all move over.
     func continueInWindow(draft: String) {
+        speech.stop()
         chats.continueQuickAIInWindow(draft: draft)
         showWindow()
     }
@@ -235,6 +236,7 @@ final class AIChatCoordinator {
                 message: String(localized: "“\(title)” will be removed. This can't be undone."),
                 symbol: "trash", confirmTitle: String(localized: "Delete"))
         else { return }
+        speech.stop()
         core.chatGPTSubscription.turns.discardConversation(id: id)
         chats.delete(id: id)
     }
@@ -249,6 +251,7 @@ final class AIChatCoordinator {
                         """),
                 symbol: "trash", confirmTitle: String(localized: "Delete All"))
         else { return }
+        speech.stop()
         for conversation in core.chatHistory.conversations where !conversation.isPinned {
             core.chatGPTSubscription.turns.discardConversation(id: conversation.id)
         }
@@ -369,6 +372,7 @@ final class AIChatCoordinator {
     /// The same question, asked of whichever model is selected now, of the server it named.
     func regenerate(in chat: AIChatState) {
         guard settings.aiEnabled else { return }
+        speech.stop()
         let scope = chat.session.messages.last { $0.role == .user }?.toolScope
         do {
             chat.regenerate(

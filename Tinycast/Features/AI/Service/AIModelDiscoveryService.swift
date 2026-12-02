@@ -30,7 +30,8 @@ final class AIModelDiscoveryService: Sendable {
                 throw AIModelDiscovery.DiscoveryError.malformedResponse
             }
             guard provider == .ollama else { return models }
-            return await withOllamaModalities(models, baseURL: baseURL, headers: headers)
+            return await withOllamaModalities(
+                models, baseURL: baseURL, apiKey: apiKey, headers: headers)
         case 401, 403:
             throw AIModelDiscovery.DiscoveryError.rejectedKey
         case 404, 405, 501:
@@ -42,13 +43,14 @@ final class AIModelDiscoveryService: Sendable {
 
     /// A model `/api/show` cannot describe keeps no modalities, so it is listed without images.
     private func withOllamaModalities(
-        _ models: [AIModelDiscovery.Model], baseURL: URL, headers: [String: String]
+        _ models: [AIModelDiscovery.Model], baseURL: URL, apiKey: String,
+        headers: [String: String]
     ) async -> [AIModelDiscovery.Model] {
         await withTaskGroup(of: (Int, [String]?).self) { group in
             for (index, model) in models.enumerated() {
                 guard
                     let request = AIModelDiscovery.ollamaShowRequest(
-                        baseURL: baseURL, model: model.id, headers: headers)
+                        baseURL: baseURL, model: model.id, apiKey: apiKey, headers: headers)
                 else { continue }
                 group.addTask {
                     guard let (data, response) = try? await Self.session.data(for: request),

@@ -31,14 +31,20 @@ enum QuickActionPrompt {
         let clock = Clock(
             now: .distantPast, calendar: Calendar(identifier: .gregorian),
             locale: Locale(identifier: "en_US_POSIX"), timeZone: .gmt)
-        return expand(custom.instructions, clock: clock).contains(clipboardLabel)
+        return expansion(of: custom.instructions, clock: clock).readsClipboard
     }
 
     private static func expand(_ instructions: String, clock: Clock) -> String {
+        expansion(of: instructions, clock: clock).text
+    }
+
+    private static func expansion(
+        of instructions: String, clock: Clock
+    ) -> SnippetTemplateEngine.ExpansionResult {
         let context = SnippetTemplateEngine.ExpansionContext(
             clipboard: clipboardLabel, selection: selectionLabel, now: clock.now,
             calendar: clock.calendar, locale: clock.locale, timeZone: clock.timeZone)
-        return SnippetTemplateEngine.expand(text: instructions, context: context).text
+        return SnippetTemplateEngine.expand(text: instructions, context: context)
     }
 
     static func instructions(for action: BuiltInQuickAction, override: String? = nil) -> String {
