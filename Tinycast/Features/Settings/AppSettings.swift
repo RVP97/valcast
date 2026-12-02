@@ -770,6 +770,8 @@ final class AppSettings {
         didSet {
             defaults.set(scriptCommandDirectories, forKey: Key.scriptCommandDirectories.rawValue)
         }
+    }
+
     var keepAwakeMode: KeepAwakeMode {
         didSet { defaults.set(keepAwakeMode.rawValue, forKey: Key.keepAwakeMode.rawValue) }
     }
