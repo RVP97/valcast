@@ -40,6 +40,8 @@ final class ContactsStore {
         isStale = false
         loading = Task {
             let cards = await Self.fetch()
+            // `clear()` cancels on switch-off; resuming would read the address book back in.
+            guard !Task.isCancelled else { return }
             loading = nil
             guard !isStale else { return loadIfNeeded() }
             self.cards = cards
@@ -62,7 +64,7 @@ final class ContactsStore {
         let token = NotificationCenter.default.addObserver(
             forName: .CNContactStoreDidChange, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.isStale = true }
+            Task { @MainActor in self?.isStale = true }
         }
         changeObserver = NotificationToken(token, center: .default)
     }

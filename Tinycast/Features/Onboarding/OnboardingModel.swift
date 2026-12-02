@@ -73,7 +73,7 @@ final class OnboardingModel {
     var canImport: Bool {
         guard !importing else { return false }
         switch source {
-        case .raycast: return file != nil ? raycastSettingsReady : raycastExtensionsReady
+        case .raycast: return raycastSettingsReady || raycastExtensionsReady
         case .alfred: return alfredBundle != nil && !alfredSelection.isEmpty
         }
     }

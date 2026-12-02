@@ -76,7 +76,6 @@ enum SettingsFileSchema {
         case .quicklinkConfirmsBeforeDelete: return bind(settings, \.quicklinkConfirmsBeforeDelete)
         case .quicklinkCommands: return launcher.commandsBinding(for: key, owner: .quicklinks)
         case .appleShortcutsEnabled: return bind(settings, \.appleShortcutsEnabled)
-        case .scriptCommandsEnabled: return bind(settings, \.scriptCommandsEnabled)
         case .scriptCommandsCommands:
             return launcher.commandsBinding(for: key, owner: .scriptCommands)
         case .aiEnabled: return bind(settings, \.aiEnabled)

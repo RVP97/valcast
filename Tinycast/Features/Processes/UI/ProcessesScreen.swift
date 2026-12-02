@@ -4,6 +4,8 @@ import SwiftUI
 struct ProcessesScreen: PaletteScreen {
     let coordinator: ProcessesCoordinator
     let query: String
+    let openActions: () -> Void
+    let select: (Int) -> Void
 
     var rows: [RunningProcess] {
         ProcessRanking.ranked(coordinator.session.processes, query: query, sort: coordinator.session.sort)
@@ -54,7 +56,10 @@ struct ProcessesScreen: PaletteScreen {
     }
 
     /// Return opens the actions: quitting is never one keystroke away.
-    func activate(at selection: Int) {}
+    func activate(at selection: Int) {
+        guard process(at: selection) != nil else { return }
+        openActions()
+    }
 
     func secondary(at selection: Int) -> Bool {
         guard let process = process(at: selection), process.path != nil else { return false }
@@ -75,7 +80,13 @@ struct ProcessesScreen: PaletteScreen {
     }
 
     func body(selection: Int, scroll: ScrollIntent) -> AnyView {
-        AnyView(ProcessList(coordinator: coordinator, rows: rows, selection: selection, scroll: scroll))
+        AnyView(
+            ProcessList(
+                coordinator: coordinator, rows: rows, selection: selection, scroll: scroll,
+                activate: { index in
+                    select(index)
+                    activate(at: index)
+                }))
     }
 }
 
@@ -84,6 +95,7 @@ private struct ProcessList: View {
     let rows: [RunningProcess]
     let selection: Int
     let scroll: ScrollIntent
+    let activate: (Int) -> Void
 
     var body: some View {
         Group {
@@ -96,7 +108,10 @@ private struct ProcessList: View {
             } else {
                 PaletteRowList(
                     items: rows, selectedID: rows.indices.contains(selection) ? rows[selection].id : nil,
-                    scroll: scroll, onActivate: { _ in }
+                    scroll: scroll,
+                    onActivate: { process in
+                        if let index = rows.firstIndex(of: process) { activate(index) }
+                    }
                 ) { process, selected in
                     ProcessRow(process: process, selected: selected)
                 }

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct ContactsSettingsView: View {
@@ -41,7 +42,15 @@ struct ContactsSettingsView: View {
         }
         .formStyle(.grouped)
         .settingsScrollTarget(.contacts)
-        .onAppear { store.refreshAccess() }
+        .task {
+            store.refreshAccess()
+            // Access is granted in System Settings, so coming back here re-reads it.
+            for await _ in NotificationCenter.default.notifications(
+                named: NSApplication.didBecomeActiveNotification)
+            {
+                store.refreshAccess()
+            }
+        }
     }
 
     /// Turning it on is the consent, so access is asked for right away rather than on first search.

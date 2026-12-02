@@ -5,7 +5,10 @@ struct FreePortScreen: PaletteScreen {
     let coordinator: ProcessesCoordinator
     let query: String
 
-    private var isCurrent: Bool { coordinator.ports.port == PortNumber.parse(query) }
+    private var isCurrent: Bool {
+        let port = PortNumber.parse(query)
+        return port != nil && coordinator.ports.listenersPort == port
+    }
 
     var rows: [RunningProcess] { isCurrent ? coordinator.ports.listeners : [] }
 
@@ -44,7 +47,9 @@ struct FreePortScreen: PaletteScreen {
     }
 
     func activate(at selection: Int) {
-        guard let process = process(at: selection), let port = coordinator.ports.port else { return }
+        guard let process = process(at: selection), let port = coordinator.ports.listenersPort else {
+            return
+        }
         coordinator.freePort(process, port: port)
     }
 
@@ -68,7 +73,7 @@ struct FreePortScreen: PaletteScreen {
         AnyView(
             PortList(
                 coordinator: coordinator, query: query, rows: rows, isCurrent: isCurrent,
-                selection: selection, scroll: scroll))
+                selection: selection, scroll: scroll, activate: { activate(at: $0) }))
     }
 }
 
@@ -79,6 +84,7 @@ private struct PortList: View {
     let isCurrent: Bool
     let selection: Int
     let scroll: ScrollIntent
+    let activate: (Int) -> Void
 
     private var emptyText: String? {
         guard let port = PortNumber.parse(query) else {
@@ -95,7 +101,10 @@ private struct PortList: View {
             } else {
                 PaletteRowList(
                     items: rows, selectedID: rows.indices.contains(selection) ? rows[selection].id : nil,
-                    scroll: scroll, onActivate: { _ in }
+                    scroll: scroll,
+                    onActivate: { process in
+                        if let index = rows.firstIndex(of: process) { activate(index) }
+                    }
                 ) { process, selected in
                     ProcessRow(process: process, selected: selected)
                 }

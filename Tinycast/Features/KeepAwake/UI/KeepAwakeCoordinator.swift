@@ -58,6 +58,8 @@ final class KeepAwakeCoordinator {
 
     func applyMode() {
         session.change(mode: settings.keepAwakeMode)
+        // IOKit can refuse the new assertion, which ends the session.
+        applyMenuBarItem()
     }
 
     func applyMenuBarItem() {

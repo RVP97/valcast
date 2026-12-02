@@ -459,7 +459,11 @@ function hostStubs(seen) {
 
 /// The worker's last line of defence inside the process; sandbox-exec is the first.
 function fenceHost(host, scratch) {
-  const inScratch = (path) => typeof path === "string" && resolve(path).startsWith(scratch);
+  const inScratch = (path) => {
+    if (typeof path !== "string") return false;
+    const resolved = resolve(path);
+    return resolved === scratch || resolved.startsWith(scratch + sep);
+  };
   const writes = new Set(["fs.writeFile", "fs.mkdir", "fs.utimes", "fs.mkdtemp", "fs.remove", "fs.chmod", "fs.write"]);
   const original = host.invokeSync.bind(host);
   host.invokeSync = (api, method, argsJson) => {

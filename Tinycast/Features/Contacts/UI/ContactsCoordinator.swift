@@ -19,7 +19,9 @@ final class ContactsCoordinator {
     /// Off by default, so no contact is read until someone turns the feature on.
     func applyEnabled() {
         appIndex.setCommandsVisible([.searchContacts], settings.contactsEnabled)
-        if !settings.contactsEnabled { store.clear() }
+        guard !settings.contactsEnabled else { return }
+        store.clear()
+        if core.palette.mode == .contacts { core.palette.prepare(mode: .launcher) }
     }
 
     func show() {

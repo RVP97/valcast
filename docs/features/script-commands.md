@@ -77,8 +77,8 @@ Terminal colour and OSC escapes are stripped. The palette hides first, restoring
 except `fullOutput`, since a script usually acts on whatever app the user was in.
 
 Inline scripts run when due on each launcher open, then on their own `refreshTime` while it stays up,
-only the first ten (Raycast's limit), and only those whose arguments are all optional. An inline
-script without a `refreshTime` runs as `compact`, as in Raycast.
+only the first ten (Raycast's limit), and only those whose arguments are all optional and that don't
+ask for confirmation. An inline script without a `refreshTime` runs as `compact`, as in Raycast.
 
 ## Creating
 
@@ -89,7 +89,7 @@ no folder listed it says so and opens the pane.
 
 ## Settings and sync
 
-`scriptCommands.enabled` and `scriptCommands.commands` (aliases and shortcuts) live in the
-[settings file](settings-file.md). The folder list is local: it names paths on this Mac. Neither the
-switch nor the folders ride a backup, so an import can never make Valcast run scripts it was not
-pointed at.
+`scriptCommands.commands` (aliases and shortcuts) lives in the [settings file](settings-file.md).
+The switch is a capability grant, so it has no key there. The folder list is local: it names paths
+on this Mac. Neither the switch nor the folders ride a backup, so neither a settings file nor an
+import can make Valcast run scripts.

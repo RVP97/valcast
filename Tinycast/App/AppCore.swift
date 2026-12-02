@@ -1003,8 +1003,12 @@ final class AppCore {
     /// IconCache is told here, not from `applyAppearance()`, which never fires under `.system`.
     private func observeEffectiveAppearance() {
         // Synchronous on main, so no row can cache a tile under the outgoing appearance's key.
-        appearanceObservation = NSApp.observe(\.effectiveAppearance, options: [.initial]) { app, _ in
-            MainActor.assumeIsolated { IconCache.setDarkSurface(app.effectiveAppearance.isDark) }
+        let options: NSKeyValueObservingOptions = [.initial]
+        appearanceObservation = NSApp.observe(\.effectiveAppearance, options: options) { [weak self] app, _ in
+            MainActor.assumeIsolated {
+                IconCache.setDarkSurface(app.effectiveAppearance.isDark)
+                self?.scriptCommandCoordinator.appearanceChanged()
+            }
         }
     }
 

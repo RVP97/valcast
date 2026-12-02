@@ -137,6 +137,12 @@ final class ScriptCommandCoordinator {
         removeReferences(toScriptsMissingFrom: result, directories: directories)
     }
 
+    /// A script can name a separate dark-mode icon.
+    func appearanceChanged() {
+        guard settings.scriptCommandsEnabled, !scripts.isEmpty else { return }
+        publishEntries()
+    }
+
     private func publishEntries() {
         let isDark = NSApp.effectiveAppearance.isDark
         let built = scripts.map { entry(for: $0, isDark: isDark) }
@@ -216,12 +222,12 @@ final class ScriptCommandCoordinator {
             })
         else { return }
         settings.scriptCommandDirectories.append(path)
-        rescan()
+        applyPresence()
     }
 
     func removeDirectory(_ directory: String) {
         settings.scriptCommandDirectories.removeAll { $0 == directory }
-        rescan()
+        applyPresence()
     }
 
     func revealDirectory(_ directory: String) {
@@ -362,7 +368,8 @@ final class ScriptCommandCoordinator {
         guard settings.scriptCommandsEnabled, paletteCoordinator.isVisible else { return nil }
         // A required value has no one to ask while the row merely sits in the list.
         let refreshed = scripts.filter {
-            $0.effectiveMode == .inline && $0.arguments.allSatisfy(\.isOptional)
+            $0.effectiveMode == .inline && !$0.needsConfirmation
+                && $0.arguments.allSatisfy(\.isOptional)
         }
         .prefix(ScriptCommand.refreshedInlineLimit)
         guard !refreshed.isEmpty else { return nil }

@@ -14,6 +14,10 @@ final class KeepAwakeSession {
     @ObservationIgnored var onExpire: (() -> Void)?
     @ObservationIgnored private let log = Logger(subsystem: "com.tinycast", category: "KeepAwake")
 
+    isolated deinit {
+        releaseAssertion()
+    }
+
     /// False when IOKit refused the assertion, which leaves the session off.
     @discardableResult
     func start(mode: KeepAwakeMode, until end: Date?) -> Bool {

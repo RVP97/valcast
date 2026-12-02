@@ -6,14 +6,16 @@ import AppKit
 final class PortSession {
     private(set) var port: UInt16?
     private(set) var listeners: [RunningProcess] = []
+    /// The port `listeners` was read for; trails `port` while a lookup is in flight.
+    private(set) var listenersPort: UInt16?
     private(set) var isSearching = false
 
     /// Called per keystroke by the screen's `.task(id:)`, which cancels the one before.
     func lookUp(_ query: String) async {
         let port = PortNumber.parse(query)
+        if port != self.port { setListeners([], for: nil) }
         self.port = port
         guard let port else {
-            listeners = []
             isSearching = false
             return
         }
@@ -22,7 +24,7 @@ final class PortSession {
         guard !Task.isCancelled else { return }
         let samples = await Self.scan(port)
         guard !Task.isCancelled, self.port == port else { return }
-        listeners = Self.rows(samples)
+        setListeners(Self.rows(samples), for: port)
         isSearching = false
     }
 
@@ -31,13 +33,18 @@ final class PortSession {
         guard let port else { return }
         let samples = await Self.scan(port)
         guard self.port == port else { return }
-        listeners = Self.rows(samples)
+        setListeners(Self.rows(samples), for: port)
     }
 
     func reset() {
         port = nil
-        listeners = []
+        setListeners([], for: nil)
         isSearching = false
+    }
+
+    private func setListeners(_ rows: [RunningProcess], for port: UInt16?) {
+        listeners = rows
+        listenersPort = port
     }
 
     private static func rows(_ samples: [ProcessSample]) -> [RunningProcess] {

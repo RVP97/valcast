@@ -160,12 +160,9 @@ enum BackupActions {
             if core.settings.snippetsEnabled {
                 await core.snippetsStore.start()
             }
-            var incoming = snippets
-            if skippingExisting {
-                let existing = Set(core.snippetsStore.snippets.map { [$0.snippet.name, $0.snippet.text] })
-                incoming = snippets.filter { !existing.contains([$0.name, $0.text]) }
-            }
-            return (try await core.snippetsStore.importSnippets(incoming).count, nil)
+            let imported = try await core.snippetsStore.importSnippets(
+                snippets, skippingExisting: skippingExisting)
+            return (imported.count, nil)
         } catch {
             return (0, error.localizedDescription)
         }

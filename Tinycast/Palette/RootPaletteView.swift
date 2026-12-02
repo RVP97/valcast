@@ -146,7 +146,9 @@ struct RootPaletteView: View {
         case .timers:
             return TimersScreen(coordinator: core.timerCoordinator, query: vm.query)
         case .processes:
-            return ProcessesScreen(coordinator: core.processesCoordinator, query: vm.query)
+            return ProcessesScreen(
+                coordinator: core.processesCoordinator, query: vm.query, openActions: openActions,
+                select: { vm.selection = $0 })
         case .freePort:
             return FreePortScreen(coordinator: core.processesCoordinator, query: vm.query)
         case .contacts:
@@ -635,7 +637,7 @@ struct RootPaletteView: View {
                 // Recall recent launcher queries on ↑ when at the top of an empty search bar.
                 if vm.mode == .launcher, press.modifiers.isEmpty, vm.selection == 0,
                    !vm.queryHistory.isEmpty,
-                   (vm.query.isEmpty || vm.queryHistoryIndex != nil)
+                   vm.query.isEmpty || vm.queryHistoryIndex != nil
                 {
                     let nextIdx = vm.queryHistoryIndex.map { min($0 + 1, vm.queryHistory.count - 1) } ?? 0
                     vm.queryHistoryIndex = nextIdx

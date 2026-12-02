@@ -400,6 +400,7 @@ extension View {
             .environment(core.customCommands)
             .environment(core.customCommandCoordinator)
             .environment(core.scriptCommandCoordinator)
+            .environment(core.screenCaptureCoordinator)
             .environment(core.snippetsStore)
             .environment(core.snippetCoordinator)
             .environment(core.quicklinks)

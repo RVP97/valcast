@@ -2,6 +2,7 @@ import AppKit
 
 /// Capture Text from Screen and Capture Screenshot to Clipboard: select, capture, copy, report.
 @MainActor
+@Observable
 final class ScreenCaptureCoordinator {
     enum Kind {
         case text
@@ -18,9 +19,9 @@ final class ScreenCaptureCoordinator {
     private let appIndex: AppIndex
     private let paletteCoordinator: PaletteCoordinator
     private let hud: ScreenCaptureHUDController
-    private unowned let core: AppCore
-    private let overlay = ScreenCaptureOverlayController()
-    private var capture: Task<Void, Never>?
+    @ObservationIgnored private unowned let core: AppCore
+    @ObservationIgnored private let overlay = ScreenCaptureOverlayController()
+    @ObservationIgnored private var capture: Task<Void, Never>?
 
     init(
         settings: AppSettings, appIndex: AppIndex, paletteCoordinator: PaletteCoordinator,
@@ -99,6 +100,15 @@ final class ScreenCaptureCoordinator {
     /// Vision runs in the clipboard's text helper, so its memory never stays in the app.
     private func recognize(_ png: Data) async throws {
         core.showProgress(String(localized: "Reading text…"))
+        do {
+            try await read(png)
+        } catch is CancellationError {
+            core.hideProgress()
+            throw CancellationError()
+        }
+    }
+
+    private func read(_ png: Data) async throws {
         let changeCount = NSPasteboard.general.changeCount
         let scratch = try await ScreenCaptureRunner.writeScratch(png)
         let mode: ScreenCaptureReading.Mode = settings.screenCaptureDetectsCodes ? .codes : .text

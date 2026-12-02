@@ -14,6 +14,7 @@ final class BrowserCoordinator {
     private let paletteCoordinator: PaletteCoordinator
     private unowned let core: AppCore
     private var loadTask: Task<Void, Never>?
+    private var isClosingTab = false
 
     init(
         settings: AppSettings, appIndex: AppIndex, session: BrowserSession, palette: PaletteState,
@@ -68,7 +69,9 @@ final class BrowserCoordinator {
 
     /// Tracked by `AppCore`: the query filters, and hiding or leaving the screen drops its rows.
     func paletteChanged() {
-        guard palette.isVisible, palette.mode.browserSearchKind != nil else { return stop() }
+        guard palette.isVisible, let kind = palette.mode.browserSearchKind else { return stop() }
+        // Popping back to this screen doesn't announce an opening, so the rows it dropped reload here.
+        guard session.kind == kind else { return load(palette.mode) }
         session.filter(palette.query)
     }
 
@@ -91,11 +94,16 @@ final class BrowserCoordinator {
     }
 
     func closeTab(_ item: BrowserItem) {
-        guard let location = item.tabLocation else { return }
+        // Tab indexes shift once one closes, so a second close in flight would hit the wrong tab.
+        guard !isClosingTab, let location = item.tabLocation else { return }
         let script = BrowserTabScript.closing(item.browser, location: location)
+        let generation = session.generation
+        isClosingTab = true
         Task {
             let outcome = await BrowserTabAccess.perform(script)
+            self.isClosingTab = false
             guard outcome == .done else { return await self.reportUnreachable(item, outcome: outcome) }
+            guard self.session.generation == generation else { return }
             self.session.remove(tab: item)
         }
     }

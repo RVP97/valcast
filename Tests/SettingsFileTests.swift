@@ -57,8 +57,7 @@ struct SettingsFileTests {
             "snippets.enabled", "extensions.enabled", "calendar.enabled",
             "calendar.autoJoinMeetings", "calendar.cameraPreview", "quickActions.enabled",
             "ai.mcpEnabled", "mcp.enabled", "clipboard.textSearchEnabled", "dictation.enabled",
-            "browser.enabled",
-            "screenCapture.enabled"
+            "browser.enabled", "screenCapture.enabled", "scriptCommands.enabled", "contacts.enabled"
         ]
         check(
             "no capability grant has a settings.json key",

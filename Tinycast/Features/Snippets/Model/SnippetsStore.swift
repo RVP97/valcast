@@ -89,9 +89,19 @@ final class SnippetsStore {
     }
 
     @discardableResult
-    func importSnippets(_ imported: [Snippet]) async throws -> [StoredSnippet] {
+    func importSnippets(
+        _ imported: [Snippet], skippingExisting: Bool = false
+    ) async throws -> [StoredSnippet] {
         guard !imported.isEmpty else { return [] }
-        let created = try await performMutation { try $0.create(imported) }
+        // Read from disk, not `snippets`: a stopped store holds none, yet its folder may.
+        let created = try await performMutation { repository in
+            var incoming = imported
+            if skippingExisting {
+                let existing = Set(try repository.load().records.map { [$0.snippet.name, $0.snippet.text] })
+                incoming = imported.filter { !existing.contains([$0.name, $0.text]) }
+            }
+            return incoming.isEmpty ? [] : try repository.create(incoming)
+        }
         guard isStarted else { return created }
         let createdIDs = Set(created.map(\.id))
         publishLocal(records: snippets.filter { !createdIDs.contains($0.id) } + created)

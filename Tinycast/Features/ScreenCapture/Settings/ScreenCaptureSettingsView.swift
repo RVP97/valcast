@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct ScreenCaptureSettingsView: View {
-    @Environment(AppCore.self) private var core
+    @Environment(ScreenCaptureCoordinator.self) private var coordinator
     @Environment(AppSettings.self) private var settings
     @State private var hasScreenRecording = Permissions.hasScreenRecording()
 
@@ -36,13 +36,13 @@ struct ScreenCaptureSettingsView: View {
                             String(
                                 localized: "screen-capture-use-default-folder",
                                 defaultValue: "Use Default"),
-                            action: core.screenCaptureCoordinator.resetScreenshotFolder)
+                            action: coordinator.resetScreenshotFolder)
                     }
-                    Button("Choose…", action: core.screenCaptureCoordinator.chooseScreenshotFolder)
+                    Button("Choose…", action: coordinator.chooseScreenshotFolder)
                 } label: {
                     SettingsRowTitle(.screenCaptureOptions, "Screenshots Folder")
                     Text(
-                        (core.screenCaptureCoordinator.screenshotFolder.path as NSString)
+                        (coordinator.screenshotFolder.path as NSString)
                             .abbreviatingWithTildeInPath)
                 }
                 .settingsEnabled(settings.screenCaptureSavesScreenshots)
