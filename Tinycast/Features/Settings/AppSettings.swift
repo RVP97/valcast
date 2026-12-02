@@ -728,6 +728,18 @@ final class AppSettings {
         didSet { defaults.set(allowedDeepLinks, forKey: Key.allowedDeepLinks.rawValue) }
     }
 
+    /// Off means no script folder is read or watched, and a bound script runs nothing.
+    var scriptCommandsEnabled: Bool {
+        didSet { defaults.set(scriptCommandsEnabled, forKey: Key.scriptCommandsEnabled.rawValue) }
+    }
+
+    /// Kept abbreviated, so a `~` folder survives a home directory that moves.
+    var scriptCommandDirectories: [String] {
+        didSet {
+            defaults.set(scriptCommandDirectories, forKey: Key.scriptCommandDirectories.rawValue)
+        }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -849,6 +861,8 @@ final class AppSettings {
         case .iCloudSyncDisabledCategories: adopt(\.iCloudSyncDisabledCategories, from: stored)
         case .iCloudSyncOptedInCategories: adopt(\.iCloudSyncOptedInCategories, from: stored)
         case .allowedDeepLinks: adopt(\.allowedDeepLinks, from: stored)
+        case .scriptCommandsEnabled: adopt(\.scriptCommandsEnabled, from: stored)
+        case .scriptCommandDirectories: adopt(\.scriptCommandDirectories, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1128,5 +1142,8 @@ final class AppSettings {
             (defaults.stringArray(forKey: Key.iCloudSyncOptedInCategories.rawValue) ?? [])
                 .compactMap(SyncCategory.init(rawValue:)))
         allowedDeepLinks = defaults.stringArray(forKey: Key.allowedDeepLinks.rawValue) ?? []
+        scriptCommandsEnabled = defaults.bool(forKey: Key.scriptCommandsEnabled.rawValue)
+        scriptCommandDirectories =
+            defaults.stringArray(forKey: Key.scriptCommandDirectories.rawValue) ?? []
     }
 }

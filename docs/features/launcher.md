@@ -620,6 +620,13 @@ it as its own slice right after Quicklinks, re-reading on every launcher open. O
 and the entry id is keyed on the shortcut's UUID, so an alias or binding survives a rename in
 Shortcuts. See [apple-shortcuts.md](apple-shortcuts.md).
 
+## Script commands
+
+`ScriptCommandCoordinator` reads the user's script folders (Raycast's `@raycast.` format) and supplies
+them as their own slice right after custom commands, re-reading whenever FSEvents reports a change.
+The entry ID is keyed on the script's path, so an alias or binding follows the file. An `inline`
+script's latest output is the row's subtitle. See [script-commands.md](script-commands.md).
+
 ## Custom commands
 
 `CustomCommandStore` supplies user-authored entries to `AppIndex` without joining the off-main

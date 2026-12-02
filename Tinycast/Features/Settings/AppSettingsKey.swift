@@ -132,4 +132,6 @@ enum AppSettingsKey: String, CaseIterable {
     case iCloudSyncDisabledCategories = "iCloudSyncDisabledCategories"
     case iCloudSyncOptedInCategories = "iCloudSyncOptedInCategories"
     case allowedDeepLinks = "allowedDeepLinks"
+    case scriptCommandsEnabled = "scriptCommandsEnabled"
+    case scriptCommandDirectories = "scriptCommandDirectories"
 }

@@ -20,6 +20,8 @@ enum HotKeyAction: Codable, Hashable, Sendable {
     case snippet(id: StoredSnippet.ID)
     /// Keyed by `AppEntry.id`, which is what survives a reinstall of the extension.
     case extensionCommand(entryID: String)
+    /// Keyed by `AppEntry.id`, the script's path, which is all that names a file on disk.
+    case scriptCommand(entryID: String)
 
     /// The UserDefaults key, and the `HotKeyCenter` registration id: one per action.
     var defaultsKey: String {
@@ -41,6 +43,7 @@ enum HotKeyAction: Codable, Hashable, Sendable {
         case .appleShortcut(let id): "hotkey.appleShortcut." + id.uuidString.lowercased()
         case .snippet(let id): "hotkey.snippet." + id
         case .extensionCommand(let entryID): "hotkey.extensionCommand." + entryID
+        case .scriptCommand(let entryID): "hotkey.scriptCommand." + entryID
         }
     }
 

@@ -16,6 +16,7 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case appleShortcut
         case extensionCommand
         case meeting
+        case scriptCommand
 
         var descriptor: KindDescriptor {
             switch self {
@@ -91,6 +92,11 @@ struct AppEntry: Identifiable, Hashable, Sendable {
                     label: "Meeting", sectionTitle: "Meetings",
                     openVerb: "Join Meeting", canHideFromSearch: false,
                     canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 1)
+            case .scriptCommand:
+                return KindDescriptor(
+                    label: "Script Command", sectionTitle: "Script Commands",
+                    openVerb: "Run Script", canHideFromSearch: true,
+                    canRevealInFinder: true, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
             }
         }
     }
@@ -174,7 +180,7 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case .systemSettings:
             return bundleID.map { .settingsPane(bundleID: $0) }
         case .command, .quickAction, .customCommand, .systemAction, .windowCommand, .windowLayout,
-            .windowRoom, .quicklink, .appleShortcut, .snippet:
+            .windowRoom, .quicklink, .appleShortcut, .snippet, .scriptCommand:
             return HotKeyAction(entryID: id)
         case .extensionCommand, .meeting:
             return nil
@@ -222,6 +228,8 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case .customCommand:
             return .tile(symbol: symbolName ?? CustomCommand.sfSymbol, tint: SettingsTab.commands.tint)
         case .meeting: return .tile(symbol: symbolName ?? "video.fill", tint: SettingsTab.calendar.tint)
+        case .scriptCommand:
+            return .tile(symbol: ScriptCommand.sfSymbol, tint: SettingsTab.scriptCommands.tint)
         case .application, .systemSettings, .appleShortcut, .extensionCommand:
             return .symbol(symbolName ?? "questionmark")
         }
@@ -398,6 +406,7 @@ final class AppIndex {
     private var appleShortcutEntries: [AppEntry] = []
     private var customQuickActionEntries: [AppEntry] = []
     private var extensionEntries: [AppEntry] = []
+    private var scriptCommandEntries: [AppEntry] = []
     private var meetingEntries: [AppEntry] = []
     /// The catalog's commands a disabled feature hides; the Commands slice is recomputed from it.
     private(set) var hiddenCommands: Set<CommandID> = [.support]
@@ -501,6 +510,13 @@ final class AppIndex {
     func setMeetings(_ entries: [AppEntry]) {
         guard entries != meetingEntries else { return }
         meetingEntries = entries
+        publishEntries()
+    }
+
+    /// Read from the user's script folders, so it arrives already built and sorted.
+    func setScriptCommands(_ entries: [AppEntry]) {
+        guard entries != scriptCommandEntries else { return }
+        scriptCommandEntries = entries
         publishEntries()
     }
 
@@ -716,7 +732,8 @@ final class AppIndex {
                 extensionEntries + quicklinkEntries + appleShortcutEntries + snippetEntries
                     + Self.systemActionEntries + windowLayoutEntries + windowRoomEntries
                     + windowCommandEntries
-                    + customWindowSizeEntries + customCommandEntries + quickActionEntries
+                    + customWindowSizeEntries + customCommandEntries + scriptCommandEntries
+                    + quickActionEntries
                     + commandEntries)
         guard updated != searchEntries else { return }
         searchEntries = updated

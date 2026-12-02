@@ -530,7 +530,7 @@ struct AppInstallationTests {
 
 // Empty feature catalogs keep this harness focused on the shipped launcher.
 enum SettingsTab: Sendable {
-    case ai, quickActions, windowManagement, quicklinks, snippets, commands, calendar
+    case ai, quickActions, windowManagement, quicklinks, snippets, commands, calendar, scriptCommands
     var tint: IconTint { .gray }
 }
 enum ExtensionRefreshState: Hashable, Sendable { case idle }
@@ -561,6 +561,7 @@ enum HotKeyAction: Hashable, Sendable {
     case customCommand(id: UUID), systemAction(id: SystemAction.ID), windowCommand(id: WindowCommand.ID)
     case customWindowSize(id: UUID), windowLayout(id: UUID), windowRoom(id: UUID), quicklink(id: UUID)
     case appleShortcut(id: UUID), snippet(id: UUID), extensionCommand(entryID: String)
+    case scriptCommand(entryID: String)
     init?(entryID: String) { nil }
 }
 struct OtherEntry<Tag: Sendable>: Sendable {
@@ -582,6 +583,7 @@ enum QuickActionTag: Sendable {}
 enum CommandTag: Sendable {}
 enum QuicklinkTag: Sendable {}
 enum ShortcutTag: Sendable {}
+enum ScriptTag: Sendable {}
 typealias WindowLayout = OtherEntry<LayoutTag>
 typealias Room = OtherEntry<RoomTag>
 typealias CustomWindowSize = OtherEntry<SizeTag>
@@ -589,6 +591,7 @@ typealias CustomQuickAction = OtherEntry<QuickActionTag>
 typealias CustomCommand = OtherEntry<CommandTag>
 typealias Quicklink = OtherEntry<QuicklinkTag>
 typealias AppleShortcut = OtherEntry<ShortcutTag>
+typealias ScriptCommand = OtherEntry<ScriptTag>
 struct SystemAction: Sendable {
     enum ID: String, Sendable { case fixture }
     var id = ID.fixture

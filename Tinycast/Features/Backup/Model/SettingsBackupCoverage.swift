@@ -107,6 +107,11 @@ enum SettingsBackupCoverage {
             "Background OCR is an opt-in processing choice on this Mac; a backup must not enable it.",
         AppSettingsKey.snippetsEnabled.rawValue:
             "Doubles as keyword-expansion consent; an import must not enable keystroke listening.",
+        AppSettingsKey.scriptCommandsEnabled.rawValue:
+            "Its script folders stay on this Mac, so an import would arm a feature it cannot "
+            + "configure.",
+        AppSettingsKey.scriptCommandDirectories.rawValue:
+            "Names folders on this Mac; another Mac may not have them, or may hold other scripts there.",
         AppSettingsKey.extensionPackageManager.rawValue:
             "Names a tool on this Mac; the machine a backup lands on may not have it.",
         AppSettingsKey.extensionCustomSearchPaths.rawValue:

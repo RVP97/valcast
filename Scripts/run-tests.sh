@@ -540,6 +540,7 @@ run DeepLinkTests          Tinycast/Features/DeepLinks/Model/DeepLink.swift \
                            Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
                            Tinycast/Features/SystemActions/Model/SystemAction.swift \
                            Tinycast/Features/CustomCommands/Model/CustomCommand.swift \
+                           Tinycast/Features/ScriptCommands/Model/ScriptCommand.swift \
                            Tinycast/Features/AppleShortcuts/Model/AppleShortcut.swift \
                            Tinycast/Features/Snippets/Model/Snippet.swift \
                            Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
@@ -599,10 +600,13 @@ run CustomCommandTests     Tinycast/Platform/PseudoTerminal.swift \
                            Tinycast/Platform/ProcessExit.swift \
                            Tinycast/Features/CustomCommands/Model/CustomCommand.swift \
                            Tinycast/Features/CustomCommands/Model/RaycastScriptImport.swift \
+                           Tinycast/Features/ScriptCommands/Model/*.swift \
                            Tinycast/Features/CustomCommands/UI/CustomCommandEditorSession.swift \
                            Tinycast/Features/CustomCommands/Service/ShellCommandRunner.swift
 run CustomCommandListTests Tinycast/Features/CustomCommands/Model/CustomCommand.swift \
                              Tinycast/Features/CustomCommands/UI/CustomCommandListScreen.swift
+run ScriptCommandTests     Tinycast/Features/ScriptCommands/Model/*.swift \
+                           Tinycast/Features/CustomCommands/Model/CustomCommand.swift
 run UninstallCoordinatorTests Tinycast/Features/Uninstall/Model/*.swift \
                            Tinycast/Features/Uninstall/UI/UninstallCoordinator.swift
 run UninstallTests         Tinycast/Features/Uninstall/Model/UninstallTarget.swift \

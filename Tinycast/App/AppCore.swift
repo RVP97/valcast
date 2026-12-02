@@ -170,6 +170,11 @@ final class AppCore {
         settings: settings, appIndex: appIndex, hotKeys: hotKeys, favorites: favorites,
         visibility: visibility, ranking: launcherRanking, aliases: aliases,
         paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var scriptCommandCoordinator = ScriptCommandCoordinator(
+        settings: settings, appIndex: appIndex, hotKeys: hotKeys, favorites: favorites,
+        visibility: visibility, ranking: launcherRanking, aliases: aliases,
+        paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
+        customCommandCoordinator: customCommandCoordinator, core: self)
     /// Window state, not preferences: they ride `UserDefaults` like the active note's filename.
     private nonisolated static let noteFormattingBarKey = "notesFormattingBarExpanded"
     private nonisolated static let noteWindowFitsKey = "notesWindowFitsNote"
@@ -356,8 +361,10 @@ final class AppCore {
             }
             quicklinkCoordinator.applyQuicklinksPresence()
             appleShortcutCoordinator.applyPresence()
+            scriptCommandCoordinator.applyPresence()
             paletteCoordinator.onLauncherShown = { [weak self] in
                 self?.appleShortcutCoordinator.refresh()
+                self?.scriptCommandCoordinator.launcherShown()
             }
             paletteCoordinator.onScreenOpening = { [weak self] mode in
                 switch mode {
@@ -385,6 +392,9 @@ final class AppCore {
             hotKeys.onRunCommand = { [weak self] id in self?.launcherCoordinator.runCommand(id) }
             hotKeys.onRunCustomCommand = { [weak self] id in
                 self?.customCommandCoordinator.runCustomCommand(id: id)
+            }
+            hotKeys.onRunScriptCommand = { [weak self] entryID in
+                self?.scriptCommandCoordinator.run(entryID: entryID)
             }
             hotKeys.onRunSystemAction = { [weak self] id in
                 self?.systemActionCoordinator.runSystemAction(id: id)
@@ -594,6 +604,7 @@ final class AppCore {
             return settings.quicklinksEnabled && quicklinks.quicklink(id: id)?.isEnabled == true
         case .appleShortcut: return settings.appleShortcutsEnabled
         case .extensionCommand: return settings.extensionsEnabled
+        case .scriptCommand: return settings.scriptCommandsEnabled
         case .togglePalette, .app, .settingsPane, .systemAction: return true
         }
     }
@@ -624,6 +635,8 @@ final class AppCore {
             return snippetsStore.record(id: id)?.snippet.name
         case .extensionCommand(let entryID):
             return appIndex.apps.first { $0.kind == .extensionCommand && $0.id == entryID }?.name
+        case .scriptCommand(let entryID):
+            return scriptCommandCoordinator.script(entryID: entryID)?.title
         case .togglePalette, .dictation, .command, .systemAction, .windowCommand:
             return nil
         }
@@ -810,6 +823,11 @@ final class AppCore {
         track(
             { _ = $0.appleShortcutsEnabled },
             reproject: { $0.appleShortcutCoordinator.applyPresence() })
+        track(
+            {
+                _ = $0.scriptCommandsEnabled
+                _ = $0.scriptCommandDirectories
+            }, reproject: { $0.scriptCommandCoordinator.applyPresence() })
         track(
             { _ = $0.clipboardEnabled }, reproject: { $0.clipboardCoordinator.applyEnabled() })
         track(

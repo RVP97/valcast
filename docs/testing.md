@@ -635,6 +635,19 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Deleting a shortcut in Shortcuts frees its alias and hotkey on the next launcher open
 - A shortcut that fails shows Tinycast's dialog with the tool's error
 
+### Script Commands
+
+- Off out of the box: no script reaches the launcher and Create Script Command is absent
+- Add a folder; each executable `@raycast.` script appears, and a malformed one is under Not Loaded
+- Saving, adding or deleting a script in the folder updates the launcher within a couple of seconds
+- compact shows its last line in a HUD, silent shows nothing, fullOutput opens the output window
+- A non-zero exit shows an error HUD with the last stderr line
+- An inline script with refreshTime shows its output as the row's subtitle while the launcher is up
+- Required arguments are asked inline; a dropdown opens its menu; a password field is masked
+- needsConfirmation asks through Valcast's dialog; Cancel runs nothing
+- A row's hotkey runs it with the palette closed; deleting the script frees its alias and hotkey
+- Create Script Command writes `new-script-command.sh` into the first folder and reveals it in Finder
+
 ### File Search
 
 - With File Search **off**: Search Files is absent, its shortcut no-ops, and no index folder exists
