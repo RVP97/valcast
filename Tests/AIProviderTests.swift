@@ -179,6 +179,7 @@ struct AIProviderTests {
         providerPresetsResolveEndpoints()
         modelCatalogBuildsProviderRequests()
         requestHeadersAreValidated()
+        readAloudSpeaksOnlyProse()
         modelCatalogDecodesProviderResponses()
         modelCatalogSearchesWithoutRenderingEverything()
         exactMatchNamesOnlyAWholeModel()
@@ -822,6 +823,30 @@ struct AIProviderTests {
             headerOnly?.value(forHTTPHeaderField: "Anthropic-Version") == "2024-01-01"
                 && headerOnly?.value(forHTTPHeaderField: "x-tenant") == "acme",
             "custom headers are sent and replace a default of the same name in any case")
+    }
+
+    static func readAloudSpeaksOnlyProse() {
+        let reply = """
+            ## Steps
+
+            Run **this** with [the docs](https://example.com):
+
+            ```sh
+            make build
+            ```
+
+            - first
+            - second
+
+            ```choices
+            Yes
+            No
+            ```
+            """
+        expect(
+            ChatSpeech.plainText(of: reply) == "Steps\n\nRun this with the docs:\n\nfirst\nsecond",
+            "Read Aloud drops markup, code and choices, and keeps a link's words")
+        expect(ChatSpeech.plainText(of: "```\ncode\n```") == "", "a reply of only code says nothing")
     }
 
     static func requestHeadersAreValidated() {

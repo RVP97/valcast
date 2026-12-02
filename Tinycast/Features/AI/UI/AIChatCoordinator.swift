@@ -12,6 +12,7 @@ final class AIChatCoordinator {
     private let settingsCoordinator: SettingsCoordinator
     private unowned let core: AppCore
     private let window: AppWindowController
+    let speech: ChatSpeechPlayer
     /// Chats with a title request in flight, so a quick second reply never asks twice.
     @ObservationIgnored private var naming: [UUID: Task<Void, Never>] = [:]
 
@@ -26,10 +27,13 @@ final class AIChatCoordinator {
         self.paletteCoordinator = paletteCoordinator
         self.settingsCoordinator = settingsCoordinator
         self.core = core
+        let speech = ChatSpeechPlayer()
+        self.speech = speech
         window = AppWindowController(
             title: String(localized: "AI Chat"), contentSize: Theme.Size.aiChatWindow,
             minimumSize: Theme.Size.aiChatWindowMinimum, resizable: true,
-            autosaveName: "AIChatWindow", activation: core.activationPolicy, closesOnEscape: true)
+            autosaveName: "AIChatWindow", activation: core.activationPolicy, closesOnEscape: true,
+            onClose: { speech.stop() })
         chats.onReplyFinished = { [weak self] chat in
             guard let self else { return }
             nameIfNeeded(chat)
@@ -126,10 +130,12 @@ final class AIChatCoordinator {
     }
 
     func newChat() {
+        speech.stop()
         chats.newWindowChat()
     }
 
     func openChat(id: UUID) {
+        speech.stop()
         guard chats.openInWindow(id: id) else {
             core.showMessage(String(localized: "That chat could not be opened."), tone: .danger)
             return

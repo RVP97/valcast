@@ -611,6 +611,10 @@ and the Actions menu's own chords, and dies with the window.
   at `aiChatReadingWidth`. The last finished reply offers Regenerate beside Copy: `AIChatState`
   drops only a trailing reply and asks again with the question and its attachments, of whichever
   model is selected now.
+  Every finished reply also offers Read Aloud, spoken on device by `AVSpeechSynthesizer`.
+  `ChatSpeech.plainText` says its prose only, leaving out code, maths, a rule and its choices.
+  `AIChatCoordinator.speech` (a `ChatSpeechPlayer`) holds one utterance: starting another, opening
+  another chat, a new chat or closing the window stops it, and only the Palette's transcripts lack it.
 - **Composer** (`AIChatDetailView`): one pane of untinted Liquid Glass at `Radius.dialog`, stacked
   under the transcript rather than floated over it, holding the staged files, the text and one row of
   controls, the glass on a background layer.

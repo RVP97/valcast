@@ -25,6 +25,8 @@ struct ChatTranscriptView: View {
     /// Answers with one of the last reply's choices; nil leaves them unshown.
     var onChoose: ((String) -> Void)?
     var find: ChatFindHighlight?
+    /// Offers Read Aloud on every finished reply; nil where a surface has no player.
+    var speech: ChatSpeechPlayer?
     /// Cleared when the reader scrolls up, so a streaming reply stops dragging them back down.
     @State private var followsTail = true
 
@@ -52,7 +54,12 @@ struct ChatTranscriptView: View {
                             onRegenerate: isLast && message.role == .assistant
                                 ? onRegenerate : nil,
                             // Only the latest reply's choices still answer anything.
-                            onChoose: isLast && message.state == .complete ? onChoose : nil
+                            onChoose: isLast && message.state == .complete ? onChoose : nil,
+                            speaking: speech?.speakingID == message.id,
+                            onSpeak: speech.flatMap { speech in
+                                message.role == .assistant && message.state == .complete
+                                    ? { speech.toggle(message) } : nil
+                            }
                         )
                         .equatable()
                         .environment(\.chatTextHighlight, highlight(for: message.id))
@@ -185,6 +192,8 @@ private struct ChatMessageView: View, @MainActor Equatable {
     let status: String?
     let onRegenerate: (() -> Void)?
     let onChoose: ((String) -> Void)?
+    let speaking: Bool
+    let onSpeak: (() -> Void)?
     @Environment(\.chatTextHighlight) private var highlight
 
     @State private var hovered = false
@@ -229,10 +238,11 @@ private struct ChatMessageView: View, @MainActor Equatable {
         HStack(spacing: metrics.spacing.sm) {
             if message.role == .user { timestamp }
             ChatCopyButton(text: parts.text)
+            if let onSpeak { ReadAloudButton(speaking: speaking, action: onSpeak) }
             if let onRegenerate { RegenerateButton(action: onRegenerate) }
             if message.role == .assistant { timestamp }
         }
-        .opacity(hovered ? 1 : 0)
+        .opacity(hovered || speaking ? 1 : 0)
         // A reply's footer hugs the same edge as its text.
         .padding(.horizontal, message.role == .user ? metrics.spacing.md : replyInset)
     }
@@ -339,6 +349,7 @@ extension ChatMessageView {
         lhs.message == rhs.message && lhs.surface == rhs.surface && lhs.status == rhs.status
             && (lhs.onRegenerate == nil) == (rhs.onRegenerate == nil)
             && (lhs.onChoose == nil) == (rhs.onChoose == nil)
+            && lhs.speaking == rhs.speaking && (lhs.onSpeak == nil) == (rhs.onSpeak == nil)
     }
 }
 
@@ -395,6 +406,26 @@ private struct ChatSourceChip: View {
         .buttonStyle(.plain)
         .help(reference.url.absoluteString)
         .accessibilityLabel("Source \(index): \(reference.title), \(reference.host)")
+    }
+}
+
+private struct ReadAloudButton: View {
+    @Environment(\.metrics) private var metrics
+    let speaking: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: speaking ? "stop.fill" : "speaker.wave.2")
+                .font(metrics.typography.keyCap)
+                .foregroundStyle(speaking ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                .frame(width: metrics.size.chatMessageAction, height: metrics.size.chatMessageAction)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(speaking ? String(localized: "Stop Reading") : String(localized: "Read Aloud"))
+        .accessibilityLabel(
+            speaking ? String(localized: "Stop Reading") : String(localized: "Read Aloud"))
     }
 }
 

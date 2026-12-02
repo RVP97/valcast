@@ -89,7 +89,8 @@ struct AIChatDetailView: View {
                     ? ChatFindHighlight(
                         query: find.needle, matches: Set(occurrences.map(\.messageID)),
                         current: find.currentOccurrence(in: occurrences))
-                    : nil
+                    : nil,
+                speech: coordinator.speech
             )
             .environment(\.chatExpandsReasoning, coordinator.aiSettings.expandsReasoning)
             // A switched chat is a new scroll: its own tail-following, opening at its latest line.
