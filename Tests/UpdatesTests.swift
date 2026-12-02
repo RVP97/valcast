@@ -25,6 +25,7 @@ struct UpdatesTests {
         picksNewestForChannel()
         picksTheZipThisMacCanRun()
         rejectsUnusableFeeds()
+        mergesLatestIntoStaleList()
         offersOnlyWhatIsWorthInstalling()
         picksTheSignatureBesideItsZip()
         refusesWhatNeitherTrustPathVouchesFor()
@@ -166,6 +167,23 @@ struct UpdatesTests {
         expect(
             ReleaseFeed.newest(from: body, channel: .development, architecture: .appleSilicon) == nil,
             "a local build is offered nothing, however new the feed is")
+    }
+
+    static func mergesLatestIntoStaleList() {
+        let stale = feed(entry(tag: "v0.1.2", prerelease: false))
+        let latest = Data(entry(tag: "v0.2.0", prerelease: false).utf8)
+        let merged = ReleaseFeed.merged(list: stale, latest: latest)
+        expect(
+            merged.flatMap {
+                ReleaseFeed.newest(from: $0, channel: .stable, architecture: .appleSilicon)
+            }?.version == AppVersion("0.2.0"),
+            "a release only releases/latest knows is still offered")
+        expect(
+            ReleaseFeed.merged(list: stale, latest: Data("{".utf8)) != nil,
+            "an unusable latest body leaves the list alone")
+        expect(
+            ReleaseFeed.merged(list: Data("nope".utf8), latest: latest) == nil,
+            "an unusable list fails the check, so it is retried sooner")
     }
 
     static func rejectsUnusableFeeds() {

@@ -6,6 +6,8 @@ import Foundation
 final class UpdateCheckStore {
     private nonisolated static let endpoint = URL(
         string: "https://api.github.com/repos/\(ReleaseFeed.repository)/releases?per_page=20")!
+    private nonisolated static let latestEndpoint = URL(
+        string: "https://api.github.com/repos/\(ReleaseFeed.repository)/releases/latest")!
     /// Measured from `lastCheckedAt`, so relaunching never re-asks GitHub.
     private static let refreshInterval: TimeInterval = 12 * 3600
     /// Shorter retry, so a machine offline at launch sees a release soon after it reconnects.
@@ -151,7 +153,13 @@ final class UpdateCheckStore {
     }()
 
     private nonisolated static func body() async -> Data? {
-        var request = URLRequest(url: endpoint, timeoutInterval: 20)
+        async let latest = response(from: latestEndpoint)
+        guard let list = await response(from: endpoint) else { return nil }
+        return ReleaseFeed.merged(list: list, latest: await latest)
+    }
+
+    private nonisolated static func response(from url: URL) async -> Data? {
+        var request = URLRequest(url: url, timeoutInterval: 20)
         // GitHub rejects an API request carrying no User-Agent outright.
         request.setValue("Valcast", forHTTPHeaderField: "User-Agent")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")

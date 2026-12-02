@@ -27,6 +27,17 @@ enum ReleaseFeed {
             .max { $0.version < $1.version }
     }
 
+    /// GitHub can serve a stale list well after `releases/latest` knows a release, so both count.
+    static func merged(list: Data, latest: Data?) -> Data? {
+        guard var entries = (try? JSONSerialization.jsonObject(with: list)) as? [Any] else {
+            return nil
+        }
+        if let latest, let entry = (try? JSONSerialization.jsonObject(with: latest)) as? [String: Any] {
+            entries.append(entry)
+        }
+        return try? JSONSerialization.data(withJSONObject: entries)
+    }
+
     /// The release worth offering: strictly newer than what runs.
     static func offer(_ release: AvailableRelease?, running: AppVersion) -> AvailableRelease? {
         guard let release, release.version > running else { return nil }

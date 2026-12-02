@@ -109,7 +109,9 @@ measured from `lastCheckedAt`, so relaunching never re-asks GitHub; the interval
 2 h after a failed attempt, and the first check waits 30 s so it never lands in the login rush. The
 wait carries a 15 s tolerance so macOS can coalesce the wake with other timers. A check holds the
 ~200 KB response only while parsing it, and the sleeping task holds nothing. The request carries a
-`User-Agent`, which the GitHub API rejects requests without.
+`User-Agent`, which the GitHub API rejects requests without. Each check also asks for
+`releases/latest` and merges it into the list, because GitHub's anonymous list can lag a new release
+by many minutes while `latest` already returns it.
 
 Disabling automatic checks takes effect immediately and survives relaunch. Turning them back on
 resumes the same schedule, with the startup delay and cached check time respected. Check for Updates
