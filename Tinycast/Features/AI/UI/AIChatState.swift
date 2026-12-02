@@ -95,8 +95,28 @@ final class AIChatState {
         return true
     }
 
+    /// Asks again from an earlier question, now worded as given; every later turn is dropped.
+    @discardableResult
+    func resend(
+        editing messageID: UUID, to input: String, using provider: any AIProvider,
+        model: AIModelSelection? = nil, webSearch: Bool = false, instructions: String? = nil,
+        contextBudget: Int = ChatSession.defaultTextBudget
+    ) -> Bool {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !isStreaming, let edited = session.edit(messageID: messageID, to: text) else {
+            return false
+        }
+        notice = nil
+        if let model { session.model = model }
+        startReply(
+            using: provider, webSearch: webSearch, instructions: instructions,
+            contextBudget: contextBudget, rewritingFrom: edited)
+        return true
+    }
+
     private func startReply(
-        using provider: any AIProvider, webSearch: Bool, instructions: String?, contextBudget: Int
+        using provider: any AIProvider, webSearch: Bool, instructions: String?, contextBudget: Int,
+        rewritingFrom edited: Int? = nil
     ) {
         let request = AIRequest(
             instructions: instructions,
@@ -107,7 +127,7 @@ final class AIChatState {
         isStreaming = true
         isThinking = false
         reasoningStartedAt = nil
-        history.save(session)
+        history.save(session, rewritingFrom: edited)
 
         replyGeneration += 1
         let generation = replyGeneration

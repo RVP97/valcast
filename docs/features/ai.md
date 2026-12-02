@@ -611,6 +611,12 @@ and the Actions menu's own chords, and dies with the window.
   at `aiChatReadingWidth`. The last finished reply offers Regenerate beside Copy: `AIChatState`
   drops only a trailing reply and asks again with the question and its attachments, of whichever
   model is selected now.
+  Every question offers Edit while no reply streams: it rewords the question in place, and sending
+  it (`AIChatState.resend`) drops every later turn and asks again from there, keeping the question's
+  attachments and `@server` scope, of the model selected now. `ChatSession.edit` answers the edited
+  position, which `ChatHistoryStore.save(_:rewritingFrom:)` rewrites from, since a same-length
+  transcript would otherwise rewrite only its last row. The chat's `updatedAt` moves, so iCloud
+  sends the whole new transcript, which a receiving Mac applies by replacing every message.
   Every finished reply also offers Read Aloud, spoken on device by `AVSpeechSynthesizer`.
   `ChatSpeech.plainText` says its prose only, leaving out code, maths, a rule and its choices.
   `AIChatCoordinator.speech` (a `ChatSpeechPlayer`) holds one utterance: starting another, opening

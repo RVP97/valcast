@@ -124,6 +124,19 @@ struct ChatSession: Equatable, Sendable {
         updatedAt = max(updatedAt, now)
     }
 
+    /// Edit and Resend's first half: the question takes the new text and everything after it goes.
+    /// Answers the position it now holds, the first one a save has to rewrite.
+    mutating func edit(messageID: UUID, to text: String, now: Date = Date()) -> Int? {
+        guard let index = messages.firstIndex(where: { $0.id == messageID }),
+            messages[index].role == .user,
+            !text.isEmpty || !messages[index].images.isEmpty || !messages[index].documents.isEmpty
+        else { return nil }
+        messages.removeSubrange((index + 1)...)
+        messages[index].text = text
+        updatedAt = max(updatedAt, now)
+        return index
+    }
+
     /// Regenerate's first half: only a trailing reply goes, so the question it answered stays.
     @discardableResult
     mutating func dropTrailingReply() -> Bool {

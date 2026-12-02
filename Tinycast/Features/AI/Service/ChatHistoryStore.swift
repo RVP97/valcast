@@ -244,10 +244,12 @@ final class ChatHistoryStore {
             preset: preset(forConversation: id, in: database))
     }
 
-    func save(_ session: ChatSession) {
+    /// `rewritingFrom` names an earlier change than the tail, as an edited question is.
+    func save(_ session: ChatSession, rewritingFrom edited: Int? = nil) {
         guard !session.messages.isEmpty, ensureDatabase(), let database else { return }
         guard sqlite3_exec(database, "BEGIN IMMEDIATE", nil, nil, nil) == SQLITE_OK else { return }
-        guard saveConversation(session, in: database), rewriteTail(of: session, database: database),
+        guard saveConversation(session, in: database),
+            rewriteTail(of: session, from: edited, database: database),
             saveModel(of: session), savePreset(of: session, in: database)
         else {
             sqlite3_exec(database, "ROLLBACK", nil, nil, nil)
@@ -439,11 +441,14 @@ final class ChatHistoryStore {
         return sqlite3_step(statement) == SQLITE_DONE
     }
 
-    /// A session only appends or replaces its last, so a save rewrites the stored tail alone.
-    private func rewriteTail(of session: ChatSession, database: OpaquePointer) -> Bool {
+    /// A session appends or replaces its last unless told otherwise, so a save rewrites the tail.
+    private func rewriteTail(
+        of session: ChatSession, from edited: Int? = nil, database: OpaquePointer
+    ) -> Bool {
         let stored = storedMessageCount(of: session.id, in: database)
         // A store holding more rows than memory is foreign state; rewrite it whole, never splice.
-        let rewriteFrom = stored > session.messages.count ? 0 : max(stored - 1, 0)
+        let tail = stored > session.messages.count ? 0 : max(stored - 1, 0)
+        let rewriteFrom = min(tail, max(edited ?? tail, 0))
         guard
             let deletion = prepare(
                 "DELETE FROM messages WHERE conversation_id = ? AND position >= ?;", in: database)

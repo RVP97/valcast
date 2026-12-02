@@ -364,6 +364,21 @@ final class AIChatCoordinator {
         }
     }
 
+    /// An edited question keeps the server it named, and is asked of the model selected now.
+    func resend(editing messageID: UUID, to text: String, in chat: AIChatState) {
+        guard settings.aiEnabled else { return }
+        let scope = chat.session.messages.first { $0.id == messageID }?.toolScope
+        speech.stop()
+        do {
+            chat.resend(
+                editing: messageID, to: text, using: try provider(for: chat, scopedTo: scope),
+                model: model(for: chat), webSearch: webSearch(for: chat),
+                instructions: instructions(for: chat), contextBudget: contextBudget(for: chat))
+        } catch {
+            chat.report(error.localizedDescription)
+        }
+    }
+
     private func webSearch(for chat: AIChatState) -> Bool {
         core.aiSettings.webSearchEnabled && capabilities(for: chat).webSearch
     }

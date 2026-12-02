@@ -54,6 +54,7 @@ struct AIChatTests {
         renamesAndPinsSurviveSavesAndSpareRetention()
         transcriptsExportAndDropOnlyATrailingReply()
         await regenerateAsksTheSameQuestionAgain()
+        await editingAQuestionResendsFromIt()
         await requestsIdentifyTheirConversation()
         await aConversationIsLiveOnOneSurfaceAtATime()
         await theWindowFollowsTheOpenPolicy()
@@ -1347,6 +1348,49 @@ extension AIChatTests {
         expect(
             store.session(id: chat.session.id)?.messages.map(\.text) == ["Why?", "Second"],
             "the stored transcript holds only the new reply")
+    }
+
+    static func editingAQuestionResendsFromIt() async {
+        let (store, directory) = temporaryStore("edit-resend")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let chat = AIChatState(history: store)
+        let provider = ScriptedProvider(rounds: [
+            [.text("A1"), .finished], [.text("B1"), .finished], [.text("A2"), .finished],
+            [.text("B2"), .finished], [.text("C1"), .finished]
+        ])
+        chat.send("Question A", using: provider)
+        await settle(chat)
+        chat.send("Question B", using: provider)
+        await settle(chat)
+        let first = chat.session.messages[0].id
+        let reply = chat.session.messages[1].id
+        expect(
+            !chat.resend(editing: reply, to: "Nope", using: provider),
+            "only a question can be edited")
+        expect(
+            chat.resend(editing: first, to: "Question A, reworded", using: provider),
+            "an earlier question can be edited and resent")
+        await settle(chat)
+        expect(
+            chat.session.messages.map(\.text) == ["Question A, reworded", "A2"]
+                && chat.session.messages[0].id == first,
+            "editing drops every later turn and keeps the question's identity")
+        expect(
+            provider.requests.last?.messages.map(\.text) == ["Question A, reworded"],
+            "the resent request carries only the edited question")
+        expect(
+            store.session(id: chat.session.id)?.messages.map(\.text) == ["Question A, reworded", "A2"],
+            "the store rewrites from the edited question, not from its old tail")
+
+        chat.send("Question B", using: provider)
+        await settle(chat)
+        let last = chat.session.messages[2].id
+        expect(chat.resend(editing: last, to: "Question C", using: provider), "the last question too")
+        await settle(chat)
+        expect(
+            ChatHistoryStore(directory: directory).session(id: chat.session.id)?.messages.map(\.text)
+                == ["Question A, reworded", "A2", "Question C", "C1"],
+            "a same-length rewrite still replaces the edited row on disk")
     }
 
     static func requestsIdentifyTheirConversation() async {

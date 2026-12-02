@@ -27,6 +27,8 @@ struct ChatTranscriptView: View {
     var find: ChatFindHighlight?
     /// Offers Read Aloud on every finished reply; nil where a surface has no player.
     var speech: ChatSpeechPlayer?
+    /// Offers Edit on every question; nil while a reply streams or where a surface has no room.
+    var onEdit: ((UUID, String) -> Void)?
     /// Cleared when the reader scrolls up, so a streaming reply stops dragging them back down.
     @State private var followsTail = true
 
@@ -59,7 +61,9 @@ struct ChatTranscriptView: View {
                             onSpeak: speech.flatMap { speech in
                                 message.role == .assistant && message.state == .complete
                                     ? { speech.toggle(message) } : nil
-                            }
+                            },
+                            onEdit: message.role == .user
+                                ? onEdit.map { edit in { edit(message.id, $0) } } : nil
                         )
                         .equatable()
                         .environment(\.chatTextHighlight, highlight(for: message.id))
@@ -194,9 +198,12 @@ private struct ChatMessageView: View, @MainActor Equatable {
     let onChoose: ((String) -> Void)?
     let speaking: Bool
     let onSpeak: (() -> Void)?
+    let onEdit: ((String) -> Void)?
     @Environment(\.chatTextHighlight) private var highlight
 
     @State private var hovered = false
+    /// The question's text while it is being reworded; nil shows it as sent.
+    @State private var editDraft: String?
 
     /// The fence is the choices' carrier, never prose: it is left out of the text and the copy.
     private var parts: (text: String, choices: [String]) {
@@ -216,8 +223,18 @@ private struct ChatMessageView: View, @MainActor Equatable {
         HStack {
             if message.role == .user { Spacer(minLength: metrics.spacing.xxl) }
             VStack(alignment: message.role == .user ? .trailing : .leading, spacing: metrics.spacing.xxs) {
-                content
-                if message.state != .streaming { footer }
+                if let editDraft {
+                    ChatMessageEditor(
+                        text: Binding(get: { editDraft }, set: { self.editDraft = $0 }),
+                        onCancel: { self.editDraft = nil },
+                        onSend: {
+                            self.editDraft = nil
+                            onEdit?(editDraft)
+                        })
+                } else {
+                    content
+                    if message.state != .streaming { footer }
+                }
             }
             .contentShape(Rectangle())
             .onHover { isHovered in
@@ -238,6 +255,7 @@ private struct ChatMessageView: View, @MainActor Equatable {
         HStack(spacing: metrics.spacing.sm) {
             if message.role == .user { timestamp }
             ChatCopyButton(text: parts.text)
+            if onEdit != nil { EditMessageButton { editDraft = message.text } }
             if let onSpeak { ReadAloudButton(speaking: speaking, action: onSpeak) }
             if let onRegenerate { RegenerateButton(action: onRegenerate) }
             if message.role == .assistant { timestamp }
@@ -350,6 +368,7 @@ extension ChatMessageView {
             && (lhs.onRegenerate == nil) == (rhs.onRegenerate == nil)
             && (lhs.onChoose == nil) == (rhs.onChoose == nil)
             && lhs.speaking == rhs.speaking && (lhs.onSpeak == nil) == (rhs.onSpeak == nil)
+            && (lhs.onEdit == nil) == (rhs.onEdit == nil)
     }
 }
 
@@ -426,6 +445,62 @@ private struct ReadAloudButton: View {
         .help(speaking ? String(localized: "Stop Reading") : String(localized: "Read Aloud"))
         .accessibilityLabel(
             speaking ? String(localized: "Stop Reading") : String(localized: "Read Aloud"))
+    }
+}
+
+private struct EditMessageButton: View {
+    @Environment(\.metrics) private var metrics
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "pencil")
+                .font(metrics.typography.keyCap)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .frame(width: metrics.size.chatMessageAction, height: metrics.size.chatMessageAction)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Edit Message")
+        .accessibilityLabel("Edit Message")
+    }
+}
+
+/// Rewords a sent question in place; sending it asks again from there, dropping what followed.
+private struct ChatMessageEditor: View {
+    @Environment(\.metrics) private var metrics
+    @Binding var text: String
+    let onCancel: () -> Void
+    let onSend: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: metrics.spacing.md) {
+            TextField("Message", text: $text, axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(metrics.typography.rowTitle)
+                .lineLimit(1...12)
+                .focused($focused)
+                .onSubmit(onSend)
+                .onKeyPress(.escape) {
+                    onCancel()
+                    return .handled
+                }
+            HStack(spacing: metrics.spacing.sm) {
+                Button("Cancel", action: onCancel)
+                    .buttonStyle(.modalAction(.cancel))
+                Button("Send", action: onSend)
+                    .buttonStyle(.modalAction(.primary))
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(.horizontal, metrics.spacing.xl)
+        .padding(.vertical, metrics.spacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
+                .fill(Theme.Colors.controlSurface)
+        )
+        .onAppear { focused = true }
     }
 }
 
