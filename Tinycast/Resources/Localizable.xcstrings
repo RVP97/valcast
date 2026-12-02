@@ -161465,54 +161465,54 @@
         }
       }
     },
-    "macOS keeps Safari’s bookmarks and history behind Full Disk Access. Press Return to open Privacy & Security › Full Disk Access.": {
+    "macOS keeps %@’s bookmarks and history behind Full Disk Access. Press Return to open Privacy & Security › Full Disk Access.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS schützt Lesezeichen und Verlauf von Safari mit dem Festplattenvollzugriff. Drücke den Zeilenschalter, um Datenschutz & Sicherheit › Festplattenvollzugriff zu öffnen."
+            "value": "macOS schützt Lesezeichen und Verlauf von %@ mit dem Festplattenvollzugriff. Drücke den Zeilenschalter, um Datenschutz & Sicherheit › Festplattenvollzugriff zu öffnen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS protege los marcadores y el historial de Safari con el acceso total al disco. Pulsa Retorno para abrir Privacidad y seguridad › Acceso total al disco."
+            "value": "macOS protege los marcadores y el historial de %@ con el acceso total al disco. Pulsa Retorno para abrir Privacidad y seguridad › Acceso total al disco."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS protège les signets et l’historique de Safari par l’accès complet au disque. Appuyez sur Retour pour ouvrir Confidentialité et sécurité › Accès complet au disque."
+            "value": "macOS protège les signets et l’historique de %@ par l’accès complet au disque. Appuyez sur Retour pour ouvrir Confidentialité et sécurité › Accès complet au disque."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOSはSafariのブックマークと履歴をフルディスクアクセスで保護しています。Returnキーを押すと「プライバシーとセキュリティ › フルディスクアクセス」を開きます。"
+            "value": "macOSは%@のブックマークと履歴をフルディスクアクセスで保護しています。Returnキーを押すと「プライバシーとセキュリティ › フルディスクアクセス」を開きます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS는 Safari의 책갈피와 방문 기록을 전체 디스크 접근 권한으로 보호합니다. Return 키를 눌러 개인정보 보호 및 보안 › 전체 디스크 접근 권한을 여세요."
+            "value": "macOS는 %@의 책갈피와 방문 기록을 전체 디스크 접근 권한으로 보호합니다. Return 키를 눌러 개인정보 보호 및 보안 › 전체 디스크 접근 권한을 여세요."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O macOS protege os favoritos e o histórico do Safari com o Acesso Total ao Disco. Pressione Return para abrir Privacidade e Segurança › Acesso Total ao Disco."
+            "value": "O macOS protege os favoritos e o histórico do %@ com o Acesso Total ao Disco. Pressione Return para abrir Privacidade e Segurança › Acesso Total ao Disco."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS защищает закладки и историю Safari полным доступом к диску. Нажмите Return, чтобы открыть «Конфиденциальность и безопасность» › «Полный доступ к диску»."
+            "value": "macOS защищает закладки и историю %@ полным доступом к диску. Нажмите Return, чтобы открыть «Конфиденциальность и безопасность» › «Полный доступ к диску»."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS 将 Safari 的书签和历史记录置于完全磁盘访问权限之后。按下 Return 键打开“隐私与安全性 › 完全磁盘访问权限”。"
+            "value": "macOS 将 %@ 的书签和历史记录置于完全磁盘访问权限之后。按下 Return 键打开“隐私与安全性 › 完全磁盘访问权限”。"
           }
         }
       }

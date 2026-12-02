@@ -29,7 +29,12 @@ enum BrowserLibraryScanner {
                 }
                 continue
             }
-            for source in chromiumSources(browser, home: home, file: "Bookmarks") {
+            guard case .sources(let sources) = chromiumSources(browser, home: home, file: "Bookmarks")
+            else {
+                listing.notices.append(fullDiskAccess(for: browser))
+                continue
+            }
+            for source in sources {
                 guard case .success(let data)? = read(source.file) else { continue }
                 listing.items += BrowserBookmarkParser.chromium(
                     data, browser: browser, profile: source.profile)
@@ -54,7 +59,12 @@ enum BrowserLibraryScanner {
                 }
                 continue
             }
-            for source in chromiumSources(browser, home: home, file: "History") {
+            guard case .sources(let sources) = chromiumSources(browser, home: home, file: "History")
+            else {
+                listing.notices.append(fullDiskAccess(for: browser))
+                continue
+            }
+            for source in sources {
                 guard
                     case .success(let items)? = readHistory(
                         source.file, schema: .chromium, browser: browser, profile: source.profile)
@@ -82,21 +92,34 @@ enum BrowserLibraryScanner {
         }
     }
 
+    /// macOS can keep another app's data folder behind Full Disk Access, as it does Safari's.
+    private enum Sources {
+        case sources([Source])
+        case blocked
+    }
+
     private nonisolated static func chromiumSources(
         _ browser: BrowserApp, home: URL, file: String
-    ) -> [Source] {
-        guard let dataPath = browser.chromiumDataPath else { return [] }
+    ) -> Sources {
+        guard let dataPath = browser.chromiumDataPath else { return .sources([]) }
         let root = home.appending(path: dataPath, directoryHint: .isDirectory)
-        let directories =
-            (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+        let directories: [String]
+        do {
+            directories = try FileManager.default.contentsOfDirectory(atPath: root.path)
+        } catch let error as CocoaError where error.code == .fileReadNoPermission {
+            return .blocked
+        } catch {
+            return .sources([])
+        }
         let localState = try? Data(contentsOf: root.appending(path: "Local State"))
         let profiles = ChromiumProfiles.profiles(directories: directories, localState: localState)
-        return profiles.compactMap { profile in
-            let url = root.appending(path: profile.directory).appending(path: file)
-            guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-            return Source(
-                file: url, profile: ChromiumProfiles.label(for: profile, among: profiles))
-        }
+        return .sources(
+            profiles.compactMap { profile in
+                let url = root.appending(path: profile.directory).appending(path: file)
+                guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+                return Source(
+                    file: url, profile: ChromiumProfiles.label(for: profile, among: profiles))
+            })
     }
 
     /// The browser holds its database open and locked, so a private copy is what gets queried.

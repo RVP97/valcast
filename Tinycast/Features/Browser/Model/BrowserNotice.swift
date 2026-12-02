@@ -5,7 +5,7 @@ struct BrowserNotice: Identifiable, Hashable, Sendable {
     enum Reason: Hashable, Sendable {
         /// Privacy & Security › Automation has Valcast switched off for this browser.
         case automationDenied
-        /// Safari's library sits behind Full Disk Access.
+        /// macOS keeps this browser's library behind Full Disk Access.
         case fullDiskAccessRequired
     }
 
@@ -39,7 +39,7 @@ struct BrowserNotice: Identifiable, Hashable, Sendable {
         case .fullDiskAccessRequired:
             String(
                 localized: """
-                    macOS keeps Safari’s bookmarks and history behind Full Disk Access. \
+                    macOS keeps \(browser.name)’s bookmarks and history behind Full Disk Access. \
                     Press Return to open Privacy & Security › Full Disk Access.
                     """)
         }

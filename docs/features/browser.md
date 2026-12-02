@@ -16,7 +16,8 @@ the main actor. The feature ships **off** and is turned on in Settings › Brows
   descriptors and are never sent out. `windowReference` leaves an integer id bare and quotes and
   escapes any other id, so Arc's string ids cannot end the literal early.
 - **A missing permission is a row, never silence.** Error -1743 from a browser becomes an
-  `automationDenied` notice. An unreadable Safari file becomes a `fullDiskAccessRequired` notice.
+  `automationDenied` notice. An unreadable Safari file, or a Chromium data folder macOS refuses to
+  list (it can guard other apps' folders as it does Safari's), becomes a `fullDiskAccessRequired` notice.
   `BrowserRow.rows` puts notices before the pages, so they show whatever the query is, and
   activating one opens the matching Privacy & Security pane.
 - **History is read from a private copy, never from the live file.** `BrowserLibraryScanner` copies
