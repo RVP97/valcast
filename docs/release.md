@@ -98,6 +98,13 @@ it also announces the release on Discord. A stable run also dispatches the Websi
 the site reads the latest version and the [changelog](https://tinycast.dev/changelog/) from GitHub at
 build time.
 
+`xcode-27` is GitHub's preview image, and GitHub warns it can queue for want of capacity; the
+`macos-26` image tops out at Xcode 26, and releases are built and tested against the Xcode 27 SDK,
+so the workflow stays on `xcode-27`. When a run sits queued for more than about 15 minutes, release from a
+Mac with `Scripts/release.sh` instead: it publishes the same assets, bumps the cask and rebuilds the
+website. A run that starts later fails at `gh release create`, because the tag already exists, so it
+cannot replace the published assets or bump the cask.
+
 A stable run then fans out to a second job, `universal`, which rebuilds the same commit with
 `ARCHS="arm64 x86_64"` and attaches `Tinycast-Universal-<version>.dmg` / `.zip` to the release the
 first job created, then bumps `tinycast-universal`. macOS 26 is the last release that boots on Intel,

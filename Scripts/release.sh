@@ -203,6 +203,11 @@ sed -i '' -E "s|^  sha256 .*|  sha256 \"${SHA}\"|" "$CASK_FILE"
     fi
 )
 
+if [ "$CHANNEL" = "stable" ]; then
+    echo "▸ Rebuilding the website…"
+    gh workflow run website.yml --repo "$REPO" --ref main
+fi
+
 echo "✓ Released ${DISPLAY_NAME} ${FULL_VERSION}"
 echo "  GitHub:   https://github.com/${REPO}/releases/tag/${TAG}"
 echo "  Download: https://valcast.vallepinto.com/download"
