@@ -57,6 +57,8 @@ enum DeepLinkConsentPolicy {
             .exportSettings, .importSettings, .importFromRaycast, .checkForUpdates, .settings, .about,
             .support, .showPerformance:
             false
+        case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory:
+            false
         }
     }
 }

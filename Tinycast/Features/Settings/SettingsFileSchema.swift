@@ -169,6 +169,12 @@ enum SettingsFileSchema {
         case .hideCurrentEvent: return bind(settings, \.hideCurrentEvent)
         case .calendarCommands: return launcher.commandsBinding(for: key, owner: .calendar)
         case .extensionsShowInLauncher: return bind(settings, \.extensionsShowInLauncher)
+        case .browserApps:
+            return bind(settings, \.browserApps) { chosen in
+                chosen.allSatisfy { BrowserApp(rawValue: $0) != nil }
+                    ? BrowserApp.decode(chosen).map(\.rawValue) : nil
+            }
+        case .browserCommands: return launcher.commandsBinding(for: key, owner: .browser)
         }
     }
 

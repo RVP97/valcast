@@ -127,6 +127,8 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case hideCurrentEvent = "calendar.hideCurrentEventAfterMinutes"
     case calendarCommands = "calendar.commands"
     case extensionsShowInLauncher = "extensions.showInLauncher"
+    case browserApps = "browser.browsers"
+    case browserCommands = "browser.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

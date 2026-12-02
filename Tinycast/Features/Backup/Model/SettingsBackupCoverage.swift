@@ -114,6 +114,11 @@ enum SettingsBackupCoverage {
             + "something else there.",
         AppSettingsKey.extensionsEnabled.rawValue:
             "Doubles as consent to run third-party JavaScript; an import must not switch it on.",
+        AppSettingsKey.browserEnabled.rawValue:
+            "Doubles as consent to read browser tabs, bookmarks and history; an import must not "
+            + "grant that.",
+        AppSettingsKey.browserApps.rawValue:
+            "Names browsers installed on this Mac; another Mac may not have them.",
         AppSettingsKey.allowedDeepLinks.rawValue:
             "Each entry lets a web page or app run a command unasked; an import must not grant that.",
         AppSettingsKey.palettePosition.rawValue:

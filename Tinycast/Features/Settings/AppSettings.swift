@@ -728,6 +728,16 @@ final class AppSettings {
         didSet { defaults.set(allowedDeepLinks, forKey: Key.allowedDeepLinks.rawValue) }
     }
 
+    /// Off by default: reading another app's tabs and history is something the user opts into.
+    var browserEnabled: Bool {
+        didSet { defaults.set(browserEnabled, forKey: Key.browserEnabled.rawValue) }
+    }
+
+    /// `BrowserApp` raw values; every supported browser until the user narrows it.
+    var browserApps: [String] {
+        didSet { defaults.set(browserApps, forKey: Key.browserApps.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -849,6 +859,8 @@ final class AppSettings {
         case .iCloudSyncDisabledCategories: adopt(\.iCloudSyncDisabledCategories, from: stored)
         case .iCloudSyncOptedInCategories: adopt(\.iCloudSyncOptedInCategories, from: stored)
         case .allowedDeepLinks: adopt(\.allowedDeepLinks, from: stored)
+        case .browserEnabled: adopt(\.browserEnabled, from: stored)
+        case .browserApps: adopt(\.browserApps, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1128,5 +1140,9 @@ final class AppSettings {
             (defaults.stringArray(forKey: Key.iCloudSyncOptedInCategories.rawValue) ?? [])
                 .compactMap(SyncCategory.init(rawValue:)))
         allowedDeepLinks = defaults.stringArray(forKey: Key.allowedDeepLinks.rawValue) ?? []
+        browserEnabled = defaults.bool(forKey: Key.browserEnabled.rawValue)
+        browserApps =
+            defaults.stringArray(forKey: Key.browserApps.rawValue)
+            ?? BrowserApp.allCases.map(\.rawValue)
     }
 }
