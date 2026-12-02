@@ -68,7 +68,9 @@ uninstall` and `brew list` keep working unchanged.
 | `installing`       | a ring and percent for the download, then a spinner and the phase | none     | cancels                                     |
 | `readyToRelaunch`  | Update ready                                                      | Relaunch | hides it; the update still installs at quit |
 | `failed`           | Update failed                                                     | Details  | hides it                                    |
-| `idle`, `checking` | nothing                                                           |          |                                             |
+| `checking`         | a spinner and Checking for updates                                | none     | none                                        |
+| `checked`          | up to date, or could not reach GitHub; clears itself after 4 s    | Try Again when unreachable | hides it                  |
+| `idle`             | What's new in v<version> after an upgrade, otherwise nothing      | See      | dismisses it for good                       |
 
 A pill cannot hold a failure's text, so Details opens a dialog with the reason and Try Again.
 
@@ -122,8 +124,9 @@ at the next launch, or sooner for a newer release. Check for Updates always offe
 than what is running, unless an update is already downloading or waiting for quit. Then it shows that
 update instead, since offering it again would discard the download or the staged copy.
 
-Check for Updates reports in a HUD: progress while it asks, then up to date or unreachable. When there
-is an update, it opens the palette so the pill shows. It is reachable from the palette's app menu,
+Check for Updates answers where it was asked. With the palette open, the launcher stays put and the pill
+carries the whole answer: checking, then the update, up to date or unreachable. Otherwise it reports in
+a HUD (progress, then up to date or unreachable), and an update opens the palette so the pill shows. It is reachable from the palette's app menu,
 the menu bar menu, the launcher, and Settings → About.
 
 Settings → About gives it a row of its own with a Check Now button and one status line: a local
@@ -152,10 +155,15 @@ One route, whatever the install came from:
    bundle id that is still running would only re-activate the instance on its way out.
 
 A successful install records its version as `installedVersion`. The first launch running that
-version takes it and shows an "Updated to Tinycast <version>" HUD, whether it came from Relaunch or a
+version takes it and shows an "Updated to Valcast <version>" HUD, whether it came from Relaunch or a
 later quit and reopen. A launch of an older version shows that the update could not be installed,
 since the swap at quit has no window to report in. A newer version only clears it, so a brew or DMG
 install never reports.
+
+**What's new.** `UpdateCheckStore.noteLaunch()` remembers the last version launched; a launch of a
+newer one, by any route, sets `whatsNew`, and so does an installed report. The idle pill then offers
+What's new in v<version>: See opens that release's notes on GitHub and × dismisses it, both for good.
+A first launch, a downgrade and a local build announce nothing.
 
 Nothing here touches `~/Library/Preferences`, `~/Library/Caches` or `Application Support`, so no
 setting, clipboard entry, note or snippet is affected by an update, by `brew upgrade`, or by both.

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import os
 
 @MainActor
@@ -11,6 +11,8 @@ final class UpdateCoordinator {
         case installing(AvailableRelease, UpdateInstaller.Phase)
         case readyToRelaunch
         case failed(UpdateFailure)
+        /// A check asked for from the launcher answers in its pill, so the launcher stays put.
+        case checked(upToDate: Bool)
     }
 
     private(set) var stage: Stage = .idle
@@ -20,6 +22,8 @@ final class UpdateCoordinator {
     private unowned let core: AppCore
     @ObservationIgnored private var installTask: Task<Void, Never>?
     @ObservationIgnored private var staged: UpdateInstaller.Staged?
+    @ObservationIgnored private var clearCheckedTask: Task<Void, Never>?
+    private static let checkedLinger = Duration.seconds(4)
     private static let logger = Logger(subsystem: "com.tinycast", category: "Updates")
 
     init(store: UpdateCheckStore, core: AppCore) {
@@ -46,6 +50,7 @@ final class UpdateCoordinator {
     var isChecking: Bool { store.isChecking }
     var lastCheckedAt: Date? { store.lastCheckedAt }
     var availableVersion: AppVersion? { store.update?.version }
+    var whatsNew: AppVersion? { store.whatsNew }
 
     // MARK: - Entry points
 
@@ -63,9 +68,22 @@ final class UpdateCoordinator {
             showPill()
         case .checking:
             break
-        case .idle, .available, .failed:
+        case .idle, .available, .failed, .checked:
             check()
         }
+    }
+
+    func openWhatsNew() {
+        guard let version = store.whatsNew,
+            let url = URL(
+                string: "https://github.com/\(ReleaseFeed.repository)/releases/tag/v\(version.description)")
+        else { return }
+        store.clearWhatsNew()
+        NSWorkspace.shared.open(url)
+    }
+
+    func dismissWhatsNew() {
+        store.clearWhatsNew()
     }
 
     /// The automatic path: the pill waits for the next palette open and never interrupts.
@@ -74,7 +92,7 @@ final class UpdateCoordinator {
         switch stage {
         case .checking, .installing, .readyToRelaunch:
             break
-        case .idle, .available, .failed:
+        case .idle, .available, .failed, .checked:
             stage = .available(release)
         }
     }
@@ -111,7 +129,7 @@ final class UpdateCoordinator {
         case .installing:
             installTask?.cancel()
             installTask = nil
-        case .available, .readyToRelaunch, .failed:
+        case .available, .readyToRelaunch, .failed, .checked:
             stage = .idle
         case .idle, .checking:
             break
@@ -149,15 +167,22 @@ final class UpdateCoordinator {
     // MARK: - Private
 
     private func check() {
+        clearCheckedTask?.cancel()
+        let inLauncher = core.paletteCoordinator.isVisible
         stage = .checking
-        core.showProgress(String(localized: "Checking for updates…"))
+        if !inLauncher { core.showProgress(String(localized: "Checking for updates…")) }
         Task { [weak self] in
             guard let self else { return }
             let answered = await store.check()
             if let release = store.update {
-                core.hideProgress()
+                if !inLauncher { core.hideProgress() }
                 stage = .available(release)
                 showPill()
+                return
+            }
+            if core.paletteCoordinator.isVisible {
+                if !inLauncher { core.hideProgress() }
+                showChecked(upToDate: answered)
                 return
             }
             stage = .idle
@@ -168,6 +193,16 @@ final class UpdateCoordinator {
                 core.showMessage(
                     String(localized: "Valcast could not reach GitHub."), tone: .danger)
             }
+        }
+    }
+
+    private func showChecked(upToDate: Bool) {
+        let outcome = Stage.checked(upToDate: upToDate)
+        stage = outcome
+        clearCheckedTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.checkedLinger)
+            guard let self, !Task.isCancelled, stage == outcome else { return }
+            stage = .idle
         }
     }
 
@@ -185,7 +220,7 @@ final class UpdateCoordinator {
         switch stage {
         case .available(let release), .installing(let release, _):
             return release
-        case .idle, .checking, .readyToRelaunch, .failed:
+        case .idle, .checking, .readyToRelaunch, .failed, .checked:
             return store.update
         }
     }

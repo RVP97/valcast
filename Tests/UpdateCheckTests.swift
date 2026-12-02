@@ -11,6 +11,7 @@ struct UpdateCheckTests {
         try await cancelsAndRestarts()
         await manualCheckAnswersDuringAutomaticOne()
         try reportsInstalledVersionOnce()
+        announcesWhatsNewAfterAnyUpgrade()
         print("\(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
     }
@@ -96,6 +97,31 @@ struct UpdateCheckTests {
         expect(answered, "a manual check during an automatic one gets its own answer")
         await waitUntil { !store.isChecking }
         expect(store.update?.version == AppVersion("1.1.0"), "both checks leave the release in place")
+    }
+
+    static func announcesWhatsNewAfterAnyUpgrade() {
+        let file = makeFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let fixture = FetchFixture()
+
+        let first = makeStore(file: file, fixture: fixture, running: AppVersion("1.0.0"))
+        first.noteLaunch()
+        expect(first.whatsNew == nil, "a first launch has nothing new to announce")
+
+        let upgraded = makeStore(file: file, fixture: fixture, running: AppVersion("1.1.0"))
+        upgraded.noteLaunch()
+        expect(upgraded.whatsNew == AppVersion("1.1.0"), "an upgrade by any route is announced")
+        let relaunched = makeStore(file: file, fixture: fixture, running: AppVersion("1.1.0"))
+        relaunched.noteLaunch()
+        expect(relaunched.whatsNew == AppVersion("1.1.0"), "and stays until it is seen")
+        relaunched.clearWhatsNew()
+        expect(
+            makeStore(file: file, fixture: fixture, running: AppVersion("1.1.0")).whatsNew == nil,
+            "a dismissal survives relaunch")
+
+        let downgraded = makeStore(file: file, fixture: fixture, running: AppVersion("1.0.0"))
+        downgraded.noteLaunch()
+        expect(downgraded.whatsNew == nil, "going back a version announces nothing")
     }
 
     static func reportsInstalledVersionOnce() throws {

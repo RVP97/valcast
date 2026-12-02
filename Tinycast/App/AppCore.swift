@@ -496,6 +496,7 @@ final class AppCore {
                 paletteCoordinator.showPalette(mode: .launcher)
             }
             reportInstall(updateChecker.takeInstallReport())
+            updateChecker.noteLaunch()
         }
         openPendingURLs()
     }
@@ -568,7 +569,7 @@ final class AppCore {
             showMessage(
                 String(
                     localized: """
-                        Tinycast \(version.description) could not be installed. \
+                        \(Bundle.main.appDisplayName) \(version.description) could not be installed. \
                         Check for updates to try again.
                         """),
                 tone: .danger)

@@ -30,6 +30,9 @@ final class UpdateCheckStore {
     private let fileURL: URL
     @ObservationIgnored private let fetch: @Sendable () async -> Data?
     private var installedVersion: AppVersion?
+    /// The version just upgraded to, announced in the launcher until it is seen or dismissed.
+    private(set) var whatsNew: AppVersion?
+    private var lastLaunchedVersion: AppVersion?
     private var checksInFlight = 0
     /// At most one uninvited appearance per version per launch.
     @ObservationIgnored private var announcedVersion: AppVersion?
@@ -52,6 +55,8 @@ final class UpdateCheckStore {
         latest = cache.latest
         lastCheckedAt = cache.lastCheckedAt
         installedVersion = cache.installedVersion
+        whatsNew = cache.whatsNew
+        lastLaunchedVersion = cache.lastLaunchedVersion
     }
 
     deinit { pump?.cancel() }
@@ -94,6 +99,21 @@ final class UpdateCheckStore {
         return true
     }
 
+    /// Catches an upgrade by any route, Homebrew or a dragged DMG too; a first launch is not one.
+    func noteLaunch() {
+        guard channel.updatesItself, let runningVersion, lastLaunchedVersion != runningVersion
+        else { return }
+        if let last = lastLaunchedVersion, runningVersion > last { whatsNew = runningVersion }
+        lastLaunchedVersion = runningVersion
+        persist()
+    }
+
+    func clearWhatsNew() {
+        guard whatsNew != nil else { return }
+        whatsNew = nil
+        persist()
+    }
+
     func recordInstall(of version: AppVersion) {
         installedVersion = version
         persist()
@@ -110,7 +130,11 @@ final class UpdateCheckStore {
         installedVersion = nil
         persist()
         guard let runningVersion else { return nil }
-        if installed == runningVersion { return .installed(installed) }
+        if installed == runningVersion {
+            whatsNew = installed
+            persist()
+            return .installed(installed)
+        }
         return installed > runningVersion ? .notInstalled(installed) : nil
     }
 
@@ -134,7 +158,8 @@ final class UpdateCheckStore {
 
     private func persist() {
         let cache = Cache(
-            lastCheckedAt: lastCheckedAt, latest: latest, installedVersion: installedVersion)
+            lastCheckedAt: lastCheckedAt, latest: latest, installedVersion: installedVersion,
+            whatsNew: whatsNew, lastLaunchedVersion: lastLaunchedVersion)
         guard let data = try? JSONEncoder().encode(cache) else { return }
         try? data.write(to: fileURL, options: .atomic)
     }
@@ -143,6 +168,8 @@ final class UpdateCheckStore {
         var lastCheckedAt: Date?
         var latest: AvailableRelease?
         var installedVersion: AppVersion?
+        var whatsNew: AppVersion?
+        var lastLaunchedVersion: AppVersion?
     }
 
     /// Cacheless, never `URLSession.shared`, so the snapshot on disk stays the only copy.

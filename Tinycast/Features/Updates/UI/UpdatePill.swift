@@ -14,7 +14,7 @@ struct UpdatePill: View {
         let title: String
         var detail: String?
         var action: (title: String, perform: () -> Void)?
-        let closeTitle: String
+        var close: (title: String, perform: () -> Void)?
     }
 
     private static let tintOpacity = 0.16
@@ -39,32 +39,52 @@ struct UpdatePill: View {
 
     private var content: Content? {
         switch updates.stage {
-        case .idle, .checking:
-            return nil
+        case .idle:
+            guard let version = updates.whatsNew else { return nil }
+            return Content(
+                tint: Theme.Colors.progress, glyph: .symbol("sparkles"),
+                title: String(localized: "What’s new in v\(version.description)"),
+                action: (String(localized: "See"), updates.openWhatsNew),
+                close: (String(localized: "Dismiss"), updates.dismissWhatsNew))
+        case .checking:
+            return Content(
+                tint: Theme.Colors.progress, glyph: .spinner,
+                title: String(localized: "Checking for updates…"))
+        case .checked(let upToDate):
+            return upToDate
+                ? Content(
+                    tint: Theme.Colors.success, glyph: .symbol("checkmark.circle.fill"),
+                    title: String(localized: "\(Bundle.main.appDisplayName) is up to date"),
+                    close: (String(localized: "Close"), updates.dismiss))
+                : Content(
+                    tint: Theme.Colors.destructive, glyph: .symbol("exclamationmark.circle.fill"),
+                    title: String(localized: "Valcast could not reach GitHub."),
+                    action: (String(localized: "Try Again"), updates.checkForUpdates),
+                    close: (String(localized: "Close"), updates.dismiss))
         case .available(let release):
             return Content(
                 tint: Theme.Colors.progress, glyph: .symbol("arrow.down.circle"),
                 title: "v\(release.version.description)",
                 action: (String(localized: "Update"), updates.install),
-                closeTitle: String(localized: "Later"))
+                close: (String(localized: "Later"), updates.dismiss))
         case .installing(_, let phase):
             return Content(
                 tint: Theme.Colors.progress, glyph: phase.fraction.map(Glyph.ring) ?? .spinner,
                 title: phase.message,
                 detail: phase.fraction?.formatted(.percent.precision(.fractionLength(0))),
-                closeTitle: String(localized: "Cancel"))
+                close: (String(localized: "Cancel"), updates.dismiss))
         case .readyToRelaunch:
             return Content(
                 tint: Theme.Colors.success, glyph: .symbol("checkmark.circle.fill"),
                 title: String(localized: "Update ready"),
                 action: (String(localized: "Relaunch"), updates.relaunch),
-                closeTitle: String(localized: "Later"))
+                close: (String(localized: "Later"), updates.dismiss))
         case .failed:
             return Content(
                 tint: Theme.Colors.destructive, glyph: .symbol("exclamationmark.circle.fill"),
                 title: String(localized: "Update failed"),
                 action: (String(localized: "Details"), updates.showFailure),
-                closeTitle: String(localized: "Close"))
+                close: (String(localized: "Close"), updates.dismiss))
         }
     }
 
@@ -79,13 +99,13 @@ struct UpdatePill: View {
                 BarButton(action: action.perform) { Text(action.title) }
                     .background(content.tint.opacity(Self.actionOpacity), in: Capsule())
             }
-            closeButton(title: content.closeTitle)
+            if let close = content.close { closeButton(close) }
         }
         .font(metrics.typography.bar)
         .foregroundStyle(content.tint)
         .lineLimit(1)
         .padding(.leading, metrics.spacing.lg)
-        .padding(.trailing, metrics.spacing.xs)
+        .padding(.trailing, content.close == nil ? metrics.spacing.lg : metrics.spacing.xs)
         .frame(height: metrics.size.menuButton)
         .glassEffect(
             .regular.tint(content.tint.opacity(Self.tintOpacity)).interactive(), in: Capsule()
@@ -94,15 +114,15 @@ struct UpdatePill: View {
         .padding(.leading, metrics.spacing.md)
     }
 
-    private func closeButton(title: String) -> some View {
-        BarButton(isCompact: true, action: updates.dismiss) {
+    private func closeButton(_ close: (title: String, perform: () -> Void)) -> some View {
+        BarButton(isCompact: true, action: close.perform) {
             SymbolImage(name: "xmark", size: metrics.scaled(Self.closeGlyphSize), monochrome: true)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .frame(
                     width: metrics.scaled(Self.glyphSize), height: metrics.scaled(Self.glyphSize))
         }
         .background(Theme.Colors.controlSurface, in: Circle())
-        .accessibilityLabel(title)
+        .accessibilityLabel(close.title)
     }
 
     @ViewBuilder

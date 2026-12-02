@@ -285,7 +285,6 @@ final class LauncherCoordinator {
             settingsCoordinator.showBackupSettings()
             dismissPalette()
         case .checkForUpdates:
-            dismissPalette()
             core.updateCoordinator.checkForUpdates()
         case .settings:
             settingsCoordinator.showSettings()
