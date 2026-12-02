@@ -144,7 +144,40 @@ length less its skipped separators:
 Medium is the default: a run inside a word (`code` for Xcode, `pec` for Accessibility Inspector) shows,
 and so does a gapped hit that starts on a word (`pec` for Previous Track), each ranked below the
 stronger hits. High keeps both out while initials (`vsc`) and later words (`chrome`) still land; Low
-shows anything that aligns.
+shows anything that aligns. High also turns off [typo tolerance](#typo-tolerance).
+
+### Typo tolerance
+
+A query nothing aligns with is often one slip off a name: `chorme`, `safrai`, `xcdoe`. When fewer
+than three entries match by a ranked field (anything but a keyword), and the sensitivity is Low or
+Medium, `LauncherOrder.ranked` runs a second pass over the entries the first one left out.
+`LauncherMatch.typoDistance` takes the restricted Damerau–Levenshtein distance from the query to the
+start of each word of the title (its Latin reading), each alternate title and the alias (as typed),
+with the end left free, so a whole name and a word's prefix both count. Each edit (a substitution,
+insertion, deletion or swap of neighbours) costs one.
+
+| Query letters | Edits allowed |
+| ------------- | ------------: |
+| 1–3           |          none |
+| 4–6           |             1 |
+| 7 or more     |             2 |
+
+- **The first letter stays.** A word is scanned only when it opens with the query's first letter, or
+  with its first two swapped (`asfari`), which is also what keeps the pass cheap: most words are never
+  scanned, and a scan stops once a row has passed the budget.
+- **A typo hit ranks below every strict hit that matched a ranked field**, then by edits, then by the
+  comparator, so frecency and a learned search term order typo hits among themselves. A hit that only
+  a keyword reached drops below them instead: `chorme` strews its letters across `copy clipboard
+  history port manager`, and Google Chrome is the better guess. Without a typo hit nothing moves.
+- **An ideographic query is never corrected.** One edit in Han, kana or Hangul is another word, so a
+  query holding any is matched strictly. A CJK name's Latin reading can still be reached by a Latin
+  typo, the way it is reached by Latin initials.
+- **Both passes read the [one fold](#one-fold-everywhere)**, so a full-width `ｃｈｏｒｍｅ` is the same
+  typo as `chorme`.
+
+`FuzzTests` covers each edit kind, the budgets, the negatives and the order; `LauncherSearchPerformanceTests`
+times a 2,000-entry index and fails past 4 ms at p95: a typo query takes about 1 ms there, 0.4 ms more
+than the strict pass alone.
 
 ### The comparator
 

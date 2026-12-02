@@ -22,6 +22,7 @@ struct FuzzTests {
         categories()
         comparator()
         denseIndex()
+        typos()
         suggestions()
         sharedFold()
         properties()
@@ -428,6 +429,92 @@ struct FuzzTests {
         check(
             "a launch from the empty list is use too",
             rank("c", picking("Contacts", by: "")).first == "Contacts")
+    }
+
+    // MARK: - Typo tolerance
+
+    static func distance(_ query: String, _ target: String, budget: Int = 2) -> Int? {
+        LauncherMatch.typoDistance(
+            SearchText(query, transliterated: true), in: SearchText(target, transliterated: true),
+            budget: budget)
+    }
+
+    static func typos() {
+        print("\n# typo tolerance")
+        let edits: [(String, String, Int?, String)] = [
+            ("chorme", "Chrome", 1, "a transposition"), ("safary", "Safari", 1, "a substitution"),
+            ("slackk", "Slack", 1, "an insertion"), ("termnal", "Terminal", 1, "a deletion"),
+            ("chorme", "Google Chrome", 1, "…at a later word's start"),
+            ("stakc", "OrbStack", 1, "…from a camelCase hump"),
+            ("photoshpo", "Photoship", 2, "two edits past six letters"),
+            ("hrome", "Chrome", nil, "never mid-word"), ("dafari", "Safari", nil, "never the first letter"),
+            ("csafari", "Safari", nil, "…nor a letter before it"),
+            ("asfari", "Safari", 1, "…save swapping it with the second"),
+            ("safrai", "Safari", 1, "the whole name")
+        ]
+        for (query, target, expected, why) in edits {
+            let got = distance(query, target, budget: query.count >= 7 ? 2 : 1)
+            check(
+                "'\(query)' is \(expected.map(String.init) ?? "no") typo of \(target): \(why)",
+                got == expected,
+                "got \(String(describing: got))")
+        }
+        let budgets: [(String, Int?)] = [
+            ("sfr", nil), ("saf", nil), ("s fr", nil), ("safr", 1), ("safrai", 1), ("safaris", 2),
+            ("微信微信", nil), ("ｃｈｏｒｍｅ", 1)
+        ]
+        for (query, expected) in budgets {
+            let got = LauncherMatch.typoBudget(SearchText(query, transliterated: false))
+            check(
+                "'\(query)' may cost \(expected.map(String.init) ?? "no") edits", got == expected,
+                "got \(String(describing: got))")
+        }
+
+        func medium(_ query: String, _ items: [Item]) -> [String] { rank(query, items, sensitivity: .medium) }
+        for (query, expected) in [
+            ("chorme", "Google Chrome"), ("xcdoe", "Xcode"), ("safrai", "Safari"),
+            ("calcualtor", "Calculator"),
+            ("prefernces", "System Settings"), ("ｃｈｏｒｍｅ", "Google Chrome")
+        ] {
+            let got = medium(query, index)
+            check("'\(query)' finds \(expected) on Medium", got.first == expected, "got \(got.prefix(3))")
+        }
+        check("…and on Low", rank("chorme", index, sensitivity: .low).first == "Google Chrome")
+        check("High reads no typo", rank("chorme", index).isEmpty)
+        check(
+            "an alias is read for typos", medium("browsre", [Item(name: "Arc", alias: "browser")]) == ["Arc"])
+        check("three letters read no typo", medium("hcr", index).isEmpty)
+        check("a Chinese query is never corrected", medium("徽信", index).isEmpty)
+        check("unrelated letters find nothing", medium("zqxw", index).isEmpty)
+        check(
+            "enough strict hits keep the typo pass out",
+            medium(
+                "note",
+                [
+                    Item(name: "Notes"), Item(name: "Search Notes"), Item(name: "Show Notes"),
+                    Item(name: "Nite")
+                ])
+                == ["Notes", "Search Notes", "Show Notes"])
+        check(
+            "a strict hit ranks above any typo hit, however used",
+            medium("chorme", [Item(name: "Google Chrome", frecency: 900), Item(name: "Chorme Helper")])
+                == ["Chorme Helper", "Google Chrome"])
+        check(
+            "…save one only a keyword reached, which a typo of a name outranks",
+            medium(
+                "chorme",
+                [Item(name: "Copy Clipboard History", subtitle: "Port Manager"), Item(name: "Google Chrome")])
+                == ["Google Chrome", "Copy Clipboard History"])
+        check(
+            "fewer edits rank first",
+            medium("photoshpo", [Item(name: "Photoship", frecency: 900), Item(name: "Photoshop")])
+                == ["Photoshop", "Photoship"])
+        check(
+            "equal edits go by use",
+            medium("chorme", [Item(name: "Google Chrome"), Item(name: "Chrome Canary", frecency: 300)])
+                == ["Chrome Canary", "Google Chrome"])
+        let learned = picking("Google Chrome", by: "chorme")
+        check("a typo once picked is learned", medium("chorme", learned).first == "Google Chrome")
     }
 
     // MARK: - Suggestions

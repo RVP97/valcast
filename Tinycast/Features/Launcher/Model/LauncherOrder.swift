@@ -57,13 +57,39 @@ enum LauncherOrder {
         profile: (Item) -> SearchProfile, signals: (Item) -> Signals
     ) -> [Item] {
         guard !query.isEmpty else { return [] }
-        let scored = items.enumerated().compactMap { position, item -> (Item, Candidate)? in
+        var scored = items.enumerated().compactMap { position, item -> (Item, Candidate)? in
             let signals = signals(item)
             guard
                 let facts = Facts(
                     profile: profile(item), signals: signals, query: query, sensitivity: sensitivity)
             else { return nil }
             return (item, Candidate(facts: facts, signals: signals, position: position))
+        }
+        let named = scored.count { $0.1.facts?.isKeywordOnly == false }
+        if named < typoCeiling, sensitivity.allowsTypos, let budget = LauncherMatch.typoBudget(query.typed) {
+            let strict = scored.count
+            var next = 0
+            for (position, item) in items.enumerated() {
+                // Strict hits are in item order, so one cursor skips them without a set.
+                if next < strict, scored[next].1.position == position {
+                    next += 1
+                    continue
+                }
+                let signals = signals(item)
+                guard
+                    let distance = Facts.typoDistance(
+                        profile(item), alias: signals.alias, query: query, budget: budget)
+                else { continue }
+                let facts = Facts(typoOf: signals, query: query)
+                scored.append(
+                    (item, Candidate(facts: facts, signals: signals, position: position, band: distance)))
+            }
+            // A name one edit off says more than letters strewn across a keyword.
+            if scored.count > strict {
+                for index in 0..<strict where scored[index].1.facts?.isKeywordOnly == true {
+                    scored[index].1.band = budget + 1
+                }
+            }
         }
         let length = query.latin.units.count
         return
@@ -90,7 +116,12 @@ enum LauncherOrder {
         let facts: Facts?
         let signals: Signals
         let position: Int
+        /// 0 for a strict hit, then a typo hit's edits; a keyword-only hit drops below typo hits.
+        var band = 0
     }
+
+    /// Fewer named strict hits than this, and the typo pass looks for what the query meant.
+    private static let typoCeiling = 3
 
     private enum AliasHit: Equatable {
         case none
@@ -167,6 +198,40 @@ enum LauncherOrder {
             term = Self.termHit(signals.usage.searchTerms, query.latin.units)
         }
 
+        /// Only a keyword matched: nothing the comparator ranks, nor anything the user taught it.
+        var isKeywordOnly: Bool {
+            alias == .none && !isBoosted && term == .none && title == .min && subtitle == .min
+        }
+
+        /// Nothing aligned, so only use and learned search terms order a typo hit.
+        init(typoOf signals: Signals, query: Query) {
+            alias = .none
+            isBoosted = false
+            titleExact = false
+            title = .min
+            titlePrefix = false
+            subtitleExact = false
+            subtitle = .min
+            term = Self.termHit(signals.usage.searchTerms, query.latin.units)
+        }
+
+        /// The title against the Latin reading; alternate titles and the alias as typed.
+        static func typoDistance(
+            _ profile: SearchProfile, alias: SearchText?, query: Query, budget: Int
+        ) -> Int? {
+            var best = LauncherMatch.typoDistance(query.latin, in: profile.title, budget: budget) ?? .max
+            func consider(_ text: SearchText) {
+                guard best > 1 else { return }
+                let limit = min(budget, best - 1)
+                if let distance = LauncherMatch.typoDistance(query.typed, in: text, budget: limit) {
+                    best = distance
+                }
+            }
+            profile.alternateTitles.forEach(consider)
+            if let alias { consider(alias) }
+            return best == .max ? nil : max(1, best)
+        }
+
         /// A miss sorts below every alignment.
         private static func value(_ outcome: LauncherMatch.Outcome?) -> Int {
             outcome?.value ?? .min
@@ -213,6 +278,7 @@ enum LauncherOrder {
     // MARK: - The comparator
 
     private static func orders(_ a: Candidate, before b: Candidate, length: Int) -> Bool {
+        if a.band != b.band { return a.band < b.band }
         let order = compare(a, b, length: length)
         return order != 0 ? order < 0 : a.position < b.position
     }
