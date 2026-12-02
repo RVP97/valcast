@@ -126,6 +126,10 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case calendarMenuBarHidesWhenEmpty = "calendar.menuBarHidesWhenEmpty"
     case hideCurrentEvent = "calendar.hideCurrentEventAfterMinutes"
     case calendarCommands = "calendar.commands"
+    case screenCaptureDetectsCodes = "screenCapture.detectsCodes"
+    case screenCaptureSavesScreenshots = "screenCapture.savesScreenshots"
+    case screenCaptureFolder = "screenCapture.folder"
+    case screenCaptureCommands = "screenCapture.commands"
     case extensionsShowInLauncher = "extensions.showInLauncher"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }

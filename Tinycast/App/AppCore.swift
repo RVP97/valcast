@@ -224,6 +224,9 @@ final class AppCore {
         settings: settings, appIndex: appIndex, store: colorPickerStore,
         palette: palette, paletteCoordinator: paletteCoordinator,
         windowController: windowController, core: self)
+    @ObservationIgnored private(set) lazy var screenCaptureCoordinator = ScreenCaptureCoordinator(
+        settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator,
+        hud: ScreenCaptureHUDController(settings: settings, presenter: pillPresenter), core: self)
     @ObservationIgnored private(set) lazy var menuSearchCoordinator = MenuSearchCoordinator(
         settings: settings, appIndex: appIndex, session: menuSearch, palette: palette,
         paletteCoordinator: paletteCoordinator, core: self)
@@ -323,6 +326,7 @@ final class AppCore {
             extensionCoordinator.applyEnabled()
             fileSearchCoordinator.applyEnabled()
             colorPickerCoordinator.applyEnabled()
+            screenCaptureCoordinator.applyEnabled()
             windowSwitchCoordinator.applyEnabled()
             menuSearchCoordinator.applyEnabled()
             fileSearchCoordinator.applyPolicy()
@@ -816,6 +820,9 @@ final class AppCore {
             { _ = $0.clipboardTextSearchEnabled }, reproject: { $0.applyClipboardTextSearch() })
         track({ _ = $0.fileSearchEnabled }, reproject: { $0.fileSearchCoordinator.applyEnabled() })
         track({ _ = $0.colorPickerEnabled }, reproject: { $0.colorPickerCoordinator.applyEnabled() })
+        track(
+            { _ = $0.screenCaptureEnabled },
+            reproject: { $0.screenCaptureCoordinator.applyEnabled() })
         track(
             { _ = $0.fileSearchShowInLauncher },
             reproject: { $0.fileSearchCoordinator.applyLauncherFiles() })

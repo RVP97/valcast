@@ -169,6 +169,10 @@ enum SettingsFileSchema {
         case .hideCurrentEvent: return bind(settings, \.hideCurrentEvent)
         case .calendarCommands: return launcher.commandsBinding(for: key, owner: .calendar)
         case .extensionsShowInLauncher: return bind(settings, \.extensionsShowInLauncher)
+        case .screenCaptureDetectsCodes: return bind(settings, \.screenCaptureDetectsCodes)
+        case .screenCaptureSavesScreenshots: return bind(settings, \.screenCaptureSavesScreenshots)
+        case .screenCaptureFolder: return bind(settings, \.screenCaptureFolder, accept: folder)
+        case .screenCaptureCommands: return launcher.commandsBinding(for: key, owner: .screenCapture)
         }
     }
 

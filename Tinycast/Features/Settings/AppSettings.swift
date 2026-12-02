@@ -728,6 +728,28 @@ final class AppSettings {
         didSet { defaults.set(allowedDeepLinks, forKey: Key.allowedDeepLinks.rawValue) }
     }
 
+    var screenCaptureEnabled: Bool {
+        didSet { defaults.set(screenCaptureEnabled, forKey: Key.screenCaptureEnabled.rawValue) }
+    }
+
+    var screenCaptureDetectsCodes: Bool {
+        didSet {
+            defaults.set(screenCaptureDetectsCodes, forKey: Key.screenCaptureDetectsCodes.rawValue)
+        }
+    }
+
+    var screenCaptureSavesScreenshots: Bool {
+        didSet {
+            defaults.set(
+                screenCaptureSavesScreenshots, forKey: Key.screenCaptureSavesScreenshots.rawValue)
+        }
+    }
+
+    /// The folder as the user wrote it, `~` allowed; nil saves to the Desktop, as macOS does.
+    var screenCaptureFolder: String? {
+        didSet { defaults.set(screenCaptureFolder, forKey: Key.screenCaptureFolder.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -849,6 +871,10 @@ final class AppSettings {
         case .iCloudSyncDisabledCategories: adopt(\.iCloudSyncDisabledCategories, from: stored)
         case .iCloudSyncOptedInCategories: adopt(\.iCloudSyncOptedInCategories, from: stored)
         case .allowedDeepLinks: adopt(\.allowedDeepLinks, from: stored)
+        case .screenCaptureEnabled: adopt(\.screenCaptureEnabled, from: stored)
+        case .screenCaptureDetectsCodes: adopt(\.screenCaptureDetectsCodes, from: stored)
+        case .screenCaptureSavesScreenshots: adopt(\.screenCaptureSavesScreenshots, from: stored)
+        case .screenCaptureFolder: adopt(\.screenCaptureFolder, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1128,5 +1154,12 @@ final class AppSettings {
             (defaults.stringArray(forKey: Key.iCloudSyncOptedInCategories.rawValue) ?? [])
                 .compactMap(SyncCategory.init(rawValue:)))
         allowedDeepLinks = defaults.stringArray(forKey: Key.allowedDeepLinks.rawValue) ?? []
+        screenCaptureEnabled = defaults.bool(forKey: Key.screenCaptureEnabled.rawValue)
+        screenCaptureDetectsCodes =
+            defaults.object(forKey: Key.screenCaptureDetectsCodes.rawValue) == nil
+            || defaults.bool(forKey: Key.screenCaptureDetectsCodes.rawValue)
+        screenCaptureSavesScreenshots = defaults.bool(
+            forKey: Key.screenCaptureSavesScreenshots.rawValue)
+        screenCaptureFolder = defaults.string(forKey: Key.screenCaptureFolder.rawValue)
     }
 }

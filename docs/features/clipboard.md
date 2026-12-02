@@ -210,6 +210,9 @@ remain searchable; images embedded on a page that already has text are not separ
 processing stays on this Mac. Extracted text is search metadata, never the value pasted or
 copied; Copy Text below is the deliberate exception, a copy the reader asks for.
 
+The helper's `screen` mode serves [Screen Capture](screen-capture.md): handed a captured PNG, it
+answers with a QR or barcode payload or the region's text, through `ClipboardTextWorker.run`.
+
 The derived `item_text` table and its trigram FTS index persist metadata without adding extracted
 strings to `ClipboardItem` or loading them into the resident history. Original text/path search returns
 immediately. A cancellable off-main SQLite query adds OCR-only matches for All, Images and Files;

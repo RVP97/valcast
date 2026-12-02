@@ -7,4 +7,6 @@ extension NSWindow.Level {
     static let paletteDropGuide = NSWindow.Level(rawValue: palette.rawValue - 1)
     /// Above the palette, so a confirmation is never buried under its trigger.
     static let dialog = NSWindow.Level(rawValue: palette.rawValue + 1)
+    /// Over the menu bar and the Dock, so a selection can reach every point of every display.
+    static let screenCaptureOverlay = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue)
 }

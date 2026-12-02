@@ -272,6 +272,8 @@ enum Theme {
         /// The confirmation HUD's width ceiling, and its distance above the screen bottom.
         static let hudMaxWidth: CGFloat = 420
         static let hudEdgeOffset: CGFloat = 48
+        /// The captured image's preview in the screen capture pill.
+        static let screenCaptureThumbnail: CGFloat = 28
         /// Questions and notices stay compact; controls keep the room their native widgets need.
         static let dialogCompactWidth: CGFloat = 290
         /// Tinycast's own control dialog: fixed width, height measured from its SwiftUI content.
@@ -698,6 +700,12 @@ enum Theme {
         static let dropTarget = Color.accentColor
         /// Progress tint: the message pill's spinner while the work behind it is still running.
         static let progress = Color.blue
+        /// Everything outside a screen capture's selection, dark enough that the region stands out.
+        static let screenCaptureDim = adaptive(
+            dark: .srgbInk(0, alpha: 0.32), light: .srgbInk(0, alpha: 0.28))
+        /// Drawn over arbitrary screen content, so it stays white in both appearances.
+        static let screenCaptureStroke = Color.white
+        static let screenCaptureWindow = Color.accentColor.opacity(0.22)
         /// The command output window's page: a flat surface the log sits directly on.
         static let terminalSurface = adaptive(
             dark: .srgbInk(0.07, alpha: 1), light: .srgbInk(0.99, alpha: 1))

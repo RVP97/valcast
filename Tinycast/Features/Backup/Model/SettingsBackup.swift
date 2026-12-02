@@ -104,6 +104,8 @@ struct SettingsBackup: Codable {
         var hideCurrentEvent: Int?
         // Safe to carry: it silences a prompt rather than granting anything.
         var supportReminders: Bool?
+        var screenCaptureDetectsCodes: Bool?
+        var screenCaptureSavesScreenshots: Bool?
     }
 
     struct HotkeyBackup: Codable {

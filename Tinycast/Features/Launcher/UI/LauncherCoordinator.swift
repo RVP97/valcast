@@ -201,6 +201,10 @@ final class LauncherCoordinator {
             core.colorPickerCoordinator.pickColor()
         case .colorHistory:
             core.colorPickerCoordinator.showHistory()
+        case .captureText:
+            core.screenCaptureCoordinator.captureText()
+        case .captureScreenshot:
+            core.screenCaptureCoordinator.captureScreenshot()
         case .define:
             core.dictionaryCoordinator.show()
         case .openInBrowser, .runShellCommand:

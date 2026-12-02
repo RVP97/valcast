@@ -132,4 +132,8 @@ enum AppSettingsKey: String, CaseIterable {
     case iCloudSyncDisabledCategories = "iCloudSyncDisabledCategories"
     case iCloudSyncOptedInCategories = "iCloudSyncOptedInCategories"
     case allowedDeepLinks = "allowedDeepLinks"
+    case screenCaptureEnabled = "screenCaptureEnabled"
+    case screenCaptureDetectsCodes = "screenCaptureDetectsCodes"
+    case screenCaptureSavesScreenshots = "screenCaptureSavesScreenshots"
+    case screenCaptureFolder = "screenCaptureFolder"
 }

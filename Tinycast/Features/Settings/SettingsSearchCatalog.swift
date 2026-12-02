@@ -108,7 +108,8 @@ enum SettingsSearchCatalog {
     static let entries: [SettingsSearchEntry] =
         general + iCloudSync + applications + systemSettings + systemActions + commands + quicklinks
         + appleShortcuts + fallbacks + clipboard + snippets + fileSearch + windowManagement
-        + navigation + notes + calendar + emoji + colorPicker + ai + quickActions + dictation
+        + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai + quickActions
+        + dictation
         + extensions + permissions + backup + about
 
     private static let general: [SettingsSearchEntry] = [
@@ -578,6 +579,27 @@ enum SettingsSearchCatalog {
         .init(
             group: .colorPickerCommands, "Commands",
             keywords: ["shortcut", "hotkey", "launcher", "history"])
+    ]
+
+    private static let screenCapture: [SettingsSearchEntry] = [
+        .init(
+            pane: .screenCapture,
+            keywords: ["ocr", "screenshot", "text", "recognize", "region", "grab", "snip"]),
+        .init(
+            group: .screenCaptureScreenCapture, "Enable Screen Capture",
+            keywords: ["screen recording", "permission", "privacy"]),
+        .init(
+            .screenCaptureOptions, "Copy QR codes and barcodes",
+            keywords: ["qr", "barcode", "scan"]),
+        .init(
+            .screenCaptureOptions, "Save screenshots to a folder",
+            keywords: ["save", "png", "file"]),
+        .init(
+            .screenCaptureOptions, "Screenshots Folder",
+            keywords: ["folder", "location", "desktop"]),
+        .init(
+            group: .screenCaptureCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher"])
     ]
 
     private static let calendar: [SettingsSearchEntry] = [

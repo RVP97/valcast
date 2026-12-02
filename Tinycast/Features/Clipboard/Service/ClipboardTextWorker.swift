@@ -23,11 +23,19 @@ nonisolated enum ClipboardTextWorker {
     static func extract(
         at url: URL, isPDF: Bool, executable: URL, timeout: Duration = .seconds(60)
     ) async throws -> String {
+        try await run([isPDF ? "pdf" : "image", url.path], executable: executable, timeout: timeout)
+    }
+
+    /// One helper run; Screen Capture's `screen` mode shares the same bounds and reaping.
+    static func run(
+        _ arguments: [String], executable: URL = ClipboardTextWorker.executable,
+        timeout: Duration = .seconds(60)
+    ) async throws -> String {
         try Task.checkCancellation()
         let process = Process()
         let output = Pipe()
         process.executableURL = executable
-        process.arguments = [isPDF ? "pdf" : "image", url.path]
+        process.arguments = arguments
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice

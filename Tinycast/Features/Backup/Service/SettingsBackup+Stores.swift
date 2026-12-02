@@ -80,7 +80,9 @@ extension SettingsBackup {
             menuBarLinkedEventsOnly: s.menuBarLinkedEventsOnly,
             calendarMenuBarHidesWhenEmpty: s.calendarMenuBarHidesWhenEmpty,
             hideCurrentEvent: s.hideCurrentEvent.rawValue,
-            supportReminders: s.supportRemindersEnabled)
+            supportReminders: s.supportRemindersEnabled,
+            screenCaptureDetectsCodes: s.screenCaptureDetectsCodes,
+            screenCaptureSavesScreenshots: s.screenCaptureSavesScreenshots)
 
         let hk = core.hotKeys
         var hotkeys = HotkeyBackup()
@@ -489,6 +491,14 @@ extension SettingsBackup {
         }
         if let flag = s.supportReminders {
             settings.supportRemindersEnabled = flag
+            count += 1
+        }
+        if let flag = s.screenCaptureDetectsCodes {
+            settings.screenCaptureDetectsCodes = flag
+            count += 1
+        }
+        if let flag = s.screenCaptureSavesScreenshots {
+            settings.screenCaptureSavesScreenshots = flag
             count += 1
         }
         return count

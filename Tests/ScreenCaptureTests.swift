@@ -1,0 +1,133 @@
+import CoreGraphics
+import Foundation
+
+@main
+@MainActor
+struct ScreenCaptureTests {
+    static var failures = 0
+    static var passes = 0
+
+    static func expect(_ condition: @autoclosure () -> Bool, _ message: String) {
+        if condition() {
+            passes += 1
+        } else {
+            failures += 1
+            print("FAIL: \(message)")
+        }
+    }
+
+    static func main() {
+        geometry()
+        windowPicking()
+        reading()
+        cleaning()
+        fileNames()
+        print("ScreenCaptureTests: \(passes) passed, \(failures) failed")
+        if failures > 0 { exit(1) }
+    }
+
+    static func geometry() {
+        let dragged = ScreenCaptureGeometry.rect(from: CGPoint(x: 50, y: 80), to: CGPoint(x: 10, y: 20))
+        expect(dragged == CGRect(x: 10, y: 20, width: 40, height: 60), "a drag in any direction normalizes")
+        expect(!ScreenCaptureGeometry.isCapturable(CGRect(x: 0, y: 0, width: 3, height: 100)),
+            "a sliver is a stray click")
+        expect(ScreenCaptureGeometry.isCapturable(CGRect(x: 0, y: 0, width: 4, height: 4)),
+            "the minimum side is capturable")
+        expect(!ScreenCaptureGeometry.isCapturable(.null), "nothing is not capturable")
+
+        let appKit = CGRect(x: 100, y: 700, width: 200, height: 100)
+        let display = ScreenCaptureGeometry.flipped(appKit, primaryHeight: 1000)
+        expect(display == CGRect(x: 100, y: 200, width: 200, height: 100),
+            "AppKit's y-up rect lands top-left in display space")
+        expect(ScreenCaptureGeometry.flipped(display, primaryHeight: 1000) == appKit,
+            "the flip is its own inverse")
+        let above = CGRect(x: 0, y: 1000, width: 1920, height: 1080)
+        expect(ScreenCaptureGeometry.flipped(above, primaryHeight: 1000).minY == -1080,
+            "a display above the primary has negative display-space y")
+
+        let aligned = ScreenCaptureGeometry.pixelAligned(
+            CGRect(x: 10.3, y: 20.6, width: 5.1, height: 5.1), scale: 2)
+        expect(aligned == CGRect(x: 10, y: 20.5, width: 5.5, height: 5.5),
+            "alignment rounds outward to half points on a Retina display")
+        expect(ScreenCaptureGeometry.pixelAligned(CGRect(x: 1.2, y: 1.2, width: 1, height: 1), scale: 1)
+            == CGRect(x: 1, y: 1, width: 2, height: 2), "alignment covers every touched pixel at 1x")
+        let size = ScreenCaptureGeometry.pixelSize(of: CGRect(x: 0, y: 0, width: 120.5, height: 40), scale: 2)
+        expect(size.width == 241 && size.height == 80, "the readout counts device pixels")
+
+        let desktop = CGRect(x: -1440, y: 0, width: 3360, height: 1080)
+        expect(ScreenCaptureGeometry.clamped(CGRect(x: 1800, y: 900, width: 400, height: 400), to: desktop)
+            == CGRect(x: 1800, y: 900, width: 120, height: 180), "a drag past the edge stops there")
+        expect(ScreenCaptureGeometry.clamped(CGRect(x: 5000, y: 0, width: 10, height: 10), to: desktop) == .zero,
+            "a rect off every display is empty")
+
+        let screen = CGRect(x: 1920, y: 0, width: 1440, height: 900)
+        let local = ScreenCaptureGeometry.local(CGRect(x: 2000, y: 800, width: 100, height: 50), in: screen)
+        expect(local == CGRect(x: 80, y: 50, width: 100, height: 50),
+            "a global rect draws top-left within its own screen")
+
+        let screens: [(frame: CGRect, scale: CGFloat)] = [
+            (CGRect(x: 0, y: 0, width: 1920, height: 1080), 1),
+            (CGRect(x: 1920, y: 0, width: 1512, height: 982), 2)
+        ]
+        expect(ScreenCaptureGeometry.scale(for: CGRect(x: 1800, y: 0, width: 400, height: 100), screens: screens) == 2,
+            "a rect across two displays takes the scale of the one holding most of it")
+        expect(ScreenCaptureGeometry.scale(for: CGRect(x: 9000, y: 0, width: 4, height: 4), screens: screens) == 1,
+            "a rect on no display falls back to 1x")
+    }
+
+    static func windowPicking() {
+        let front = ScreenCaptureWindow(id: 1, frame: CGRect(x: 100, y: 100, width: 200, height: 200))
+        let back = ScreenCaptureWindow(id: 2, frame: CGRect(x: 0, y: 0, width: 1000, height: 1000))
+        expect(ScreenCaptureGeometry.window(at: CGPoint(x: 150, y: 150), in: [front, back]) == front,
+            "the frontmost window under the pointer wins")
+        expect(ScreenCaptureGeometry.window(at: CGPoint(x: 500, y: 500), in: [front, back]) == back,
+            "a point outside the front window falls through")
+        expect(ScreenCaptureGeometry.window(at: CGPoint(x: 5000, y: 5000), in: [front, back]) == nil,
+            "the desktop picks no window")
+    }
+
+    static func reading() {
+        for reading in [ScreenCaptureReading.text("Hello\nWorld"), .code("https://example.com"), .text("")] {
+            expect(ScreenCaptureReading(decoding: reading.encoded) == reading,
+                "\(reading) survives the pipe")
+        }
+        expect(ScreenCaptureReading(decoding: "text\nline one\nline two") == .text("line one\nline two"),
+            "only the first line break separates the tag")
+        expect(ScreenCaptureReading(decoding: "pdf\nwhatever") == nil, "an unknown tag is refused")
+        expect(ScreenCaptureReading(decoding: "") == nil, "an empty answer is refused")
+
+        let long = String(repeating: "é", count: 20_000)
+        let encoded = ScreenCaptureReading.text(long).encoded
+        expect(encoded.utf8.count <= ScreenCaptureReading.maximumBytes, "the encoding fits the worker's cap")
+        if case .text(let payload)? = ScreenCaptureReading(decoding: encoded) {
+            expect(payload.allSatisfy { $0 == "é" }, "truncation never splits a character")
+        } else {
+            expect(false, "a truncated reading still decodes")
+        }
+    }
+
+    static func cleaning() {
+        expect(ScreenCaptureReading.cleaned("one  \ntwo\t\n\n\n\nthree\n\n") == "one\ntwo\n\nthree",
+            "trailing spaces go and blank runs collapse to one")
+        expect(ScreenCaptureReading.cleaned("\n\n  indented\r\nnext") == "  indented\nnext",
+            "leading blanks go, indentation and line breaks stay")
+        expect(ScreenCaptureReading.cleaned("   \n\t\n") == "", "whitespace alone is no text")
+        expect(ScreenCaptureReading.preview(of: "  First line  \nsecond", limit: 40) == "First line",
+            "the preview is the first line")
+        expect(ScreenCaptureReading.preview(of: "abcdefghij", limit: 5) == "abcd…", "a long preview is cut")
+    }
+
+    static func fileNames() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let date = Date(timeIntervalSince1970: 1_764_597_802)
+        let stamp = ScreenCaptureFileName.stamp(for: date, calendar: calendar)
+        expect(stamp.day == "2025-12-01" && stamp.time == "14.03.22", "the stamp is macOS's shape")
+
+        expect(ScreenCaptureFileName.unique("Shot", existing: []) == "Shot.png", "a free name is kept")
+        expect(ScreenCaptureFileName.unique("Shot", existing: ["Shot.png", "Shot (2).png"]) == "Shot (3).png",
+            "a taken name counts upward")
+        expect(ScreenCaptureFileName.unique("a/b:c", existing: []) == "a-b-c.png", "path separators are replaced")
+        expect(ScreenCaptureFileName.unique("  ", existing: []) == "Screenshot.png", "an empty base still names a file")
+    }
+}
