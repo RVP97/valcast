@@ -134,6 +134,7 @@ enum AppSettingsKey: String, CaseIterable {
     case allowedDeepLinks = "allowedDeepLinks"
     case browserEnabled = "browserEnabled"
     case browserApps = "browserApps"
+    case browserTabsShowInLauncher = "browserTabsShowInLauncher"
     case screenCaptureEnabled = "screenCaptureEnabled"
     case screenCaptureDetectsCodes = "screenCaptureDetectsCodes"
     case screenCaptureSavesScreenshots = "screenCaptureSavesScreenshots"
@@ -144,4 +145,5 @@ enum AppSettingsKey: String, CaseIterable {
     case keepAwakeShowsInMenuBar = "keepAwakeShowsInMenuBar"
     case timersPlaySound = "timersPlaySound"
     case contactsEnabled = "contactsEnabled"
+    case contactsShowInLauncher = "contactsShowInLauncher"
 }

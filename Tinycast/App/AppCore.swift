@@ -387,6 +387,8 @@ final class AppCore {
             paletteCoordinator.onLauncherShown = { [weak self] in
                 self?.appleShortcutCoordinator.refresh()
                 self?.scriptCommandCoordinator.launcherShown()
+                self?.contactsCoordinator.launcherShown()
+                self?.browserCoordinator.launcherShown()
             }
             paletteCoordinator.onScreenOpening = { [weak self] mode in
                 switch mode {

@@ -360,6 +360,16 @@ no learned ranking, alias or Hide from Search. It can join the shared Favorites 
 searchable with shorter queries and with **Show in launcher** off. See
 [file-search.md](file-search.md#in-the-launcher).
 
+### Contacts and open tabs
+
+Two more query-driven sections follow Files, each behind its own **Show in launcher** switch and off
+by default: **Contacts** (`ContactsCoordinator.launcherContacts`) and **Open Tabs**
+(`BrowserCoordinator.launcherTabs`). Each needs two characters and lists at most three rows, from a
+copy read on the summon (`onLauncherShown`), never per keystroke. Like file rows they are not
+`AppEntry`s; `LauncherScreen.Row.contact` and `.tab` carry them, and `LauncherList.ContactSection`
+and `TabSection` draw them. See [contacts.md](contacts.md#behaviour) and
+[browser.md](browser.md#in-the-launcher).
+
 ### Fallbacks
 
 A **fallback** is the other half of the query-driven idea: a command the query is the input for,

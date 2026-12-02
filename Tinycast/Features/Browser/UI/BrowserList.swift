@@ -46,7 +46,7 @@ struct BrowserList: View {
     }
 }
 
-private struct BrowserItemRow: View {
+struct BrowserItemRow: View {
 
     @Environment(\.metrics) private var metrics
     let item: BrowserItem

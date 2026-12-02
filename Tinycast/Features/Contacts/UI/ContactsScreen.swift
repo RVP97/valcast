@@ -15,66 +15,23 @@ struct ContactsScreen: PaletteScreen {
     }
 
     func isPrimaryActionEnabled(at selection: Int) -> Bool {
-        card(at: selection).map { !$0.emails.isEmpty || !$0.phones.isEmpty } ?? false
+        card(at: selection).map(coordinator.canContact) ?? false
     }
 
     func hasActions(at selection: Int) -> Bool { card(at: selection) != nil }
 
     func actions(at selection: Int) -> PopoverMenuContent? {
-        guard let card = card(at: selection) else { return nil }
-        var items: [PopoverMenuItem] = []
-        for (index, email) in card.emails.enumerated() {
-            items.append(
-                PopoverMenuItem(
-                    title: String(localized: "Compose Email"), systemImage: "envelope",
-                    sectionTitle: email.value, startsSection: index > 0 || !items.isEmpty,
-                    shortcut: index == 0 ? "↵" : nil
-                ) { coordinator.open(ContactLinks.mail(email.value)) })
-            items.append(
-                PopoverMenuItem(title: String(localized: "Copy Email"), systemImage: "doc.on.doc") {
-                    coordinator.copy(email.value)
-                })
-        }
-        for (index, phone) in card.phones.enumerated() {
-            let primary = card.emails.isEmpty && index == 0
-            items.append(
-                PopoverMenuItem(
-                    title: String(localized: "Call"), systemImage: "phone", sectionTitle: phone.value,
-                    startsSection: !items.isEmpty, shortcut: primary ? "↵" : nil
-                ) { coordinator.open(ContactLinks.call(phone.value)) })
-            items.append(
-                PopoverMenuItem(title: String(localized: "Call with FaceTime"), systemImage: "video") {
-                    coordinator.open(ContactLinks.faceTime(phone.value))
-                })
-            items.append(
-                PopoverMenuItem(title: String(localized: "Send Message"), systemImage: "message") {
-                    coordinator.open(ContactLinks.message(phone.value))
-                })
-            items.append(
-                PopoverMenuItem(title: String(localized: "Copy Phone Number"), systemImage: "doc.on.doc") {
-                    coordinator.copy(phone.value)
-                })
-        }
-        items.append(
-            PopoverMenuItem(
-                title: String(localized: "Open in Contacts"), systemImage: "person.crop.circle",
-                startsSection: !items.isEmpty, shortcut: "⌘↵"
-            ) { coordinator.open(ContactLinks.contactsApp(card.id)) })
-        return PopoverMenuContent(header: card.name, items: items)
+        card(at: selection).map(coordinator.actions(for:))
     }
 
     func activate(at selection: Int) {
         guard let card = card(at: selection) else { return }
-        if let email = card.emails.first {
-            coordinator.open(ContactLinks.mail(email.value))
-        } else if let phone = card.phones.first {
-            coordinator.open(ContactLinks.call(phone.value))
-        }
+        coordinator.contact(card)
     }
 
     func secondary(at selection: Int) -> Bool {
         guard let card = card(at: selection) else { return false }
-        coordinator.open(ContactLinks.contactsApp(card.id))
+        coordinator.openInContacts(card)
         return true
     }
 

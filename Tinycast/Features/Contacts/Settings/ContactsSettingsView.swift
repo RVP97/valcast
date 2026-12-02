@@ -14,6 +14,8 @@ struct ContactsSettingsView: View {
                         anchor: .contactsContacts, title: "Search contacts from Valcast",
                         subtitle: "Find a person and email, call or message them. Nothing leaves this Mac.")
                 }
+                Toggle("Show in launcher", isOn: $settings.contactsShowInLauncher)
+                    .settingsEnabled(settings.contactsEnabled)
             }
             .settingsAnchor(.contactsContacts)
 

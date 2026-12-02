@@ -62,7 +62,8 @@ enum SyncSettingScope {
             .calendarMenuBarDisplay, .menuBarEvents, .menuBarLinkedEventsOnly,
             .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent, .extensionsShowInLauncher,
             .screenCaptureDetectsCodes, .screenCaptureSavesScreenshots, .keepAwakeMode,
-            .keepAwakeShowsInMenuBar, .timersPlaySound:
+            .keepAwakeShowsInMenuBar, .timersPlaySound, .browserTabsShowInLauncher,
+            .contactsShowInLauncher:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

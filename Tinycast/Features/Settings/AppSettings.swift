@@ -738,6 +738,11 @@ final class AppSettings {
         didSet { defaults.set(browserApps, forKey: Key.browserApps.rawValue) }
     }
 
+    /// Off by default: reading tabs on every summon asks each browser over Apple Events.
+    var browserTabsShowInLauncher: Bool {
+        didSet { defaults.set(browserTabsShowInLauncher, forKey: Key.browserTabsShowInLauncher.rawValue) }
+    }
+
     var screenCaptureEnabled: Bool {
         didSet { defaults.set(screenCaptureEnabled, forKey: Key.screenCaptureEnabled.rawValue) }
     }
@@ -787,6 +792,10 @@ final class AppSettings {
     /// Consent as well as a switch: no contact is read while it is off.
     var contactsEnabled: Bool {
         didSet { defaults.set(contactsEnabled, forKey: Key.contactsEnabled.rawValue) }
+    }
+
+    var contactsShowInLauncher: Bool {
+        didSet { defaults.set(contactsShowInLauncher, forKey: Key.contactsShowInLauncher.rawValue) }
     }
 
     /// Adopts what another process stored, through each property, so its observers run here too.
@@ -912,6 +921,7 @@ final class AppSettings {
         case .allowedDeepLinks: adopt(\.allowedDeepLinks, from: stored)
         case .browserEnabled: adopt(\.browserEnabled, from: stored)
         case .browserApps: adopt(\.browserApps, from: stored)
+        case .browserTabsShowInLauncher: adopt(\.browserTabsShowInLauncher, from: stored)
         case .screenCaptureEnabled: adopt(\.screenCaptureEnabled, from: stored)
         case .screenCaptureDetectsCodes: adopt(\.screenCaptureDetectsCodes, from: stored)
         case .screenCaptureSavesScreenshots: adopt(\.screenCaptureSavesScreenshots, from: stored)
@@ -922,6 +932,7 @@ final class AppSettings {
         case .keepAwakeShowsInMenuBar: adopt(\.keepAwakeShowsInMenuBar, from: stored)
         case .timersPlaySound: adopt(\.timersPlaySound, from: stored)
         case .contactsEnabled: adopt(\.contactsEnabled, from: stored)
+        case .contactsShowInLauncher: adopt(\.contactsShowInLauncher, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1205,6 +1216,7 @@ final class AppSettings {
         browserApps =
             defaults.stringArray(forKey: Key.browserApps.rawValue)
             ?? BrowserApp.allCases.map(\.rawValue)
+        browserTabsShowInLauncher = defaults.bool(forKey: Key.browserTabsShowInLauncher.rawValue)
         screenCaptureEnabled = defaults.bool(forKey: Key.screenCaptureEnabled.rawValue)
         screenCaptureDetectsCodes =
             defaults.object(forKey: Key.screenCaptureDetectsCodes.rawValue) == nil
@@ -1222,5 +1234,6 @@ final class AppSettings {
             defaults.object(forKey: Key.keepAwakeShowsInMenuBar.rawValue) as? Bool ?? true
         timersPlaySound = defaults.object(forKey: Key.timersPlaySound.rawValue) as? Bool ?? true
         contactsEnabled = defaults.bool(forKey: Key.contactsEnabled.rawValue)
+        contactsShowInLauncher = defaults.bool(forKey: Key.contactsShowInLauncher.rawValue)
     }
 }

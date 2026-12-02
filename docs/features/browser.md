@@ -76,7 +76,15 @@ the main actor. The feature ships **off** and is turned on in Settings › Brows
   under their localized names.
 - **Deep links** that pass text open each screen with the text already typed in the query field.
 
+## In the launcher
+
+With **Show open tabs in launcher** on (`browserTabsShowInLauncher`, off by default), every launcher
+summon reads the running browsers' tabs once (`BrowserCoordinator.launcherShown`), and a query of two
+characters or more adds an **Open Tabs** section of up to three hits after Files and Contacts. The
+copy is dropped when the palette hides, so no tab list outlives the summon. A tab row is not an
+`AppEntry`: like a file hit it has no `Kind`, alias, learned ranking or Hide from Search. ↵ switches
+to the tab, ⌘↵ copies the URL, and ⌘K offers the same menu as Search Open Tabs.
+
 ## Not done
 
-- Open tabs are not mixed into root launcher search.
 - The browsers' Favicons databases are not read.

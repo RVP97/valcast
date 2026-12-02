@@ -140,6 +140,10 @@ enum SettingsBackupCoverage {
             "Doubles as consent to read your calendar; an import must not grant calendar access.",
         AppSettingsKey.contactsEnabled.rawValue:
             "Doubles as consent to read your contacts; an import must not grant contacts access.",
+        AppSettingsKey.browserTabsShowInLauncher.rawValue:
+            "Launcher switches added with Browser and Contacts stay local until backup supports them.",
+        AppSettingsKey.contactsShowInLauncher.rawValue:
+            "Launcher switches added with Browser and Contacts stay local until backup supports them.",
         AppSettingsKey.keepAwakeMode.rawValue: "Utilities preferences stay local until backup supports them.",
         AppSettingsKey.keepAwakeShowsInMenuBar.rawValue:
             "Utilities preferences stay local until backup supports them.",

@@ -22,27 +22,7 @@ struct BrowserScreen: PaletteScreen {
     func hasActions(at selection: Int) -> Bool { item(at: selection) != nil }
 
     func actions(at selection: Int) -> PopoverMenuContent? {
-        guard let item = item(at: selection) else { return nil }
-        var items = [
-            PopoverMenuItem(
-                title: primaryActionTitle(for: .item(item)),
-                systemImage: item.tabLocation == nil ? "safari" : "macwindow", shortcut: "↵"
-            ) { coordinator.open(item) },
-            PopoverMenuItem(
-                title: String(localized: "Copy URL"), systemImage: "link", shortcut: "⌘↵"
-            ) { coordinator.copyURL(item) },
-            PopoverMenuItem(
-                title: String(localized: "Copy Title"), systemImage: "doc.on.doc", shortcut: "⇧⌘T"
-            ) { coordinator.copyTitle(item) }
-        ]
-        if item.tabLocation != nil {
-            items.append(
-                PopoverMenuItem(
-                    title: String(localized: "Close Tab"), systemImage: "xmark.square",
-                    startsSection: true, shortcut: "⌘W", isDestructive: true
-                ) { coordinator.closeTab(item) })
-        }
-        return PopoverMenuContent(header: item.displayTitle, items: items)
+        item(at: selection).map(coordinator.actions(for:))
     }
 
     func activate(at selection: Int) {
@@ -88,11 +68,7 @@ struct BrowserScreen: PaletteScreen {
                 String(localized: "Open Full Disk Access Settings")
             }
         case .item(let item)?:
-            if item.tabLocation == nil {
-                String(localized: "Open in \(item.browser.name)")
-            } else {
-                String(localized: "Switch to Tab")
-            }
+            coordinator.primaryActionTitle(for: item)
         case nil:
             String(localized: "Open")
         }

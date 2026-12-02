@@ -23,6 +23,8 @@ struct LauncherList: View {
     let onFavoriteActions: (Int) -> Void
     let onDropped: () -> Void
     var files: FileSection?
+    var contacts: ContactSection?
+    var tabs: TabSection?
     /// The `Use "…" with` section, always last; nil when nothing is typed.
     var fallbacks: FallbackSection?
     @Environment(RunningAppsMonitor.self) private var runningApps
@@ -38,6 +40,19 @@ struct LauncherList: View {
 
     struct FileSection {
         let results: [FileSearchResult]
+        let onActivate: (Int) -> Void
+        let onActions: (Int) -> Void
+    }
+
+    struct ContactSection {
+        let cards: [ContactCard]
+        let onActivate: (Int) -> Void
+        let onActions: (Int) -> Void
+    }
+
+    struct TabSection {
+        let items: [BrowserItem]
+        let icons: [BrowserApp: BrowserAppIcon]
         let onActivate: (Int) -> Void
         let onActions: (Int) -> Void
     }
@@ -76,6 +91,8 @@ struct LauncherList: View {
         case app(AppEntry)
         case favorite(FavoritesStore.Item, index: Int)
         case file(FileSearchResult, index: Int)
+        case contact(ContactCard, index: Int)
+        case tab(BrowserItem, index: Int)
         case fallback(AppEntry, index: Int)
         var id: String {
             switch self {
@@ -85,6 +102,8 @@ struct LauncherList: View {
             case .app(let app): return app.id
             case .favorite(let favorite, _): return favorite.id
             case .file(let result, _): return "file-" + result.id
+            case .contact(let card, _): return "contact-" + card.id
+            case .tab(let item, _): return "tab-" + item.id
             case .fallback(let app, _): return "fallback-" + app.id
             }
         }
@@ -99,6 +118,18 @@ struct LauncherList: View {
         guard let files else { return [] }
         return [.header(String(localized: "Files"))]
             + files.results.enumerated().map { Row.file($1, index: $0) }
+    }
+
+    private var contactRows: [Row] {
+        guard let contacts else { return [] }
+        return [.header(String(localized: "Contacts"))]
+            + contacts.cards.enumerated().map { Row.contact($1, index: $0) }
+    }
+
+    private var tabRows: [Row] {
+        guard let tabs else { return [] }
+        return [.header(String(localized: "Open Tabs"))]
+            + tabs.items.enumerated().map { Row.tab($1, index: $0) }
     }
 
     /// Every row the fallback section contributes, always after the results.
@@ -153,13 +184,15 @@ struct LauncherList: View {
             grouped.keys.allSatisfy(kinds.contains),
             "kind missing from the launcher's section order: "
                 + grouped.keys.filter { !kinds.contains($0) }.map(\.rawValue).joined(separator: ", "))
-        return rows + fileRows + fallbackRows
+        return rows + fileRows + contactRows + tabRows + fallbackRows
     }
 
     var body: some View {
         let rows = rows
         return Group {
-            if results.isEmpty && favorites.isEmpty && card == nil && files == nil && fallbacks == nil {
+            if results.isEmpty && favorites.isEmpty && card == nil && files == nil && contacts == nil
+                && tabs == nil && fallbacks == nil
+            {
                 EmptyResults(text: String(localized: "No apps found"))
             } else {
                 ScrollViewReader { proxy in
@@ -208,6 +241,27 @@ struct LauncherList: View {
                                         files?.onActivate(index)
                                     }
                                     .onRightClick { files?.onActions(index) }
+                                    .selectionFrame(row.id == selectedRowID)
+                                case .contact(let card, let index):
+                                    PaletteListRow(
+                                        title: card.name, detail: card.subtitle.isEmpty ? nil : card.subtitle,
+                                        selected: row.id == selectedRowID
+                                    ) {
+                                        IconTile(
+                                            symbol: CommandID.searchContacts.sfSymbol,
+                                            tint: CommandID.searchContacts.tint)
+                                    }
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { contacts?.onActivate(index) }
+                                    .onRightClick { contacts?.onActions(index) }
+                                    .selectionFrame(row.id == selectedRowID)
+                                case .tab(let item, let index):
+                                    BrowserItemRow(
+                                        item: item, icon: tabs?.icons[item.browser],
+                                        selected: row.id == selectedRowID)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { tabs?.onActivate(index) }
+                                    .onRightClick { tabs?.onActions(index) }
                                     .selectionFrame(row.id == selectedRowID)
                                 case .fallback(let app, let index):
                                     AppRow(

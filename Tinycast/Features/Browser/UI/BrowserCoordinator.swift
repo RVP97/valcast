@@ -2,19 +2,26 @@ import AppKit
 
 /// Searches open tabs, bookmarks and history of the browsers chosen in Settings › Browser.
 @MainActor
+@Observable
 final class BrowserCoordinator {
     static let commands: Set<CommandID> = [
         .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory
     ]
+    static let launcherLimit = 3
 
-    private let settings: AppSettings
-    private let appIndex: AppIndex
-    private let session: BrowserSession
-    private let palette: PaletteState
-    private let paletteCoordinator: PaletteCoordinator
-    private unowned let core: AppCore
-    private var loadTask: Task<Void, Never>?
-    private var isClosingTab = false
+    /// Read once per summon while the launcher shows tabs, and dropped when the palette hides.
+    private(set) var summonTabs: [BrowserItem] = []
+    private(set) var summonIcons: [BrowserApp: BrowserAppIcon] = [:]
+
+    @ObservationIgnored private let settings: AppSettings
+    @ObservationIgnored private let appIndex: AppIndex
+    @ObservationIgnored private let session: BrowserSession
+    @ObservationIgnored private let palette: PaletteState
+    @ObservationIgnored private let paletteCoordinator: PaletteCoordinator
+    @ObservationIgnored private unowned let core: AppCore
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var summonTask: Task<Void, Never>?
+    @ObservationIgnored private var isClosingTab = false
 
     init(
         settings: AppSettings, appIndex: AppIndex, session: BrowserSession, palette: PaletteState,
@@ -33,6 +40,36 @@ final class BrowserCoordinator {
         guard !settings.browserEnabled else { return }
         stop()
         if palette.mode.browserSearchKind != nil { palette.prepare(mode: .launcher) }
+    }
+
+    var showsTabsInLauncher: Bool { settings.browserEnabled && settings.browserTabsShowInLauncher }
+
+    /// Re-reads on every summon: tabs open and close while the palette is away.
+    func launcherShown() {
+        summonTask?.cancel()
+        guard showsTabsInLauncher else { return dropSummonTabs() }
+        let browsers = BrowserTabAccess.running(BrowserApp.decode(settings.browserApps))
+        summonIcons = BrowserAppIcon.resolve(browsers)
+        summonTask = Task { [weak self] in
+            let listing = await BrowserTabAccess.list(browsers)
+            guard !Task.isCancelled, let self else { return }
+            summonTask = nil
+            summonTabs = listing.items
+        }
+    }
+
+    /// Needs two characters, so a single letter doesn't fill the launcher with tabs.
+    func launcherTabs(for query: String) -> [BrowserItem] {
+        guard showsTabsInLauncher else { return [] }
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count >= 2 else { return [] }
+        return Array(BrowserQuery.rank(summonTabs, for: trimmed, now: .now).prefix(Self.launcherLimit))
+    }
+
+    private func dropSummonTabs() {
+        summonTask?.cancel()
+        summonTask = nil
+        if !summonTabs.isEmpty { summonTabs = [] }
     }
 
     func show(_ kind: BrowserSearchKind, query: String? = nil) {
@@ -69,10 +106,39 @@ final class BrowserCoordinator {
 
     /// Tracked by `AppCore`: the query filters, and hiding or leaving the screen drops its rows.
     func paletteChanged() {
+        if !palette.isVisible { dropSummonTabs() }
         guard palette.isVisible, let kind = palette.mode.browserSearchKind else { return stop() }
         // Popping back to this screen doesn't announce an opening, so the rows it dropped reload here.
         guard session.kind == kind else { return load(palette.mode) }
         session.filter(palette.query)
+    }
+
+    func primaryActionTitle(for item: BrowserItem) -> String {
+        item.tabLocation == nil
+            ? String(localized: "Open in \(item.browser.name)") : String(localized: "Switch to Tab")
+    }
+
+    func actions(for item: BrowserItem) -> PopoverMenuContent {
+        var items = [
+            PopoverMenuItem(
+                title: primaryActionTitle(for: item),
+                systemImage: item.tabLocation == nil ? "safari" : "macwindow", shortcut: "↵"
+            ) { self.open(item) },
+            PopoverMenuItem(
+                title: String(localized: "Copy URL"), systemImage: "link", shortcut: "⌘↵"
+            ) { self.copyURL(item) },
+            PopoverMenuItem(
+                title: String(localized: "Copy Title"), systemImage: "doc.on.doc", shortcut: "⇧⌘T"
+            ) { self.copyTitle(item) }
+        ]
+        if item.tabLocation != nil {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Close Tab"), systemImage: "xmark.square",
+                    startsSection: true, shortcut: "⌘W", isDestructive: true
+                ) { self.closeTab(item) })
+        }
+        return PopoverMenuContent(header: item.displayTitle, items: items)
     }
 
     func activate(_ row: BrowserRow) {
@@ -103,6 +169,7 @@ final class BrowserCoordinator {
             let outcome = await BrowserTabAccess.perform(script)
             self.isClosingTab = false
             guard outcome == .done else { return await self.reportUnreachable(item, outcome: outcome) }
+            self.summonTabs.removeAll { $0 == item }
             guard self.session.generation == generation else { return }
             self.session.remove(tab: item)
         }

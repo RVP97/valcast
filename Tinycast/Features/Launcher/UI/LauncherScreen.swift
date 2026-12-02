@@ -30,6 +30,8 @@ struct LauncherScreen: PaletteScreen {
     private let suggestionCount: Int
     private let matchCount: Int
     private let files: [FileSearchResult]
+    private let contacts: [ContactCard]
+    private let tabs: [BrowserItem]
     /// The `Use "…" with` section, below every result; empty unless something is typed.
     private let fallbacks: [(fallback: Fallback, entry: AppEntry)]
     /// Resolved in `init`: the palette indexes this several times per event, so it can't recompute.
@@ -81,6 +83,8 @@ struct LauncherScreen: PaletteScreen {
         let formattedJSON = calc == nil && color == nil && pinned == nil
             ? ClipboardTextTransform.prettyJSON(from: trimmedQuery) : nil
         let files = pinned == nil ? core.fileSearchCoordinator.launcherFiles(for: vm.query) : []
+        let contacts = pinned == nil ? core.contactsCoordinator.launcherContacts(for: vm.query) : []
+        let tabs = pinned == nil ? core.browserCoordinator.launcherTabs(for: vm.query) : []
         let fallbacks = core.fallbackCoordinator.entries(for: vm.query)
         let pinsFavorites = vm.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let pinnedFavorites = favorites.orderedItems(
@@ -89,6 +93,7 @@ struct LauncherScreen: PaletteScreen {
         results.removeFirst(ordered.favoriteCount)
         let entries =
             pinnedFavorites.map(Row.init) + results.map(Row.entry) + files.map(Row.file)
+            + contacts.map(Row.contact) + tabs.map(Row.tab)
             + fallbacks.map { Row.fallback($0.fallback, $0.entry) }
         // At most one of them leads, so the flat index keeps a single-row offset.
         let meeting = pinsFavorites ? meeting : nil
@@ -96,6 +101,8 @@ struct LauncherScreen: PaletteScreen {
         self.results = results
         self.calc = calc
         self.files = files
+        self.contacts = contacts
+        self.tabs = tabs
         self.fallbacks = fallbacks
         self.color = color
         self.formattedJSON = formattedJSON
@@ -126,6 +133,8 @@ struct LauncherScreen: PaletteScreen {
         case entry(AppEntry)
         /// Prefixed, because an application's entry id is the same bundle path a file hit carries.
         case file(FileSearchResult)
+        case contact(ContactCard)
+        case tab(BrowserItem)
         /// Prefixed, because the same command can also be a ranked hit above its own fallback row.
         case fallback(Fallback, AppEntry)
 
@@ -153,6 +162,8 @@ struct LauncherScreen: PaletteScreen {
             case .json: return "json-card"
             case .entry(let app): return app.id
             case .file(let result): return "file-" + result.id
+            case .contact(let card): return "contact-" + card.id
+            case .tab(let item): return "tab-" + item.id
             case .fallback(let fallback, _): return "fallback-" + fallback.id
             }
         }
@@ -175,6 +186,8 @@ struct LauncherScreen: PaletteScreen {
         case .entry(let app): return app.kind.descriptor.openVerb.resolved()
         case .file(let result):
             return result.isDirectory ? String(localized: "Open Folder") : String(localized: "Open File")
+        case .contact: return String(localized: "Contact")
+        case .tab(let item): return core.browserCoordinator.primaryActionTitle(for: item)
         case .fallback(let fallback, _): return fallback.openVerb
         case nil: return String(localized: "Open Application")
         }
@@ -239,7 +252,7 @@ struct LauncherScreen: PaletteScreen {
     private func isCardSelected(_ selection: Int) -> Bool {
         switch row(at: selection) {
         case .calc, .meeting, .color, .json: return true
-        case .entry, .file, .fallback, nil: return false
+        case .entry, .file, .contact, .tab, .fallback, nil: return false
         }
     }
 
@@ -252,8 +265,11 @@ struct LauncherScreen: PaletteScreen {
 
     /// An error card is selectable but has no action: it must drive neither the pill nor ⌘K.
     func hasPrimaryAction(at selection: Int) -> Bool {
-        guard case .calc(let result) = row(at: selection) else { return true }
-        return result.isActionable
+        switch row(at: selection) {
+        case .calc(let result): return result.isActionable
+        case .contact(let card): return core.contactsCoordinator.canContact(card)
+        default: return true
+        }
     }
 
     func actions(at selection: Int) -> PopoverMenuContent? {
@@ -301,6 +317,10 @@ struct LauncherScreen: PaletteScreen {
             return FileSearchActionsMenu.content(
                 result: result, core: core, target: vm.pasteTarget,
                 favorites: favoriteActions(for: .file(result), at: selection))
+        case .contact(let card):
+            return core.contactsCoordinator.actions(for: card)
+        case .tab(let item):
+            return core.browserCoordinator.actions(for: item)
         case .fallback(let fallback, let app):
             return FallbackActionsMenu.content(
                 fallback: fallback, entry: app, query: vm.query, core: core)
@@ -324,6 +344,8 @@ struct LauncherScreen: PaletteScreen {
             core.launcherCoordinator.launch(
                 app, searchQuery: vm.query, arguments: core.launcherCoordinator.argumentValues(for: app))
         case .file(let result): core.fileSearchCoordinator.open(result)
+        case .contact(let card): core.contactsCoordinator.contact(card)
+        case .tab(let item): core.browserCoordinator.open(item)
         case .fallback(let fallback, _):
             core.fallbackCoordinator.run(fallback, query: vm.query)
         case nil: break
@@ -351,6 +373,15 @@ struct LauncherScreen: PaletteScreen {
         if let file = file(at: selection) {
             core.fileSearchCoordinator.showInFinder(file)
             return true
+        }
+        switch row(at: selection) {
+        case .contact(let card):
+            core.contactsCoordinator.openInContacts(card)
+            return true
+        case .tab(let item):
+            core.browserCoordinator.copyURL(item)
+            return true
+        default: break
         }
         guard let app = entry(at: selection), app.canRevealInFinder else { return false }
         core.launcherCoordinator.showInFinder(app)
@@ -594,6 +625,8 @@ struct LauncherScreen: PaletteScreen {
             },
             onDropped: { core.paletteCoordinator.dragLanded() },
             files: fileSection,
+            contacts: contactSection,
+            tabs: tabSection,
             fallbacks: fallbackSection
         )
     }
@@ -609,7 +642,33 @@ struct LauncherScreen: PaletteScreen {
             })
     }
 
-    private func fileRow(at index: Int) -> Int { rows.count - fallbacks.count - files.count + index }
+    private var contactSection: LauncherList.ContactSection? {
+        guard !contacts.isEmpty else { return nil }
+        return LauncherList.ContactSection(
+            cards: contacts,
+            onActivate: { activate(at: contactRow(at: $0)) },
+            onActions: {
+                vm.selection = contactRow(at: $0)
+                openActions()
+            })
+    }
+
+    private var tabSection: LauncherList.TabSection? {
+        guard !tabs.isEmpty else { return nil }
+        return LauncherList.TabSection(
+            items: tabs, icons: core.browserCoordinator.summonIcons,
+            onActivate: { activate(at: tabRow(at: $0)) },
+            onActions: {
+                vm.selection = tabRow(at: $0)
+                openActions()
+            })
+    }
+
+    private func tabRow(at index: Int) -> Int { rows.count - fallbacks.count - tabs.count + index }
+
+    private func contactRow(at index: Int) -> Int { tabRow(at: 0) - contacts.count + index }
+
+    private func fileRow(at index: Int) -> Int { contactRow(at: 0) - files.count + index }
 
     /// Nil when nothing is typed, which is the one state the section has no input for.
     private var fallbackSection: LauncherList.FallbackSection? {

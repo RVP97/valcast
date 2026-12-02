@@ -16,6 +16,11 @@ struct BrowserSettingsView: View {
                         anchor: .browserBrowser, title: "Enable Browser search",
                         subtitle: "Search open tabs, bookmarks and history of your browsers.")
                 }
+                Toggle(isOn: $settings.browserTabsShowInLauncher) {
+                    Text("Show open tabs in launcher")
+                    Text("Each time the launcher opens, it asks running browsers for their tabs.")
+                }
+                .settingsEnabled(settings.browserEnabled)
             }
             .settingsAnchor(.browserBrowser)
 

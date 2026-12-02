@@ -176,6 +176,7 @@ enum SettingsFileSchema {
                 chosen.allSatisfy { BrowserApp(rawValue: $0) != nil }
                     ? BrowserApp.decode(chosen).map(\.rawValue) : nil
             }
+        case .browserTabsShowInLauncher: return bind(settings, \.browserTabsShowInLauncher)
         case .browserCommands: return launcher.commandsBinding(for: key, owner: .browser)
         case .screenCaptureDetectsCodes: return bind(settings, \.screenCaptureDetectsCodes)
         case .screenCaptureSavesScreenshots: return bind(settings, \.screenCaptureSavesScreenshots)
@@ -185,6 +186,7 @@ enum SettingsFileSchema {
         case .keepAwakeShowsInMenuBar: return bind(settings, \.keepAwakeShowsInMenuBar)
         case .timersPlaySound: return bind(settings, \.timersPlaySound)
         case .utilitiesCommands: return launcher.commandsBinding(for: key, owner: .utilities)
+        case .contactsShowInLauncher: return bind(settings, \.contactsShowInLauncher)
         case .contactsCommands: return launcher.commandsBinding(for: key, owner: .contacts)
         }
     }

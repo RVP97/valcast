@@ -22,7 +22,10 @@ the first number when there is none; ⌘↵ opens the card in Contacts; ⌘K lis
 with its own actions. Ranking puts name prefixes first, then word prefixes, then anywhere in the name,
 then organization, email, and phone digits (three or more).
 
-Contacts do not appear in the root search.
+With **Show in launcher** on (`contactsShowInLauncher`, off by default), a launcher summon loads the
+cards if access is already granted (it never asks), and a query of two characters or more adds a
+**Contacts** section of up to three hits after Files. ↵, ⌘↵ and ⌘K behave as on Search Contacts.
+Contact rows are not `AppEntry`s, so they carry no alias, learned ranking or Hide from Search.
 
 ## Layout
 
