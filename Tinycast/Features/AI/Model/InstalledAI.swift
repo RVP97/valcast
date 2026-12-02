@@ -45,6 +45,40 @@ enum InstalledAIKind: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    /// Valcast only drives the reader's own signed-in command, so its maker's terms govern the use.
+    var termsNotice: String {
+        switch self {
+        case .codex: return Self.notice(command: command, vendor: "OpenAI")
+        case .claude: return Self.notice(command: command, vendor: "Anthropic")
+        case .grok: return Self.notice(command: command, vendor: "xAI")
+        case .cursor: return Self.notice(command: command, vendor: "Cursor")
+        case .openCode:
+            return String(
+                localized: """
+                    Runs your own opencode command with the providers you set up in it, under their \
+                    terms. Valcast is not affiliated with them.
+                    """)
+        }
+    }
+
+    var termsURL: URL? {
+        switch self {
+        case .codex: return URL(string: "https://openai.com/policies/terms-of-use/")
+        case .claude: return URL(string: "https://code.claude.com/docs/en/legal-and-compliance")
+        case .grok: return URL(string: "https://x.ai/legal/terms-of-service")
+        case .cursor: return URL(string: "https://cursor.com/terms-of-service")
+        case .openCode: return nil
+        }
+    }
+
+    private static func notice(command: String, vendor: String) -> String {
+        String(
+            localized: """
+                Runs your own \(command) command with your \(vendor) account, under \(vendor)’s terms. \
+                Use counts toward your plan’s limits. Valcast is not affiliated with \(vendor).
+                """)
+    }
+
     /// Installs that put their command outside every shared `bin` the locator already walks.
     var extraExecutablePaths: [String] {
         switch self {

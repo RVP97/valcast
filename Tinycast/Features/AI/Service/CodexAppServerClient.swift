@@ -256,7 +256,7 @@ final class CodexAppServerClient {
                 method: "initialize",
                 params: [
                     "clientInfo": [
-                        "name": "tinycast",
+                        "name": "valcast",
                         "title": "Valcast",
                         "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
                             ?? "0"

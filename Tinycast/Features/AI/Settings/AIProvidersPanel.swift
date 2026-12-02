@@ -327,7 +327,7 @@ struct AIProvidersPanel: View {
             AIProviderAdvancedSection(kind: kind, detected: isOn ? executable(for: kind) : nil)
         case .overview, .models:
             if !isOn {
-                turnedOffSection(footer: installedFooter(kind))
+                turnedOffSection(kind: kind)
             } else if tab == .models {
                 modelsSection(route: .installed(kind), models: installedModels(kind))
             } else {
@@ -340,15 +340,13 @@ struct AIProvidersPanel: View {
                 } header: {
                     Text("Status")
                 } footer: {
-                    Text(installedFooter(kind))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    installedFooter(kind)
                 }
             }
         }
     }
 
-    private func turnedOffSection(footer: String? = nil) -> some View {
+    private func turnedOffSection(kind: InstalledAIKind? = nil) -> some View {
         Section {
             LabeledContent {
                 EmptyView()
@@ -357,11 +355,7 @@ struct AIProvidersPanel: View {
                 Text("Valcast leaves it alone, and its models stay out of every model picker.")
             }
         } footer: {
-            if let footer {
-                Text(footer)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            if let kind { installedFooter(kind) }
         }
     }
 
@@ -531,12 +525,21 @@ struct AIProvidersPanel: View {
         }
     }
 
-    private func installedFooter(_ kind: InstalledAIKind) -> String {
-        kind.isolationCaveat(hasManagedMCPPolicy: InstalledAIManager.hasManagedMCPPolicy)
-            ?? String(
-                localized: """
-                    Uses the \(kind.command) command signed in on this Mac. Its keys are never stored.
-                    """)
+    private func installedFooter(_ kind: InstalledAIKind) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+            if let caveat = kind.isolationCaveat(
+                hasManagedMCPPolicy: InstalledAIManager.hasManagedMCPPolicy)
+            {
+                Text(caveat)
+            }
+            Text(kind.termsNotice)
+            Text("Valcast never reads or stores its sign-in.")
+            if let terms = kind.termsURL {
+                Link("Terms of use", destination: terms)
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
 
     private func installedModels(_ kind: InstalledAIKind) -> [ProviderModel] {

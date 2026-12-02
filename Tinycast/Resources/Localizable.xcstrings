@@ -123649,6 +123649,116 @@
         }
       }
     },
+    "Runs your own %@ command with your %@ account, under %@’s terms. Use counts toward your plan’s limits. Valcast is not affiliated with %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Führt deinen eigenen Befehl %1$@ mit deinem %2$@-Konto aus, gemäß den Bedingungen von %3$@. Die Nutzung zählt zu den Limits deines Tarifs. Valcast ist nicht mit %4$@ verbunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs your own %1$@ command with your %2$@ account, under %3$@’s terms. Use counts toward your plan’s limits. Valcast is not affiliated with %4$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuta tu propio comando %1$@ con tu cuenta de %2$@, bajo los términos de %3$@. El uso cuenta para los límites de tu plan. Valcast no está afiliado con %4$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécute ta propre commande %1$@ avec ton compte %2$@, selon les conditions de %3$@. L’utilisation compte dans les limites de ton forfait. Valcast n’est pas affilié à %4$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなた自身の %1$@ コマンドを %2$@ アカウントで実行し、%3$@ の規約が適用されます。使用量はプランの上限に含まれます。Valcast は %4$@ と提携していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 %2$@ 계정으로 내 %1$@ 명령을 실행하며 %3$@ 약관이 적용됩니다. 사용량은 요금제 한도에 포함됩니다. Valcast는 %4$@와(과) 제휴하지 않았습니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Executa o seu próprio comando %1$@ com a sua conta %2$@, sob os termos da %3$@. O uso conta para os limites do seu plano. O Valcast não é afiliado à %4$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запускает вашу команду %1$@ с вашей учётной записью %2$@ на условиях %3$@. Использование учитывается в лимитах вашего тарифа. Valcast не связан с %4$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用你的 %2$@ 账户运行你自己的 %1$@ 命令，受 %3$@ 条款约束。用量计入你的套餐限额。Valcast 与 %4$@ 无关联。"
+          }
+        }
+      }
+    },
+    "Runs your own opencode command with the providers you set up in it, under their terms. Valcast is not affiliated with them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Führt deinen eigenen opencode-Befehl mit den darin eingerichteten Anbietern aus, gemäß deren Bedingungen. Valcast ist nicht mit ihnen verbunden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuta tu propio comando opencode con los proveedores que configuraste en él, bajo sus términos. Valcast no está afiliado con ellos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécute ta propre commande opencode avec les fournisseurs que tu y as configurés, selon leurs conditions. Valcast n’est pas affilié à eux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなた自身の opencode コマンドを、そこで設定したプロバイダで実行し、各社の規約が適用されます。Valcast はそれらと提携していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opencode에 설정한 제공업체로 내 opencode 명령을 실행하며 해당 약관이 적용됩니다. Valcast는 이들과 제휴하지 않았습니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Executa o seu próprio comando opencode com os provedores configurados nele, sob os termos deles. O Valcast não é afiliado a eles."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запускает вашу команду opencode с настроенными в ней провайдерами на их условиях. Valcast не связан с ними."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用你在 opencode 中设置的提供商运行你自己的 opencode 命令，受其条款约束。Valcast 与它们无关联。"
+          }
+        }
+      }
+    },
     "Same as AI Chat": {
       "localizations": {
         "de": {
@@ -140265,6 +140375,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "温度"
+          }
+        }
+      }
+    },
+    "Terms of use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzungsbedingungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Términos de uso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conditions d’utilisation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用規約"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이용 약관"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termos de uso"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условия использования"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用条款"
           }
         }
       }
@@ -158629,58 +158791,6 @@
         }
       }
     },
-    "Uses the %@ command signed in on this Mac. Its keys are never stored.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verwendet den auf diesem Mac angemeldeten Befehl %@. Seine Schlüssel werden nie gespeichert."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa el comando %@ con sesión iniciada en este Mac. Sus claves nunca se guardan."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utilise la commande %@ connectée sur ce Mac. Ses clés ne sont jamais enregistrées."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このMacでサインイン済みの%@コマンドを使用します。キーは保存されません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 Mac에서 로그인된 %@ 명령을 사용합니다. 해당 키는 저장되지 않습니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa o comando %@ com sessão iniciada neste Mac. Suas chaves nunca são armazenadas."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Использует команду %@ со входом, выполненным на этом Mac. Ее ключи никогда не сохраняются."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用已在这台 Mac 上登录的 %@ 命令。不会储存其密钥。"
-          }
-        }
-      }
-    },
     "Usually Alfred.alfredpreferences in Alfred’s sync folder.": {
       "localizations": {
         "de": {
@@ -160035,6 +160145,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Valcast 需要辅助功能权限才能读取所选文本。"
+          }
+        }
+      }
+    },
+    "Valcast never reads or stores its sign-in.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast liest oder speichert die Anmeldung nie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast nunca lee ni guarda su inicio de sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast ne lit ni ne stocke jamais sa connexion."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast はそのサインイン情報を読み取ったり保存したりしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast는 로그인 정보를 읽거나 저장하지 않습니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Valcast nunca lê nem guarda o login dele."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast никогда не читает и не хранит данные входа."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast 从不读取或存储其登录信息。"
           }
         }
       }

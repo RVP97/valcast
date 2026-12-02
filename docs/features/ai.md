@@ -178,6 +178,12 @@ picker. ⌘J hands a Quick AI conversation to the window.
   home and credential-store setting; Claude, Grok, OpenCode and Cursor inherit their normal configuration. Tinycast
   never reads those credential files, browser cookies or undocumented web endpoints. A Codex route
   with no account is ready only when `account/read` explicitly says `requiresOpenaiAuth: false`.
+- **An installed route is the reader's own tool under its maker's terms.** Each one's provider pane
+  says so (`InstalledAIKind.termsNotice`), states that use counts toward the reader's plan and that
+  Valcast is not affiliated, and links the maker's terms. Valcast never offers a sign-in for these
+  accounts, never rotates between accounts, never retries past a plan limit and never sends prompts
+  nobody typed beyond a chat's title. Codex's `initialize` names the client `valcast`. Gemini is an
+  API key only: Google suspends accounts whose Gemini CLI or Antigravity login another app drives.
 - **Codex runs Tinycast's MCP servers and nothing else.** The app-server still launches with every
   feature flag off and a read-only, network-disabled sandbox, and every server request but one is
   declined. What changed is the list: the servers the reader configured for their own Codex are
