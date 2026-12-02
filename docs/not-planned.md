@@ -195,9 +195,9 @@ Tinycast is an all-in-one launcher, not a full window manager. Its window tools 
 
 ## Other features we won't add
 
-- **Quit apps on their own, or "quit all except".** Everything stays manual. **Instead:** a custom
-  command with AppleScript can quit apps. ([#1031](https://github.com/abue-ammar/tinycast/issues/1031), [#579](https://github.com/abue-ammar/tinycast/issues/579), [#698](https://github.com/abue-ammar/tinycast/issues/698))
-- **A timer, focus sessions, a flight tracker or confetti.** ([#1179](https://github.com/abue-ammar/tinycast/issues/1179), [#1025](https://github.com/abue-ammar/tinycast/issues/1025), [#1007](https://github.com/abue-ammar/tinycast/issues/1007), [#992](https://github.com/abue-ammar/tinycast/issues/992))
+- **Quit apps on their own, or "quit all except".** Quitting stays one confirmed process at a time,
+  from Search Processes. **Instead:** a custom command with AppleScript can quit several apps. ([#1031](https://github.com/abue-ammar/tinycast/issues/1031), [#579](https://github.com/abue-ammar/tinycast/issues/579), [#698](https://github.com/abue-ammar/tinycast/issues/698))
+- **Focus sessions, a flight tracker or confetti.** Plain countdown timers are built in. ([#1179](https://github.com/abue-ammar/tinycast/issues/1179), [#1025](https://github.com/abue-ammar/tinycast/issues/1025), [#1007](https://github.com/abue-ammar/tinycast/issues/1007), [#992](https://github.com/abue-ammar/tinycast/issues/992))
 - **Brightness and volume for external monitors.** ([#1193](https://github.com/abue-ammar/tinycast/issues/1193))
 - **Fix accidental capitals as you type.** ([#1387](https://github.com/abue-ammar/tinycast/issues/1387))
 - **Type into Translate with auto direction.** ([#1032](https://github.com/abue-ammar/tinycast/issues/1032))
@@ -223,7 +223,6 @@ Tinycast is an all-in-one launcher, not a full window manager. Its window tools 
 
 These are on hold, not ruled out.
 
-- **Contacts search**, as a separate plugin. ([#1503](https://github.com/abue-ammar/tinycast/issues/1503))
 - **Open files in a Finder replacement.** ([#1494](https://github.com/abue-ammar/tinycast/issues/1494))
 - **Emoji names in the picker.** Long names don't fit yet. ([#965](https://github.com/abue-ammar/tinycast/issues/965))
 - **Keep any window on top.** ([#527](https://github.com/abue-ammar/tinycast/issues/527))

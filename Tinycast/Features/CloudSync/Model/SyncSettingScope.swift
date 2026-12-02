@@ -41,7 +41,7 @@ enum SyncSettingScope {
             .dictationShortcut, .fileSearchCommands, .notesCommands, .snippetsCommands,
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
-            .scriptCommandsCommands:
+            .scriptCommandsCommands, .utilitiesCommands, .contactsCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -61,7 +61,8 @@ enum SyncSettingScope {
             .joinWindowMinutes, .autoJoinConfirms, .autoJoinNamedProvidersOnly, .meetingBrowser,
             .calendarMenuBarDisplay, .menuBarEvents, .menuBarLinkedEventsOnly,
             .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent, .extensionsShowInLauncher,
-            .screenCaptureDetectsCodes, .screenCaptureSavesScreenshots:
+            .screenCaptureDetectsCodes, .screenCaptureSavesScreenshots, .keepAwakeMode,
+            .keepAwakeShowsInMenuBar, .timersPlaySound:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

@@ -30,6 +30,11 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case browserTabs
     case browserBookmarks
     case browserHistory
+    case keepAwake
+    case timers
+    case processes
+    case freePort
+    case contacts
 
     var id: String { rawValue }
 
@@ -64,6 +69,11 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .browserTabs: return "rectangle.stack"
         case .browserBookmarks: return "bookmark"
         case .browserHistory: return "clock"
+        case .keepAwake: return "cup.and.heat.waves.fill"
+        case .timers: return "timer"
+        case .processes: return "cpu.fill"
+        case .freePort: return "network"
+        case .contacts: return "person.crop.circle.fill"
         }
     }
     var placeholder: String {
@@ -97,6 +107,11 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .browserTabs: return String(localized: "Search open tabs…")
         case .browserBookmarks: return String(localized: "Search bookmarks…")
         case .browserHistory: return String(localized: "Search browser history…")
+        case .keepAwake: return String(localized: "Keep awake for how long? Try 45m or 17:30…")
+        case .timers: return String(localized: "Start a timer, like 25m or 5 min tea…")
+        case .processes: return String(localized: "Search processes…")
+        case .freePort: return String(localized: "Type a port number…")
+        case .contacts: return String(localized: "Search contacts…")
         }
     }
 }

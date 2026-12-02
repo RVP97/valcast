@@ -770,6 +770,21 @@ final class AppSettings {
         didSet {
             defaults.set(scriptCommandDirectories, forKey: Key.scriptCommandDirectories.rawValue)
         }
+    var keepAwakeMode: KeepAwakeMode {
+        didSet { defaults.set(keepAwakeMode.rawValue, forKey: Key.keepAwakeMode.rawValue) }
+    }
+
+    var keepAwakeShowsInMenuBar: Bool {
+        didSet { defaults.set(keepAwakeShowsInMenuBar, forKey: Key.keepAwakeShowsInMenuBar.rawValue) }
+    }
+
+    var timersPlaySound: Bool {
+        didSet { defaults.set(timersPlaySound, forKey: Key.timersPlaySound.rawValue) }
+    }
+
+    /// Consent as well as a switch: no contact is read while it is off.
+    var contactsEnabled: Bool {
+        didSet { defaults.set(contactsEnabled, forKey: Key.contactsEnabled.rawValue) }
     }
 
     /// Adopts what another process stored, through each property, so its observers run here too.
@@ -901,6 +916,10 @@ final class AppSettings {
         case .screenCaptureFolder: adopt(\.screenCaptureFolder, from: stored)
         case .scriptCommandsEnabled: adopt(\.scriptCommandsEnabled, from: stored)
         case .scriptCommandDirectories: adopt(\.scriptCommandDirectories, from: stored)
+        case .keepAwakeMode: adopt(\.keepAwakeMode, from: stored)
+        case .keepAwakeShowsInMenuBar: adopt(\.keepAwakeShowsInMenuBar, from: stored)
+        case .timersPlaySound: adopt(\.timersPlaySound, from: stored)
+        case .contactsEnabled: adopt(\.contactsEnabled, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1194,5 +1213,12 @@ final class AppSettings {
         scriptCommandsEnabled = defaults.bool(forKey: Key.scriptCommandsEnabled.rawValue)
         scriptCommandDirectories =
             defaults.stringArray(forKey: Key.scriptCommandDirectories.rawValue) ?? []
+        keepAwakeMode =
+            defaults.string(forKey: Key.keepAwakeMode.rawValue).flatMap(KeepAwakeMode.init(rawValue:))
+            ?? .display
+        keepAwakeShowsInMenuBar =
+            defaults.object(forKey: Key.keepAwakeShowsInMenuBar.rawValue) as? Bool ?? true
+        timersPlaySound = defaults.object(forKey: Key.timersPlaySound.rawValue) as? Bool ?? true
+        contactsEnabled = defaults.bool(forKey: Key.contactsEnabled.rawValue)
     }
 }

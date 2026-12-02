@@ -140,4 +140,8 @@ enum AppSettingsKey: String, CaseIterable {
     case screenCaptureFolder = "screenCaptureFolder"
     case scriptCommandsEnabled = "scriptCommandsEnabled"
     case scriptCommandDirectories = "scriptCommandDirectories"
+    case keepAwakeMode = "keepAwakeMode"
+    case keepAwakeShowsInMenuBar = "keepAwakeShowsInMenuBar"
+    case timersPlaySound = "timersPlaySound"
+    case contactsEnabled = "contactsEnabled"
 }

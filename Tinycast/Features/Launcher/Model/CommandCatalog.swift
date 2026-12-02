@@ -73,6 +73,12 @@ extension SettingsTab {
         case .screenCapture: [.captureText, .captureScreenshot]
         case .calendar:
             [.joinNextMeeting, .mySchedule, .createEvent, .copyMeetingLink, .openInCalendar]
+        case .utilities:
+            [
+                .toggleKeepAwake, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours,
+                .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses, .freePort
+            ]
+        case .contacts: [.searchContacts]
         default: []
         }
     }

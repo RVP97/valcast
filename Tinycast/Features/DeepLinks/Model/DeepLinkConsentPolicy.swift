@@ -47,7 +47,8 @@ enum DeepLinkConsentPolicy {
         case .fixGrammar, .rewrite, .translate, .summarize, .pasteSequentially, .openCamera,
             .joinNextMeeting, .copyMeetingLink, .openInCalendar, .captureWindowLayout, .openInBrowser,
             .runShellCommand, .switchToPreviousRoom, .tidyCurrentRoom, .quit, .captureText,
-            .captureScreenshot, .createScriptCommand:
+            .captureScreenshot, .createScriptCommand, .toggleKeepAwake, .keepAwakeFor15Minutes,
+            .keepAwakeFor1Hour, .keepAwakeFor2Hours:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,
@@ -56,7 +57,8 @@ enum DeepLinkConsentPolicy {
             .searchNotes, .createWindowLayout, .switchRoom, .createRoom, .createQuicklink,
             .searchQuicklinks, .importQuicklinks, .exportQuicklinks, .searchSnippets, .createSnippet,
             .exportSettings, .importSettings, .importFromRaycast, .checkForUpdates, .settings, .about,
-            .support, .showPerformance:
+            .support, .showPerformance, .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses,
+            .freePort, .searchContacts:
             false
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory:
             false

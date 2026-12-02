@@ -135,6 +135,7 @@ Where a number has a special case, the case is a word:
 | `calendar.menuBar`                      | `"disabled"`, `"meetingIcon"`, `"meetingTitle"`                             |
 | `calendar.menuBarUpcomingEvents`        | `"today"`, or 2, 5, 10, 30 minutes before                                   |
 | `calendar.hideCurrentEventAfterMinutes` | `"never"`, 0 (as it starts), 5, 10, 30                                      |
+| `utilities.keepAwakeMode`               | `"display"` (display and system sleep), `"system"`                          |
 | `windowManagement.gap`                  | 0 to 64                                                                     |
 | `browser.browsers`                      | a list of `"safari"`, `"chrome"`, `"arc"`, `"brave"`, `"edge"`, `"vivaldi"`, `"orion"` |
 | `snippets.folder`, `notes.folder`       | an absolute or `~/` path, or `null` for Application Support                 |

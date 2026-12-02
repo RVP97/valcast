@@ -135,6 +135,11 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case extensionsShowInLauncher = "extensions.showInLauncher"
     case browserApps = "browser.browsers"
     case browserCommands = "browser.commands"
+    case keepAwakeMode = "utilities.keepAwakeMode"
+    case keepAwakeShowsInMenuBar = "utilities.keepAwakeShowsInMenuBar"
+    case timersPlaySound = "utilities.timersPlaySound"
+    case utilitiesCommands = "utilities.commands"
+    case contactsCommands = "contacts.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

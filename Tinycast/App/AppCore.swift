@@ -275,6 +275,16 @@ final class AppCore {
         scheme: AppURLScheme.current, settings: settings, hotKeys: hotKeys,
         paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
         core: self)
+    @ObservationIgnored private(set) lazy var keepAwakeCoordinator = KeepAwakeCoordinator(
+        session: KeepAwakeSession(), settings: settings, paletteCoordinator: paletteCoordinator,
+        core: self)
+    @ObservationIgnored private(set) lazy var timerCoordinator = TimerCoordinator(
+        store: TimerStore(fileURL: AppPaths.applicationSupport().appendingPathComponent("timers.json")),
+        settings: settings, paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var processesCoordinator = ProcessesCoordinator(
+        paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var contactsCoordinator = ContactsCoordinator(
+        settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -390,6 +400,8 @@ final class AppCore {
             }
             updateCoordinator.applyEnabled()
             calendarCoordinator.applyEnabled()
+            timerCoordinator.store.load()
+            contactsCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -717,6 +729,10 @@ final class AppCore {
         hyperKey.prepareForTermination()
         windowLayoutCoordinator.prepareForTermination()
         roomCoordinator.prepareForTermination()
+        if ProcessRole.current == .main {
+            keepAwakeCoordinator.prepareForTermination()
+            timerCoordinator.prepareForTermination()
+        }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
         snippetListener.stop()
@@ -891,6 +907,11 @@ final class AppCore {
             { _ = $0.quickActionsEnabled },
             reproject: { $0.quickActionCoordinator.applyEnabled() })
         track({ _ = $0.calendarEnabled }, reproject: { $0.calendarCoordinator.applyEnabled() })
+        track({ _ = $0.contactsEnabled }, reproject: { $0.contactsCoordinator.applyEnabled() })
+        track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
+        track(
+            { _ = $0.keepAwakeShowsInMenuBar },
+            reproject: { $0.keepAwakeCoordinator.applyMenuBarItem() })
         track(
             {
                 _ = $0.calendarShowInLauncher

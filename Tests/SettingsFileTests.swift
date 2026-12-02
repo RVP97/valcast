@@ -49,7 +49,7 @@ struct SettingsFileTests {
                 "scriptCommands", "ai",
                 "quickActions", "dictation", "fileSearch", "notes", "snippets", "navigation",
                 "windowManagement", "clipboard", "emoji", "calendar", "screenCapture", "extensions",
-                "browser"
+                "browser", "utilities", "contacts"
             ])
 
         // A file that could switch one of these on would grant what only the app may ask for.

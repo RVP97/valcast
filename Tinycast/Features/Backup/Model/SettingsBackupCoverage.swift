@@ -138,6 +138,12 @@ enum SettingsBackupCoverage {
             "Names a browser installed on this Mac; another Mac may not have it.",
         AppSettingsKey.calendarEnabled.rawValue:
             "Doubles as consent to read your calendar; an import must not grant calendar access.",
+        AppSettingsKey.contactsEnabled.rawValue:
+            "Doubles as consent to read your contacts; an import must not grant contacts access.",
+        AppSettingsKey.keepAwakeMode.rawValue: "Utilities preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeShowsInMenuBar.rawValue:
+            "Utilities preferences stay local until backup supports them.",
+        AppSettingsKey.timersPlaySound.rawValue: "Utilities preferences stay local until backup supports them.",
         AppSettingsKey.autoJoinMeetings.rawValue:
             "Arms the app to open meeting links unattended; an import must not switch that on.",
         AppSettingsKey.cameraPreview.rawValue:

@@ -299,6 +299,24 @@ final class LauncherCoordinator {
         case .showPerformance:
             dismissPalette()
             core.performanceCoordinator.show()
+        case .toggleKeepAwake:
+            core.keepAwakeCoordinator.toggle()
+        case .keepAwakeFor15Minutes:
+            core.keepAwakeCoordinator.keepAwake(for: 15 * 60)
+        case .keepAwakeFor1Hour:
+            core.keepAwakeCoordinator.keepAwake(for: 60 * 60)
+        case .keepAwakeFor2Hours:
+            core.keepAwakeCoordinator.keepAwake(for: 2 * 60 * 60)
+        case .keepAwakeUntil:
+            core.keepAwakeCoordinator.showOptions()
+        case .startTimer, .showTimers:
+            core.timerCoordinator.show()
+        case .searchProcesses:
+            core.processesCoordinator.show()
+        case .freePort:
+            core.processesCoordinator.showFreePort()
+        case .searchContacts:
+            core.contactsCoordinator.show()
         }
     }
 

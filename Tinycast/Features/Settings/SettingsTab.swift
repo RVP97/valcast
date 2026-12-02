@@ -5,6 +5,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes, calendar, emoji,
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
         browser, screenCapture
+    case utilities, contacts
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -44,6 +45,8 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .about: "about"
         case .browser: "browser"
         case .screenCapture: "screen-capture"
+        case .utilities: "utilities"
+        case .contacts: "contacts"
         }
     }
 
@@ -77,6 +80,8 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .about: return String(localized: "About")
         case .browser: return String(localized: "Browser")
         case .screenCapture: return String(localized: "Screen Capture")
+        case .utilities: return String(localized: "Utilities")
+        case .contacts: return String(localized: "Contacts")
         }
     }
 
@@ -110,6 +115,8 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .about: return "info.circle.fill"
         case .browser: return "safari.fill"
         case .screenCapture: return "text.viewfinder"
+        case .utilities: return "wrench.and.screwdriver.fill"
+        case .contacts: return "person.crop.circle.fill"
         }
     }
 
@@ -131,6 +138,8 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .snippets: return .brown
         case .browser: return .blue
         case .scriptCommands: return .green
+        case .utilities: return .orange
+        case .contacts: return .gray
         }
     }
 }
@@ -163,7 +172,7 @@ enum SettingsSection: CaseIterable, Identifiable {
             return [
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
-                .extensions, .browser
+                .extensions, .browser, .utilities, .contacts
             ]
         case .advanced: return [.backup, .about]
         }

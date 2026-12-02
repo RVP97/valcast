@@ -182,6 +182,11 @@ enum SettingsFileSchema {
         case .screenCaptureSavesScreenshots: return bind(settings, \.screenCaptureSavesScreenshots)
         case .screenCaptureFolder: return bind(settings, \.screenCaptureFolder, accept: folder)
         case .screenCaptureCommands: return launcher.commandsBinding(for: key, owner: .screenCapture)
+        case .keepAwakeMode: return bind(settings, \.keepAwakeMode)
+        case .keepAwakeShowsInMenuBar: return bind(settings, \.keepAwakeShowsInMenuBar)
+        case .timersPlaySound: return bind(settings, \.timersPlaySound)
+        case .utilitiesCommands: return launcher.commandsBinding(for: key, owner: .utilities)
+        case .contactsCommands: return launcher.commandsBinding(for: key, owner: .contacts)
         }
     }
 
@@ -195,6 +200,7 @@ enum SettingsFileSchema {
 extension PopToRootTimeout: SettingsFileRawValue {}
 extension EscapeKeyBehavior: SettingsFileRawValue {}
 extension CommandID: SettingsFileRawValue {}
+extension KeepAwakeMode: SettingsFileRawValue {}
 extension AppAppearance: SettingsFileRawValue {}
 extension IconStyle: SettingsFileRawValue {}
 extension AppLanguage: SettingsFileRawValue {}
