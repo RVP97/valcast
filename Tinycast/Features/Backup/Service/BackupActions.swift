@@ -132,33 +132,8 @@ enum BackupActions {
                 try RaycastImportReader.read(file: file, passphrase: passphrase).selecting(options)
             }
         }.value
-        // Reported, not thrown: it must not abort the rest of what was asked for.
-        var snippetsImported = 0
-        var snippetsError: String?
-        if !result.snippets.isEmpty {
-            do {
-                // Start the store first, so imported snippets reach the launcher at once.
-                if core.settings.snippetsEnabled {
-                    await core.snippetsStore.start()
-                }
-                snippetsImported =
-                    try await core.snippetsStore.importSnippets(result.snippets).count
-            } catch {
-                snippetsError = error.localizedDescription
-            }
-        }
-        var quicklinksImported = 0
-        var quicklinksError: String?
-        if !result.quicklinks.isEmpty {
-            if core.quicklinks.isAvailable {
-                quicklinksImported =
-                    core.quicklinkCoordinator.addImportedQuicklinks(result.quicklinks).count
-                // Opening a link grants no permission class, so landing a library turns the switch on.
-                if quicklinksImported > 0 { core.settings.quicklinksEnabled = true }
-            } else {
-                quicklinksError = QuicklinkError.storageUnavailable.errorDescription
-            }
-        }
+        let (snippetsImported, snippetsError) = await landSnippets(result.snippets, core: core)
+        let (quicklinksImported, quicklinksError) = landQuicklinks(result.quicklinks, core: core)
         var summary = SettingsBackup.ApplySummary()
         result.backup.apply(to: core, into: &summary)
         let imported =
@@ -173,6 +148,123 @@ enum BackupActions {
             quicklinksImported: quicklinksImported,
             quicklinksError: quicklinksError,
             missingImages: result.missingImages)
+    }
+
+    /// Reported, not thrown: a failure here must not abort the rest of what was asked for.
+    private static func landSnippets(
+        _ snippets: [Snippet], core: AppCore, skippingExisting: Bool = false
+    ) async -> (Int, String?) {
+        guard !snippets.isEmpty else { return (0, nil) }
+        do {
+            // Start the store first, so imported snippets reach the launcher at once.
+            if core.settings.snippetsEnabled {
+                await core.snippetsStore.start()
+            }
+            var incoming = snippets
+            if skippingExisting {
+                let existing = Set(core.snippetsStore.snippets.map { [$0.snippet.name, $0.snippet.text] })
+                incoming = snippets.filter { !existing.contains([$0.name, $0.text]) }
+            }
+            return (try await core.snippetsStore.importSnippets(incoming).count, nil)
+        } catch {
+            return (0, error.localizedDescription)
+        }
+    }
+
+    private static func landQuicklinks(_ quicklinks: [Quicklink], core: AppCore) -> (Int, String?) {
+        guard !quicklinks.isEmpty else { return (0, nil) }
+        guard core.quicklinks.isAvailable else {
+            return (0, QuicklinkError.storageUnavailable.errorDescription)
+        }
+        let imported = core.quicklinkCoordinator.addImportedQuicklinks(quicklinks).count
+        // Opening a link grants no permission class, so landing a library turns the switch on.
+        if imported > 0 { core.settings.quicklinksEnabled = true }
+        return (imported, nil)
+    }
+
+    // MARK: - Alfred (no passphrase: its preferences are plain files)
+
+    struct AlfredOutcome {
+        var summary: SettingsBackup.ApplySummary
+        var snippetsImported: Int
+        var snippetsNeedEnabling: Bool
+        var snippetsError: String?
+        var quicklinksImported: Int
+        var quicklinksError: String?
+        var missingApps: Int
+    }
+
+    static func importAlfred(
+        core: AppCore, bundle: URL, options: AlfredImportOptions = .all
+    ) async -> AlfredOutcome {
+        let result = await Task.detached(priority: .userInitiated) {
+            AlfredImportReader.read(bundle: bundle, options: options)
+        }.value
+        // Alfred's files are read again on every import, so a second run must not double the library.
+        let (snippetsImported, snippetsError) = await landSnippets(
+            result.snippets, core: core, skippingExisting: true)
+        let (quicklinksImported, quicklinksError) = landQuicklinks(result.quicklinks, core: core)
+        var summary = SettingsBackup.ApplySummary()
+        if let hotkeys = result.hotkeys {
+            var backup = SettingsBackup()
+            backup.hotkeys = hotkeys
+            backup.apply(to: core, into: &summary)
+        }
+        return AlfredOutcome(
+            summary: summary,
+            snippetsImported: snippetsImported,
+            snippetsNeedEnabling: snippetsImported > 0 && !core.settings.snippetsEnabled,
+            snippetsError: snippetsError,
+            quicklinksImported: quicklinksImported,
+            quicklinksError: quicklinksError,
+            missingApps: result.missingApps)
+    }
+
+    static func alfredText(_ outcome: AlfredOutcome) -> String {
+        var parts: [String] = []
+        if let applied = appliedText(outcome.summary) { parts.append(applied) }
+        if outcome.snippetsImported > 0 {
+            parts.append(String(localized: "Imported \(outcome.snippetsImported) snippets."))
+        }
+        if outcome.snippetsNeedEnabling { parts.append(snippetsNeedEnablingText) }
+        if let snippetsError = outcome.snippetsError {
+            parts.append(String(localized: "Couldn’t import snippets: \(snippetsError)"))
+        }
+        if outcome.quicklinksImported > 0 {
+            parts.append(String(localized: "Imported \(outcome.quicklinksImported) quicklinks."))
+        }
+        if let quicklinksError = outcome.quicklinksError {
+            parts.append(String(localized: "Couldn’t import quicklinks: \(quicklinksError)"))
+        }
+        var message = parts.isEmpty ? nothingImportedText : parts.joined(separator: " ")
+        if outcome.missingApps > 0 {
+            message += " " + String(localized: "\(outcome.missingApps) hotkeys were skipped: their app isn’t installed.")
+        }
+        return message
+    }
+
+    /// Alfred 4 and 5 share this bundle-id prefix (the app and its Preferences helper).
+    static let alfredBundleIDPrefix = "com.runningwithcrayons.Alfred"
+
+    static func isAlfredBundleID(_ id: String) -> Bool { id.hasPrefix(alfredBundleIDPrefix) }
+
+    /// Quit a running Alfred so its hotkeys and snippet expansion stop clashing.
+    static func quitAlfred() {
+        for app in NSWorkspace.shared.runningApplications
+        where app.bundleIdentifier.map(isAlfredBundleID) == true && app.activationPolicy != .prohibited {
+            app.terminate()
+        }
+    }
+
+    /// `Alfred.alfredpreferences` is a package, so the panel treats it as one file to pick.
+    static func pickAlfredPreferences() -> URL? {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        // A package only where Alfred registered the type; a plain folder everywhere else.
+        panel.canChooseDirectories = true
+        panel.directoryURL = AlfredImportReader.locate()?.deletingLastPathComponent()
+        NSApp.activate(ignoringOtherApps: true)
+        return panel.runModal() == .OK ? panel.url : nil
     }
 
     /// Every Raycast channel (stable, beta, alpha, internal) shares this bundle-id prefix.

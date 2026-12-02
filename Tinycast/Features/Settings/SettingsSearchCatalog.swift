@@ -715,6 +715,9 @@ enum SettingsSearchCatalog {
             .backupImportFromRaycast, "Raycast Export",
             keywords: ["migrate", "rayconfig", "passphrase"]),
         .init(
+            .backupImportFromAlfred, "Alfred Preferences",
+            keywords: ["migrate", "alfredpreferences", "web search", "snippets", "hotkeys"]),
+        .init(
             .backupSettingsFile, "Sync settings file",
             keywords: ["settings.json", "config", "json", "dotfiles", ".config", "edit"])
     ]

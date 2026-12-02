@@ -72,3 +72,17 @@ and import-time retention.
 
 `RaycastImport` is only the data: `Result`, `selecting(_:)` and `RaycastImportOptions`.
 `BackupActions.importRaycast` runs the reader off the main actor.
+
+## Onboarding
+
+The onboarding import step appears only when there is something to switch from: Raycast installed (its
+bundle id or its extensions folder) or Alfred found (see [alfred-import.md](alfred-import.md)). With
+both, a segmented picker chooses. The step suggests the newest `.rayconfig` in Downloads, Desktop or
+Documents, but only once Full Disk Access is granted: listing those folders without it raises a privacy
+prompt nobody asked for. Detection runs again when that grant arrives.
+
+Next to the export, the step offers the extensions a local Raycast has installed and Valcast hasn't,
+through `ExtensionManager.raycastImportCandidates()` and `importAllFromRaycast(_:)`. They copy without a
+passphrase, so they import even with no export at all. Copying bundles is consent to run them, so
+`ExtensionCoordinator.confirmEnablingExtensions()` asks the usual question first, and a "no" skips only
+the extensions.

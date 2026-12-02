@@ -862,6 +862,58 @@ Measured against the 37 extensions installed in a real Raycast on the developmen
 extensions / 114 of 147 view commands** boot and render. `Scripts/raycast-runtime/test.mjs <dir>` and
 `Scripts/run-tests.sh ExtensionTests` reproduce that measurement.
 
+## Store compatibility
+
+`node Scripts/raycast-runtime/compat.mjs` measures the top 200 Raycast Store extensions by downloads
+and writes [`docs/extension-compat.json`](../extension-compat.json). It pulls the full macOS catalog
+from the Store's public search API, ranks it by `download_count`, then downloads and checks each
+command headlessly in a worker under `sandbox-exec`. The worker cannot launch processes, send signals,
+send Apple events or write outside its scratch folder, and it runs with a fake `HOME`. Its weaker
+checks are labelled as such:
+
+- **The engine is V8, not JavaScriptCore.** The worker runs the committed
+  `RaycastRuntime.generated.js` in a Node `vm` context through `test.mjs`'s host, as the fixtures do.
+  A JSC-only difference does not show up here.
+- **View and menu-bar commands render.** Each is mounted with its manifest-default preferences
+  (required ones get a placeholder). It passes when it produces a first frame without throwing.
+- **No-view commands only load.** The bundle is evaluated, so every top-level `require` runs, but the
+  command is never invoked.
+- **Every command is also checked statically.** Its `require()` targets must resolve, and every
+  `@raycast/api` member it references must exist in the shim.
+- **Some failures don't count against a command.** An unresolved `require` in a bundle that still
+  loaded or rendered sits behind a `try`, like node-fetch's optional `encoding`. Errors from the empty
+  machine (missing files, a missing CLI, a sandbox denial, no browser for OAuth) are not runtime
+  gaps either. A command that needs credentials and fails after its first frame passes too: that is
+  what Raycast would show signed out. Each of these is kept as a note in the JSON.
+
+Measured 2026-12-02 against the runtime in this tree:
+
+| Scope                   | Pass  | Partial | Fail |
+| ----------------------- | ----- | ------- | ---- |
+| Extensions (200)        | 194   | 5       | 1    |
+| Commands (1,298)        | 1,262 | 33      | 3    |
+| Rendered commands (737) | 701   | 33      | 3    |
+| Weighted by downloads   | 98.7% | 0.9%    | 0.4% |
+
+That run found only three missing runtime pieces that change a status. The rest of the list is
+reached but refused, or is an extension's own error, and is ranked by downloads affected:
+
+| #   | Gap                                                   | Hits                               | Notes                                                                 |
+| --- | ----------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------- |
+| 1   | React error #482 (a suspending async component)       | google-calendar, twitter           | 13 commands; `use()` of a promise created during render               |
+| 2   | `child.stdout.pipe(x).pipe(y)`                        | recents                            | 5 commands; our `pipe` doesn't return its destination                 |
+| 3   | `_jsx is not defined`                                 | raycast-bard-ai                    | 11 commands; a bundle expecting a global JSX helper                   |
+| 4   | `node:net`                                            | 20 extensions                      | resolves, throws on use (see below); none failed on it in this run    |
+| 5   | `node:vm`                                             | 3 extensions                       | refuse-on-use stub                                                    |
+| 6   | `node:sqlite`                                         | 2 extensions                       | refuse-on-use stub                                                    |
+| 7   | `node:readline`                                       | 2 extensions                       | refuse-on-use stub                                                    |
+| 8   | `node:dns` / `dns/promises` direct use                | 1 extension                        | refuse-on-use stub                                                    |
+| 9   | `require("canvas")`, `require("re2")`                 | 1 extension each                   | native add-ons; only reached lazily in this run                       |
+| 10  | `Cannot read properties of undefined` after the frame | vscode-project-manager, reclaim-ai | reads data the empty machine lacks; not yet attributed to the runtime |
+
+`setInterval(…).unref()` was on this list until timers started returning Node's `Timeout` handle.
+Re-run after a runtime change and commit the JSON; `--top`, `--jobs` and `--settle` tune the run.
+
 ## What isn't supported yet
 
 | Gap                                                          | Why                                                                                                                                                                                                                                                                                                                                         |

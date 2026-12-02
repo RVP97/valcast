@@ -29,12 +29,45 @@ else if (!g.performance.now) g.performance.now = () => Date.now();
 let nextTimerId = 1;
 const timers = new Map();
 
+// Node's handle shape: bundled clients call `.unref()`, and `Number(handle)` still gives the id.
+class Timeout {
+  constructor(id, delay, repeats) {
+    this._id = id;
+    this._delay = delay;
+    this._repeats = repeats;
+  }
+  ref() {
+    return this;
+  }
+  unref() {
+    return this;
+  }
+  hasRef() {
+    return true;
+  }
+  refresh() {
+    if (timers.has(this._id)) {
+      hostRaw.clearTimer(String(this._id));
+      hostRaw.startTimer(String(this._id), this._delay, this._repeats);
+    }
+    return this;
+  }
+  close() {
+    unschedule(this._id);
+    return this;
+  }
+  [Symbol.toPrimitive]() {
+    return this._id;
+  }
+}
+
 function schedule(callback, delay, repeats, args) {
   if (typeof callback !== "function") return 0;
   const id = nextTimerId++;
+  const ms = Math.max(0, Number(delay) || 0);
   timers.set(id, { callback, args, repeats });
-  hostRaw.startTimer(String(id), Math.max(0, Number(delay) || 0), repeats);
-  return id;
+  hostRaw.startTimer(String(id), ms, repeats);
+  return new Timeout(id, ms, repeats);
 }
 
 function unschedule(id) {
