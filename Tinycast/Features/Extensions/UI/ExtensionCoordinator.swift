@@ -43,23 +43,27 @@ final class ExtensionCoordinator {
             return
         }
 
-        NSApp.activate(ignoringOtherApps: true)
-        Task {
-            guard
-                await core.confirm(
-                    title: String(localized: "Enable extensions?"),
-                    message: String(
-                        localized: """
-                            Extensions are third-party JavaScript, run on this Mac. A running command \
-                            holds a JavaScript engine in memory until you leave it — expect Tinycast \
-                            to use noticeably more RAM while one is open.
-                            """),
-                    symbol: "puzzlepiece.extension", confirmTitle: String(localized: "Enable"),
-                    tone: .neutral, confirmRole: .standard)
-            else { return }
+        Task { _ = await confirmEnablingExtensions() }
+    }
 
-            settings.extensionsEnabled = true
-        }
+    /// The question `setExtensionsEnabled` asks, awaited; true once extensions are on.
+    func confirmEnablingExtensions() async -> Bool {
+        guard !settings.extensionsEnabled else { return true }
+        NSApp.activate(ignoringOtherApps: true)
+        guard
+            await core.confirm(
+                title: String(localized: "Enable extensions?"),
+                message: String(
+                    localized: """
+                        Extensions are third-party JavaScript, run on this Mac. A running command \
+                        holds a JavaScript engine in memory until you leave it — expect Tinycast \
+                        to use noticeably more RAM while one is open.
+                        """),
+                symbol: "puzzlepiece.extension", confirmTitle: String(localized: "Enable"),
+                tone: .neutral, confirmRole: .standard)
+        else { return false }
+        settings.extensionsEnabled = true
+        return true
     }
 
     func applyExtensionsLauncherPresence() {

@@ -116,7 +116,7 @@ struct OnboardingView: View {
             Divider()
             HStack(spacing: Theme.Spacing.xl) {
                 HStack {
-                    if let previous = Step(rawValue: model.step.rawValue - 1) {
+                    if let previous = model.previousStep {
                         footerButton(String(localized: "Back"), symbol: "chevron.left") {
                             model.step = previous
                         }
@@ -124,7 +124,7 @@ struct OnboardingView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: Theme.Spacing.sm) {
-                    ForEach(Step.allCases, id: \.self) { step in
+                    ForEach(model.steps, id: \.self) { step in
                         let current = step == model.step
                         Capsule()
                             .fill(current ? Theme.Colors.brand : Color.primary.opacity(0.18))
@@ -176,7 +176,7 @@ struct OnboardingView: View {
     }
 
     private var showsPrimary: Bool {
-        model.step != .importData || model.isRaycastExport
+        model.step != .importData || model.offersImportAction
     }
 
     private var showsSkip: Bool {
@@ -203,7 +203,7 @@ struct OnboardingView: View {
     }
 
     private func advance() {
-        if let next = Step(rawValue: model.step.rawValue + 1) { model.step = next }
+        if let next = model.nextStep { model.step = next }
     }
 
     private struct PageTransition: Transition {

@@ -35,7 +35,8 @@ launchers. We accept that to keep the app simple.
   ([#1411](https://github.com/abue-ammar/tinycast/issues/1411))
 - **Updates on accounts without admin rights.** The built-in updater must write to the Applications
   folder. **Instead:** install and update with Homebrew. ([#1340](https://github.com/abue-ammar/tinycast/issues/1340))
-- **Import from Alfred, or from old Raycast exports.** Import works with Raycast v2 exports only.
+- **Import from old Raycast exports.** Import works with Raycast v2 exports only. Alfred's snippets,
+  web searches and app hotkeys do import ([alfred-import.md](features/alfred-import.md)).
   ([#624](https://github.com/abue-ammar/tinycast/issues/624), [#1373](https://github.com/abue-ammar/tinycast/issues/1373))
 
 ## Typing in other languages
@@ -166,7 +167,8 @@ Tinycast is an all-in-one launcher, not a full window manager. Its window tools 
 
 ## Raycast extensions
 
-- **Full Raycast compatibility.** Tinycast runs about 80% of what Raycast extensions use, and **that
+- **Full Raycast compatibility.** The top 200 Store extensions mostly run (see
+  [Store compatibility](features/extensions.md#store-compatibility)), but **that
   work has stopped.** Some extensions won't work, or will look a bit different. Tinycast's own
   shortcuts (like Tab) win over an extension's. Our future is native Tinycast extensions.
   ([#1592](https://github.com/abue-ammar/tinycast/issues/1592), [#1585](https://github.com/abue-ammar/tinycast/issues/1585), [#1557](https://github.com/abue-ammar/tinycast/issues/1557), [#1561](https://github.com/abue-ammar/tinycast/issues/1561), [#1541](https://github.com/abue-ammar/tinycast/issues/1541), [#1520](https://github.com/abue-ammar/tinycast/issues/1520), [#1495](https://github.com/abue-ammar/tinycast/issues/1495), [#1452](https://github.com/abue-ammar/tinycast/issues/1452), [#1341](https://github.com/abue-ammar/tinycast/issues/1341), [#1129](https://github.com/abue-ammar/tinycast/issues/1129), [#976](https://github.com/abue-ammar/tinycast/issues/976), [#672](https://github.com/abue-ammar/tinycast/issues/672), [#664](https://github.com/abue-ammar/tinycast/issues/664), [#660](https://github.com/abue-ammar/tinycast/issues/660),

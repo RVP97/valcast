@@ -379,6 +379,11 @@ final class SettingsProcessController {
                     core: core, file: url, passphrase: passphrase, options: options)
             }.value
             return .backupMessage(BackupActions.raycastText(result))
+        case .importAlfred(let url, let options):
+            let result = await Task {
+                await BackupActions.importAlfred(core: core, bundle: url, options: options)
+            }.value
+            return .backupMessage(BackupActions.alfredText(result))
         }
     }
 

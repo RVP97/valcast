@@ -243,13 +243,51 @@ enum OnboardingSetupPages {
 
         var body: some View {
             VStack(spacing: Theme.Spacing.xxl) {
-                Header(title: "Import from Raycast") {
-                    Text("Bring your shortcuts, favorites, and clipboard history along.")
-                        .foregroundStyle(.secondary)
+                switch model.source {
+                case .raycast:
+                    Header(title: "Import from Raycast") {
+                        Text("Bring your shortcuts, aliases, snippets, quicklinks, and extensions along.")
+                            .foregroundStyle(.secondary)
+                    }
+                case .alfred:
+                    Header(title: "Import from Alfred") {
+                        Text("Bring your snippets, web searches, and app hotkeys along.")
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                VStack(spacing: 0) {
-                    fileCard
-                    if model.isRaycastExport && !model.didImport { itemsDisclosure }
+                if model.sources.count > 1 && !model.didImport {
+                    Picker("Import from", selection: $model.source) {
+                        Text(verbatim: "Raycast").tag(OnboardingModel.ImportSource.raycast)
+                        Text(verbatim: "Alfred").tag(OnboardingModel.ImportSource.alfred)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                switch model.source {
+                case .raycast:
+                    VStack(spacing: Theme.Spacing.md) {
+                        VStack(spacing: 0) {
+                            fileCard
+                            if model.isRaycastExport && !model.didImport { itemsDisclosure }
+                        }
+                        if !model.raycastExtensions.isEmpty && !model.didImport {
+                            ExtensionsChoice(
+                                count: model.raycastExtensions.count, isOn: $model.importsExtensions)
+                        }
+                    }
+                case .alfred:
+                    VStack(spacing: Theme.Spacing.xl) {
+                        alfredCard
+                        if model.alfredBundle != nil && !model.didImport {
+                            ImportItems(
+                                selection: $model.alfredSelection, all: .all,
+                                items: AlfredImportSelection.categories.map {
+                                    .init(option: $0.option, symbol: $0.symbol, tint: $0.tint, label: $0.label)
+                                },
+                                compact: compact)
+                        }
+                    }
                 }
                 switch model.status {
                 case .success(let message):
@@ -258,14 +296,14 @@ enum OnboardingSetupPages {
                     Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(
                         Theme.Colors.warning)
                 case nil:
-                    if model.file == nil {
+                    if model.source == .alfred || model.file == nil {
                         Text("Optional — you can import later in Settings › Backup.")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }
             }
             .frame(
-                maxWidth: model.isRaycastExport
+                maxWidth: model.isRaycastExport || model.source == .alfred
                     ? Theme.Onboarding.importOptionsWidth : Theme.Onboarding.setupWidth
             )
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
@@ -281,7 +319,12 @@ enum OnboardingSetupPages {
             VStack(alignment: .leading, spacing: compact ? Theme.Spacing.md : Theme.Spacing.xl) {
                 itemsButton
                 if showsItems {
-                    ImportItems(selection: $model.selection, compact: compact)
+                    ImportItems(
+                        selection: $model.selection, all: .all,
+                        items: RaycastImportSelection.categories.map {
+                            .init(option: $0.option, symbol: $0.symbol, tint: $0.tint, label: $0.label)
+                        },
+                        compact: compact)
                         .onGeometryChange(for: Bool.self) {
                             $0.size.height > 0
                         } action: { laidOut in
@@ -400,6 +443,34 @@ enum OnboardingSetupPages {
             }
         }
 
+        private var alfredCard: some View {
+            Button(action: model.chooseAlfredPreferences) {
+                HStack(spacing: Theme.Spacing.xl) {
+                    Image(systemName: "folder.badge.gearshape")
+                        .font(.system(size: Theme.Onboarding.fileGlyphSize, weight: .light))
+                        .foregroundStyle(Theme.Onboarding.emblemInk).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                        if let bundle = model.alfredBundle {
+                            Text(verbatim: bundle.lastPathComponent)
+                                .font(.headline).lineLimit(1).truncationMode(.middle)
+                            Text("Choose Another…").font(.callout).foregroundStyle(.secondary)
+                        } else {
+                            Text("Choose Alfred Preferences…").font(.headline)
+                            Text("Usually Alfred.alfredpreferences in Alfred’s sync folder.")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(Theme.Onboarding.fileCardInset)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .background(
+                Theme.Onboarding.fileCardFill, in: RoundedRectangle(cornerRadius: Theme.Radius.dialog))
+            .help(model.alfredBundle.map { ($0.path as NSString).abbreviatingWithTildeInPath } ?? "")
+        }
+
         @ViewBuilder private var fileLabel: some View {
             if let file = model.file {
                 HStack(spacing: Theme.Spacing.xl) {
@@ -434,8 +505,18 @@ enum OnboardingSetupPages {
         }
     }
 
-    private struct ImportItems: View {
-        @Binding var selection: RaycastImportOptions
+    private struct ImportItems<Option: OptionSet & Sendable>: View where Option.Element == Option {
+        struct Item: Identifiable {
+            let option: Option
+            let symbol: String
+            let tint: IconTint
+            let label: String
+            var id: String { label }
+        }
+
+        @Binding var selection: Option
+        let all: Option
+        let items: [Item]
         let compact: Bool
 
         var body: some View {
@@ -443,7 +524,7 @@ enum OnboardingSetupPages {
             let columns = Array(repeating: GridItem(.flexible(), spacing: gap), count: 2)
             VStack(alignment: .leading, spacing: compact ? Theme.Spacing.xl : Theme.Spacing.dialogInset) {
                 LazyVGrid(columns: columns, spacing: gap) {
-                    ForEach(RaycastImportSelection.categories) { category in
+                    ForEach(items) { category in
                         let selected = selection.contains(category.option)
                         let shape = RoundedRectangle(cornerRadius: Theme.Radius.row)
                         Button {
@@ -474,13 +555,48 @@ enum OnboardingSetupPages {
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
-                Button(selection == .all ? "Deselect All" : "Select All") {
-                    selection = selection == .all ? [] : .all
+                Button(selection == all ? "Deselect All" : "Select All") {
+                    selection = selection == all ? [] : all
                 }
                 .buttonStyle(.link)
                 .font(.body.weight(.medium))
                 .foregroundStyle(Theme.Colors.brand)
             }
+        }
+    }
+
+    /// Raycast's installed bundles copy over without the export, so they are offered on their own.
+    private struct ExtensionsChoice: View {
+        let count: Int
+        @Binding var isOn: Bool
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Theme.Radius.dialog)
+            Button {
+                isOn.toggle()
+            } label: {
+                HStack(spacing: Theme.Spacing.lg) {
+                    SettingsSymbolTile(symbol: SettingsTab.extensions.systemImage, tint: SettingsTab.extensions.tint)
+                        .opacity(isOn ? 1 : 0.6)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                        Text("Extensions").font(.headline)
+                        Text("\(count) installed in Raycast, copied as they are.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(isOn ? Theme.Colors.brand : Color.secondary)
+                        .accessibilityHidden(true)
+                }
+                .padding(Theme.Onboarding.fileCardInset)
+                .background(
+                    isOn ? Theme.Onboarding.importItemSelectedFill : Theme.Onboarding.fileCardFill, in: shape)
+                .contentShape(shape)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
         }
     }
 

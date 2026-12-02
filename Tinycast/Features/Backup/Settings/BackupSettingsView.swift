@@ -144,6 +144,8 @@ struct BackupSettingsView: View {
                 SettingsSectionHeader(.backupImportFromRaycast)
             }
 
+            AlfredImportSection()
+
             Section {
                 Toggle(isOn: settingsFileSync) {
                     SettingsRowTitle(.backupSettingsFile, "Sync settings file")

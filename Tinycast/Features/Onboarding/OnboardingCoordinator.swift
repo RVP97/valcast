@@ -67,6 +67,7 @@ final class OnboardingCoordinator {
             shortcut: OnboardingShortcutSession(hotKeys: core.hotKeys) { [weak self] message in
                 self?.core.showMessage(message, tone: .danger)
             })
+        model.detectSources(extensions: core.extensions)
         window = controller
         self.chrome = chrome
         self.model = model
@@ -76,7 +77,11 @@ final class OnboardingCoordinator {
                 runImport: { [weak self] in
                     if let self { model.run(core: core) }
                 },
-                onFullDiskAccessGranted: { [weak self] in self?.core.fileIndexer.refreshAccess() },
+                onFullDiskAccessGranted: { [weak self] in
+                    guard let self else { return }
+                    core.fileIndexer.refreshAccess()
+                    model.detectSources(extensions: core.extensions)
+                },
                 finish: { [weak self] in self?.finishOnboarding(model) },
                 setMarkAnchor: { [weak chrome] in chrome?.markAnchor = $0 }
             )
