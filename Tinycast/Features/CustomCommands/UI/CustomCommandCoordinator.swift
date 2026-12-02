@@ -27,8 +27,8 @@ final class CustomCommandCoordinator {
     private let activationPolicy: ActivationPolicy
     /// Superseding never touches it — only the button ends a command.
     private var liveRun: (id: UUID, stop: @Sendable () -> Void)?
-    /// The last fallback shell line, which has no library entry for the window's Rerun to find.
-    private var lastShellCommand: (id: UUID, text: String)?
+    /// A run with no library entry, a shell line or a script, repeats itself for the window's Rerun.
+    private var adHocRerun: (id: UUID, rerun: @MainActor () -> Void)?
 
     init(
         store: CustomCommandStore,
@@ -281,14 +281,26 @@ final class CustomCommandCoordinator {
         let command = CustomCommand(
             name: CommandID.runShellCommand.name, command: text, loadsShellEnvironment: true,
             showsOutput: true)
-        lastShellCommand = (command.id, text)
+        adHocRerun = (command.id, { [weak self] in self?.runShellCommand(text) })
         Task { await streamOutput(of: command, arguments: []) }
     }
 
-    /// The window's Rerun. An ad-hoc shell line is not in the store, so it is repeated from here.
+    /// A script command's full output, in the same window; its own coordinator answers Rerun.
+    func streamScriptOutput(
+        of command: CustomCommand, arguments: [String], shownText: String,
+        rerun: @escaping @MainActor () -> Void
+    ) {
+        adHocRerun = (command.id, rerun)
+        Task {
+            await streamOutput(
+                of: command, arguments: arguments, shownText: shownText, offersShellHint: false)
+        }
+    }
+
+    /// The window's Rerun. An ad-hoc run is not in the store, so it is repeated from here.
     private func rerunOutput(id: UUID) {
-        guard let last = lastShellCommand, last.id == id else { return runCustomCommand(id: id) }
-        runShellCommand(last.text)
+        guard let adHocRerun, adHocRerun.id == id else { return runCustomCommand(id: id) }
+        adHocRerun.rerun()
     }
 
     /// A Dock click while a command is running belongs to its window, not to a fresh launcher.
@@ -324,13 +336,16 @@ final class CustomCommandCoordinator {
     }
 
     /// Opens the window before the first byte, so a long command is visible while it works.
-    private func streamOutput(of command: CustomCommand, arguments: [String]) async {
+    private func streamOutput(
+        of command: CustomCommand, arguments: [String], shownText: String? = nil,
+        offersShellHint: Bool = true
+    ) async {
         let session = ShellCommandRunner.stream(
             command.command, arguments: arguments,
             loadingShellEnvironment: command.loadsShellEnvironment,
             workingDirectory: command.workingDirectory)
         let runID = outputPresenter.begin(
-            commandID: command.id, name: command.name, commandText: command.command,
+            commandID: command.id, name: command.name, commandText: shownText ?? command.command,
             symbol: command.symbol)
         liveRun = (runID, session.stop)
         defer { if liveRun?.id == runID { liveRun = nil } }
@@ -343,7 +358,8 @@ final class CustomCommandCoordinator {
                 outputPresenter.finish(
                     CommandOutcome(
                         summary: summary(of: result),
-                        hint: shellEnvironmentHint(command: command, result: result),
+                        hint: offersShellHint
+                            ? shellEnvironmentHint(command: command, result: result) : nil,
                         succeeded: result.succeeded, finishedAt: Date()),
                     for: runID)
             }

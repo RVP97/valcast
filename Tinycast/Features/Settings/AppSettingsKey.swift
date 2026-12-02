@@ -138,4 +138,6 @@ enum AppSettingsKey: String, CaseIterable {
     case screenCaptureDetectsCodes = "screenCaptureDetectsCodes"
     case screenCaptureSavesScreenshots = "screenCaptureSavesScreenshots"
     case screenCaptureFolder = "screenCaptureFolder"
+    case scriptCommandsEnabled = "scriptCommandsEnabled"
+    case scriptCommandDirectories = "scriptCommandDirectories"
 }

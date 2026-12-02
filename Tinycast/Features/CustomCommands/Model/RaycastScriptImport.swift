@@ -1,10 +1,6 @@
 import Foundation
 
 enum RaycastScriptImport {
-    private static let headSize = 8 * 1024
-    private static let directivePrefix = "@raycast."
-    private static let commentMarkers = ["#", "//", "--"]
-
     /// Non-recursive, like Raycast's own script directories; a non-command file is skipped.
     nonisolated static func scan(
         directory: URL, fileManager: FileManager = .default
@@ -19,7 +15,7 @@ enum RaycastScriptImport {
             .compactMap { url in
                 // A symlink reports its own type, not its target's; script folders are often links.
                 guard isRegularFile(url) || isRegularFile(url.resolvingSymlinksInPath()),
-                    let source = head(of: url)
+                    let source = ScriptCommandMetadata.head(of: url)
                 else { return nil }
                 return command(at: url, source: source)
             }
@@ -32,12 +28,12 @@ enum RaycastScriptImport {
     /// A file is a script command when it names an interpreter and declares a title.
     nonisolated static func command(at url: URL, source: String) -> CustomCommand? {
         guard let interpreter = shebang(in: source) else { return nil }
-        let directives = directives(in: source)
+        let directives = ScriptCommandMetadata.directives(in: source)
         guard let title = directives["title"] else { return nil }
         // The runner's values land on zsh's positional list; unforwarded, the script sees none.
         return CustomCommand(
             name: title,
-            command: "\(interpreter) \(shellQuoted(url.path)) \"$@\"",
+            command: "\(interpreter) \(ScriptCommand.shellQuoted(url.path)) \"$@\"",
             requiresConfirmation: directives["needsConfirmation"] == "true",
             arguments: arguments(in: directives),
             showsOutput: showsOutput(mode: directives["mode"]),
@@ -50,29 +46,6 @@ enum RaycastScriptImport {
         guard first.hasPrefix("#!") else { return nil }
         let interpreter = first.dropFirst(2).trimmingCharacters(in: .whitespacesAndNewlines)
         return interpreter.isEmpty ? nil : interpreter
-    }
-
-    /// The block ends where the code starts; past that, `@raycast.` is the script's own text.
-    private static func directives(in source: String) -> [String: String] {
-        var values: [String: String] = [:]
-        for line in source.split(separator: "\n", omittingEmptySubsequences: false) {
-            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty { continue }
-            guard let body = commentBody(trimmed) else { break }
-            guard body.hasPrefix(directivePrefix) else { continue }
-            let field = body.dropFirst(directivePrefix.count)
-            guard let separator = field.firstIndex(where: \.isWhitespace) else { continue }
-            let key = String(field[..<separator])
-            let value = field[separator...].trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !key.isEmpty, !value.isEmpty else { continue }
-            values[key] = value
-        }
-        return values
-    }
-
-    private static func commentBody(_ line: String) -> String? {
-        guard let marker = commentMarkers.first(where: line.hasPrefix) else { return nil }
-        return line.dropFirst(marker.count).trimmingCharacters(in: .whitespaces)
     }
 
     private static func showsOutput(mode: String?) -> Bool {
@@ -95,22 +68,5 @@ enum RaycastScriptImport {
     private static func workingDirectory(_ declared: String?, script: URL) -> String {
         let path = declared ?? script.deletingLastPathComponent().path
         return (path as NSString).abbreviatingWithTildeInPath
-    }
-
-    /// Single-quoted, so a path holding a space, a `$` or a quote is still one word to zsh.
-    private static func shellQuoted(_ path: String) -> String {
-        "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-    }
-
-    /// The shebang and the directives are at the top, and a body running to megabytes is not.
-    private static func head(of url: URL) -> String? {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? handle.close() }
-        guard var data = try? handle.read(upToCount: headSize), !data.isEmpty else { return nil }
-        // Cut at a newline, which no multi-byte character contains: a full read lands mid-line.
-        if data.count == headSize, let end = data.lastIndex(of: UInt8(ascii: "\n")) {
-            data = data[..<end]
-        }
-        return String(bytes: data, encoding: .utf8)
     }
 }

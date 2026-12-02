@@ -343,7 +343,8 @@ script. It is a one-shot import, not a watched folder: the drafts become ordinar
 and deletable like any other, and nothing keeps pointing back at the folder afterwards.
 
 `Model/RaycastScriptImport.swift` does the parsing, and stays Foundation-only like the rest of
-`Model/`. The scan is non-recursive and skips hidden files, matching Raycast's own script directories,
+`Model/`. It reads the header through `ScriptCommandMetadata`, the parser the watched
+[Script Commands](script-commands.md) folders use. The scan is non-recursive and skips hidden files, matching Raycast's own script directories,
 and runs on a detached task because it opens every file in the folder.
 
 A file becomes a command only when it has **both** a shebang and an `@raycast.title`. Both are

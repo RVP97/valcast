@@ -143,7 +143,8 @@ so a new command fails to build until it is classed:
 - **Never asks without input**: anything that only opens a Tinycast screen or editor: search
   screens, Settings, notes, chats, the create commands, Quick AI.
 - **Always asks**: window commands and sizes, layouts, rooms, system actions, quicklinks, snippets,
-  custom commands, Apple Shortcuts, custom Quick Actions, the AI text actions, Paste Sequentially,
+  custom commands, script commands and Create Script Command (it writes a file), Apple Shortcuts,
+  custom Quick Actions, the AI text actions, Paste Sequentially,
   Open Camera, the meeting commands, Capture Window Layout and the two commands that act on the
   current room.
 

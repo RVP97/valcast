@@ -91,8 +91,9 @@ final class DeepLinkCoordinator {
     private func typedInput(_ values: [String: String], entryID: String) -> DeepLinkInput {
         let typed = values.filter { !$0.value.isEmpty }
         guard !typed.isEmpty else { return .none }
-        guard case .customCommand? = HotKeyAction(entryID: entryID) else {
-            return DeepLinkInput(arguments: .named(typed))
+        switch HotKeyAction(entryID: entryID) {
+        case .customCommand?, .scriptCommand?: break
+        default: return DeepLinkInput(arguments: .named(typed))
         }
         let ordered = (0..<CustomCommandArgument.limit).map {
             values[CustomCommandArgument.fieldID(at: $0)] ?? ""
@@ -266,6 +267,8 @@ final class DeepLinkCoordinator {
             return openQuicklink(id: id, with: input)
         case .customCommand(let id):
             return runCustomCommand(id: id, with: input)
+        case .scriptCommand(let entryID):
+            return runScriptCommand(entryID: entryID, with: input)
         case .systemAction(.setVolume):
             return setVolume(with: input)
         default:
@@ -380,6 +383,14 @@ final class DeepLinkCoordinator {
         let values = input.fieldValues(
             names: command.arguments.map(\.name), fieldID: CustomCommandArgument.fieldID(at:))
         core.customCommandCoordinator.runCustomCommand(id: id, values: values)
+        return true
+    }
+
+    private func runScriptCommand(entryID: String, with input: DeepLinkInput) -> Bool {
+        guard let script = core.scriptCommandCoordinator.script(entryID: entryID) else { return false }
+        let values = input.fieldValues(
+            names: script.arguments.map(\.placeholder), fieldID: CustomCommandArgument.fieldID(at:))
+        core.scriptCommandCoordinator.run(entryID: entryID, values: values)
         return true
     }
 

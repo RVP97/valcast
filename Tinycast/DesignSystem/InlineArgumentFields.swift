@@ -8,6 +8,8 @@ struct InlineArgument: Equatable {
     var options: [String] = []
     /// Never marked as owed: leaving it empty is an answer.
     var isOptional = false
+    /// Masked as it is typed, for a password or a token.
+    var isSecure = false
 }
 
 struct InlineArgumentFields: View {
@@ -129,18 +131,24 @@ private struct ArgumentField: View {
     @State private var hovered = false
 
     var body: some View {
-        TextField(
-            "", text: $text,
-            prompt: Text(argument.title).foregroundStyle(Theme.Colors.textTertiary)
-        )
-        .textFieldStyle(.plain)
-        .font(metrics.typography.rowTrailing)
-        .tint(Theme.Colors.textPrimary)
-        .onSubmit(onSubmit)
-        .modifier(
-            ArgumentFieldChrome(
-                argument: argument, isFocused: isFocused, isOwed: isOwed && text.isEmpty,
-                hovered: $hovered))
+        field
+            .textFieldStyle(.plain)
+            .font(metrics.typography.rowTrailing)
+            .tint(Theme.Colors.textPrimary)
+            .onSubmit(onSubmit)
+            .modifier(
+                ArgumentFieldChrome(
+                    argument: argument, isFocused: isFocused, isOwed: isOwed && text.isEmpty,
+                    hovered: $hovered))
+    }
+
+    @ViewBuilder private var field: some View {
+        let prompt = Text(argument.title).foregroundStyle(Theme.Colors.textTertiary)
+        if argument.isSecure {
+            SecureField("", text: $text, prompt: prompt)
+        } else {
+            TextField("", text: $text, prompt: prompt)
+        }
     }
 }
 

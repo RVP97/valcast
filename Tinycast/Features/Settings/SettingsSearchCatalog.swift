@@ -107,9 +107,9 @@ enum SettingsSearchCatalog {
 
     static let entries: [SettingsSearchEntry] =
         general + iCloudSync + applications + systemSettings + systemActions + commands + quicklinks
-        + appleShortcuts + fallbacks + clipboard + snippets + fileSearch + windowManagement
-        + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai + quickActions
-        + dictation + extensions + permissions + backup + about + browser
+        + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
+        + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
+        + quickActions + dictation + extensions + permissions + backup + about + browser
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -280,6 +280,22 @@ enum SettingsSearchCatalog {
             keywords: ["shortcuts app", "automation", "workflow"]),
         .init(
             group: .appleShortcutsShortcuts, "Aliases and shortcuts",
+            keywords: ["alias", "hotkey", "hide"])
+    ]
+
+    private static let scriptCommands: [SettingsSearchEntry] = [
+        .init(pane: .scriptCommands, keywords: ["raycast", "script", "bash", "python", "shell"]),
+        .init(
+            .scriptCommandsScriptCommands, "Enable Script Commands",
+            keywords: ["raycast", "script", "bash", "python", "shell"]),
+        .init(
+            group: .scriptCommandsDirectories, "Script folders",
+            keywords: ["directory", "folder", "add", "watch"]),
+        .init(
+            group: .scriptCommandsCommands, "Create Script Command",
+            keywords: ["new", "template"]),
+        .init(
+            group: .scriptCommandsScripts, "Aliases and shortcuts",
             keywords: ["alias", "hotkey", "hide"])
     ]
 

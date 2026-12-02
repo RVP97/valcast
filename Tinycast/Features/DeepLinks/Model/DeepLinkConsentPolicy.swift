@@ -36,7 +36,7 @@ enum DeepLinkConsentPolicy {
             false
         case .dictation, .app, .customCommand, .systemAction, .windowCommand, .windowLayout,
             .windowRoom, .customWindowSize, .quicklink, .quickAction, .appleShortcut, .snippet,
-            .extensionCommand:
+            .extensionCommand, .scriptCommand:
             true
         }
     }
@@ -47,7 +47,7 @@ enum DeepLinkConsentPolicy {
         case .fixGrammar, .rewrite, .translate, .summarize, .pasteSequentially, .openCamera,
             .joinNextMeeting, .copyMeetingLink, .openInCalendar, .captureWindowLayout, .openInBrowser,
             .runShellCommand, .switchToPreviousRoom, .tidyCurrentRoom, .quit, .captureText,
-            .captureScreenshot:
+            .captureScreenshot, .createScriptCommand:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,

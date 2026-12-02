@@ -54,8 +54,10 @@ struct LauncherScreen: PaletteScreen {
         self.scrollToFollow = scrollToFollow
 
         // Listed even when hidden from search: the shortcut that opened it must still be answered.
-        let pinned = vm.argumentEntryID.flatMap(core.customCommands.command(entryID:))
-            .map(AppEntry.init).flatMap { $0.name == vm.query ? $0 : nil }
+        let pinned = vm.argumentEntryID.flatMap {
+            core.customCommands.command(entryID: $0).map(AppEntry.init)
+                ?? core.scriptCommandCoordinator.entry(id: $0)
+        }.flatMap { $0.name == vm.query ? $0 : nil }
         let ordered =
             pinned.map { AppIndex.Results(entries: [$0], matchCount: 1) }
             ?? appIndex.orderedResults(
@@ -201,6 +203,12 @@ struct LauncherScreen: PaletteScreen {
                 command: core.customCommands.command(entryID: entry.id), vm: vm,
                 metrics: core.settings.interfaceSize.metrics, focus: focus,
                 onSubmit: { activate(at: selection) })
+        }
+        if entry.kind == .scriptCommand {
+            return ScriptCommandArgumentsAccessory.make(
+                script: core.scriptCommandCoordinator.script(entryID: entry.id), vm: vm,
+                metrics: core.settings.interfaceSize.metrics, focus: focus,
+                onOpenOptions: openArgumentOptions, onSubmit: { activate(at: selection) })
         }
         return ExtensionArgumentsAccessory.make(
             entry: entry, coordinator: core.extensionCoordinator,

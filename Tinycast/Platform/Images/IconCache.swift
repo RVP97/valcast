@@ -68,6 +68,8 @@ enum EntryIcon: Hashable, Sendable {
     case artwork(path: String, extent: CGFloat)
     /// A declared type's icon, for a bundle whose own file icon is a placeholder.
     case contentType(String)
+    /// A short piece of text drawn as the icon, which is how a script command names an emoji.
+    case emoji(String)
 }
 
 struct IconSize: Hashable, Sendable {
@@ -183,6 +185,27 @@ enum IconCache {
     /// In every key, so an in-flight decode writes somewhere unreachable instead of repopulating.
     private static func key(_ body: String) -> NSString {
         "\(styleGeneration.withLock { $0 }):\(body)" as NSString
+    }
+
+    private static func emojiKey(_ text: String) -> NSString { key("emoji:\(text)") }
+
+    /// Sized to the app icons' body, so an emoji row lines up with the rows around it.
+    static func emojiIcon(_ text: String) -> NSImage {
+        let key = emojiKey(text)
+        if let cached = cache.object(forKey: key) { return cached }
+        let side = displayPixel
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: side * appIconBody * 0.82)
+            ]
+            let glyph = NSAttributedString(string: text, attributes: attributes)
+            let size = glyph.size()
+            glyph.draw(at: NSPoint(x: (side - size.width) / 2, y: (side - size.height) / 2))
+            return true
+        }
+        let (icon, cost) = downsampled(image)
+        cache.setObject(icon, forKey: key, cost: cost)
+        return icon
     }
 
     private static func symbolKey(_ name: String) -> NSString {
@@ -386,6 +409,7 @@ enum IconCache {
         case .symbol(let name), .tile(let name, _): return symbolIcon(named: name)
         case .artwork(let path, let extent): return artwork(atPath: path, extent: extent)
         case .contentType(let identifier): return contentTypeIcon(identifier)
+        case .emoji(let text): return emojiIcon(text)
         }
     }
 
@@ -395,6 +419,7 @@ enum IconCache {
         case .symbol(let name), .tile(let name, _): return cachedSymbol(named: name)
         case .artwork(let path, let extent): return cachedArtwork(atPath: path, extent: extent)
         case .contentType(let identifier): return cachedContentTypeIcon(identifier)
+        case .emoji(let text): return cache.object(forKey: emojiKey(text))
         }
     }
 
@@ -405,6 +430,7 @@ enum IconCache {
         case .artwork(let path, let extent):
             return await loadArtworkAsync(atPath: path, extent: extent)
         case .contentType(let identifier): return await loadContentTypeIconAsync(identifier)
+        case .emoji(let text): return emojiIcon(text)
         }
     }
 

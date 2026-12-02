@@ -145,6 +145,11 @@ final class LauncherCoordinator {
             core.appleShortcutCoordinator.run(id: id)
             return
         }
+        // Before the palette hides: a missing required value keeps the row up to ask for it.
+        if app.kind == .scriptCommand {
+            core.scriptCommandCoordinator.run(entryID: app.id, values: arguments)
+            return
+        }
         let previous = windowController.previousTarget
         paletteCoordinator.hidePalette(restoreFocus: false)
         switch app.kind {
@@ -157,7 +162,7 @@ final class LauncherCoordinator {
             guard let snippetID = StoredSnippet.id(fromEntryID: app.id) else { return }
             snippetCoordinator.expandSnippet(id: snippetID, target: previous)
         case .command, .quickAction, .customCommand, .systemAction, .windowCommand, .windowLayout,
-            .windowRoom, .quicklink, .appleShortcut, .extensionCommand, .meeting:
+            .windowRoom, .quicklink, .appleShortcut, .extensionCommand, .meeting, .scriptCommand:
             break  // handled above
         }
     }
@@ -260,6 +265,8 @@ final class LauncherCoordinator {
             customCommandCoordinator.editCustomCommand(nil)
         case .searchCustomCommands:
             customCommandCoordinator.showCustomCommands()
+        case .createScriptCommand:
+            Task { await core.scriptCommandCoordinator.createScriptCommand() }
         case .importQuicklinks:
             dismissPalette()
             Task { await quicklinkCoordinator.importQuicklinks() }
@@ -322,6 +329,9 @@ final class LauncherCoordinator {
         case .customCommand:
             guard let command = core.customCommands.command(entryID: entry.id) else { return [:] }
             return CustomCommandArgumentsAccessory.values(for: command, vm: palette)
+        case .scriptCommand:
+            guard let script = core.scriptCommandCoordinator.script(entryID: entry.id) else { return [:] }
+            return ScriptCommandArgumentsAccessory.values(for: script, vm: palette)
         default:
             var values: [String: String] = [:]
             for argument in extensionCoordinator.commandArguments(for: entry) ?? [] {
