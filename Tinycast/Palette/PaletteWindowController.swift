@@ -60,6 +60,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     }
 
     func show() {
+        if !isVisible { core.paletteOpenTimer.begin() }
         Signposts.interval("PaletteWindowController.show") {
             isPoppedToRoot = false
             core.palette.focusToken = UUID()
@@ -94,6 +95,9 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
             // Non-activating, so summoning never raises our own aux windows behind it.
             panel.makeKeyAndOrderFront(nil)
             panel.orderFrontRegardless()
+            if let contentView = panel.contentView {
+                core.paletteOpenTimer.awaitFirstFrame(in: contentView)
+            }
             // A never-activated login item can drop the first key request, so re-assert.
             DispatchQueue.main.async { [weak panel] in
                 guard let panel, panel.isVisible, !panel.isKeyWindow else { return }

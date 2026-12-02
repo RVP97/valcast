@@ -19,7 +19,29 @@
   <img src="docs/brand-assets/screenshot-file-search.png" alt="Valcast File Search with selectable preview and metadata" width="760">
 </p>
 
-Built with **Swift 6**, **SwiftUI**, and **AppKit** — zero third-party dependencies, zero Electron, zero subscriptions, and zero telemetry. Under 100 MB resident memory, with native JavaScriptCore support for Raycast extensions.
+Built with **Swift 6**, **SwiftUI**, and **AppKit** — zero third-party dependencies, zero Electron, zero subscriptions, and zero telemetry. About 35 MB of memory when idle after launch ([measured](#performance-measured)), with native JavaScriptCore support for Raycast extensions.
+
+## Free Forever
+
+Valcast is free, and the AI in it stays free when it runs on your own keys or on your Mac:
+
+- **Your own AI keys**, for any supported provider, are free forever. You pay your provider directly; Valcast adds nothing on top.
+- **On-device Apple Intelligence** is free forever, and never leaves your Mac.
+- **No account, no telemetry, no credits, no subscription.** Nothing to sign up for and nothing counted.
+
+## Performance, Measured
+
+Measured on an Apple M5 Pro (64 GB, macOS 27.0.1) on 1 December 2026, from a Release build of this repository:
+
+| Metric                                         | Valcast                                |
+| ---------------------------------------------- | -------------------------------------- |
+| Memory footprint, freshly launched and idle    | 35.2 MB                                |
+| Memory footprint after 11 hours of real use    | 102 MB (v0.1.2)                        |
+| Launch to idle (median of 5)                   | 968 ms                                 |
+| Palette open to first frame, last 20 opens     | p50 23.9 ms · p95 35.6 ms              |
+| App bundle                                     | 27.4 MB                                |
+
+Raycast and Alfred weren't installed on the test Mac, so they aren't in the table. Measure them yourself with `./Scripts/bench-launchers.sh --launch` (see [docs/development.md](docs/development.md#benchmarking-launchers)). Type **Show Performance** in Valcast to see its live memory, CPU, uptime and palette-open latencies on your own Mac.
 
 Valcast is an open-source fork of [Tinycast](https://github.com/abue-ammar/tinycast) (Copyright © 2026 Abue Ammar), published under the same [GNU Affero General Public License v3.0](LICENSE).
 

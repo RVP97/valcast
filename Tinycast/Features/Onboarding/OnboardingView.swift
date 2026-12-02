@@ -107,6 +107,13 @@ struct OnboardingView: View {
                     .foregroundStyle(.secondary)
             }
             OnboardingFeatureCarousel(animates: settings.animationsEnabled && !reduceMotion)
+            Text(
+                "Free forever with your own AI keys or Apple Intelligence on this Mac. No account, no telemetry, no subscription."
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: Theme.Onboarding.setupWidth)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
     }

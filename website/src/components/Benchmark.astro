@@ -1,0 +1,115 @@
+---
+// Every number here was measured with Scripts/bench-launchers.sh and the in-app Performance
+// window. Competitors appear only once someone has measured them on the same Mac.
+const machine = 'Apple M5 Pro · 64 GB · macOS 27.0.1 · 1 December 2026';
+
+const stats = [
+  { value: '35 MB', label: 'Memory, idle after launch', detail: 'phys_footprint, 15 s after a cold launch' },
+  { value: '24 ms', label: 'Palette open, median', detail: 'p95 36 ms over the last 20 opens' },
+  { value: '0.97 s', label: 'Launch to idle', detail: 'median of 5 cold launches' },
+  { value: '27 MB', label: 'App bundle', detail: 'the whole .app, helpers included' },
+];
+
+const launchers = [
+  { name: 'Valcast', memory: '35.2 MB', launch: '968 ms', bundle: '27.4 MB', measured: true },
+  { name: 'Raycast', measured: false, note: 'Not installed on our test Mac. Run the script yourself.' },
+  { name: 'Alfred', measured: false, note: 'Not installed on our test Mac. Run the script yourself.' },
+  { name: 'Spotlight', measured: false, note: 'Part of macOS, with no process of its own at idle. Run the script for its size.' },
+];
+
+const method = [
+  'Memory is phys_footprint, the number Activity Monitor shows, summed over every process inside the app bundle.',
+  'Launch to idle runs from launch until the main process stops using CPU for half a second. The app is quit first, but disk caches stay warm.',
+  'Palette open runs from the moment the palette starts to show until the next display refresh, recorded in the app itself.',
+  'The build is a Release build of this repository with default settings and no permissions granted.',
+];
+---
+
+<section id="benchmark" class="bg-[#0E0F12] py-[112px] sm:py-[128px]">
+  <div class="wrap">
+    <div class="max-w-[62ch]">
+      <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
+        Measured, not claimed.
+      </h2>
+      <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
+        Every number on this page comes from a script in the repository that you can run on your own
+        Mac. Inside Valcast, type <span class="font-mono text-[14px] text-[#F2F3F5]">Show Performance</span>
+        to watch its live memory, CPU and palette-open latency.
+      </p>
+      <p class="mt-3 font-mono text-[12.5px] text-[#8C919C]">{machine}</p>
+    </div>
+
+    <dl class="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-[12px] border border-white/[0.09] bg-white/[0.09] sm:grid-cols-2 lg:grid-cols-4">
+      {stats.map((stat) => (
+        <div class="flex flex-col gap-1.5 bg-[#111215] p-6">
+          <dt class="order-2 text-[15px] font-medium text-[#E6E8EC]">{stat.label}</dt>
+          <dd class="order-1 text-[clamp(2rem,3vw,2.5rem)] font-medium tracking-[-0.03em] text-[#3DF2B0] tabular-nums">
+            {stat.value}
+          </dd>
+          <dd class="order-3 text-[13px] leading-[1.5] text-[#8C919C]">{stat.detail}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <div class="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[520px] border-collapse text-left">
+            <thead>
+              <tr class="border-b border-white/[0.12]">
+                <th class="py-3.5 pr-4 text-[13px] font-medium text-[#8C919C]">Launcher</th>
+                <th class="px-4 py-3.5 text-[13px] font-medium text-[#8C919C]">Idle memory</th>
+                <th class="px-4 py-3.5 text-[13px] font-medium text-[#8C919C]">Launch to idle</th>
+                <th class="pl-4 py-3.5 text-[13px] font-medium text-[#8C919C]">Bundle</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/[0.08]">
+              {launchers.map((row) => (
+                <tr>
+                  <td class="py-4 pr-4 text-[15px] font-medium text-[#E6E8EC]">{row.name}</td>
+                  {row.measured ? (
+                    <>
+                      <td class="px-4 py-4 font-mono text-[14px] text-[#F2F3F5]">{row.memory}</td>
+                      <td class="px-4 py-4 font-mono text-[14px] text-[#F2F3F5]">{row.launch}</td>
+                      <td class="pl-4 py-4 font-mono text-[14px] text-[#F2F3F5]">{row.bundle}</td>
+                    </>
+                  ) : (
+                    <td colspan="3" class="px-4 py-4 text-[14px] text-[#8C919C]">
+                      {row.note}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-5 text-[14px] leading-[1.6] text-[#8C919C]">
+          Memory grows with use: after 11 hours of real work, the installed v0.1.2 sat at 102 MB.
+          The first palette open after launch takes about 100 ms while its views are built.
+        </p>
+      </div>
+
+      <div class="lg:col-span-5">
+        <div class="border-b border-white/[0.12] pb-3.5 text-[15px] font-medium text-[#F2F3F5]">
+          Run it yourself
+        </div>
+        <pre class="mt-4 overflow-x-auto rounded-[8px] border border-white/[0.09] bg-[#0A0A0C] p-4 font-mono text-[13px] leading-[1.6] text-[#D4D7DD]"><code>git clone https://github.com/RVP97/valcast
+cd valcast
+./Scripts/bench-launchers.sh --launch</code></pre>
+        <p class="mt-3 text-[13px] leading-[1.6] text-[#8C919C]">
+          It measures Valcast, Raycast, Alfred and Spotlight, whichever are installed, prints a
+          markdown table and writes JSON. <span class="font-mono">--launch</span> quits and reopens
+          each one, then leaves it as it found it.
+        </p>
+        <ul class="mt-6 space-y-3">
+          {method.map((line) => (
+            <li class="flex gap-3 text-[14px] leading-[1.6] text-[#A4A9B4]">
+              <span class="mt-[0.55em] h-1 w-1 flex-none rounded-full bg-[#3DF2B0]" aria-hidden="true"></span>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
