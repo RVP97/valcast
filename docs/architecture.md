@@ -50,7 +50,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ CalendarStore · MeetingLauncher · MeetingClock · CameraSession ·           │
 │ SupportReminderStore · AXMenuAccess · WindowZOrder · WindowSwitchSweep ·   │
 │ AppleShortcutRunner · SettingsFileRepository · SettingsFileMonitor ·       │
-│ WindowManagementSettingsFile · ProcessUsage · PaletteOpenTimer             │
+│ WindowManagementSettingsFile · ProcessUsage · PaletteOpenTimer ·           │
 │ BrowserTabAccess · BrowserLibraryScanner                                   │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ published through
