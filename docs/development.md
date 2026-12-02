@@ -233,3 +233,43 @@ left out and decided by hand in `CalcCurrency.contested`. The crypto tickers are
 they have no external source of truth, so `CalcCurrency.crypto` is hand-written, and that same list is
 the set of symbols the fetch asks for. Re-run the script when a currency is added or retired; nothing
 breaks in the meantime, since an unquoted code just reports "no exchange rate".
+
+## Benchmarking launchers
+
+`Scripts/bench-launchers.sh` measures Valcast, Raycast, Alfred and Spotlight, whichever are
+installed, with nothing beyond what macOS ships (`footprint`, `ps`, `du`, `open`, `osascript`):
+
+```sh
+./Scripts/bench-launchers.sh                        # idle memory of what's running, bundle sizes
+./Scripts/bench-launchers.sh --launch               # + cold launch time and fresh idle memory
+./Scripts/bench-launchers.sh --launch --runs 5 --settle 15 --app "Valcast=/path/to/Valcast.app"
+```
+
+It prints a markdown table and writes `build/bench/launchers.json` (`--json PATH` moves it).
+
+- **Memory** is `phys_footprint`, Activity Monitor's Memory column, summed over every process whose
+  executable sits inside the app bundle; RSS is shown beside it. _Idle_ is the app as found running;
+  _fresh_ is `--settle` seconds (default 10) after a `--launch`.
+- **Launch to idle** runs from `open` until the main process's CPU time stops moving for half a
+  second, the median of `--runs` (default 3). It is cold for the process, warm for the disk cache:
+  purging that needs root.
+- **`--launch` quits each app first**, then leaves it running or quit as it found it. Spotlight is
+  never relaunched; its panel has no process of its own at idle.
+- `--app NAME=PATH` replaces a default path or adds another bundle.
+
+To measure a build of this branch without touching an installed Valcast, give it its own bundle ID,
+URL scheme and an onboarded marker, so it runs beside the installed one and skips the welcome window:
+
+```sh
+xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
+  CODE_SIGNING_ALLOWED=NO TINYCAST_BUNDLE_IDENTIFIER=com.rovapin.valcast.bench \
+  TINYCAST_URL_SCHEME=valcast-bench -derivedDataPath build/bench/dd
+mkdir -p ~/Library/Application\ Support/com.rovapin.valcast.bench
+touch ~/Library/Application\ Support/com.rovapin.valcast.bench/onboarded
+./Scripts/bench-launchers.sh --launch --runs 5 --settle 15 \
+  --app "Valcast=build/bench/dd/Build/Products/Release/Valcast.app"
+```
+
+Palette latency is measured inside the app: launch the build, open the palette 20 times, then run
+**Show Performance** (see [features/performance.md](features/performance.md)). The numbers on the
+website and in the README came from exactly these steps; re-measure and update both together.

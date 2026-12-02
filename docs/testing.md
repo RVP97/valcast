@@ -281,6 +281,8 @@ cue to delete it. See [migrations.md](migrations.md).
 `AppIndex.scan`, `AppIndex.rank`, `PaletteWindowController.show`, `UninstallScanner.discover`,
 `UninstallScanner.measure`, `Notes.search` and `FileIndexer.update`. Open the Time Profiler or
 `os_signpost` instrument in Instruments and filter to that subsystem; nothing needs recompiling.
+In a running build, **Show Performance** reads the same main app live: footprint, CPU, uptime and
+the last 20 palette open-to-first-frame latencies ([features/performance.md](features/performance.md)).
 
 None of the benchmarks below join the suite, so each is registered in `run-tests.sh` as `run index`
 instead: `--index` hands it editor flags without queueing it, and without that entry nothing in the
@@ -429,8 +431,9 @@ Measured at the end of the 2026 refactor, on `main`. Useful as orders of magnitu
 | Rendered Notes editor, 100,000 characters | 30 ms install and full restyle; 7.5, 5.9 and 3.3 ms per character typed at the end, middle and start (5.2, 3.1 and 0.6 ms with rendering off); 0.6 ms per caret move |
 | `count items of trash`                    | 5,000 ms against a cold Finder on an _empty_ Trash, 110 ms warm: why AppleScript is detached                                                                         |
 
-Launch time, allocation counts and RSS have never been captured as numbers. The signposts are in place,
-so any of them can be taken from `main` whenever a change makes it worth knowing.
+Allocation counts have never been captured as numbers. Memory, launch time and palette latency are
+measured by `Scripts/bench-launchers.sh` and **Show Performance**; the latest figures are in the README,
+taken as [development.md](development.md#benchmarking-launchers) describes.
 
 ## Manual regression sweep
 

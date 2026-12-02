@@ -52,6 +52,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case about = "command:about"
     case support = "command:support"
     case quit = "command:quit"
+    case showPerformance = "command:show-performance"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -131,6 +132,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .about: return "About Valcast"
         case .support: return "Support Valcast"
         case .quit: return "Quit Valcast"
+        case .showPerformance: return "Show Performance"
         }
     }
 
@@ -183,6 +185,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .about: return "info.circle.fill"
         case .support: return "heart.fill"
         case .quit: return "power"
+        case .showPerformance: return "gauge.with.dots.needle.67percent"
         }
     }
 
@@ -209,6 +212,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .mint
         case .exportSettings, .importSettings, .importFromRaycast: return .cyan
         case .support, .pickColor, .colorHistory: return .pink
+        case .showPerformance: return .green
         }
     }
 

@@ -22,6 +22,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ WindowCommand · WindowPlacementEngine · WindowActionMemory · WindowLayout/* ·      │
 │ CustomWindowSize{,Store} · Room/* ·                                        │
 │ PaletteRowIndex ·                                                          │
+│ LatencySamples ·                                                           │
 │ Uninstall{Target,SearchRoot,Rules,Protection,Plan} ·                       │
 │ Quicklink{,Destination,Store,Archive} · AppleShortcut · Notes/Model/* ·    │
 │ Snippets/Model/* ·                                                         │
@@ -48,7 +49,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ CalendarStore · MeetingLauncher · MeetingClock · CameraSession ·           │
 │ SupportReminderStore · AXMenuAccess · WindowZOrder · WindowSwitchSweep ·   │
 │ AppleShortcutRunner · SettingsFileRepository · SettingsFileMonitor ·       │
-│ WindowManagementSettingsFile                                               │
+│ WindowManagementSettingsFile · ProcessUsage · PaletteOpenTimer             │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ published through
 ┌─ OBSERVABLE STATE ───────────────▼─────────────────────────────────────────┐
@@ -373,3 +374,31 @@ feature owns (General, Permissions) lives in `Settings/Panes/`. The four launche
 `SettingsTab` and `SettingsSection` both identify by the case itself, never by an index. A selectable
 `List` flattens section and row IDs into one namespace, so overlapping `Int` IDs make SwiftUI drop
 whole sidebar groups; `Tests/SettingsHistoryTests.swift` pins the two namespaces apart.
+
+## Off until enabled
+
+**A new optional feature ships off.** Anything that listens to keystrokes, reads the screen, the
+clipboard or a calendar, asks for a permission, touches the network or runs third-party code waits
+for the user to turn it on, in its Settings pane or in onboarding. A feature switch reads an absent
+default as `false` (`defaults.bool(forKey:)`); a key that reads absent as `true` is an exception and
+is listed below. Existing defaults are never flipped: that would change setups users already have.
+
+Audited against `AppSettings.load()` in December 2026. Off by default: File Search, Notes,
+Dictation, AI, MCP, Custom Commands, Snippets (and its keystroke listener), Quick Actions,
+Navigation (Switch Windows, Menu Bar Search), Extensions, Calendar, Window Management, Quicklinks,
+Apple Shortcuts, clipboard text recognition, the `settings.json` mirror and iCloud Sync. Launch at
+login is whatever `SMAppService` reports, so it starts off.
+
+The exceptions, each on by default since before this rule was written down:
+
+| Default on                 | Why it stays on                                                    |
+| -------------------------- | ------------------------------------------------------------------ |
+| Clipboard History          | The launcher's core use; history stays on this Mac                 |
+| Color Picker               | A command only: nothing runs until it is invoked                   |
+| Automatic update checks    | Security fixes reach users; one GitHub request, no identifiers     |
+| Support reminders          | About once a month, never while the user is busy                   |
+| Menu bar item              | The way back to Settings for an app with no Dock icon              |
+| Palette open timing        | One display-link tick per summon, kept in memory, never sent       |
+
+Calculator, Emoji and the launcher itself have no switch: they are the app. Each "show in
+launcher" sub-switch defaults on, but only matters once its feature is enabled.

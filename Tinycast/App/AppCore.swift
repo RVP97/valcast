@@ -155,6 +155,9 @@ final class AppCore {
         favorites: favorites, visibility: visibility, ranking: launcherRanking, aliases: aliases,
         paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
         core: self)
+    @ObservationIgnored private(set) lazy var paletteOpenTimer = PaletteOpenTimer()
+    @ObservationIgnored private(set) lazy var performanceCoordinator = PerformanceCoordinator(
+        openTimer: paletteOpenTimer, core: self)
     @ObservationIgnored private(set) lazy var roomCoordinator = RoomCoordinator(
         store: rooms, minimums: roomMinimums, ledger: roomParking, session: roomSession,
         settings: settings, appIndex: appIndex, hotKeys: hotKeys, favorites: favorites,
