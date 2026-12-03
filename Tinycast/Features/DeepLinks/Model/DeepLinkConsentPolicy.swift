@@ -63,7 +63,7 @@ enum DeepLinkConsentPolicy {
             .exportSettings, .importSettings, .importFromRaycast, .checkForUpdates, .settings, .about,
             .support, .showPerformance, .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses,
             .freePort, .searchContacts, .openNotch, .newShelf, .showShelves, .deduplicateFolder,
-            .folderRulesActivity:
+            .folderRulesActivity, .diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage:
             false
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory:
             false

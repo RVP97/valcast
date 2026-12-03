@@ -204,6 +204,10 @@ extension SettingsAnchor {
     static let mouseScrollModifiers = Self(tab: .mouseScroll, title: "Modifier Keys")
     static let mouseScrollButtons = Self(tab: .mouseScroll, title: "Mouse Buttons")
     static let mouseScrollExceptions = Self(tab: .mouseScroll, title: "Per-App Exceptions")
+    static let diskUsageEnable = Self(tab: .diskUsage, title: "Disk Usage")
+    static let diskUsageDisplay = Self(tab: .diskUsage, title: "Display & Scanning")
+    static let diskUsagePermissions = Self(tab: .diskUsage, title: "Permissions")
+    static let diskUsageCommands = Self(tab: .diskUsage, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

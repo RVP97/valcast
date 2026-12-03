@@ -90,6 +90,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case toggleSmoothScrolling = "command:toggle-smooth-scrolling"
     case toggleReverseMouseScroll = "command:toggle-reverse-mouse-scroll"
     case pauseMouseScrollForFrontmostApp = "command:pause-mouse-scroll-for-frontmost-app"
+    case diskUsageMap = "command:disk-usage-map"
+    case scanHomeDiskUsage = "command:scan-home-disk-usage"
+    case scanDownloadsDiskUsage = "command:scan-downloads-disk-usage"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -207,6 +210,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleSmoothScrolling: return "Toggle Smooth Scrolling"
         case .toggleReverseMouseScroll: return "Toggle Reverse Mouse Scroll"
         case .pauseMouseScrollForFrontmostApp: return "Pause Mouse Scroll for Frontmost App"
+        case .diskUsageMap: return "Disk Usage Map"
+        case .scanHomeDiskUsage: return "Scan Home Folder Disk Usage"
+        case .scanDownloadsDiskUsage: return "Scan Downloads Disk Usage"
         }
     }
 
@@ -295,6 +301,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleSmoothScrolling: return "computermouse.fill"
         case .toggleReverseMouseScroll: return "arrow.up.arrow.down.circle.fill"
         case .pauseMouseScrollForFrontmostApp: return "pause.circle.fill"
+        case .diskUsageMap: return "chart.pie.fill"
+        case .scanHomeDiskUsage: return "house.fill"
+        case .scanDownloadsDiskUsage: return "arrow.down.circle.fill"
         }
     }
 
@@ -340,6 +349,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .blue
         case .toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp:
             return .mint
+        case .diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage:
+            return .purple
         }
     }
 

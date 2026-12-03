@@ -1052,6 +1052,7 @@ run MenuBarTests           $L/SearchRelevance.swift \
 run ShelfTests             Tinycast/Features/Shelf/Model/*.swift
 run FolderRulesTests       Tinycast/Features/FolderRules/Model/*.swift
 run MouseScrollTests       Tinycast/Features/MouseScroll/Model/*.swift
+run DiskUsageTests         Tinycast/Features/DiskUsage/Model/*.swift Tinycast/Features/DiskUsage/Service/DiskBulkScanner.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"

@@ -45,7 +45,7 @@ enum SyncSettingScope {
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
             .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
-            .mouseScrollCommands:
+            .mouseScrollCommands, .diskUsageCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -87,7 +87,8 @@ enum SyncSettingScope {
             .mouseScrollAccelerationPercent, .mouseScrollHorizontalModifier,
             .mouseScrollBoostModifier, .mouseScrollBoostMultiplier, .mouseScrollBypassModifier,
             .mouseScrollSideButtons, .mouseScrollMiddleClickAction, .mouseScrollExceptionMode,
-            .mouseScrollAppRules:
+            .mouseScrollAppRules,
+            .diskUsageDefaultVisualization, .diskUsageSizeMetric, .diskUsageTreatPackagesAsFiles:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

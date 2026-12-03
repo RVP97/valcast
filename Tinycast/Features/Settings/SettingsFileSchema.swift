@@ -287,6 +287,10 @@ enum SettingsFileSchema {
         case .mouseScrollAppRules:
             return bind(settings, \.mouseScrollAppRules) { MouseScrollBounds.sanitizedRules($0) }
         case .mouseScrollCommands: return launcher.commandsBinding(for: key, owner: .mouseScroll)
+        case .diskUsageDefaultVisualization: return bind(settings, \.diskUsageDefaultVisualization)
+        case .diskUsageSizeMetric: return bind(settings, \.diskUsageSizeMetric)
+        case .diskUsageTreatPackagesAsFiles: return bind(settings, \.diskUsageTreatPackagesAsFiles)
+        case .diskUsageCommands: return launcher.commandsBinding(for: key, owner: .diskUsage)
         }
     }
 
@@ -333,6 +337,8 @@ extension MouseScrollAppRule: SettingsFileValue {
         ])
     }
 }
+extension DiskVisualizationMode: SettingsFileRawValue {}
+extension DiskSizeMetric: SettingsFileRawValue {}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

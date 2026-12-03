@@ -82,8 +82,12 @@ struct TinycastApp: App {
                 .keyboardShortcut(",")
         }
         CommandGroup(replacing: .appTermination) {
-            Button("Close Window") { _ = AppCore.shared.aiChatCoordinator.closeWindowIfKey() }
-                .keyboardShortcut("q")
+            Button("Close Window") {
+                if !AppCore.shared.aiChatCoordinator.closeWindowIfKey() {
+                    _ = AppCore.shared.diskUsageCoordinator.closeWindowIfKey()
+                }
+            }
+            .keyboardShortcut("q")
         }
     }
 }

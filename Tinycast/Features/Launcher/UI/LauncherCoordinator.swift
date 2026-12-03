@@ -363,6 +363,15 @@ final class LauncherCoordinator {
         case .pauseMouseScrollForFrontmostApp:
             dismissPalette()
             core.mouseScrollCoordinator.toggleFrontmostAppPause()
+        case .diskUsageMap:
+            dismissPalette()
+            core.diskUsageCoordinator.showHome()
+        case .scanHomeDiskUsage:
+            dismissPalette()
+            core.diskUsageCoordinator.scanHomeFolder()
+        case .scanDownloadsDiskUsage:
+            dismissPalette()
+            core.diskUsageCoordinator.scanDownloadsFolder()
         }
     }
 

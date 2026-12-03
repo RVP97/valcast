@@ -212,4 +212,8 @@ enum AppSettingsKey: String, CaseIterable {
     case mouseScrollMiddleClickAction = "mouseScrollMiddleClickAction"
     case mouseScrollExceptionMode = "mouseScrollExceptionMode"
     case mouseScrollAppRules = "mouseScrollAppRules"
+    case diskUsageEnabled = "diskUsageEnabled"
+    case diskUsageDefaultVisualization = "diskUsageDefaultVisualization"
+    case diskUsageSizeMetric = "diskUsageSizeMetric"
+    case diskUsageTreatPackagesAsFiles = "diskUsageTreatPackagesAsFiles"
 }

@@ -50,7 +50,7 @@ struct SettingsFileTests {
                 "quickActions", "dictation", "fileSearch", "notes", "snippets", "navigation",
                 "windowManagement", "clipboard", "emoji", "calendar", "screenCapture", "extensions",
                 "browser", "utilities", "contacts", "notch", "menuBar", "keepAwake", "shelf",
-                "folderRules", "mouseScroll"
+                "folderRules", "mouseScroll", "diskUsage"
             ])
 
         // A file that could switch one of these on would grant what only the app may ask for.
@@ -59,7 +59,8 @@ struct SettingsFileTests {
             "calendar.autoJoinMeetings", "calendar.cameraPreview", "quickActions.enabled",
             "ai.mcpEnabled", "mcp.enabled", "clipboard.textSearchEnabled", "dictation.enabled",
             "browser.enabled", "screenCapture.enabled", "scriptCommands.enabled", "contacts.enabled",
-            "menuBar.enabled", "shelf.enabled", "folderRules.enabled", "mouseScroll.enabled"
+            "menuBar.enabled", "shelf.enabled", "folderRules.enabled", "mouseScroll.enabled",
+            "diskUsage.enabled"
         ]
         check(
             "no capability grant has a settings.json key",

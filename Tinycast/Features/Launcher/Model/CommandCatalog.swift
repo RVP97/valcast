@@ -91,6 +91,8 @@ extension SettingsTab {
             [.runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity]
         case .mouseScroll:
             [.toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp]
+        case .diskUsage:
+            [.diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage]
         default: []
         }
     }

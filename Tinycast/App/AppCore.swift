@@ -297,6 +297,7 @@ final class AppCore {
         store: folderRulesStore, settings: settings, appIndex: appIndex,
         paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var mouseScrollCoordinator = MouseScrollCoordinator(
+    @ObservationIgnored private(set) lazy var diskUsageCoordinator = DiskUsageCoordinator(
         settings: settings, appIndex: appIndex, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
@@ -425,6 +426,7 @@ final class AppCore {
             shelfCoordinator.applyEnabled()
             folderRulesCoordinator.applyEnabled()
             mouseScrollCoordinator.applyEnabled()
+            diskUsageCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -768,6 +770,7 @@ final class AppCore {
             if settings.menuBarEnabled { menuBarCoordinator.prepareForTermination() }
             folderRulesCoordinator.prepareForTermination()
             mouseScrollCoordinator.prepareForTermination()
+            diskUsageCoordinator.prepareForTermination()
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1024,6 +1027,7 @@ final class AppCore {
                 _ = $0.mouseScrollExceptionMode
                 _ = $0.mouseScrollAppRules
             }, reproject: { $0.mouseScrollCoordinator.applyConfiguration() })
+        track({ _ = $0.diskUsageEnabled }, reproject: { $0.diskUsageCoordinator.applyEnabled() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

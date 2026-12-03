@@ -208,6 +208,10 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case mouseScrollExceptionMode = "mouseScroll.exceptionMode"
     case mouseScrollAppRules = "mouseScroll.appRules"
     case mouseScrollCommands = "mouseScroll.commands"
+    case diskUsageDefaultVisualization = "diskUsage.defaultVisualization"
+    case diskUsageSizeMetric = "diskUsage.sizeMetric"
+    case diskUsageTreatPackagesAsFiles = "diskUsage.treatPackagesAsFiles"
+    case diskUsageCommands = "diskUsage.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

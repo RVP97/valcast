@@ -360,6 +360,14 @@ enum SettingsBackupCoverage {
         AppSettingsKey.notchShowsTimerFinishedHUD.rawValue:
             "Notch preferences stay local until backup supports them.",
         AppSettingsKey.menuBarEnabled.rawValue:
-            "Menu bar monitoring and status-item manipulation are opt-in on this Mac; a backup must not enable them."
+            "Menu bar monitoring and status-item manipulation are opt-in on this Mac; a backup must not enable them.",
+        AppSettingsKey.diskUsageEnabled.rawValue:
+            "Local opt-in utility; an import must not enable disk scanning commands on this Mac.",
+        AppSettingsKey.diskUsageDefaultVisualization.rawValue:
+            "Disk Usage preferences stay local until backup supports them.",
+        AppSettingsKey.diskUsageSizeMetric.rawValue:
+            "Disk Usage preferences stay local until backup supports them.",
+        AppSettingsKey.diskUsageTreatPackagesAsFiles.rawValue:
+            "Disk Usage preferences stay local until backup supports them."
     ]
 }

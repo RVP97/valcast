@@ -43,6 +43,7 @@ struct SettingsDetailView: View {
             case .shelf: ShelfSettingsView()
             case .folderRules: FolderRulesSettingsView()
             case .mouseScroll: MouseScrollSettingsView()
+            case .diskUsage: DiskUsageSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
