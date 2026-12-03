@@ -141,7 +141,6 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case utilitiesCommands = "utilities.commands"
     case contactsShowInLauncher = "contacts.showInLauncher"
     case contactsCommands = "contacts.commands"
-    case shelfEnabled = "shelf.enabled"
     case shelfShakeToSummon = "shelf.shakeToSummon"
     case shelfShakeSensitivity = "shelf.shakeSensitivity"
     case shelfShakeModifier = "shelf.shakeModifier"

@@ -349,7 +349,7 @@ Tinycast/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
     Launcher/ Clipboard/ Calculator/ Calendar/ Emoji/ FileSearch/ MenuSearch/ Notes/
     Quicklinks/ Snippets/ Uninstall/ SystemActions/ CustomCommands/ HotKeys/ Backup/
-    WindowManagement/ Onboarding/ Updates/ Support/ AI/ Browser/ Settings/
+    WindowManagement/ Onboarding/ Updates/ Support/ AI/ Browser/ Shelf/ Settings/
     Extensions/
         Model/      pure: the harness inputs
         Service/    effects: stores, monitors, runners, AppKit glue

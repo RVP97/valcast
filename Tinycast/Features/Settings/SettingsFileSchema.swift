@@ -188,7 +188,6 @@ enum SettingsFileSchema {
         case .utilitiesCommands: return launcher.commandsBinding(for: key, owner: .utilities)
         case .contactsShowInLauncher: return bind(settings, \.contactsShowInLauncher)
         case .contactsCommands: return launcher.commandsBinding(for: key, owner: .contacts)
-        case .shelfEnabled: return bind(settings, \.shelfEnabled)
         case .shelfShakeToSummon: return bind(settings, \.shelfShakeToSummon)
         case .shelfShakeSensitivity: return bind(settings, \.shelfShakeSensitivity)
         case .shelfShakeModifier: return bind(settings, \.shelfShakeModifier)
