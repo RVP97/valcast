@@ -546,7 +546,7 @@ enum ScratchpadUnitCatalog {
             return fromMeters(meters, unit: to, css: css)
         }
 
-        // `pt` resolves to CSS points by default, so allow volume conversions to reinterpret it as pint.
+        // `pt` defaults to CSS points; reinterpret as pint when paired with a volume unit.
         if from.category == .volume && to.id == "pt" {
             if let pint = byID["pt_vol"] {
                 return value * from.toBase / pint.toBase

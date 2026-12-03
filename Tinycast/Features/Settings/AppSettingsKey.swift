@@ -276,4 +276,13 @@ enum AppSettingsKey: String, CaseIterable {
     case keyboardCleanOverlayPlacement = "keyboardCleanOverlayPlacement"
     case keyboardCleanPlaysSound = "keyboardCleanPlaysSound"
     case keyboardCleanShowInMenuBar = "keyboardCleanShowInMenuBar"
+    case scratchpadCalcEnabled = "scratchpadCalcEnabled"
+    case scratchpadCalcShowInMenuBar = "scratchpadCalcShowInMenuBar"
+    case scratchpadCalcFloatOnTop = "scratchpadCalcFloatOnTop"
+    case scratchpadCalcFontSize = "scratchpadCalcFontSize"
+    case scratchpadCalcDefaultCurrency = "scratchpadCalcDefaultCurrency"
+    case scratchpadCalcPrecision = "scratchpadCalcPrecision"
+    case scratchpadCalcGroupThousands = "scratchpadCalcGroupThousands"
+    case scratchpadCalcCSSBaseFontSize = "scratchpadCalcCSSBaseFontSize"
+    case scratchpadCalcScreenPPI = "scratchpadCalcScreenPPI"
 }

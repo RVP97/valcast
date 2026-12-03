@@ -207,7 +207,7 @@ final class ScratchpadCalcCoordinator {
         let exported = ScratchpadSheetEngine.exportPlainText(
             text: store.activeContent, result: sheetResult)
         writeToPasteboard(exported)
-        core.showMessage(String(localized: "Copied sheet with results"), symbol: "doc.on.clipboard")
+        core.showMessage(String(localized: "Copied sheet with results"))
     }
 
     func exportSheet(asMarkdown: Bool) {
@@ -227,9 +227,9 @@ final class ScratchpadCalcCoordinator {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try body.write(to: url, atomically: true, encoding: .utf8)
-            core.showMessage(String(localized: "Exported \(title).\(ext)"), symbol: "square.and.arrow.up")
+            core.showMessage(String(localized: "Exported \(title).\(ext)"))
         } catch {
-            core.reportFailure(error.localizedDescription)
+            core.showMessage(error.localizedDescription, tone: .danger)
         }
     }
 
@@ -238,7 +238,7 @@ final class ScratchpadCalcCoordinator {
     }
 
     func openSettings() {
-        core.settingsCoordinator.show(tab: .scratchpadCalc)
+        core.settingsCoordinator.show(SettingsRequest(tab: .scratchpadCalc))
     }
 
     func prepareForTermination() {

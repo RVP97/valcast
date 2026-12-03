@@ -108,7 +108,7 @@ enum ScratchpadLexer {
                 continue
             }
 
-            // Numbers (including 0x..., 0b..., 0o..., scientific 1.5e6, comma-grouped, compact k/M/B/T)
+            // Numbers: hex, bin, oct, scientific, comma-grouped, and compact k/M/B/T.
             if isDigit(cu) || (cu == 46 && i + 1 < chars.count && isDigit(chars[i + 1])) {
                 let end = scanNumberUTF16(chars, from: i)
                 spans.append(.init(utf16Range: NSRange(location: i, length: end - i), kind: .number))

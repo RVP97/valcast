@@ -116,6 +116,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case switchDefaultBrowser = "command:switch-default-browser"
     case cleanKeyboard = "command:clean-keyboard"
     case cleanKeyboardAndTrackpad = "command:clean-keyboard-and-trackpad"
+    case scratchpadCalc = "command:scratchpad-calc"
+    case newCalculationSheet = "command:new-calculation-sheet"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -259,6 +261,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .switchDefaultBrowser: return "Switch Default Browser"
         case .cleanKeyboard: return "Clean Keyboard"
         case .cleanKeyboardAndTrackpad: return "Clean Keyboard & Trackpad"
+        case .scratchpadCalc: return "Calculator Scratchpad"
+        case .newCalculationSheet: return "New Calculation Sheet"
         }
     }
 
@@ -372,6 +376,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .switchDefaultBrowser: return "globe"
         case .cleanKeyboard: return "keyboard.fill"
         case .cleanKeyboardAndTrackpad: return "lock.shield.fill"
+        case .scratchpadCalc: return "plus.forwardslash.minus"
+        case .newCalculationSheet: return "doc.badge.plus"
         }
     }
 
@@ -435,6 +441,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .blue
         case .cleanKeyboard, .cleanKeyboardAndTrackpad:
             return .cyan
+        case .scratchpadCalc, .newCalculationSheet:
+            return .orange
         }
     }
 

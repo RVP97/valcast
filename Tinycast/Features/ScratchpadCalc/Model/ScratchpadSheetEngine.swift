@@ -81,7 +81,7 @@ enum ScratchpadSheetEngine {
             let assignment = parseAssignment(trimmed)
             let exprToEval = assignment?.rhs ?? trimmed
 
-            // Self-reference guard: hide the variable being defined if it wasn't defined previously.
+            // Snapshot context before assignment so undefined self-references evaluate to nil.
             let evalContext = context
             let value = ScratchpadExpressionEvaluator.evaluate(exprToEval, context: evalContext)
 

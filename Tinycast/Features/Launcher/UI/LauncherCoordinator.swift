@@ -431,6 +431,12 @@ final class LauncherCoordinator {
         case .cleanKeyboardAndTrackpad:
             dismissPalette()
             core.keyboardCleanCoordinator.startCleaning(lockPointer: true)
+        case .scratchpadCalc:
+            dismissPalette()
+            core.scratchpadCalcCoordinator.toggleWindow()
+        case .newCalculationSheet:
+            dismissPalette()
+            core.scratchpadCalcCoordinator.createNewSheet(openWindow: true)
         }
     }
 

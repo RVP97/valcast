@@ -112,6 +112,7 @@ enum SettingsSearchCatalog {
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
         + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
         + bluetooth + audio + keystrokeOverlay + idleApps + defaultApps + keyboardClean
+        + scratchpadCalc
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1372,5 +1373,47 @@ enum SettingsSearchCatalog {
         .init(
             .keyboardCleanFeedback, "Show in menu bar",
             keywords: ["status item", "menubar", "icon", "countdown"])
+    ]
+
+    private static let scratchpadCalc: [SettingsSearchEntry] = [
+        .init(
+            pane: .scratchpadCalc,
+            keywords: [
+                "numi", "soulver", "calculator", "scratchpad", "notepad", "units", "currency",
+                "math", "percentages", "variables", "css", "ppi", "timezone", "color"
+            ]),
+        .init(
+            .scratchpadCalcEnable, "Enable Calculator Scratchpad",
+            keywords: ["numi", "calculator", "scratchpad", "notepad", "turn on"]),
+        .init(
+            .scratchpadCalcEnable, "Quick actions",
+            keywords: ["open scratchpad", "new sheet", "calculate"]),
+        .init(
+            group: .scratchpadCalcCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "calculator scratchpad", "new calculation sheet"]),
+        .init(
+            .scratchpadCalcWindow, "Show in Menu Bar",
+            keywords: ["status item", "menubar", "popover", "dropdown", "icon"]),
+        .init(
+            .scratchpadCalcWindow, "Float above other windows",
+            keywords: ["pin", "always on top", "floating", "window"]),
+        .init(
+            .scratchpadCalcWindow, "Editor font size",
+            keywords: ["font", "text size", "zoom", "pt"]),
+        .init(
+            .scratchpadCalcFormatting, "Default currency for $",
+            keywords: ["dollar", "usd", "mxn", "eur", "currency", "exchange rate"]),
+        .init(
+            .scratchpadCalcFormatting, "Decimal precision",
+            keywords: ["digits", "rounding", "decimals", "places"]),
+        .init(
+            .scratchpadCalcFormatting, "Group thousands",
+            keywords: ["commas", "separator", "formatting", "numbers"]),
+        .init(
+            .scratchpadCalcFormatting, "CSS base font size",
+            keywords: ["em", "rem", "px", "typography", "css"]),
+        .init(
+            .scratchpadCalcFormatting, "Screen PPI",
+            keywords: ["dpi", "ppi", "pixels", "inches", "pt", "css"])
     ]
 }

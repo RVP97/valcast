@@ -311,7 +311,7 @@ enum ScratchpadDateTime {
         guard lowerText.contains(":") || lowerText.contains("am") || lowerText.contains("pm") else {
             return nil
         }
-        guard let match = timeOfDayRegex.firstMatch(
+        guard let match = timeOfDayRegex?.firstMatch(
             in: text, range: NSRange(text.startIndex..<text.endIndex, in: text))
         else { return nil }
 
@@ -359,16 +359,17 @@ enum ScratchpadDateTime {
         return ParsedDateTime(date: date, timeZone: sourceTZ, showDate: false, showTime: true)
     }
 
-    private static let timeOfDayRegex = try! NSRegularExpression(
+    private static let timeOfDayRegex = try? NSRegularExpression(
         pattern: #"^(\d{1,2})(?::(\d{2}))?(?::(\d{2}))?\s*(am|pm)?(?:\s+(.+))?$"#,
         options: .caseInsensitive)
 
-    private static let isoDateRegex = try! NSRegularExpression(pattern: #"^(\d{4})-(\d{1,2})-(\d{1,2})$"#)
+    private static let isoDateRegex = try? NSRegularExpression(
+        pattern: #"^(\d{4})-(\d{1,2})-(\d{1,2})$"#)
 
     private static func parseISODate(_ text: String, calendar: Calendar, timeZone: TimeZone) -> Date? {
         guard text.count >= 8, text.count <= 10, text.contains("-") else { return nil }
         let nsRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        guard let match = isoDateRegex.firstMatch(in: text, range: nsRange) else { return nil }
+        guard let match = isoDateRegex?.firstMatch(in: text, range: nsRange) else { return nil }
         guard let yRange = Range(match.range(at: 1), in: text),
             let mRange = Range(match.range(at: 2), in: text),
             let dRange = Range(match.range(at: 3), in: text),

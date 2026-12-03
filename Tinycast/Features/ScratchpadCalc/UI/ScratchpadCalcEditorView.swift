@@ -178,11 +178,16 @@ final class ScratchpadCalcSplitView: NSView {
         resultsView.textStorage = textStorage
         resultsView.textView = textView
 
-        frameObserver = NotificationToken.observe(
-            name: NSView.frameDidChangeNotification, object: scrollView.contentView
-        ) { [weak self] _ in
-            Task { @MainActor in self?.layoutSplit() }
-        }
+        frameObserver = NotificationToken(
+            NotificationCenter.default.addObserver(
+                forName: NSView.frameDidChangeNotification,
+                object: scrollView.contentView,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.layoutSplit() }
+            },
+            center: .default
+        )
         scrollView.contentView.postsFrameChangedNotifications = true
         applyFontSize(15)
     }

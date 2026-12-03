@@ -47,7 +47,7 @@ enum SyncSettingScope {
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
             .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
             .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands, .defaultAppsCommands,
-            .keyboardCleanCommands:
+            .keyboardCleanCommands, .scratchpadCalcCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -107,7 +107,11 @@ enum SyncSettingScope {
             .idleAppsNotifyHUD,
             .keyboardCleanAutoUnlockSeconds, .keyboardCleanUnlockShortcut,
             .keyboardCleanLockPointerByDefault, .keyboardCleanOverlayPlacement,
-            .keyboardCleanPlaysSound, .keyboardCleanShowInMenuBar:
+            .keyboardCleanPlaysSound, .keyboardCleanShowInMenuBar,
+            .scratchpadCalcShowInMenuBar, .scratchpadCalcFloatOnTop,
+            .scratchpadCalcFontSize, .scratchpadCalcDefaultCurrency,
+            .scratchpadCalcPrecision, .scratchpadCalcGroupThousands,
+            .scratchpadCalcCSSBaseFontSize, .scratchpadCalcScreenPPI:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

@@ -285,7 +285,7 @@ enum ScratchpadExpressionEvaluator {
                 else { return nil }
                 return .quantity(converted, unit: toUnit)
             }
-            // Bare number converted to a unit (e.g., `255 in hex` already handled; `100 in EUR` attaches).
+            // Bare number converted to a unit attaches that unit directly.
             return .quantity(raw, unit: toUnit)
         case (.color(let color), .color(let fmt)):
             return .color(color.converted(to: fmt))
@@ -868,7 +868,7 @@ enum ScratchpadExpressionEvaluator {
                     value = .percent(v)
                     continue
                 }
-                // Trailing unit or currency attached to a number: `5 m`, `30 cm`, `50 EUR`, `100 km/h`
+                // Attach trailing unit or currency (`5 m`, `50 EUR`, `100 km/h`).
                 if case .number(let v, nil, false, let d) = value,
                     case .ident(let word) = current
                 {
@@ -926,7 +926,7 @@ enum ScratchpadExpressionEvaluator {
             case .ident(let word):
                 let lower = word.lowercased()
 
-                // Function calls (`sum(...)` needs parens so bare `sum`/`avg` resolve as block aggregates).
+                // Require parens for `sum`/`avg` calls so bare keywords aggregate the block.
                 let nextIsParen = (pos + 1 < tokens.count) && (tokens[pos + 1] == .lparen)
                 let isAggregateName = lower == "sum" || lower == "avg" || lower == "average"
                 if isFunctionName(lower) && (!isAggregateName || nextIsParen) {
@@ -935,7 +935,7 @@ enum ScratchpadExpressionEvaluator {
                     return parseFunctionCall(name: lower)
                 }
 
-                // User-defined variables ALWAYS take precedence over built-in aggregates (`total`, `sum`, etc.)
+                // User variables take precedence over built-in aggregates (`total`, `sum`).
                 if let varVal = context.variables[word] ?? context.variables[lower] {
                     advance()
                     consumedMeaningful = true
@@ -1196,7 +1196,7 @@ enum ScratchpadExpressionEvaluator {
 
         // MARK: - Prose Skipping & Lookup Helpers
 
-        /// Skips leading prose before a value, never skipping an undefined identifier before `+`/`-`/`*`/`/`.
+        /// Skips leading prose, keeping undefined identifiers before arithmetic operators.
         private mutating func skipLeadingProse() {
             while case .ident(let word) = current, isSkippableProseWord(word) {
                 if pos + 1 < tokens.count {
@@ -1238,7 +1238,7 @@ enum ScratchpadExpressionEvaluator {
             }
         }
 
-        /// Skips trailing prose words after a valid expression (e.g. `+ 15% tip`, `- 10% discount`).
+        /// Skips trailing prose words after an expression (`+ 15% tip`, `- 10% discount`).
         private mutating func skipTrailingProse() {
             while case .ident(let word) = current, isSkippableProseWord(word) {
                 skippedProseCount += 1

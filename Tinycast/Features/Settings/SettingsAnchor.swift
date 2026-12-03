@@ -246,6 +246,10 @@ extension SettingsAnchor {
     static let keyboardCleanCommands = Self(tab: .keyboardClean, title: "Commands")
     static let keyboardCleanSafety = Self(tab: .keyboardClean, title: "Safety & Unlock")
     static let keyboardCleanFeedback = Self(tab: .keyboardClean, title: "Overlay & Feedback")
+    static let scratchpadCalcEnable = Self(tab: .scratchpadCalc, title: "Scratchpad Calc")
+    static let scratchpadCalcCommands = Self(tab: .scratchpadCalc, title: "Commands")
+    static let scratchpadCalcWindow = Self(tab: .scratchpadCalc, title: "Window & Menu Bar")
+    static let scratchpadCalcFormatting = Self(tab: .scratchpadCalc, title: "Calculation & Formatting")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

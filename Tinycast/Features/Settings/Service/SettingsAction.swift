@@ -59,10 +59,13 @@ enum SettingsAction: Codable, Sendable {
     case runIdleAppsCheckNow
     case reopenLastAutoQuitApp
     case startKeyboardClean(lockPointer: Bool)
+    case openScratchpadCalc
+    case newScratchpadCalcSheet
 
     var presentsWindow: Bool {
         switch self {
-        case .showSupport, .showOnboarding, .openDiskUsage: true
+        case .showSupport, .showOnboarding, .openDiskUsage, .openScratchpadCalc,
+            .newScratchpadCalcSheet: true
         default: false
         }
     }

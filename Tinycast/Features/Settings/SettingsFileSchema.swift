@@ -363,6 +363,24 @@ enum SettingsFileSchema {
         case .keyboardCleanShowInMenuBar: return bind(settings, \.keyboardCleanShowInMenuBar)
         case .keyboardCleanCommands:
             return launcher.commandsBinding(for: key, owner: .keyboardClean)
+        case .scratchpadCalcShowInMenuBar:
+            return bind(settings, \.scratchpadCalcShowInMenuBar)
+        case .scratchpadCalcFloatOnTop:
+            return bind(settings, \.scratchpadCalcFloatOnTop)
+        case .scratchpadCalcFontSize:
+            return bind(settings, \.scratchpadCalcFontSize) { min(max($0, 12), 24) }
+        case .scratchpadCalcDefaultCurrency:
+            return bind(settings, \.scratchpadCalcDefaultCurrency)
+        case .scratchpadCalcPrecision:
+            return bind(settings, \.scratchpadCalcPrecision) { min(max($0, 0), 8) }
+        case .scratchpadCalcGroupThousands:
+            return bind(settings, \.scratchpadCalcGroupThousands)
+        case .scratchpadCalcCSSBaseFontSize:
+            return bind(settings, \.scratchpadCalcCSSBaseFontSize) { min(max($0, 8), 32) }
+        case .scratchpadCalcScreenPPI:
+            return bind(settings, \.scratchpadCalcScreenPPI) { min(max($0, 36), 600) }
+        case .scratchpadCalcCommands:
+            return launcher.commandsBinding(for: key, owner: .scratchpadCalc)
         }
     }
 
