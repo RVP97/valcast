@@ -292,6 +292,7 @@ final class AppCore {
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var shelfCoordinator = ShelfCoordinator(
         store: ShelfStore(), settings: settings, appIndex: appIndex,
+        paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var folderRulesCoordinator = FolderRulesCoordinator(
         store: folderRulesStore, settings: settings, appIndex: appIndex,
         paletteCoordinator: paletteCoordinator, core: self)

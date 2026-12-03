@@ -36,6 +36,10 @@ final class NotchCoordinator {
         self.appIndex = appIndex
         self.core = core
         self.dropTarget = defaultDropTray
+        defaultDropTray.onAcceptURLs = { [weak self] urls in
+            guard let self, self.settings.shelfEnabled else { return }
+            self.core.shelfCoordinator.addToFrontmostShelf(urls: urls)
+        }
     }
 
     var modules: [any NotchModule] {

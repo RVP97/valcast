@@ -1038,6 +1038,8 @@ final class AppSettings {
         didSet {
             defaults.set(shelfDefaultResizePreset.rawValue, forKey: Key.shelfDefaultResizePreset.rawValue)
         }
+    }
+
     /// Consent as well as a switch: no folder is watched or modified while it is off.
     var folderRulesEnabled: Bool {
         didSet { defaults.set(folderRulesEnabled, forKey: Key.folderRulesEnabled.rawValue) }

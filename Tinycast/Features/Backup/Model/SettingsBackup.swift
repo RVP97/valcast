@@ -34,6 +34,7 @@ struct SettingsBackup: Codable {
         var colorPickerEnabled: Bool?
         var colorPickerFormat: String?
         var showInMenuBar: Bool?
+        var showInDock: Bool?
         var automaticallyCheckForUpdates: Bool?
         var popToRootSeconds: Int?
         var escapeKeyBehavior: String?

@@ -20,6 +20,7 @@ extension SettingsBackup {
             colorPickerEnabled: s.colorPickerEnabled,
             colorPickerFormat: s.colorPickerFormat,
             showInMenuBar: s.showInMenuBar,
+            showInDock: s.showInDock,
             automaticallyCheckForUpdates: s.automaticallyCheckForUpdates,
             popToRootSeconds: s.popToRootTimeout.rawValue,
             escapeKeyBehavior: s.escapeKeyBehavior.rawValue,
@@ -250,6 +251,10 @@ extension SettingsBackup {
         }
         if let show = s.showInMenuBar {
             settings.showInMenuBar = show
+            count += 1
+        }
+        if let show = s.showInDock {
+            settings.showInDock = show
             count += 1
         }
         if let automaticallyCheck = s.automaticallyCheckForUpdates {
