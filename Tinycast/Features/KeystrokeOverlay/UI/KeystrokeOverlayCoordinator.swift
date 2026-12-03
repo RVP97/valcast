@@ -205,11 +205,12 @@ final class KeystrokeOverlayCoordinator {
     private func startEventMonitor() {
         let monitor = eventMonitor ?? KeystrokeEventMonitor()
         eventMonitor = monitor
-        monitor.start(includeMouseClicks: settings.keystrokeOverlayShowMouseClicks) {
-            [weak self] event, mouseLocation, frontmostBundleID in
-            self?.handleCapturedEvent(
-                event, mouseLocation: mouseLocation, frontmostBundleID: frontmostBundleID)
-        }
+        monitor.start(
+            includeMouseClicks: settings.keystrokeOverlayShowMouseClicks,
+            onEvent: { [weak self] event, mouseLocation, frontmostBundleID in
+                self?.handleCapturedEvent(
+                    event, mouseLocation: mouseLocation, frontmostBundleID: frontmostBundleID)
+            })
     }
 
     private func handleCapturedEvent(

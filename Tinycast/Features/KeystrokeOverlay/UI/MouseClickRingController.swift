@@ -52,8 +52,8 @@ final class MouseClickRingController {
 
         panel.orderFrontRegardless()
         dismissTask = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(Int(Self.rippleDuration * 1000) + 40)) }
-            catch { return }
+            let milliseconds = Int(Self.rippleDuration * 1000) + 40
+            do { try await Task.sleep(for: .milliseconds(milliseconds)) } catch { return }
             guard let self, self.generation == currentGeneration else { return }
             self.panel?.orderOut(nil)
         }

@@ -149,6 +149,11 @@ Where a number has a special case, the case is a word:
 | `audio.menuBarStyle`                    | `"off"`, `"unified"`, `"micIndicator"`, `"both"`                            |
 | `audio.micMuteMode`                     | `"toggle"`, `"pushToTalk"`, `"pushToMute"`                                  |
 | `audio.micBadgeCorner`                  | `"topRight"`, `"topLeft"`, `"bottomRight"`, `"bottomLeft"`                  |
+| `keystrokeOverlay.captureMode`          | `"shortcutsOnly"`, `"allKeystrokes"`                                        |
+| `keystrokeOverlay.theme`                | `"liquidGlass"`, `"keycaps"`, `"minimalPill"`                               |
+| `keystrokeOverlay.size`                 | `"small"`, `"medium"`, `"large"`                                            |
+| `keystrokeOverlay.anchor`               | `"bottomLeft"`, `"bottomCenter"`, `"bottomRight"`, `"topLeft"`, `"topCenter"`, `"topRight"` |
+| `keystrokeOverlay.displayTarget`        | `"active"`, `"primary"`                                                     |
 
 On first launch, `general.language` is set to the primary system language if supported, otherwise
 `"en"`. That explicit choice is saved; later system-language changes do not change it.
