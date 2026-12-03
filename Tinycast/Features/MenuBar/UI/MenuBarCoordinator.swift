@@ -1,0 +1,657 @@
+import AppKit
+import Observation
+
+/// Owns the Menu Bar Manager lifecycle, dividers, triggers, floating panel, and item search.
+@MainActor
+@Observable
+final class MenuBarCoordinator {
+    let searchSession = MenuBarSearchSession()
+
+    private let settings: AppSettings
+    private let appIndex: AppIndex
+    private let paletteCoordinator: PaletteCoordinator
+    private unowned let core: AppCore
+
+    @ObservationIgnored private let statusItems = MenuBarStatusItemsController()
+    @ObservationIgnored private let eventMonitor = MenuBarEventMonitor()
+    @ObservationIgnored private let panelController = MenuBarPanelController()
+
+    @ObservationIgnored private var machine = MenuBarVisibilityMachine()
+    @ObservationIgnored private var rehideTask: Task<Void, Never>?
+    @ObservationIgnored private var hoverTask: Task<Void, Never>?
+    @ObservationIgnored private var panelCaptureTask: Task<Void, Never>?
+    @ObservationIgnored private var forwardTask: Task<Void, Never>?
+
+    @ObservationIgnored private var hoverEnteredAt: Date?
+    @ObservationIgnored private var lastScrollTriggerAt: Date?
+    @ObservationIgnored private var lastActivityAt = Date.now
+    @ObservationIgnored private var isMouseInMenuBar = false
+    @ObservationIgnored private var isMouseInPanel = false
+    @ObservationIgnored private var isCommandDragging = false
+    @ObservationIgnored private var isForwardingClick = false
+    @ObservationIgnored private var didNotifyPanelFallback = false
+
+    init(
+        settings: AppSettings,
+        appIndex: AppIndex,
+        paletteCoordinator: PaletteCoordinator,
+        core: AppCore
+    ) {
+        self.settings = settings
+        self.appIndex = appIndex
+        self.paletteCoordinator = paletteCoordinator
+        self.core = core
+
+        statusItems.onToggle = { [weak self] optionPressed in
+            self?.toggleHidden(optionPressed: optionPressed)
+        }
+        statusItems.onShowAlwaysHidden = { [weak self] in
+            self?.showAlwaysHidden()
+        }
+        statusItems.onSearchItems = { [weak self] in
+            self?.showSearch()
+        }
+        statusItems.onOpenSettings = { [weak self] in
+            self?.core.settingsCoordinator.showSettings(tab: .menuBar)
+        }
+
+        panelController.onActivate = { [weak self] item, rightClick in
+            self?.activate(item, rightClick: rightClick)
+        }
+        panelController.onHoverChanged = { [weak self] hovered in
+            self?.handlePanelHoverChanged(hovered)
+        }
+
+        eventMonitor.onMouseMoved = { [weak self] location, modifiers in
+            self?.handleMouseMoved(at: location, modifiers: modifiers)
+        }
+        eventMonitor.onMouseDown = { [weak self] location, isRight, modifiers in
+            self?.handleMouseDown(at: location, isRight: isRight, modifiers: modifiers)
+        }
+        eventMonitor.onScroll = { [weak self] location, deltaX, deltaY in
+            self?.handleScroll(at: location, deltaX: deltaX, deltaY: deltaY)
+        }
+        eventMonitor.onEscapeKey = { [weak self] in
+            self?.collapse()
+        }
+    }
+
+    // MARK: - Lifecycle
+
+    /// Zero status items, monitors, timers, or scans stay alive while disabled.
+    func applyEnabled() {
+        let enabled = settings.menuBarEnabled
+        appIndex.setCommandsVisible(
+            [.toggleHiddenMenuBarItems, .showAlwaysHiddenMenuBarItems, .searchMenuBarIcons],
+            enabled)
+
+        guard enabled else {
+            tearDown()
+            if core.palette.mode == .menuBarItems {
+                core.palette.prepare(mode: .launcher)
+            }
+            return
+        }
+
+        didNotifyPanelFallback = false
+        syncMachineConfiguration()
+        statusItems.install(
+            toggleIcon: settings.menuBarToggleIcon,
+            alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled,
+            isExpanded: machine.state.isRevealed)
+        applyDividerLengths()
+        updateEventMonitors()
+    }
+
+    func applySettings() {
+        guard settings.menuBarEnabled else { return }
+        syncMachineConfiguration()
+        statusItems.applyAlwaysHiddenDividerPresence(settings.menuBarAlwaysHiddenEnabled)
+        statusItems.updateToggleAppearance(
+            icon: settings.menuBarToggleIcon,
+            isExpanded: machine.state.isRevealed)
+        if !machine.state.showsPanel {
+            panelController.hide()
+        }
+        applyDividerLengths()
+        updateEventMonitors()
+        if machine.state.isRevealed {
+            scheduleRehideCheck()
+        } else {
+            cancelRehideTask()
+        }
+    }
+
+    func resetDividerPositions() {
+        guard settings.menuBarEnabled else { return }
+        cancelTransientTasks()
+        panelController.hide()
+        machine.collapse()
+        statusItems.resetPositions(
+            toggleIcon: settings.menuBarToggleIcon,
+            alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled)
+        applyDividerLengths()
+        updateEventMonitors()
+        core.showMessage(String(localized: "Menu Bar Dividers Reset"))
+    }
+
+    func prepareForTermination() {
+        tearDown()
+    }
+
+    // MARK: - User Actions
+
+    func toggleHidden(optionPressed: Bool = false) {
+        guard ensureEnabled() else { return }
+        dismissPaletteIfNeeded()
+        syncMachineConfiguration()
+        let transition = machine.toggleHidden(optionPressed: optionPressed)
+        applyTransition(transition)
+    }
+
+    func showAlwaysHidden() {
+        guard ensureEnabled() else { return }
+        dismissPaletteIfNeeded()
+        syncMachineConfiguration()
+        let transition = machine.showAlwaysHidden()
+        applyTransition(transition)
+    }
+
+    func collapse() {
+        guard machine.state.isRevealed || panelController.isVisible else { return }
+        cancelTransientTasks()
+        panelController.hide()
+        machine.collapse()
+        applyDividerLengths()
+        statusItems.updateToggleAppearance(
+            icon: settings.menuBarToggleIcon,
+            isExpanded: false)
+        updateEventMonitors()
+    }
+
+    func showSearch(query: String? = nil) {
+        guard ensureEnabled() else { return }
+        paletteCoordinator.togglePalette(mode: .menuBarItems, seeding: query)
+    }
+
+    func loadSearchItems() {
+        guard settings.menuBarEnabled else {
+            searchSession.reset()
+            return
+        }
+        let items = MenuBarItemScanner.scan(
+            dividerWindowIDs: statusItems.dividerWindowIDs,
+            dividerFrames: statusItems.dividerFramesInQuartz())
+        searchSession.update(items)
+    }
+
+    func clearSearchItems() {
+        searchSession.reset()
+    }
+
+    func actions(for item: MenuBarItem) -> PopoverMenuContent {
+        var actions: [PopoverMenuItem] = [
+            PopoverMenuItem(
+                title: String(localized: "Click Menu Bar Icon"),
+                systemImage: "cursorarrow.click",
+                shortcut: "↵"
+            ) { [weak self] in
+                self?.activate(item, rightClick: false)
+            },
+            PopoverMenuItem(
+                title: String(localized: "Right-Click Menu Bar Icon"),
+                systemImage: "cursorarrow.click.2",
+                shortcut: "⌘↵"
+            ) { [weak self] in
+                self?.activate(item, rightClick: true)
+            }
+        ]
+        if item.section != .visible {
+            actions.append(
+                PopoverMenuItem(
+                    title: String(localized: "Reveal in Menu Bar"),
+                    systemImage: "menubar.rectangle",
+                    startsSection: true
+                ) { [weak self] in
+                    guard let self else { return }
+                    dismissPaletteIfNeeded()
+                    if item.section == .alwaysHidden {
+                        showAlwaysHidden()
+                    } else {
+                        toggleHidden()
+                    }
+                })
+        }
+        return PopoverMenuContent(header: item.displayName, items: actions)
+    }
+
+    func activate(_ item: MenuBarItem, rightClick: Bool) {
+        guard settings.menuBarEnabled else { return }
+        guard Permissions.isAccessibilityTrusted() else {
+            dismissPaletteIfNeeded()
+            panelController.hide()
+            Permissions.ensureAccessibility()
+            core.showMessage(
+                String(localized: "Accessibility access is needed to click menu bar icons"),
+                tone: .danger)
+            return
+        }
+
+        dismissPaletteIfNeeded()
+        panelController.hide()
+        forwardTask?.cancel()
+
+        let needsExpand = item.isOffScreen || item.section != .visible
+        let includeAlwaysHidden = item.section == .alwaysHidden
+
+        forwardTask = Task { [weak self] in
+            guard let self else { return }
+            isForwardingClick = true
+            defer {
+                isForwardingClick = false
+                lastActivityAt = .now
+                scheduleRehideCheck()
+            }
+
+            if needsExpand {
+                expandInPlaceTemporarily(includeAlwaysHidden: includeAlwaysHidden)
+                try? await Task.sleep(for: .milliseconds(70))
+                guard !Task.isCancelled, settings.menuBarEnabled else { return }
+            }
+
+            let targetFrame = MenuBarItemScanner.liveFrame(for: item) ?? item.frame
+            let targetPoint = CGPoint(x: targetFrame.midX, y: targetFrame.midY)
+            if !MenuBarClickForwarder.click(at: targetPoint, rightClick: rightClick) {
+                core.showMessage(
+                    String(localized: "Couldn't click \(item.displayName)"), tone: .danger)
+            }
+        }
+    }
+
+    // MARK: - Reveal & Panel
+
+    private func applyTransition(_ transition: MenuBarVisibilityTransition) {
+        cancelTransientTasks()
+        lastActivityAt = .now
+
+        if transition.fellBackFromPanel, !didNotifyPanelFallback {
+            didNotifyPanelFallback = true
+            core.showMessage(
+                String(localized: "Menu Bar Panel needs Screen Recording; expanded in menu bar"),
+                tone: .neutral)
+        }
+
+        statusItems.updateToggleAppearance(
+            icon: settings.menuBarToggleIcon,
+            isExpanded: transition.state.isRevealed)
+
+        if transition.state.showsPanel {
+            openFloatingPanel(includeAlwaysHidden: transition.state.showsAlwaysHidden)
+        } else {
+            panelController.hide()
+            applyDividerLengths()
+            warnIfDividersMisordered()
+            updateEventMonitors()
+            if transition.state.isRevealed {
+                scheduleRehideCheck()
+            }
+        }
+    }
+
+    private func openFloatingPanel(includeAlwaysHidden: Bool) {
+        panelCaptureTask?.cancel()
+        let toggleAppKitFrame = statusItems.toggleAppKitFrame
+        let targetScreen = NSScreen.primary ?? NSScreen.main
+
+        panelCaptureTask = Task { [weak self] in
+            guard let self, let screen = targetScreen else { return }
+            // Temporarily expand in place long enough for macOS to lay out hidden items for capture.
+            let expandedLengths = MenuBarDividerLengths(
+                hidden: MenuBarDividerLengths.expanded,
+                alwaysHidden: includeAlwaysHidden
+                    ? MenuBarDividerLengths.expanded : MenuBarDividerLengths.collapsed)
+            statusItems.applyLengths(expandedLengths)
+            try? await Task.sleep(for: .milliseconds(70))
+            guard !Task.isCancelled, settings.menuBarEnabled, machine.state.showsPanel else {
+                return
+            }
+
+            let dividerFrames = statusItems.dividerFramesInQuartz()
+            let allItems = MenuBarItemScanner.scan(
+                dividerWindowIDs: statusItems.dividerWindowIDs,
+                dividerFrames: dividerFrames)
+            let panelItems = allItems.filter { item in
+                switch item.section {
+                case .hidden: true
+                case .alwaysHidden: includeAlwaysHidden
+                case .visible: false
+                }
+            }
+
+            let screenQuartzBounds = CGRect(
+                x: 0, y: 0, width: screen.frame.width,
+                height: MenuBarItemScanner.menuBarHeight(for: screen) + 12)
+            let images = await MenuBarItemCapturer.capture(
+                items: panelItems,
+                screenBounds: screenQuartzBounds,
+                scale: screen.backingScaleFactor)
+
+            guard !Task.isCancelled, settings.menuBarEnabled, machine.state.showsPanel else {
+                return
+            }
+
+            // Re-collapse the real menu bar dividers now that we have the snapshot strip.
+            applyDividerLengths()
+            panelController.show(
+                items: panelItems,
+                images: images,
+                toggleFrame: toggleAppKitFrame,
+                screen: screen)
+            lastActivityAt = .now
+            updateEventMonitors()
+            scheduleRehideCheck()
+        }
+    }
+
+    private func expandInPlaceTemporarily(includeAlwaysHidden: Bool) {
+        syncMachineConfiguration()
+        let state: MenuBarRevealState = includeAlwaysHidden ? .expandedAll : .expandedHidden
+        machine = MenuBarVisibilityMachine(
+            isEnabled: true,
+            displayMode: .inPlace,
+            hasScreenRecording: Permissions.hasScreenRecording(),
+            alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled,
+            state: state)
+        applyDividerLengths()
+        statusItems.updateToggleAppearance(icon: settings.menuBarToggleIcon, isExpanded: true)
+        updateEventMonitors()
+    }
+
+    // MARK: - Event Handling & Auto-Rehide
+
+    private func handleMouseMoved(at location: CGPoint, modifiers: NSEvent.ModifierFlags) {
+        guard settings.menuBarEnabled else { return }
+        isCommandDragging = modifiers.contains(.command)
+        let inBar = isPointInsidePrimaryMenuBar(location)
+        let inPanel = panelController.frame?.contains(location) ?? false
+        isMouseInMenuBar = inBar
+        isMouseInPanel = inPanel
+
+        if machine.state.isRevealed {
+            if inBar || inPanel {
+                lastActivityAt = .now
+                cancelRehideTask()
+            } else {
+                scheduleRehideCheck()
+            }
+            return
+        }
+
+        guard settings.menuBarShowOnHover else { return }
+        if inBar {
+            if hoverEnteredAt == nil {
+                hoverEnteredAt = .now
+                scheduleHoverDwellCheck()
+            }
+        } else {
+            hoverEnteredAt = nil
+            hoverTask?.cancel()
+            hoverTask = nil
+        }
+    }
+
+    private func handleMouseDown(
+        at location: CGPoint, isRight: Bool, modifiers: NSEvent.ModifierFlags
+    ) {
+        guard settings.menuBarEnabled else { return }
+        isCommandDragging = modifiers.contains(.command)
+        let inBar = isPointInsidePrimaryMenuBar(location)
+        let inPanel = panelController.frame?.contains(location) ?? false
+        isMouseInMenuBar = inBar
+        isMouseInPanel = inPanel
+
+        if !machine.state.isRevealed {
+            guard !isRight, settings.menuBarShowOnClick, inBar, !modifiers.contains(.command) else {
+                return
+            }
+            guard let screen = NSScreen.primary else { return }
+            let barHeight = MenuBarItemScanner.menuBarHeight(for: screen)
+            let barRect = CGRect(
+                x: screen.frame.minX,
+                y: screen.frame.maxY - barHeight,
+                width: screen.frame.width,
+                height: barHeight)
+            let appMenuRight = MenuBarItemScanner.frontmostAppMenuRightEdge(on: screen)
+            let itemFrames = MenuBarItemScanner.appKitItemFrames(
+                dividerWindowIDs: statusItems.dividerWindowIDs,
+                dividerFrames: statusItems.dividerFramesInQuartz())
+            if MenuBarRehidePolicy.isPointInEmptyMenuBarSpace(
+                location, menuBarRect: barRect, itemFrames: itemFrames,
+                appMenuRightEdge: appMenuRight)
+            {
+                let transition = machine.triggerReveal()
+                applyTransition(transition)
+            }
+            return
+        }
+
+        if inBar || inPanel {
+            lastActivityAt = .now
+            return
+        }
+
+        let context = makeRehideContext(now: .now)
+        if MenuBarRehidePolicy.shouldRehideOnOutsideClick(context) {
+            collapse()
+        } else {
+            scheduleRehideCheck()
+        }
+    }
+
+    private func handleScroll(at location: CGPoint, deltaX: CGFloat, deltaY: CGFloat) {
+        guard settings.menuBarEnabled, settings.menuBarShowOnScroll else { return }
+        guard isPointInsidePrimaryMenuBar(location) else { return }
+        let now = Date.now
+        guard
+            MenuBarRehidePolicy.shouldTriggerScroll(
+                deltaX: deltaX, deltaY: deltaY, lastTriggeredAt: lastScrollTriggerAt, now: now)
+        else { return }
+        lastScrollTriggerAt = now
+        if machine.state.isRevealed {
+            collapse()
+        } else {
+            syncMachineConfiguration()
+            let transition = machine.triggerReveal()
+            applyTransition(transition)
+        }
+    }
+
+    private func handlePanelHoverChanged(_ hovered: Bool) {
+        isMouseInPanel = hovered
+        if hovered {
+            lastActivityAt = .now
+            cancelRehideTask()
+        } else if machine.state.isRevealed {
+            scheduleRehideCheck()
+        }
+    }
+
+    private func scheduleHoverDwellCheck() {
+        hoverTask?.cancel()
+        hoverTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(260))
+            guard let self, !Task.isCancelled, settings.menuBarEnabled, settings.menuBarShowOnHover,
+                !machine.state.isRevealed
+            else { return }
+            let location = NSEvent.mouseLocation
+            guard isPointInsidePrimaryMenuBar(location),
+                MenuBarRehidePolicy.shouldTriggerHover(enteredAt: hoverEnteredAt, now: .now)
+            else {
+                hoverEnteredAt = nil
+                return
+            }
+            hoverEnteredAt = nil
+            syncMachineConfiguration()
+            let transition = machine.triggerReveal()
+            applyTransition(transition)
+        }
+    }
+
+    private func scheduleRehideCheck() {
+        cancelRehideTask()
+        guard settings.menuBarEnabled, settings.menuBarAutoRehide, machine.state.isRevealed else {
+            return
+        }
+        let context = makeRehideContext(now: .now)
+        switch MenuBarRehidePolicy.evaluate(context) {
+        case .none:
+            return
+        case .rehideNow:
+            collapse()
+        case .rehideAfter(let remaining):
+            rehideTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(Int(max(remaining, 0.1) * 1000)))
+                guard let self, !Task.isCancelled else { return }
+                evaluateRehideTimerFired()
+            }
+        case .hold:
+            // Poll gently only while revealed and held (e.g. a dropdown menu is currently open).
+            rehideTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard let self, !Task.isCancelled else { return }
+                evaluateRehideTimerFired()
+            }
+        }
+    }
+
+    private func evaluateRehideTimerFired() {
+        guard settings.menuBarEnabled, settings.menuBarAutoRehide, machine.state.isRevealed else {
+            return
+        }
+        let location = NSEvent.mouseLocation
+        isMouseInMenuBar = isPointInsidePrimaryMenuBar(location)
+        isMouseInPanel = panelController.frame?.contains(location) ?? false
+        let context = makeRehideContext(now: .now)
+        switch MenuBarRehidePolicy.evaluate(context) {
+        case .none:
+            return
+        case .rehideNow:
+            collapse()
+        case .hold:
+            lastActivityAt = .now
+            scheduleRehideCheck()
+        case .rehideAfter:
+            scheduleRehideCheck()
+        }
+    }
+
+    private func makeRehideContext(now: Date) -> MenuBarRehideContext {
+        var ignored = statusItems.dividerWindowIDs
+        if let panelID = panelController.windowID { ignored.insert(panelID) }
+        let menuOpen =
+            machine.state.isRevealed
+            ? MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored)
+            : false
+        return MenuBarRehideContext(
+            isRevealed: machine.state.isRevealed,
+            autoRehideEnabled: settings.menuBarAutoRehide,
+            rehideDelay: settings.menuBarRehideDelay.seconds,
+            isMouseInMenuBar: isMouseInMenuBar,
+            isMouseInPanel: isMouseInPanel,
+            isMenuOpen: menuOpen,
+            isForwardingClick: isForwardingClick,
+            isCommandDragging: isCommandDragging,
+            lastActivity: lastActivityAt,
+            now: now)
+    }
+
+    // MARK: - Helpers
+
+    private func syncMachineConfiguration() {
+        machine.configure(
+            isEnabled: settings.menuBarEnabled,
+            displayMode: settings.menuBarDisplayMode,
+            hasScreenRecording: Permissions.hasScreenRecording(),
+            alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled)
+    }
+
+    private func applyDividerLengths() {
+        let frames = statusItems.dividerFramesInQuartz()
+        let lengths = machine.dividerLengths(for: frames)
+        statusItems.applyLengths(lengths)
+    }
+
+    private func warnIfDividersMisordered() {
+        let status = MenuBarVisibilityMachine.dividerOrderStatus(
+            for: statusItems.dividerFramesInQuartz())
+        guard status != .valid else { return }
+        core.showMessage(
+            String(localized: "⌘-drag menu bar dividers to the left of the toggle icon"),
+            tone: .neutral)
+    }
+
+    private func updateEventMonitors() {
+        guard settings.menuBarEnabled else {
+            eventMonitor.tearDown()
+            return
+        }
+        eventMonitor.update(
+            MenuBarEventMonitor.Configuration(
+                watchHover: settings.menuBarShowOnHover,
+                watchClickEmptySpace: settings.menuBarShowOnClick,
+                watchScroll: settings.menuBarShowOnScroll,
+                watchRevealedState: machine.state.isRevealed))
+    }
+
+    private func isPointInsidePrimaryMenuBar(_ point: CGPoint) -> Bool {
+        guard let screen = NSScreen.primary else { return false }
+        return MenuBarRehidePolicy.isPointInMenuBar(
+            point,
+            screenFrame: screen.frame,
+            menuBarHeight: MenuBarItemScanner.menuBarHeight(for: screen))
+    }
+
+    private func ensureEnabled() -> Bool {
+        guard settings.menuBarEnabled else {
+            dismissPaletteIfNeeded()
+            core.showMessage(
+                String(localized: "Turn Menu Bar Manager on in Settings first"), tone: .neutral)
+            return false
+        }
+        return true
+    }
+
+    private func dismissPaletteIfNeeded() {
+        guard paletteCoordinator.isVisible else { return }
+        paletteCoordinator.hidePalette(restoreFocus: false)
+    }
+
+    private func cancelRehideTask() {
+        rehideTask?.cancel()
+        rehideTask = nil
+    }
+
+    private func cancelTransientTasks() {
+        cancelRehideTask()
+        hoverTask?.cancel()
+        hoverTask = nil
+        hoverEnteredAt = nil
+        panelCaptureTask?.cancel()
+        panelCaptureTask = nil
+        forwardTask?.cancel()
+        forwardTask = nil
+        isForwardingClick = false
+    }
+
+    private func tearDown() {
+        cancelTransientTasks()
+        eventMonitor.tearDown()
+        panelController.tearDown()
+        statusItems.tearDown()
+        machine.disable()
+        searchSession.reset()
+        isMouseInMenuBar = false
+        isMouseInPanel = false
+        isCommandDragging = false
+    }
+}
