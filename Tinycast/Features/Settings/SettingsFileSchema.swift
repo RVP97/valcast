@@ -291,6 +291,16 @@ enum SettingsFileSchema {
         case .diskUsageSizeMetric: return bind(settings, \.diskUsageSizeMetric)
         case .diskUsageTreatPackagesAsFiles: return bind(settings, \.diskUsageTreatPackagesAsFiles)
         case .diskUsageCommands: return launcher.commandsBinding(for: key, owner: .diskUsage)
+        case .bluetoothShowsMenuBarOverview: return bind(settings, \.bluetoothShowsMenuBarOverview)
+        case .bluetoothOverviewStyle: return bind(settings, \.bluetoothOverviewStyle)
+        case .bluetoothConnectionHUDEnabled: return bind(settings, \.bluetoothConnectionHUDEnabled)
+        case .bluetoothSoundMode: return bind(settings, \.bluetoothSoundMode)
+        case .bluetoothLowBatteryAlertEnabled: return bind(settings, \.bluetoothLowBatteryAlertEnabled)
+        case .bluetoothLowBatteryThreshold:
+            return bind(settings, \.bluetoothLowBatteryThreshold) {
+                BluetoothBatteryAlertPolicy.thresholdChoices.contains($0) ? $0 : nil
+            }
+        case .bluetoothCommands: return launcher.commandsBinding(for: key, owner: .bluetooth)
         }
     }
 
@@ -339,6 +349,8 @@ extension MouseScrollAppRule: SettingsFileValue {
 }
 extension DiskVisualizationMode: SettingsFileRawValue {}
 extension DiskSizeMetric: SettingsFileRawValue {}
+extension BluetoothOverviewStyle: SettingsFileRawValue {}
+extension BluetoothSoundMode: SettingsFileRawValue {}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

@@ -212,6 +212,13 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case diskUsageSizeMetric = "diskUsage.sizeMetric"
     case diskUsageTreatPackagesAsFiles = "diskUsage.treatPackagesAsFiles"
     case diskUsageCommands = "diskUsage.commands"
+    case bluetoothShowsMenuBarOverview = "bluetooth.showsMenuBarOverview"
+    case bluetoothOverviewStyle = "bluetooth.overviewStyle"
+    case bluetoothConnectionHUDEnabled = "bluetooth.connectionHUD"
+    case bluetoothSoundMode = "bluetooth.soundMode"
+    case bluetoothLowBatteryAlertEnabled = "bluetooth.lowBatteryAlerts"
+    case bluetoothLowBatteryThreshold = "bluetooth.lowBatteryThreshold"
+    case bluetoothCommands = "bluetooth.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

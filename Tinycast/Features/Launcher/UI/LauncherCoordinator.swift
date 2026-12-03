@@ -372,6 +372,20 @@ final class LauncherCoordinator {
         case .scanDownloadsDiskUsage:
             dismissPalette()
             core.diskUsageCoordinator.scanDownloadsFolder()
+        case .bluetoothDevices:
+            core.bluetoothCoordinator.showDevicesScreen()
+        case .connectFavoriteBluetooth1:
+            dismissPalette()
+            core.bluetoothCoordinator.toggleFavorite(slot: 1)
+        case .connectFavoriteBluetooth2:
+            dismissPalette()
+            core.bluetoothCoordinator.toggleFavorite(slot: 2)
+        case .connectFavoriteBluetooth3:
+            dismissPalette()
+            core.bluetoothCoordinator.toggleFavorite(slot: 3)
+        case .disconnectAllBluetooth:
+            dismissPalette()
+            core.bluetoothCoordinator.disconnectAll()
         }
     }
 

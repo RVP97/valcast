@@ -15,7 +15,7 @@ in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), the 
   excluded from backups: a file or an import must never switch on something that reads a file.
 - **A capability grant never has a key.** Snippets, Extensions, Calendar access, Auto Join, Camera
   Preview, Quick Actions, MCP, Browser search, clipboard text recognition, Screen Capture, Script
-  Commands, Contacts, Folder Rules and Mouse Scroll are switched on only in
+  Commands, Contacts, Folder Rules, Mouse Scroll, Disk Usage and Bluetooth are switched on only in
   the app, which asks first. `SettingsFileTests` checks those paths stay absent.
 - **Removing a key ships a migration that strips it.** The import reports a key it no longer knows on
   every launch, until a change made in the app rewrites the file. See [migrations.md](../migrations.md).

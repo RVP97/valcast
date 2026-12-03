@@ -93,6 +93,11 @@ extension SettingsTab {
             [.toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp]
         case .diskUsage:
             [.diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage]
+        case .bluetooth:
+            [
+                .bluetoothDevices, .connectFavoriteBluetooth1, .connectFavoriteBluetooth2,
+                .connectFavoriteBluetooth3, .disconnectAllBluetooth
+            ]
         default: []
         }
     }

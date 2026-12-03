@@ -52,7 +52,9 @@ enum DeepLinkConsentPolicy {
             .keepAwakeWhileDownloading, .toggleKeepAwakeClosedLid, .turnOffKeepAwake,
             .newShelfFromClipboard, .newShelfFromFinder,
             .closeAllShelves, .runFolderRulesNow, .pauseFolderRules,
-            .toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp:
+            .toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp,
+            .connectFavoriteBluetooth1, .connectFavoriteBluetooth2, .connectFavoriteBluetooth3,
+            .disconnectAllBluetooth:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,
@@ -63,7 +65,8 @@ enum DeepLinkConsentPolicy {
             .exportSettings, .importSettings, .importFromRaycast, .checkForUpdates, .settings, .about,
             .support, .showPerformance, .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses,
             .freePort, .searchContacts, .openNotch, .newShelf, .showShelves, .deduplicateFolder,
-            .folderRulesActivity, .diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage:
+            .folderRulesActivity, .diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage,
+            .bluetoothDevices:
             false
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory:
             false

@@ -110,7 +110,7 @@ enum SettingsSearchCatalog {
         + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
-        + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
+        + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage + bluetooth
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1113,5 +1113,47 @@ enum SettingsSearchCatalog {
         .init(
             group: .menuBarCommands, "Commands",
             keywords: ["shortcut", "hotkey", "search", "toggle"])
+    ]
+
+    private static let bluetooth: [SettingsSearchEntry] = [
+        .init(
+            pane: .bluetooth,
+            keywords: ["airbuddy", "toothfairy", "airpods", "headphones", "battery", "wireless", "connect"]),
+        .init(
+            .bluetoothEnable, "Enable Bluetooth",
+            keywords: ["turn on", "airpods", "devices", "battery"]),
+        .init(
+            .bluetoothMenuBar, "Show Battery Overview in Menu Bar",
+            keywords: ["airbuddy", "popover", "mac battery", "status bar"]),
+        .init(
+            .bluetoothMenuBar, "Overview Button Style",
+            keywords: ["badge", "lowest battery", "count", "icon"]),
+        .init(
+            group: .bluetoothPinned, "Pinned Menu Bar Devices",
+            keywords: ["toothfairy", "quick connect", "one click", "pin", "airpods"]),
+        .init(
+            .bluetoothFavorites, "Favorite Device 1",
+            keywords: ["hotkey", "shortcut", "connect", "toggle"]),
+        .init(
+            .bluetoothFavorites, "Favorite Device 2",
+            keywords: ["hotkey", "shortcut", "connect", "toggle"]),
+        .init(
+            .bluetoothFavorites, "Favorite Device 3",
+            keywords: ["hotkey", "shortcut", "connect", "toggle"]),
+        .init(
+            .bluetoothAlerts, "Connection HUD",
+            keywords: ["notification", "popup", "connected", "disconnected"]),
+        .init(
+            .bluetoothAlerts, "Connection Sound",
+            keywords: ["chime", "audio", "feedback"]),
+        .init(
+            .bluetoothAlerts, "Low-Battery Alerts",
+            keywords: ["warning", "charge", "battery"]),
+        .init(
+            .bluetoothAlerts, "Low-Battery Threshold",
+            keywords: ["percent", "15%", "20%", "warning"]),
+        .init(
+            group: .bluetoothCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "connect", "disconnect"])
     ]
 }

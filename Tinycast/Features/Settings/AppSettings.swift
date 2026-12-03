@@ -1160,6 +1160,69 @@ final class AppSettings {
         didSet {
             defaults.set(
                 diskUsageTreatPackagesAsFiles, forKey: Key.diskUsageTreatPackagesAsFiles.rawValue)
+    /// Consent as well as a switch: no Bluetooth listeners, timers or status items exist while off.
+    var bluetoothEnabled: Bool {
+        didSet { defaults.set(bluetoothEnabled, forKey: Key.bluetoothEnabled.rawValue) }
+    }
+
+    var bluetoothShowsMenuBarOverview: Bool {
+        didSet {
+            defaults.set(
+                bluetoothShowsMenuBarOverview, forKey: Key.bluetoothShowsMenuBarOverview.rawValue)
+        }
+    }
+
+    var bluetoothOverviewStyle: BluetoothOverviewStyle {
+        didSet {
+            defaults.set(bluetoothOverviewStyle.rawValue, forKey: Key.bluetoothOverviewStyle.rawValue)
+        }
+    }
+
+    var bluetoothPinnedDevices: String {
+        didSet { defaults.set(bluetoothPinnedDevices, forKey: Key.bluetoothPinnedDevices.rawValue) }
+    }
+
+    var bluetoothFavorite1Address: String {
+        didSet {
+            defaults.set(bluetoothFavorite1Address, forKey: Key.bluetoothFavorite1Address.rawValue)
+        }
+    }
+
+    var bluetoothFavorite2Address: String {
+        didSet {
+            defaults.set(bluetoothFavorite2Address, forKey: Key.bluetoothFavorite2Address.rawValue)
+        }
+    }
+
+    var bluetoothFavorite3Address: String {
+        didSet {
+            defaults.set(bluetoothFavorite3Address, forKey: Key.bluetoothFavorite3Address.rawValue)
+        }
+    }
+
+    var bluetoothConnectionHUDEnabled: Bool {
+        didSet {
+            defaults.set(
+                bluetoothConnectionHUDEnabled, forKey: Key.bluetoothConnectionHUDEnabled.rawValue)
+        }
+    }
+
+    var bluetoothSoundMode: BluetoothSoundMode {
+        didSet { defaults.set(bluetoothSoundMode.rawValue, forKey: Key.bluetoothSoundMode.rawValue) }
+    }
+
+    var bluetoothLowBatteryAlertEnabled: Bool {
+        didSet {
+            defaults.set(
+                bluetoothLowBatteryAlertEnabled,
+                forKey: Key.bluetoothLowBatteryAlertEnabled.rawValue)
+        }
+    }
+
+    var bluetoothLowBatteryThreshold: Int {
+        didSet {
+            defaults.set(
+                bluetoothLowBatteryThreshold, forKey: Key.bluetoothLowBatteryThreshold.rawValue)
         }
     }
 
@@ -1370,6 +1433,17 @@ final class AppSettings {
         case .diskUsageDefaultVisualization: adopt(\.diskUsageDefaultVisualization, from: stored)
         case .diskUsageSizeMetric: adopt(\.diskUsageSizeMetric, from: stored)
         case .diskUsageTreatPackagesAsFiles: adopt(\.diskUsageTreatPackagesAsFiles, from: stored)
+        case .bluetoothEnabled: adopt(\.bluetoothEnabled, from: stored)
+        case .bluetoothShowsMenuBarOverview: adopt(\.bluetoothShowsMenuBarOverview, from: stored)
+        case .bluetoothOverviewStyle: adopt(\.bluetoothOverviewStyle, from: stored)
+        case .bluetoothPinnedDevices: adopt(\.bluetoothPinnedDevices, from: stored)
+        case .bluetoothFavorite1Address: adopt(\.bluetoothFavorite1Address, from: stored)
+        case .bluetoothFavorite2Address: adopt(\.bluetoothFavorite2Address, from: stored)
+        case .bluetoothFavorite3Address: adopt(\.bluetoothFavorite3Address, from: stored)
+        case .bluetoothConnectionHUDEnabled: adopt(\.bluetoothConnectionHUDEnabled, from: stored)
+        case .bluetoothSoundMode: adopt(\.bluetoothSoundMode, from: stored)
+        case .bluetoothLowBatteryAlertEnabled: adopt(\.bluetoothLowBatteryAlertEnabled, from: stored)
+        case .bluetoothLowBatteryThreshold: adopt(\.bluetoothLowBatteryThreshold, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1844,5 +1918,30 @@ final class AppSettings {
             .flatMap(DiskSizeMetric.init(rawValue:)) ?? .allocated
         diskUsageTreatPackagesAsFiles = defaults.bool(
             forKey: Key.diskUsageTreatPackagesAsFiles.rawValue)
+        bluetoothEnabled = defaults.bool(forKey: Key.bluetoothEnabled.rawValue)
+        bluetoothShowsMenuBarOverview =
+            defaults.object(forKey: Key.bluetoothShowsMenuBarOverview.rawValue) as? Bool ?? true
+        bluetoothOverviewStyle =
+            defaults.string(forKey: Key.bluetoothOverviewStyle.rawValue)
+            .flatMap(BluetoothOverviewStyle.init(rawValue:)) ?? .iconAndLowestBattery
+        bluetoothPinnedDevices = defaults.string(forKey: Key.bluetoothPinnedDevices.rawValue) ?? "[]"
+        bluetoothFavorite1Address =
+            defaults.string(forKey: Key.bluetoothFavorite1Address.rawValue) ?? ""
+        bluetoothFavorite2Address =
+            defaults.string(forKey: Key.bluetoothFavorite2Address.rawValue) ?? ""
+        bluetoothFavorite3Address =
+            defaults.string(forKey: Key.bluetoothFavorite3Address.rawValue) ?? ""
+        bluetoothConnectionHUDEnabled =
+            defaults.object(forKey: Key.bluetoothConnectionHUDEnabled.rawValue) as? Bool ?? true
+        bluetoothSoundMode =
+            defaults.string(forKey: Key.bluetoothSoundMode.rawValue)
+            .flatMap(BluetoothSoundMode.init(rawValue:)) ?? .subtle
+        bluetoothLowBatteryAlertEnabled =
+            defaults.object(forKey: Key.bluetoothLowBatteryAlertEnabled.rawValue) as? Bool ?? true
+        let storedBluetoothThreshold =
+            defaults.object(forKey: Key.bluetoothLowBatteryThreshold.rawValue) as? Int ?? 20
+        bluetoothLowBatteryThreshold =
+            BluetoothBatteryAlertPolicy.thresholdChoices.contains(storedBluetoothThreshold)
+            ? storedBluetoothThreshold : 20
     }
 }

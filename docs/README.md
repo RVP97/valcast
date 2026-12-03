@@ -58,6 +58,7 @@ open with an `## Invariants` section; read it before changing anything in that a
 [folder rules](features/folder-rules.md) ·
 [mouse scroll](features/mouse-scroll.md) ·
 [disk usage](features/disk-usage.md) ·
+[bluetooth](features/bluetooth.md) ·
 [uninstall](features/uninstall.md) ·
 [backup](features/backup.md) ·
 [settings file](features/settings-file.md) ·

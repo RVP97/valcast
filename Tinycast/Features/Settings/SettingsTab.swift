@@ -5,7 +5,8 @@ enum SettingsTab: CaseIterable, Identifiable {
         fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes, calendar, emoji,
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
         browser, screenCapture
-    case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules, mouseScroll, diskUsage
+    case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules, mouseScroll, diskUsage,
+    bluetooth
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -54,6 +55,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .folderRules: "folder-rules"
         case .mouseScroll: "mouse-scroll"
         case .diskUsage: "disk-usage"
+        case .bluetooth: "bluetooth"
         }
     }
 
@@ -96,6 +98,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .folderRules: return String(localized: "Folder Rules")
         case .mouseScroll: return String(localized: "Mouse Scroll")
         case .diskUsage: return String(localized: "Disk Usage")
+        case .bluetooth: return String(localized: "Bluetooth")
         }
     }
 
@@ -138,6 +141,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .folderRules: return "folder.badge.gearshape"
         case .mouseScroll: return "computermouse.fill"
         case .diskUsage: return "chart.pie.fill"
+        case .bluetooth: return "bluetooth"
         }
     }
 
@@ -168,6 +172,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .folderRules: return .blue
         case .mouseScroll: return .mint
         case .diskUsage: return .purple
+        case .bluetooth: return .blue
         }
     }
 }
@@ -201,7 +206,7 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
                 .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf,
-                .folderRules, .mouseScroll, .diskUsage
+                .folderRules, .mouseScroll, .diskUsage, .bluetooth
             ]
         case .advanced: return [.backup, .about]
         }

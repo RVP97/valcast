@@ -299,6 +299,9 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var mouseScrollCoordinator = MouseScrollCoordinator(
     @ObservationIgnored private(set) lazy var diskUsageCoordinator = DiskUsageCoordinator(
         settings: settings, appIndex: appIndex, core: self)
+    @ObservationIgnored private(set) lazy var bluetoothCoordinator = BluetoothCoordinator(
+        settings: settings, appIndex: appIndex,
+        paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -427,6 +430,7 @@ final class AppCore {
             folderRulesCoordinator.applyEnabled()
             mouseScrollCoordinator.applyEnabled()
             diskUsageCoordinator.applyEnabled()
+            bluetoothCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -771,6 +775,7 @@ final class AppCore {
             folderRulesCoordinator.prepareForTermination()
             mouseScrollCoordinator.prepareForTermination()
             diskUsageCoordinator.prepareForTermination()
+            if settings.bluetoothEnabled { bluetoothCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1028,6 +1033,15 @@ final class AppCore {
                 _ = $0.mouseScrollAppRules
             }, reproject: { $0.mouseScrollCoordinator.applyConfiguration() })
         track({ _ = $0.diskUsageEnabled }, reproject: { $0.diskUsageCoordinator.applyEnabled() })
+        track({ _ = $0.bluetoothEnabled }, reproject: { $0.bluetoothCoordinator.applyEnabled() })
+        track(
+            {
+                _ = $0.bluetoothShowsMenuBarOverview
+                _ = $0.bluetoothOverviewStyle
+                _ = $0.bluetoothPinnedDevices
+                _ = $0.bluetoothLowBatteryAlertEnabled
+                _ = $0.bluetoothLowBatteryThreshold
+            }, reproject: { $0.bluetoothCoordinator.reconcileMenuBar() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

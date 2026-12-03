@@ -185,6 +185,28 @@ enum SettingsBackupCoverage {
             "Mouse Scroll preferences stay local until backup supports them.",
         AppSettingsKey.mouseScrollAppRules.rawValue:
             "Mouse Scroll exceptions reference apps installed on this Mac.",
+        AppSettingsKey.bluetoothEnabled.rawValue:
+            "Doubles as consent to monitor Bluetooth devices on this Mac; an import must not switch it on.",
+        AppSettingsKey.bluetoothShowsMenuBarOverview.rawValue:
+            "Bluetooth preferences stay local until backup supports them.",
+        AppSettingsKey.bluetoothOverviewStyle.rawValue:
+            "Bluetooth preferences stay local until backup supports them.",
+        AppSettingsKey.bluetoothPinnedDevices.rawValue:
+            "Pinned devices reference Bluetooth hardware addresses paired with this Mac.",
+        AppSettingsKey.bluetoothFavorite1Address.rawValue:
+            "Favorite devices reference Bluetooth hardware addresses paired with this Mac.",
+        AppSettingsKey.bluetoothFavorite2Address.rawValue:
+            "Favorite devices reference Bluetooth hardware addresses paired with this Mac.",
+        AppSettingsKey.bluetoothFavorite3Address.rawValue:
+            "Favorite devices reference Bluetooth hardware addresses paired with this Mac.",
+        AppSettingsKey.bluetoothConnectionHUDEnabled.rawValue:
+            "Bluetooth preferences stay local until backup supports them.",
+        AppSettingsKey.bluetoothSoundMode.rawValue:
+            "Bluetooth preferences stay local until backup supports them.",
+        AppSettingsKey.bluetoothLowBatteryAlertEnabled.rawValue:
+            "Bluetooth preferences stay local until backup supports them.",
+        AppSettingsKey.bluetoothLowBatteryThreshold.rawValue:
+            "Bluetooth preferences stay local until backup supports them.",
         AppSettingsKey.browserTabsShowInLauncher.rawValue:
             "Launcher switches added with Browser and Contacts stay local until backup supports them.",
         AppSettingsKey.contactsShowInLauncher.rawValue:

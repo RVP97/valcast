@@ -44,6 +44,7 @@ struct SettingsDetailView: View {
             case .folderRules: FolderRulesSettingsView()
             case .mouseScroll: MouseScrollSettingsView()
             case .diskUsage: DiskUsageSettingsView()
+            case .bluetooth: BluetoothSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

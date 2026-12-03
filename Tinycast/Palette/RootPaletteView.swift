@@ -163,6 +163,8 @@ struct RootPaletteView: View {
         case .folderRulesDedupe:
             return FolderRulesDedupeScreen(
                 coordinator: core.folderRulesCoordinator, query: vm.query)
+        case .bluetooth:
+            return BluetoothDevicesScreen(coordinator: core.bluetoothCoordinator, query: vm.query)
         }
     }
 

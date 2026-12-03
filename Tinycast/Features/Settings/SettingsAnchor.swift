@@ -208,6 +208,12 @@ extension SettingsAnchor {
     static let diskUsageDisplay = Self(tab: .diskUsage, title: "Display & Scanning")
     static let diskUsagePermissions = Self(tab: .diskUsage, title: "Permissions")
     static let diskUsageCommands = Self(tab: .diskUsage, title: "Commands")
+    static let bluetoothEnable = Self(tab: .bluetooth, title: "Bluetooth")
+    static let bluetoothMenuBar = Self(tab: .bluetooth, title: "Menu Bar")
+    static let bluetoothPinned = Self(tab: .bluetooth, title: "Pinned Menu Bar Devices")
+    static let bluetoothFavorites = Self(tab: .bluetooth, title: "Favorite Device Shortcuts")
+    static let bluetoothAlerts = Self(tab: .bluetooth, title: "Alerts & Feedback")
+    static let bluetoothCommands = Self(tab: .bluetooth, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {
