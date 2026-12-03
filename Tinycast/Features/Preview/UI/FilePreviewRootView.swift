@@ -147,6 +147,7 @@ struct FilePreviewRootView: View {
 
                 if let url = coordinator.session.currentURL {
                     ShareButton(url: url)
+                        .frame(width: 22, height: 22)
                 }
 
                 Button {
@@ -161,6 +162,7 @@ struct FilePreviewRootView: View {
         }
         .padding(.horizontal, Theme.Spacing.xl)
         .padding(.vertical, Theme.Spacing.md)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.bar)
     }
 
@@ -410,6 +412,10 @@ private struct ShareButton: NSViewRepresentable {
         button.isBordered = false
         button.toolTip = String(localized: "Share")
         return button
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSButton, context: Context) -> CGSize? {
+        CGSize(width: 22, height: 22)
     }
 
     func updateNSView(_ nsView: NSButton, context: Context) {
