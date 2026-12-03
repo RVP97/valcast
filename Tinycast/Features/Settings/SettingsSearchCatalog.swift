@@ -110,7 +110,7 @@ enum SettingsSearchCatalog {
         + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
-        + contacts + notch + menuBar + keepAwake + shelf + folderRules
+        + contacts + notch + menuBar + keepAwake + shelf + folderRules + diskUsage
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -725,6 +725,33 @@ enum SettingsSearchCatalog {
         .init(
             group: .folderRulesCommands, "Commands",
             keywords: ["shortcut", "hotkey", "launcher", "pause", "run"])
+    ]
+
+    private static let diskUsage: [SettingsSearchEntry] = [
+        .init(
+            pane: .diskUsage,
+            keywords: ["daisydisk", "grandperspective", "storage", "space", "sunburst", "treemap", "drive", "cleanup"]),
+        .init(
+            .diskUsageEnable, "Enable Disk Usage Map",
+            keywords: ["disk", "usage", "map", "storage", "analyzer"]),
+        .init(
+            .diskUsageDisplay, "Default Visualization",
+            keywords: ["sunburst", "treemap", "chart", "ring"]),
+        .init(
+            .diskUsageDisplay, "Default Size Metric",
+            keywords: ["allocated", "logical", "physical", "blocks", "bytes"]),
+        .init(
+            .diskUsageDisplay, "Treat Packages as Single Files",
+            keywords: ["app", "bundle", "packages", "photoslibrary"]),
+        .init(
+            .diskUsageDisplay, "Disk Usage Window",
+            keywords: ["open", "scan", "volumes", "folder"]),
+        .init(
+            .diskUsagePermissions, "Full Disk Access",
+            keywords: ["privacy", "permissions", "protected", "system"]),
+        .init(
+            group: .diskUsageCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher", "home", "downloads"])
     ]
 
     private static let colorPicker: [SettingsSearchEntry] = [

@@ -221,7 +221,7 @@ private struct DiskUsageSidebarRow: View {
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(Theme.Colors.textPrimary)
                 if node.isDirectory {
-                    Text("\(node.itemCount) items")
+                    Text("\(Int(node.itemCount)) items")
                         .font(.caption2)
                         .foregroundStyle(Theme.Colors.textTertiary)
                 }

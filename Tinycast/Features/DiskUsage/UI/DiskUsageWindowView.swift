@@ -197,9 +197,9 @@ struct DiskUsageWindowView: View {
             }
             .toggleStyle(.button)
             .controlSize(.small)
-            .help("Treat macOS Packages (.app, .photoslibrary) as Single Files")
+            .help("Treat Packages as Single Files")
             .onChange(of: session.treatPackagesAsFiles) { _, _ in session.invalidateLayouts() }
-            .accessibilityLabel(String(localized: "Treat packages as single files"))
+            .accessibilityLabel(String(localized: "Treat Packages as Single Files"))
 
             Button {
                 coordinator.rescanFocusedFolder()
@@ -209,7 +209,7 @@ struct DiskUsageWindowView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .help("Rescan Current Folder")
-            .accessibilityLabel(String(localized: "Rescan current folder"))
+            .accessibilityLabel(String(localized: "Rescan Current Folder"))
         }
         .padding(.horizontal, Theme.Spacing.xl)
         .padding(.vertical, Theme.Spacing.md)
@@ -288,7 +288,8 @@ struct DiskUsageWindowView: View {
                             HStack(spacing: Theme.Spacing.xs) {
                                 SymbolImage(name: "link", size: 11)
                                     .foregroundStyle(Theme.Colors.textTertiary)
-                                Text("\(tree.hardLinkDuplicateCount) hard links deduplicated (\(DiskSizeFormat.bytes(tree.hardLinkDuplicateBytesSaved)))")
+                                let saved = DiskSizeFormat.bytes(tree.hardLinkDuplicateBytesSaved)
+                                Text("\(tree.hardLinkDuplicateCount) hard links deduplicated (\(saved))")
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(Theme.Colors.textTertiary)
                             }
@@ -351,42 +352,54 @@ struct DiskUsageWindowView: View {
     private var keyboardShortcutBindings: some View {
         Group {
             if !session.isSearchFocused {
-                Button("") {
+                Button {
                     if let index = session.activeTargetNodeIndex() {
                         coordinator.quickLook(nodeIndex: index)
                     }
+                } label: {
+                    EmptyView()
                 }
                 .keyboardShortcut(.space, modifiers: [])
             }
 
-            Button("") {
+            Button {
                 if let index = session.activeTargetNodeIndex() {
                     coordinator.stage(nodeIndex: index)
                 }
+            } label: {
+                EmptyView()
             }
             .keyboardShortcut(.delete, modifiers: .command)
 
-            Button("") {
+            Button {
                 if let index = session.activeTargetNodeIndex() {
                     coordinator.revealInFinder(nodeIndex: index)
                 }
+            } label: {
+                EmptyView()
             }
             .keyboardShortcut("r", modifiers: .command)
 
-            Button("") {
+            Button {
                 coordinator.rescanFocusedFolder()
+            } label: {
+                EmptyView()
             }
             .keyboardShortcut("r", modifiers: [.command, .shift])
 
-            Button("") {
+            Button {
                 if let index = session.activeTargetNodeIndex() {
                     coordinator.copyPath(nodeIndex: index)
                 }
+            } label: {
+                EmptyView()
             }
             .keyboardShortcut("c", modifiers: [.command, .option])
 
-            Button("") {
+            Button {
                 session.zoomOut()
+            } label: {
+                EmptyView()
             }
             .keyboardShortcut(.upArrow, modifiers: .command)
         }

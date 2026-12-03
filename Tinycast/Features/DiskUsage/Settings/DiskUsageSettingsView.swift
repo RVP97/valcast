@@ -12,8 +12,10 @@ struct DiskUsageSettingsView: View {
                 Toggle(isOn: $settings.diskUsageEnabled) {
                     SettingsFeatureToggleLabel(
                         anchor: .diskUsageEnable, title: "Enable Disk Usage Map",
-                        subtitle:
-                            "Interactive sunburst and treemap disk analyzer with safe Trash staging. Holds zero memory while closed.")
+                        subtitle: """
+                            Interactive sunburst and treemap disk analyzer with safe Trash staging. \
+                            Holds zero memory while closed.
+                            """)
                 }
             }
             .settingsAnchor(.diskUsageEnable)

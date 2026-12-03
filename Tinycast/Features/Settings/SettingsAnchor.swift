@@ -197,6 +197,10 @@ extension SettingsAnchor {
     static let folderRulesTrash = Self(tab: .folderRules, title: "Trash Management & Safety")
     static let folderRulesActivity = Self(tab: .folderRules, title: "Recent Activity")
     static let folderRulesCommands = Self(tab: .folderRules, title: "Commands")
+    static let diskUsageEnable = Self(tab: .diskUsage, title: "Disk Usage")
+    static let diskUsageDisplay = Self(tab: .diskUsage, title: "Display & Scanning")
+    static let diskUsagePermissions = Self(tab: .diskUsage, title: "Permissions")
+    static let diskUsageCommands = Self(tab: .diskUsage, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

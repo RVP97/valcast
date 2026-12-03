@@ -5,7 +5,9 @@ import SwiftUI
 @MainActor
 @Observable
 final class DiskUsageCoordinator {
-    static let commands: [CommandID] = [.diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage]
+    static let commands: Set<CommandID> = [
+        .diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage
+    ]
 
     private let settings: AppSettings
     private let appIndex: AppIndex
@@ -112,16 +114,17 @@ final class DiskUsageCoordinator {
         scanGeneration &+= 1
         let generation = scanGeneration
         let options = DiskBulkScanner.Options(volumeSummary: summary)
+        let reportProgress: @Sendable (DiskScanProgress) -> Void = { [weak self] progress in
+            Task { @MainActor [weak self] in
+                guard let self, self.scanGeneration == generation else { return }
+                self.session.progress = progress
+            }
+        }
 
         scanTask = Task { [weak self] in
             do {
-                let result = try await DiskBulkScanner.scan(rootPath: cleanPath, options: options) {
-                    progress in
-                    Task { @MainActor [weak self] in
-                        guard let self, self.scanGeneration == generation else { return }
-                        self.session.progress = progress
-                    }
-                }
+                let result = try await DiskBulkScanner.scan(
+                    rootPath: cleanPath, options: options, onProgress: reportProgress)
                 await MainActor.run { [weak self] in
                     guard let self, self.scanGeneration == generation else { return }
                     self.scanTask = nil
@@ -198,12 +201,19 @@ final class DiskUsageCoordinator {
         let message: String
         if count > 5 {
             message = String(
-                localized:
-                    "\(previewNames)\n…and \(count - 5) more.\n\nItems will be moved to the Trash (\(totalText) reclaimable) and can be put back from Finder.")
+                localized: """
+                    \(previewNames)
+                    …and \(count - 5) more.
+
+                    Items will be moved to the Trash (\(totalText) reclaimable) and can be put back from Finder.
+                    """)
         } else {
             message = String(
-                localized:
-                    "\(previewNames)\n\nItems will be moved to the Trash (\(totalText) reclaimable) and can be put back from Finder.")
+                localized: """
+                    \(previewNames)
+
+                    Items will be moved to the Trash (\(totalText) reclaimable) and can be put back from Finder.
+                    """)
         }
 
         Task { [weak self] in

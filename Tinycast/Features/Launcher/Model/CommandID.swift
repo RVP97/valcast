@@ -87,6 +87,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case pauseFolderRules = "command:pause-folder-rules"
     case deduplicateFolder = "command:deduplicate-folder"
     case folderRulesActivity = "command:folder-rules-activity"
+    case diskUsageMap = "command:disk-usage-map"
+    case scanHomeDiskUsage = "command:scan-home-disk-usage"
+    case scanDownloadsDiskUsage = "command:scan-downloads-disk-usage"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -201,6 +204,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "Pause Folder Rules"
         case .deduplicateFolder: return "De-duplicate Folder…"
         case .folderRulesActivity: return "Folder Rules Activity"
+        case .diskUsageMap: return "Disk Usage Map"
+        case .scanHomeDiskUsage: return "Scan Home Folder Disk Usage"
+        case .scanDownloadsDiskUsage: return "Scan Downloads Disk Usage"
         }
     }
 
@@ -286,6 +292,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "pause.circle.fill"
         case .deduplicateFolder: return "doc.on.doc.fill"
         case .folderRulesActivity: return "clock.arrow.circlepath"
+        case .diskUsageMap: return "chart.pie.fill"
+        case .scanHomeDiskUsage: return "house.fill"
+        case .scanDownloadsDiskUsage: return "arrow.down.circle.fill"
         }
     }
 
@@ -329,6 +338,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .blue
         case .runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity:
             return .blue
+        case .diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage:
+            return .purple
         }
     }
 

@@ -141,7 +141,13 @@ struct DiskUsageHomeView: View {
             SymbolImage(name: "info.circle", size: 13)
                 .foregroundStyle(Theme.Colors.textTertiary)
                 .padding(.top, 1)
-            Text("APFS volumes separate strictly free blocks from purgeable space (local Time Machine snapshots, caches and system files macOS reclaims automatically). Both are shown honestly above.")
+            Text(
+                """
+                APFS volumes separate strictly free blocks from purgeable space (local Time Machine \
+                snapshots, caches and system files macOS reclaims automatically). Both are shown \
+                honestly above.
+                """
+            )
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textTertiary)
         }

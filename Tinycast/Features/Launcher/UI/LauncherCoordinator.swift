@@ -354,6 +354,15 @@ final class LauncherCoordinator {
             core.folderRulesCoordinator.showDeduplicate()
         case .folderRulesActivity:
             core.folderRulesCoordinator.showActivity()
+        case .diskUsageMap:
+            dismissPalette()
+            core.diskUsageCoordinator.showHome()
+        case .scanHomeDiskUsage:
+            dismissPalette()
+            core.diskUsageCoordinator.scanHomeFolder()
+        case .scanDownloadsDiskUsage:
+            dismissPalette()
+            core.diskUsageCoordinator.scanDownloadsFolder()
         }
     }
 

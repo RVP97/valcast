@@ -1049,6 +1049,31 @@ final class AppSettings {
         didSet { defaults.set(folderRulesPaused, forKey: Key.folderRulesPaused.rawValue) }
     }
 
+    var diskUsageEnabled: Bool {
+        didSet { defaults.set(diskUsageEnabled, forKey: Key.diskUsageEnabled.rawValue) }
+    }
+
+    var diskUsageDefaultVisualization: DiskVisualizationMode {
+        didSet {
+            defaults.set(
+                diskUsageDefaultVisualization.rawValue,
+                forKey: Key.diskUsageDefaultVisualization.rawValue)
+        }
+    }
+
+    var diskUsageSizeMetric: DiskSizeMetric {
+        didSet {
+            defaults.set(diskUsageSizeMetric.rawValue, forKey: Key.diskUsageSizeMetric.rawValue)
+        }
+    }
+
+    var diskUsageTreatPackagesAsFiles: Bool {
+        didSet {
+            defaults.set(
+                diskUsageTreatPackagesAsFiles, forKey: Key.diskUsageTreatPackagesAsFiles.rawValue)
+        }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -1236,6 +1261,10 @@ final class AppSettings {
         case .shelfDefaultResizePreset: adopt(\.shelfDefaultResizePreset, from: stored)
         case .folderRulesEnabled: adopt(\.folderRulesEnabled, from: stored)
         case .folderRulesPaused: adopt(\.folderRulesPaused, from: stored)
+        case .diskUsageEnabled: adopt(\.diskUsageEnabled, from: stored)
+        case .diskUsageDefaultVisualization: adopt(\.diskUsageDefaultVisualization, from: stored)
+        case .diskUsageSizeMetric: adopt(\.diskUsageSizeMetric, from: stored)
+        case .diskUsageTreatPackagesAsFiles: adopt(\.diskUsageTreatPackagesAsFiles, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1653,5 +1682,14 @@ final class AppSettings {
             .flatMap(ShelfImageResizePreset.init(rawValue:)) ?? .width1280
         folderRulesEnabled = defaults.bool(forKey: Key.folderRulesEnabled.rawValue)
         folderRulesPaused = defaults.bool(forKey: Key.folderRulesPaused.rawValue)
+        diskUsageEnabled = defaults.bool(forKey: Key.diskUsageEnabled.rawValue)
+        diskUsageDefaultVisualization =
+            defaults.string(forKey: Key.diskUsageDefaultVisualization.rawValue)
+            .flatMap(DiskVisualizationMode.init(rawValue:)) ?? .sunburst
+        diskUsageSizeMetric =
+            defaults.string(forKey: Key.diskUsageSizeMetric.rawValue)
+            .flatMap(DiskSizeMetric.init(rawValue:)) ?? .allocated
+        diskUsageTreatPackagesAsFiles = defaults.bool(
+            forKey: Key.diskUsageTreatPackagesAsFiles.rawValue)
     }
 }

@@ -51,10 +51,11 @@ enum SettingsAction: Codable, Sendable {
     case undoFolderRuleActivity(UUID)
     case clearFolderRuleActivity
     case trashFolderDuplicates(folderID: UUID?, folderPath: String, filePaths: [String])
+    case openDiskUsage
 
     var presentsWindow: Bool {
         switch self {
-        case .showSupport, .showOnboarding: true
+        case .showSupport, .showOnboarding, .openDiskUsage: true
         default: false
         }
     }

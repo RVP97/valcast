@@ -258,6 +258,10 @@ enum SettingsFileSchema {
         case .shelfDefaultResizePreset: return bind(settings, \.shelfDefaultResizePreset)
         case .shelfCommands: return launcher.commandsBinding(for: key, owner: .shelf)
         case .folderRulesCommands: return launcher.commandsBinding(for: key, owner: .folderRules)
+        case .diskUsageDefaultVisualization: return bind(settings, \.diskUsageDefaultVisualization)
+        case .diskUsageSizeMetric: return bind(settings, \.diskUsageSizeMetric)
+        case .diskUsageTreatPackagesAsFiles: return bind(settings, \.diskUsageTreatPackagesAsFiles)
+        case .diskUsageCommands: return launcher.commandsBinding(for: key, owner: .diskUsage)
         }
     }
 
@@ -277,6 +281,8 @@ extension NotchNonNotchStyle: SettingsFileRawValue {}
 extension NotchHoverDelay: SettingsFileRawValue {}
 extension KeepAwakeMenuBarVisibility: SettingsFileRawValue {}
 extension KeepAwakeClickAction: SettingsFileRawValue {}
+extension DiskVisualizationMode: SettingsFileRawValue {}
+extension DiskSizeMetric: SettingsFileRawValue {}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

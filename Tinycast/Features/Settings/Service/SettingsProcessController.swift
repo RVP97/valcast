@@ -281,6 +281,8 @@ final class SettingsProcessController {
             core.supportCoordinator.showSupport()
         case .showOnboarding:
             core.onboardingCoordinator.showOnboarding()
+        case .openDiskUsage:
+            core.diskUsageCoordinator.showHome()
         case .resetMenuBarDividers:
             core.menuBarCoordinator.resetDividerPositions()
         case .runFolderRulesAll:

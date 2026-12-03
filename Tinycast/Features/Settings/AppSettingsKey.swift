@@ -196,4 +196,8 @@ enum AppSettingsKey: String, CaseIterable {
     case shelfDefaultResizePreset = "shelfDefaultResizePreset"
     case folderRulesEnabled = "folderRulesEnabled"
     case folderRulesPaused = "folderRulesPaused"
+    case diskUsageEnabled = "diskUsageEnabled"
+    case diskUsageDefaultVisualization = "diskUsageDefaultVisualization"
+    case diskUsageSizeMetric = "diskUsageSizeMetric"
+    case diskUsageTreatPackagesAsFiles = "diskUsageTreatPackagesAsFiles"
 }

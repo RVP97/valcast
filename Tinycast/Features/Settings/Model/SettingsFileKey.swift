@@ -192,6 +192,10 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case shelfDefaultResizePreset = "shelf.defaultResizePreset"
     case shelfCommands = "shelf.commands"
     case folderRulesCommands = "folderRules.commands"
+    case diskUsageDefaultVisualization = "diskUsage.defaultVisualization"
+    case diskUsageSizeMetric = "diskUsage.sizeMetric"
+    case diskUsageTreatPackagesAsFiles = "diskUsage.treatPackagesAsFiles"
+    case diskUsageCommands = "diskUsage.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

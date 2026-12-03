@@ -173,10 +173,8 @@ struct DiskScanTree: Sendable {
             nodes[current].allocatedSize = 0
             nodes[current].logicalSize = 0
             nodes[current].itemCount = 0
-            for child in childRange(of: current) {
-                if !nodes[child].isRemoved {
-                    stack.append(child)
-                }
+            for child in childRange(of: current) where !nodes[child].isRemoved {
+                stack.append(child)
             }
         }
     }
@@ -293,10 +291,8 @@ enum DiskScanTreeBuilder {
             if !current.expanded {
                 if node.children.isEmpty { continue }
                 stack.append((node, true))
-                for child in node.children {
-                    if !child.children.isEmpty {
-                        stack.append((child, false))
-                    }
+                for child in node.children where !child.children.isEmpty {
+                    stack.append((child, false))
                 }
             } else {
                 var allocTotal: UInt64 = 0

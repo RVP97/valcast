@@ -120,7 +120,7 @@ struct DiskSunburstCanvasView: View {
                     .foregroundStyle(Theme.Colors.textPrimary)
                 if let node {
                     if node.isDirectory {
-                        Text("\(node.itemCount) items")
+                        Text("\(Int(node.itemCount)) items")
                             .font(.caption)
                             .foregroundStyle(Theme.Colors.textSecondary)
                     } else {
@@ -237,7 +237,7 @@ struct DiskUsageHoverTooltip: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(Theme.Colors.textSecondary)
                 if node.isDirectory {
-                    Text("\(node.itemCount) items")
+                    Text("\(Int(node.itemCount)) items")
                         .font(.caption)
                         .foregroundStyle(Theme.Colors.textSecondary)
                 } else if node.allocatedSize != node.logicalSize {
