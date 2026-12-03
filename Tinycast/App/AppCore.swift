@@ -310,6 +310,7 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var keystrokeOverlayCoordinator = KeystrokeOverlayCoordinator(
         settings: settings, appIndex: appIndex, core: self)
     @ObservationIgnored private(set) lazy var idleAppsCoordinator = IdleAppsCoordinator(
+        settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var defaultAppsCoordinator = DefaultAppsCoordinator(
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var keyboardCleanCoordinator = KeyboardCleanCoordinator(
@@ -1116,6 +1117,7 @@ final class AppCore {
                 _ = $0.keystrokeOverlayShowMouseClicks
                 _ = $0.keystrokeOverlayExcludedBundleIDs
             }, reproject: { $0.keystrokeOverlayCoordinator.applyConfiguration() })
+        track(
             { _ = $0.keyboardCleanEnabled },
             reproject: { $0.keyboardCleanCoordinator.applyEnabled() })
         track(

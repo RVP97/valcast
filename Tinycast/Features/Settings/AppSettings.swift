@@ -1419,19 +1419,6 @@ final class AppSettings {
                 defaults.set(data, forKey: Key.keystrokeOverlayCustomOrigin.rawValue)
             } else {
                 defaults.removeObject(forKey: Key.keystrokeOverlayCustomOrigin.rawValue)
-    /// Consent as well as a switch: no workspace observers or timers exist while it is off.
-    var idleAppsEnabled: Bool {
-        didSet { defaults.set(idleAppsEnabled, forKey: Key.idleAppsEnabled.rawValue) }
-    }
-
-    var idleAppsPaused: Bool {
-        didSet { defaults.set(idleAppsPaused, forKey: Key.idleAppsPaused.rawValue) }
-    }
-
-    var idleAppsRules: [IdleAppRule] {
-        didSet {
-            if let data = try? JSONEncoder().encode(idleAppsRules) {
-                defaults.set(data, forKey: Key.idleAppsRules.rawValue)
             }
         }
     }
@@ -1450,6 +1437,25 @@ final class AppSettings {
                 keystrokeOverlayExcludedBundleIDs,
                 forKey: Key.keystrokeOverlayExcludedBundleIDs.rawValue)
         }
+    }
+
+    /// Consent as well as a switch: no workspace observers or timers exist while it is off.
+    var idleAppsEnabled: Bool {
+        didSet { defaults.set(idleAppsEnabled, forKey: Key.idleAppsEnabled.rawValue) }
+    }
+
+    var idleAppsPaused: Bool {
+        didSet { defaults.set(idleAppsPaused, forKey: Key.idleAppsPaused.rawValue) }
+    }
+
+    var idleAppsRules: [IdleAppRule] {
+        didSet {
+            if let data = try? JSONEncoder().encode(idleAppsRules) {
+                defaults.set(data, forKey: Key.idleAppsRules.rawValue)
+            }
+        }
+    }
+
     var idleAppsSkipAudioApps: Bool {
         didSet { defaults.set(idleAppsSkipAudioApps, forKey: Key.idleAppsSkipAudioApps.rawValue) }
     }
@@ -1462,6 +1468,8 @@ final class AppSettings {
 
     var idleAppsNotifyHUD: Bool {
         didSet { defaults.set(idleAppsNotifyHUD, forKey: Key.idleAppsNotifyHUD.rawValue) }
+    }
+
     var defaultAppsEnabled: Bool {
         didSet { defaults.set(defaultAppsEnabled, forKey: Key.defaultAppsEnabled.rawValue) }
     }

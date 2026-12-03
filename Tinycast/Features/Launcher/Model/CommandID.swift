@@ -428,6 +428,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             .toggleAudioOutputMute, .cycleAudioOutput:
             return .pink
         case .toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly:
+            return .indigo
         case .idleAppRules, .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp:
             return .indigo
         case .defaultApps, .switchDefaultBrowser:
