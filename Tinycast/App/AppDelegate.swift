@@ -32,13 +32,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         guard !terminationRequestInFlight else { return .terminateLater }
         terminationRequestInFlight = true
-        Task { @MainActor [weak self] in
+        var replied = false
+        let finish: @MainActor () -> Void = { [weak self] in
+            guard !replied else { return }
+            replied = true
+            self?.terminationRequestInFlight = false
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        // Never let a stalled shutdown hook trap AppKit's nested termination loop forever.
+        let deadline = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            finish()
+        }
+        Task { @MainActor in
             await AppCore.shared.stopDictationForTermination()
             await AppCore.shared.stopKeepAwakeForTermination()
             // A 300 ms-debounced draft still has to reach disk, but it can no longer veto the quit.
             await AppCore.shared.flushNotesForTermination()
-            self?.terminationRequestInFlight = false
-            sender.reply(toApplicationShouldTerminate: true)
+            deadline.cancel()
+            finish()
         }
         return .terminateLater
     }

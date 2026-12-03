@@ -296,7 +296,7 @@ final class LauncherCoordinator {
             dismissPalette()
             core.supportCoordinator.showSupport()
         case .quit:
-            NSApp.terminate(nil)
+            core.terminate()
         case .showPerformance:
             dismissPalette()
             core.performanceCoordinator.show()

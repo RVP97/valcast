@@ -315,7 +315,7 @@ struct RootPaletteView: View {
                     systemImage: "rectangle.portrait.and.arrow.right",
                     startsSection: true, isDestructive: true
                 ) {
-                    NSApp.terminate(nil)
+                    core.terminate()
                 }
             ])
     }

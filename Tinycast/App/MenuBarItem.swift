@@ -32,6 +32,6 @@ struct MenuBarMenu: View {
         .keyboardShortcut(",")
         Divider()
         // No ⌘Q: the app menu binds it to Close Settings, and two contradictory ⌘Qs is a lie.
-        Button("Quit \(appName)") { NSApp.terminate(nil) }
+        Button("Quit \(appName)") { AppCore.shared.terminate() }
     }
 }
