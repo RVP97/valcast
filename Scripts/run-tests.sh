@@ -1057,6 +1057,7 @@ run BluetoothTests         $L/SearchRelevance.swift Tinycast/Features/Bluetooth/
 run SystemStatsTests       Tinycast/Features/SystemStats/Model/*.swift
 run AudioTests             $L/SearchRelevance.swift \
                            Tinycast/Features/Audio/Model/*.swift
+run KeyboardCleanTests     Tinycast/Features/KeyboardClean/Model/*.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"
