@@ -45,7 +45,7 @@ enum SyncSettingScope {
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
             .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
-            .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands:
+            .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -91,7 +91,9 @@ enum SyncSettingScope {
             .diskUsageDefaultVisualization, .diskUsageSizeMetric, .diskUsageTreatPackagesAsFiles,
             .bluetoothShowsMenuBarOverview, .bluetoothOverviewStyle,
             .bluetoothConnectionHUDEnabled, .bluetoothSoundMode,
-            .bluetoothLowBatteryAlertEnabled, .bluetoothLowBatteryThreshold:
+            .bluetoothLowBatteryAlertEnabled, .bluetoothLowBatteryThreshold,
+            .systemStatsShowInMenuBar, .systemStatsCombinedMenuBar, .systemStatsUpdateInterval,
+            .systemStatsDisplayStyle, .systemStatsSensors:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

@@ -219,6 +219,12 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case bluetoothLowBatteryAlertEnabled = "bluetooth.lowBatteryAlerts"
     case bluetoothLowBatteryThreshold = "bluetooth.lowBatteryThreshold"
     case bluetoothCommands = "bluetooth.commands"
+    case systemStatsShowInMenuBar = "systemStats.showInMenuBar"
+    case systemStatsCombinedMenuBar = "systemStats.combinedMenuBar"
+    case systemStatsUpdateInterval = "systemStats.updateInterval"
+    case systemStatsDisplayStyle = "systemStats.displayStyle"
+    case systemStatsSensors = "systemStats.sensors"
+    case systemStatsCommands = "systemStats.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

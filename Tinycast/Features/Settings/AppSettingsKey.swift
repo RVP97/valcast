@@ -227,4 +227,10 @@ enum AppSettingsKey: String, CaseIterable {
     case bluetoothSoundMode = "bluetoothSoundMode"
     case bluetoothLowBatteryAlertEnabled = "bluetoothLowBatteryAlertEnabled"
     case bluetoothLowBatteryThreshold = "bluetoothLowBatteryThreshold"
+    case systemStatsEnabled = "systemStatsEnabled"
+    case systemStatsMenuBarVisible = "systemStatsMenuBarVisible"
+    case systemStatsCombinedMenuBar = "systemStatsCombinedMenuBar"
+    case systemStatsUpdateInterval = "systemStatsUpdateInterval"
+    case systemStatsDisplayStyle = "systemStatsDisplayStyle"
+    case systemStatsSensors = "systemStatsSensors"
 }

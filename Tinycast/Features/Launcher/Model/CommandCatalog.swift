@@ -98,6 +98,8 @@ extension SettingsTab {
                 .bluetoothDevices, .connectFavoriteBluetooth1, .connectFavoriteBluetooth2,
                 .connectFavoriteBluetooth3, .disconnectAllBluetooth
             ]
+        case .systemStats:
+            [.showSystemStats, .toggleSystemStatsMenuBar]
         default: []
         }
     }

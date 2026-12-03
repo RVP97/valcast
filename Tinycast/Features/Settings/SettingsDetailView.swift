@@ -45,6 +45,7 @@ struct SettingsDetailView: View {
             case .mouseScroll: MouseScrollSettingsView()
             case .diskUsage: DiskUsageSettingsView()
             case .bluetooth: BluetoothSettingsView()
+            case .systemStats: SystemStatsSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

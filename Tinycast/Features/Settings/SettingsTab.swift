@@ -6,7 +6,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
         browser, screenCapture
     case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules, mouseScroll, diskUsage,
-    bluetooth
+    bluetooth, systemStats
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -56,6 +56,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .mouseScroll: "mouse-scroll"
         case .diskUsage: "disk-usage"
         case .bluetooth: "bluetooth"
+        case .systemStats: "system-stats"
         }
     }
 
@@ -99,6 +100,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .mouseScroll: return String(localized: "Mouse Scroll")
         case .diskUsage: return String(localized: "Disk Usage")
         case .bluetooth: return String(localized: "Bluetooth")
+        case .systemStats: return String(localized: "System Stats")
         }
     }
 
@@ -142,6 +144,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .mouseScroll: return "computermouse.fill"
         case .diskUsage: return "chart.pie.fill"
         case .bluetooth: return "bluetooth"
+        case .systemStats: return "waveform.path.ecg"
         }
     }
 
@@ -173,6 +176,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .mouseScroll: return .mint
         case .diskUsage: return .purple
         case .bluetooth: return .blue
+        case .systemStats: return .mint
         }
     }
 }
@@ -206,7 +210,7 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
                 .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf,
-                .folderRules, .mouseScroll, .diskUsage, .bluetooth
+                .folderRules, .mouseScroll, .diskUsage, .bluetooth, .systemStats
             ]
         case .advanced: return [.backup, .about]
         }

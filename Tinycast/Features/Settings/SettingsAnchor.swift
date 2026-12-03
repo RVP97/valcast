@@ -214,6 +214,10 @@ extension SettingsAnchor {
     static let bluetoothFavorites = Self(tab: .bluetooth, title: "Favorite Device Shortcuts")
     static let bluetoothAlerts = Self(tab: .bluetooth, title: "Alerts & Feedback")
     static let bluetoothCommands = Self(tab: .bluetooth, title: "Commands")
+    static let systemStatsSystemStats = Self(tab: .systemStats, title: "System Stats")
+    static let systemStatsDisplay = Self(tab: .systemStats, title: "Menu Bar & Refresh")
+    static let systemStatsSensors = Self(tab: .systemStats, title: "Sensors")
+    static let systemStatsCommands = Self(tab: .systemStats, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

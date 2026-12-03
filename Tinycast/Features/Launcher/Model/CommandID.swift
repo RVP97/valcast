@@ -98,6 +98,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case connectFavoriteBluetooth2 = "command:connect-favorite-bluetooth-2"
     case connectFavoriteBluetooth3 = "command:connect-favorite-bluetooth-3"
     case disconnectAllBluetooth = "command:disconnect-all-bluetooth"
+    case showSystemStats = "command:show-system-stats"
+    case toggleSystemStatsMenuBar = "command:toggle-system-stats-menu-bar"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -223,6 +225,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .connectFavoriteBluetooth2: return "Connect Favorite Bluetooth 2"
         case .connectFavoriteBluetooth3: return "Connect Favorite Bluetooth 3"
         case .disconnectAllBluetooth: return "Disconnect All Bluetooth Devices"
+        case .showSystemStats: return "Show System Stats"
+        case .toggleSystemStatsMenuBar: return "Toggle System Stats Menu Bar"
         }
     }
 
@@ -318,6 +322,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .connectFavoriteBluetooth1, .connectFavoriteBluetooth2, .connectFavoriteBluetooth3:
             return "airpodspro"
         case .disconnectAllBluetooth: return "bolt.slash.fill"
+        case .showSystemStats: return "waveform.path.ecg"
+        case .toggleSystemStatsMenuBar: return "menubar.rectangle"
         }
     }
 
@@ -368,6 +374,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .bluetoothDevices, .connectFavoriteBluetooth1, .connectFavoriteBluetooth2,
             .connectFavoriteBluetooth3, .disconnectAllBluetooth:
             return .blue
+        case .showSystemStats, .toggleSystemStatsMenuBar:
+            return .mint
         }
     }
 

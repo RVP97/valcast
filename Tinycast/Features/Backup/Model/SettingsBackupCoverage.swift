@@ -390,6 +390,18 @@ enum SettingsBackupCoverage {
         AppSettingsKey.diskUsageSizeMetric.rawValue:
             "Disk Usage preferences stay local until backup supports them.",
         AppSettingsKey.diskUsageTreatPackagesAsFiles.rawValue:
-            "Disk Usage preferences stay local until backup supports them."
+            "Disk Usage preferences stay local until backup supports them.",
+        AppSettingsKey.systemStatsEnabled.rawValue:
+            "System monitoring and menu bar sensors are opt-in on this Mac; a backup must not enable them.",
+        AppSettingsKey.systemStatsMenuBarVisible.rawValue:
+            "System Stats preferences stay local until backup supports them.",
+        AppSettingsKey.systemStatsCombinedMenuBar.rawValue:
+            "System Stats preferences stay local until backup supports them.",
+        AppSettingsKey.systemStatsUpdateInterval.rawValue:
+            "System Stats preferences stay local until backup supports them.",
+        AppSettingsKey.systemStatsDisplayStyle.rawValue:
+            "System Stats preferences stay local until backup supports them.",
+        AppSettingsKey.systemStatsSensors.rawValue:
+            "System Stats preferences stay local until backup supports them."
     ]
 }
