@@ -8,14 +8,17 @@ final class WindowGesturePreviewController {
 
     var isShowing: Bool { !panels.isEmpty }
 
+    private var allowsMotion: Bool {
+        Motion.isEnabled && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+
     func show(_ visual: WindowGesturePreviewVisual) {
         if !isShowing {
             model.visual = visual
             openPanels()
             return
         }
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let animation: Animation? = reduceMotion ? nil : .spring(duration: 0.20, bounce: 0.12)
+        let animation: Animation? = allowsMotion ? .spring(duration: 0.24, bounce: 0.14) : nil
         withAnimation(animation) {
             model.visual = visual
         }
@@ -28,7 +31,7 @@ final class WindowGesturePreviewController {
         }
         let closing = panels
         panels = []
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+        guard allowsMotion else {
             closing.forEach { $0.orderOut(nil) }
             model.visual = nil
             return
@@ -68,9 +71,8 @@ final class WindowGesturePreviewController {
             return panel
         }
 
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         for panel in panels {
-            if reduceMotion {
+            if !allowsMotion {
                 panel.orderFrontRegardless()
             } else {
                 panel.fadeIn(duration: Theme.Duration.roomCardEnter) {

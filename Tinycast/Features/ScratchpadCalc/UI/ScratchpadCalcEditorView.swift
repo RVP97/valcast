@@ -122,6 +122,7 @@ final class ScratchpadCalcSplitView: NSView {
 
     private var currentFontSize: CGFloat = 15
     private var lastResult: ScratchpadSheetResult = .empty
+    private var pointerHoveredLineIndex: Int?
     private var frameObserver: NotificationToken?
 
     override init(frame frameRect: NSRect) {
@@ -162,11 +163,11 @@ final class ScratchpadCalcSplitView: NSView {
         textView.isAutomaticTextReplacementEnabled = false
         textView.isVerticallyResizable = false
         textView.isHorizontallyResizable = false
-        textView.textContainerInset = NSSize(width: 16, height: 14)
+        textView.textContainerInset = NSSize(width: 20, height: 18)
         textView.insertionPointColor = .controlAccentColor
 
         dividerView.wantsLayer = true
-        dividerView.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.35).cgColor
+        updateDividerAppearance()
 
         documentView.addSubview(textView)
         documentView.addSubview(dividerView)
@@ -177,6 +178,13 @@ final class ScratchpadCalcSplitView: NSView {
         resultsView.layoutManager = layoutManager
         resultsView.textStorage = textStorage
         resultsView.textView = textView
+
+        documentView.onHoverPointChanged = { [weak self] point in
+            self?.updateHoveredLine(atDocumentPoint: point)
+        }
+        resultsView.onHoverLineChanged = { [weak self] line in
+            self?.applyHoveredLine(line)
+        }
 
         frameObserver = NotificationToken(
             NotificationCenter.default.addObserver(
@@ -200,9 +208,61 @@ final class ScratchpadCalcSplitView: NSView {
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        dividerView.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.35).cgColor
+        updateDividerAppearance()
         applySyntaxHighlighting(result: lastResult, fontSize: currentFontSize)
+        documentView.needsDisplay = true
         resultsView.needsDisplay = true
+    }
+
+    private func updateDividerAppearance() {
+        let isDark = effectiveAppearance.isDark
+        dividerView.layer?.backgroundColor = (
+            isDark
+                ? NSColor.white.withAlphaComponent(0.08)
+                : NSColor.black.withAlphaComponent(0.09)
+        ).cgColor
+    }
+
+    private func updateHoveredLine(atDocumentPoint point: NSPoint?) {
+        guard let point else {
+            applyHoveredLine(nil)
+            return
+        }
+        let lineRects = ScratchpadLineGeometry.lineRects(
+            nsText: textStorage.string as NSString,
+            layoutManager: layoutManager,
+            insetY: textView.textContainerInset.height,
+            fontSize: currentFontSize,
+            width: documentView.bounds.width,
+            lineCountHint: lastResult.lines.count)
+        let matched = lastResult.lines.first { line in
+            guard line.formatted != nil, line.lineIndex < lineRects.count else { return false }
+            let rect = lineRects[line.lineIndex]
+            return point.y >= rect.minY - 3 && point.y <= rect.maxY + 3
+        }?.lineIndex
+        applyHoveredLine(matched)
+    }
+
+    private func applyHoveredLine(_ lineIndex: Int?) {
+        pointerHoveredLineIndex = lineIndex
+        refreshRowHighlight()
+    }
+
+    private func refreshRowHighlight() {
+        let activeLine = pointerHoveredLineIndex ?? resultsView.copiedLineIndex
+        let lineRects = ScratchpadLineGeometry.lineRects(
+            nsText: textStorage.string as NSString,
+            layoutManager: layoutManager,
+            insetY: textView.textContainerInset.height,
+            fontSize: currentFontSize,
+            width: documentView.bounds.width,
+            lineCountHint: lastResult.lines.count)
+        let rowRect: NSRect? = activeLine.flatMap { idx in
+            idx < lineRects.count ? lineRects[idx] : nil
+        }
+        let isCopied = activeLine != nil && activeLine == resultsView.copiedLineIndex
+        documentView.updateHighlight(rowRect: rowRect, isCopied: isCopied)
+        resultsView.setSharedHoveredLine(pointerHoveredLineIndex)
     }
 
     func applyFontSize(_ size: CGFloat) {
@@ -308,6 +368,7 @@ final class ScratchpadCalcSplitView: NSView {
     func updateResults(result: ScratchpadSheetResult, copiedLineIndex: Int?) {
         lastResult = result
         resultsView.update(result: result, copiedLineIndex: copiedLineIndex)
+        refreshRowHighlight()
         relayoutDocumentHeight()
     }
 
@@ -318,7 +379,7 @@ final class ScratchpadCalcSplitView: NSView {
     private func layoutSplit() {
         let viewport = scrollView.contentView.bounds.size
         guard viewport.width > 100 else { return }
-        let resultsWidth = min(max(viewport.width * 0.36, 130), 230)
+        let resultsWidth = min(max(viewport.width * 0.38, 140), 250)
         let editorWidth = max(120, viewport.width - resultsWidth - 1)
 
         textContainer.containerSize = NSSize(
@@ -328,48 +389,79 @@ final class ScratchpadCalcSplitView: NSView {
         let used = layoutManager.usedRect(for: textContainer)
         let contentHeight = max(
             viewport.height,
-            ceil(used.height + textView.textContainerInset.height * 2 + 48))
+            ceil(used.height + textView.textContainerInset.height * 2 + 56))
 
         documentView.frame = NSRect(x: 0, y: 0, width: viewport.width, height: contentHeight)
         textView.frame = NSRect(x: 0, y: 0, width: editorWidth, height: contentHeight)
         dividerView.frame = NSRect(x: editorWidth, y: 0, width: 1, height: contentHeight)
         resultsView.frame = NSRect(
             x: editorWidth + 1, y: 0, width: resultsWidth, height: contentHeight)
+        documentView.needsDisplay = true
         resultsView.needsDisplay = true
     }
 
     private func makeParagraphStyle(fontSize: CGFloat) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        style.lineSpacing = max(5, fontSize * 0.38)
+        style.lineSpacing = max(7, fontSize * 0.46)
         return style
     }
 }
 
-private final class ScratchpadDocumentView: NSView {
-    override var isFlipped: Bool { true }
+@MainActor
+private enum ScratchpadLineGeometry {
+    static func lineRects(
+        nsText: NSString,
+        layoutManager: NSLayoutManager,
+        insetY: CGFloat,
+        fontSize: CGFloat,
+        width: CGFloat,
+        lineCountHint: Int
+    ) -> [NSRect] {
+        var rects: [NSRect] = []
+        rects.reserveCapacity(lineCountHint)
+        let defaultHeight = ceil(fontSize * 1.48)
+        let fullLength = nsText.length
+
+        if fullLength == 0 {
+            return [NSRect(x: 0, y: insetY, width: width, height: defaultHeight)]
+        }
+
+        var charOffset = 0
+        while charOffset < fullLength {
+            let lineRange = nsText.lineRange(for: NSRange(location: charOffset, length: 0))
+            let glyphIndex = layoutManager.glyphIndexForCharacter(at: lineRange.location)
+            let fragRect = layoutManager.lineFragmentUsedRect(
+                forGlyphAt: glyphIndex, effectiveRange: nil, withoutAdditionalLayout: false)
+            let height = max(defaultHeight, fragRect.height)
+            rects.append(NSRect(x: 0, y: insetY + fragRect.minY, width: width, height: height))
+            let next = NSMaxRange(lineRange)
+            if next <= charOffset { break }
+            charOffset = next
+        }
+
+        if fullLength > 0 && nsText.character(at: fullLength - 1) == 10 {
+            let extra = layoutManager.extraLineFragmentRect
+            let y = extra.height > 0 ? (insetY + extra.minY) : (rects.last?.maxY ?? insetY)
+            rects.append(NSRect(x: 0, y: y, width: width, height: defaultHeight))
+        }
+        return rects
+    }
 }
 
-/// Right-hand column drawing pixel-synchronized results, color swatches, and click-to-copy pills.
 @MainActor
-final class ScratchpadResultsColumnView: NSView {
-    weak var layoutManager: NSLayoutManager?
-    weak var textStorage: NSTextStorage?
-    weak var textView: NSTextView?
+private final class ScratchpadDocumentView: NSView {
+    var onHoverPointChanged: ((NSPoint?) -> Void)?
 
-    var fontSize: CGFloat = 15
-    var onCopyLine: ((Int) -> Void)?
-
-    private var result: ScratchpadSheetResult = .empty
-    private var copiedLineIndex: Int?
-    private var hoveredLineIndex: Int?
-    private var rowHitRects: [(lineIndex: Int, rect: NSRect)] = []
+    private var highlightedRowRect: NSRect?
+    private var highlightedIsCopied = false
     private var trackingArea: NSTrackingArea?
 
     override var isFlipped: Bool { true }
 
-    func update(result: ScratchpadSheetResult, copiedLineIndex: Int?) {
-        self.result = result
-        self.copiedLineIndex = copiedLineIndex
+    func updateHighlight(rowRect: NSRect?, isCopied: Bool) {
+        guard highlightedRowRect != rowRect || highlightedIsCopied != isCopied else { return }
+        highlightedRowRect = rowRect
+        highlightedIsCopied = isCopied
         needsDisplay = true
     }
 
@@ -387,20 +479,103 @@ final class ScratchpadResultsColumnView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
+        onHoverPointChanged?(convert(event.locationInWindow, from: nil))
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        onHoverPointChanged?(nil)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard let row = highlightedRowRect else { return }
+        let band = NSRect(
+            x: 8,
+            y: row.minY - 3,
+            width: max(0, bounds.width - 16),
+            height: row.height + 6)
+        guard band.intersects(dirtyRect) else { return }
+
+        let isDark = effectiveAppearance.isDark
+        let fill: NSColor
+        if highlightedIsCopied {
+            fill = NSColor.systemGreen.withAlphaComponent(isDark ? 0.09 : 0.07)
+        } else {
+            fill = isDark
+                ? NSColor.white.withAlphaComponent(0.05)
+                : NSColor.black.withAlphaComponent(0.04)
+        }
+        fill.setFill()
+        NSBezierPath(roundedRect: band, xRadius: 7, yRadius: 7).fill()
+    }
+}
+
+/// Right-hand column drawing pixel-synchronized results, color swatches, and click-to-copy pills.
+@MainActor
+final class ScratchpadResultsColumnView: NSView {
+    weak var layoutManager: NSLayoutManager?
+    weak var textStorage: NSTextStorage?
+    weak var textView: NSTextView?
+
+    var fontSize: CGFloat = 15
+    var onCopyLine: ((Int) -> Void)?
+    var onHoverLineChanged: ((Int?) -> Void)?
+
+    private var result: ScratchpadSheetResult = .empty
+    private(set) var copiedLineIndex: Int?
+    private var hoveredLineIndex: Int?
+    private var isPointerInsideColumn = false
+    private var rowHitRects: [(lineIndex: Int, rect: NSRect)] = []
+    private var trackingArea: NSTrackingArea?
+
+    var activeHoveredLineIndex: Int? { hoveredLineIndex }
+
+    override var isFlipped: Bool { true }
+
+    func update(result: ScratchpadSheetResult, copiedLineIndex: Int?) {
+        self.result = result
+        self.copiedLineIndex = copiedLineIndex
+        needsDisplay = true
+    }
+
+    func setSharedHoveredLine(_ lineIndex: Int?) {
+        guard hoveredLineIndex != lineIndex else { return }
+        hoveredLineIndex = lineIndex
+        needsDisplay = true
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let trackingArea { removeTrackingArea(trackingArea) }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.activeInActiveApp, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        trackingArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        isPointerInsideColumn = true
         let point = convert(event.locationInWindow, from: nil)
         let next = rowHitRects.first(where: { $0.rect.contains(point) })?.lineIndex
         if next != hoveredLineIndex {
             hoveredLineIndex = next
             needsDisplay = true
-            if next != nil { NSCursor.pointingHand.set() } else { NSCursor.arrow.set() }
+            onHoverLineChanged?(next)
         }
+        if next != nil { NSCursor.pointingHand.set() } else { NSCursor.arrow.set() }
     }
 
     override func mouseExited(with event: NSEvent) {
+        isPointerInsideColumn = false
+        NSCursor.arrow.set()
         if hoveredLineIndex != nil {
             hoveredLineIndex = nil
             needsDisplay = true
-            NSCursor.arrow.set()
+            onHoverLineChanged?(nil)
         }
     }
 
@@ -417,36 +592,36 @@ final class ScratchpadResultsColumnView: NSView {
         guard let layoutManager, let textStorage, let textView else { return }
 
         let nsText = textStorage.string as NSString
-        let fullLength = nsText.length
         let insetY = textView.textContainerInset.height
-        let lineOrigins = computeLineYOffsets(
-            nsText: nsText, fullLength: fullLength, layoutManager: layoutManager, insetY: insetY)
+        let lineOrigins = ScratchpadLineGeometry.lineRects(
+            nsText: nsText,
+            layoutManager: layoutManager,
+            insetY: insetY,
+            fontSize: fontSize,
+            width: bounds.width,
+            lineCountHint: result.lines.count)
 
+        let isDark = effectiveAppearance.isDark
         let resultFont = NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .medium)
-        let badgeFont = NSFont.systemFont(ofSize: max(10, fontSize - 3.5), weight: .semibold)
-        let rightPad: CGFloat = 14
+        let badgeFont = NSFont.systemFont(ofSize: max(11, fontSize - 2.5), weight: .semibold)
+        let rightPad: CGFloat = 16
         let leftPad: CGFloat = 10
+        let pillPadX: CGFloat = 9
+        let iconGap: CGFloat = 5
+        let symbolPointSize = max(10, fontSize - 3.5)
 
         for line in result.lines {
             guard let formatted = line.formatted, line.lineIndex < lineOrigins.count else { continue }
             let rowFrame = lineOrigins[line.lineIndex]
             let hitRect = NSRect(
-                x: 6, y: rowFrame.minY - 2, width: bounds.width - 12, height: rowFrame.height + 4)
+                x: 6, y: rowFrame.minY - 3, width: bounds.width - 12, height: rowFrame.height + 6)
             rowHitRects.append((line.lineIndex, hitRect))
 
             guard hitRect.intersects(dirtyRect) else { continue }
 
             let isCopied = (copiedLineIndex == line.lineIndex)
             let isHovered = (hoveredLineIndex == line.lineIndex)
-
-            if isCopied || isHovered {
-                let fill: NSColor =
-                    isCopied
-                    ? NSColor.systemGreen.withAlphaComponent(0.16)
-                    : NSColor.controlAccentColor.withAlphaComponent(0.10)
-                fill.setFill()
-                NSBezierPath(roundedRect: hitRect, xRadius: 6, yRadius: 6).fill()
-            }
+            let showPill = isCopied || isHovered
 
             let displayString: String = isCopied ? String(localized: "Copied") : formatted
             let textColor: NSColor = isCopied ? .systemGreen : .controlAccentColor
@@ -456,12 +631,66 @@ final class ScratchpadResultsColumnView: NSView {
             ]
             let attrStr = NSAttributedString(string: displayString, attributes: attrs)
             let textSize = attrStr.size()
-            let drawWidth = min(textSize.width, max(20, bounds.width - leftPad - rightPad))
-            let textX = bounds.width - rightPad - drawWidth
+
+            let symbolImage: NSImage? = showPill
+                ? symbolIcon(
+                    name: isCopied ? "checkmark.circle.fill" : "doc.on.doc",
+                    pointSize: symbolPointSize,
+                    tint: isCopied ? .systemGreen : NSColor.controlAccentColor.withAlphaComponent(0.82))
+                : nil
+            let symbolWidth = symbolImage.map { $0.size.width + iconGap } ?? 0
+
+            let hasSwatch = !isCopied && line.colorSwatch != nil
+            let swatchSize: CGFloat = max(10, fontSize * 0.72)
+            let swatchWidth: CGFloat = hasSwatch ? (swatchSize + 6) : 0
+
+            let maxContentWidth = max(24, bounds.width - leftPad - rightPad - (showPill ? pillPadX * 2 : 0))
+            let drawWidth = min(textSize.width, max(20, maxContentWidth - symbolWidth - swatchWidth))
+            let contentWidth = symbolWidth + swatchWidth + drawWidth
+
+            let textX = bounds.width - rightPad - (showPill ? pillPadX : 0) - drawWidth
             let textY = rowFrame.minY + max(0, (rowFrame.height - textSize.height) * 0.5)
 
+            if showPill {
+                let pillWidth = min(bounds.width - leftPad * 2, contentWidth + pillPadX * 2)
+                let pillX = bounds.width - rightPad - pillWidth
+                let pillRect = NSRect(
+                    x: max(leftPad, pillX),
+                    y: rowFrame.minY - 2,
+                    width: pillWidth,
+                    height: rowFrame.height + 4)
+                let pillPath = NSBezierPath(roundedRect: pillRect, xRadius: 7, yRadius: 7)
+                let fill: NSColor
+                let stroke: NSColor
+                if isCopied {
+                    fill = NSColor.systemGreen.withAlphaComponent(isDark ? 0.22 : 0.16)
+                    stroke = NSColor.systemGreen.withAlphaComponent(isDark ? 0.48 : 0.36)
+                } else {
+                    let boost: CGFloat = isPointerInsideColumn ? 0.04 : 0
+                    fill = NSColor.controlAccentColor.withAlphaComponent((isDark ? 0.15 : 0.10) + boost)
+                    stroke = NSColor.controlAccentColor.withAlphaComponent((isDark ? 0.32 : 0.24) + boost)
+                }
+                fill.setFill()
+                pillPath.fill()
+                stroke.setStroke()
+                pillPath.lineWidth = 1
+                pillPath.stroke()
+            }
+
+            if let symbolImage {
+                let iconX = textX - swatchWidth - symbolWidth
+                let iconY = rowFrame.minY + (rowFrame.height - symbolImage.size.height) * 0.5
+                if iconX >= leftPad {
+                    symbolImage.draw(
+                        in: NSRect(
+                            x: iconX, y: iconY,
+                            width: symbolImage.size.width, height: symbolImage.size.height),
+                        from: .zero, operation: .sourceOver, fraction: 1.0,
+                        respectFlipped: true, hints: nil)
+                }
+            }
+
             if !isCopied, let swatch = line.colorSwatch {
-                let swatchSize: CGFloat = max(10, fontSize * 0.72)
                 let swatchX = textX - swatchSize - 6
                 let swatchY = rowFrame.minY + (rowFrame.height - swatchSize) * 0.5
                 if swatchX > leftPad {
@@ -484,39 +713,10 @@ final class ScratchpadResultsColumnView: NSView {
         }
     }
 
-    private func computeLineYOffsets(
-        nsText: NSString,
-        fullLength: Int,
-        layoutManager: NSLayoutManager,
-        insetY: CGFloat
-    ) -> [NSRect] {
-        var rects: [NSRect] = []
-        rects.reserveCapacity(result.lines.count)
-        let defaultHeight = ceil(fontSize * 1.45)
-
-        if fullLength == 0 {
-            return [NSRect(x: 0, y: insetY, width: bounds.width, height: defaultHeight)]
-        }
-
-        var charOffset = 0
-        while charOffset < fullLength {
-            let lineRange = nsText.lineRange(for: NSRange(location: charOffset, length: 0))
-            let glyphIndex = layoutManager.glyphIndexForCharacter(at: lineRange.location)
-            let fragRect = layoutManager.lineFragmentUsedRect(
-                forGlyphAt: glyphIndex, effectiveRange: nil, withoutAdditionalLayout: false)
-            let height = max(defaultHeight, fragRect.height)
-            rects.append(NSRect(x: 0, y: insetY + fragRect.minY, width: bounds.width, height: height))
-            let next = NSMaxRange(lineRange)
-            if next <= charOffset { break }
-            charOffset = next
-        }
-
-        // Trailing empty line after final newline
-        if fullLength > 0 && nsText.character(at: fullLength - 1) == 10 {
-            let extra = layoutManager.extraLineFragmentRect
-            let y = extra.height > 0 ? (insetY + extra.minY) : (rects.last?.maxY ?? insetY)
-            rects.append(NSRect(x: 0, y: y, width: bounds.width, height: defaultHeight))
-        }
-        return rects
+    private func symbolIcon(name: String, pointSize: CGFloat, tint: NSColor) -> NSImage? {
+        let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
+            .applying(NSImage.SymbolConfiguration(hierarchicalColor: tint))
+        return NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config)
     }
 }

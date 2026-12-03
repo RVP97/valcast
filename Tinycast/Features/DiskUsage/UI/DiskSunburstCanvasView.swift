@@ -4,6 +4,8 @@ struct DiskSunburstCanvasView: View {
     @Environment(DiskUsageCoordinator.self) private var coordinator
     @Environment(\.colorScheme) private var colorScheme
 
+    @State private var hoverPoint: CGPoint?
+
     private var session: DiskUsageSession { coordinator.session }
 
     var body: some View {
@@ -12,6 +14,12 @@ struct DiskSunburstCanvasView: View {
         let hoveredIndex = session.hoveredNodeIndex
         let selectedIndex = session.selectedNodeIndex
         let hoveringHub = session.isHoveringCenterHub
+        let hoveredSlice = hoveredIndex.flatMap { target in
+            slices.first { $0.nodeIndex == target }
+        }
+        let hoveredAccent = hoveredSlice.map {
+            DiskUsagePalette.color(index: $0.colorIndex, depth: 1, isDark: isDark)
+        }
 
         GeometryReader { proxy in
             let size = proxy.size
@@ -19,48 +27,81 @@ struct DiskSunburstCanvasView: View {
             let radius = max(10, min(size.width, size.height) * 0.45)
             let hubDiameter = radius * CGFloat(DiskSunburstLayout.defaultInnerRadiusRatio) * 1.88
 
-            ZStack {
+            ZStack(alignment: .topLeading) {
                 Canvas(opaque: false, colorMode: .linear, rendersAsynchronously: false) { context, canvasSize in
                     let canvasCenter = CGPoint(x: canvasSize.width * 0.5, y: canvasSize.height * 0.5)
                     let canvasRadius = max(10, min(canvasSize.width, canvasSize.height) * 0.45)
                     let separator = DiskUsagePalette.separatorStroke(isDark: isDark)
+                    let highlightBevel = DiskUsagePalette.hoverBevelStroke(isDark: isDark)
+                    let highlightSheen = DiskUsagePalette.hoverInnerSheen(isDark: isDark)
+                    var highlightedSlices: [SunburstSlice] = []
 
                     for slice in slices {
                         let isHighlighted = slice.nodeIndex == hoveredIndex || slice.nodeIndex == selectedIndex
-                        let isDimmed = hoveredIndex != nil && !isHighlighted
-                        let fill = DiskUsagePalette.color(
-                            index: slice.colorIndex, depth: slice.depth, isDark: isDark,
-                            highlighted: isHighlighted, dimmed: isDimmed)
-                        let path = wedgePath(
-                            center: canvasCenter,
-                            innerRadius: canvasRadius * CGFloat(slice.innerRadius),
-                            outerRadius: canvasRadius * CGFloat(slice.outerRadius),
-                            startAngle: slice.startAngle,
-                            endAngle: slice.endAngle)
-                        context.fill(path, with: .color(fill))
-                        context.stroke(
-                            path,
-                            with: .color(isHighlighted ? Theme.Colors.textPrimary : separator),
-                            lineWidth: isHighlighted ? 1.5 : 0.75)
+                        if isHighlighted {
+                            highlightedSlices.append(slice)
+                            continue
+                        }
+                        let isDimmed = hoveredIndex != nil
+                        drawSlice(
+                            slice, in: &context, center: canvasCenter, radius: canvasRadius,
+                            isDark: isDark, highlighted: false, dimmed: isDimmed,
+                            separator: separator, bevel: highlightBevel, sheen: highlightSheen)
+                    }
+
+                    // Draw highlighted slices last so their bevel strokes sit cleanly above neighbors.
+                    for slice in highlightedSlices {
+                        drawSlice(
+                            slice, in: &context, center: canvasCenter, radius: canvasRadius,
+                            isDark: isDark, highlighted: true, dimmed: false,
+                            separator: separator, bevel: highlightBevel, sheen: highlightSheen)
                     }
 
                     let hubR = canvasRadius * CGFloat(DiskSunburstLayout.defaultInnerRadiusRatio) - 2
                     if hubR > 4 {
+                        let haloOuterR = hubR + 10
+                        let haloColor = DiskUsagePalette.hubHaloColor(
+                            isDark: isDark, accentColor: hoveredAccent, hoveringHub: hoveringHub)
+                        let haloRect = CGRect(
+                            x: canvasCenter.x - haloOuterR, y: canvasCenter.y - haloOuterR,
+                            width: haloOuterR * 2, height: haloOuterR * 2)
+                        context.fill(
+                            Path(ellipseIn: haloRect),
+                            with: .radialGradient(
+                                Gradient(stops: [
+                                    .init(color: haloColor, location: 0.0),
+                                    .init(color: haloColor.opacity(0.45), location: 0.55),
+                                    .init(color: .clear, location: 1.0)
+                                ]),
+                                center: canvasCenter,
+                                startRadius: max(1, hubR - 1),
+                                endRadius: haloOuterR))
+
                         let hubRect = CGRect(
                             x: canvasCenter.x - hubR, y: canvasCenter.y - hubR,
                             width: hubR * 2, height: hubR * 2)
                         let hubPath = Path(ellipseIn: hubRect)
+                        let hubColors = DiskUsagePalette.hubGradientColors(
+                            isDark: isDark, hovering: hoveringHub)
                         context.fill(
                             hubPath,
-                            with: .color(DiskUsagePalette.hubFill(isDark: isDark, hovering: hoveringHub)))
-                        context.stroke(hubPath, with: .color(Theme.Colors.separator), lineWidth: 1)
+                            with: .radialGradient(
+                                Gradient(colors: hubColors),
+                                center: CGPoint(x: canvasCenter.x, y: canvasCenter.y - hubR * 0.25),
+                                startRadius: 0,
+                                endRadius: hubR * 1.2))
+                        let rimColor = hoveredAccent?.opacity(isDark ? 0.65 : 0.55)
+                            ?? (hoveringHub ? Color.accentColor.opacity(0.7) : Theme.Colors.border)
+                        context.stroke(hubPath, with: .color(rimColor), lineWidth: hoveredAccent != nil ? 1.5 : 1)
                     }
                 }
                 .onContinuousHover(coordinateSpace: .local) { phase in
                     switch phase {
                     case .active(let point):
+                        hoverPoint = point
                         updateHover(point: point, center: center, radius: radius, slices: slices)
                     case .ended:
+                        hoverPoint = nil
                         session.hoveredNodeIndex = nil
                         session.isHoveringCenterHub = false
                     }
@@ -79,21 +120,85 @@ struct DiskSunburstCanvasView: View {
                 }
 
                 centerHubLabel(diameter: hubDiameter)
+                    .position(center)
                     .allowsHitTesting(false)
 
                 if let hoveredIndex, let tree = session.tree, let node = tree.node(at: hoveredIndex) {
-                    DiskUsageHoverTooltip(
+                    let callout = DiskUsageHoverTooltip(
                         nodeIndex: hoveredIndex, node: node, tree: tree,
                         rootIndex: session.focusedNodeIndex, metric: session.sizeMetric,
-                        isStaged: session.collector.isCovered(path: tree.path(of: hoveredIndex)))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                    .padding(Theme.Spacing.xl)
-                    .allowsHitTesting(false)
+                        isStaged: session.collector.isCovered(path: tree.path(of: hoveredIndex)),
+                        swatchColor: hoveredAccent)
+                    if let anchor = hoverPoint, size.width >= 360, size.height >= 260 {
+                        let pos = calloutPosition(for: anchor, center: center, canvasSize: size)
+                        callout
+                            .position(pos)
+                            .allowsHitTesting(false)
+                    } else {
+                        callout
+                            .padding(Theme.Spacing.xl)
+                            .allowsHitTesting(false)
+                    }
                 }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "Sunburst disk usage chart"))
+    }
+
+    private func drawSlice(
+        _ slice: SunburstSlice,
+        in context: inout GraphicsContext,
+        center: CGPoint,
+        radius: CGFloat,
+        isDark: Bool,
+        highlighted: Bool,
+        dimmed: Bool,
+        separator: Color,
+        bevel: Color,
+        sheen: Color
+    ) {
+        let innerR = radius * CGFloat(slice.innerRadius)
+        let outerR = radius * CGFloat(slice.outerRadius) + (highlighted ? 2.5 : 0)
+        let colors = DiskUsagePalette.sliceRadialColors(
+            index: slice.colorIndex, depth: slice.depth, isDark: isDark,
+            highlighted: highlighted, dimmed: dimmed)
+        let path = wedgePath(
+            center: center, innerRadius: innerR, outerRadius: outerR,
+            startAngle: slice.startAngle, endAngle: slice.endAngle)
+
+        context.fill(
+            path,
+            with: .radialGradient(
+                Gradient(colors: [colors.inner, colors.outer]),
+                center: center,
+                startRadius: innerR,
+                endRadius: outerR))
+
+        if highlighted {
+            var innerArc = Path()
+            innerArc.addArc(
+                center: center, radius: innerR + 1.2,
+                startAngle: Angle(radians: slice.startAngle),
+                endAngle: Angle(radians: slice.endAngle), clockwise: false)
+            context.stroke(innerArc, with: .color(sheen), lineWidth: 1.5)
+            context.stroke(path, with: .color(bevel), lineWidth: 1.75)
+        } else {
+            context.stroke(path, with: .color(separator), lineWidth: 0.9)
+        }
+    }
+
+    private func calloutPosition(for point: CGPoint, center: CGPoint, canvasSize: CGSize) -> CGPoint {
+        let badgeHalfW: CGFloat = 148
+        let badgeHalfH: CGFloat = 46
+        let margin: CGFloat = 14
+        let placeLeft = point.x > center.x
+        let placeAbove = point.y > center.y
+        let rawX = point.x + (placeLeft ? -(badgeHalfW + 18) : (badgeHalfW + 18))
+        let rawY = point.y + (placeAbove ? -(badgeHalfH + 16) : (badgeHalfH + 16))
+        let clampedX = min(max(rawX, badgeHalfW + margin), canvasSize.width - badgeHalfW - margin)
+        let clampedY = min(max(rawY, badgeHalfH + margin), canvasSize.height - badgeHalfH - margin)
+        return CGPoint(x: clampedX, y: clampedY)
     }
 
     @ViewBuilder
@@ -199,14 +304,26 @@ struct DiskUsageHoverTooltip: View {
     let rootIndex: Int
     let metric: DiskSizeMetric
     let isStaged: Bool
+    var swatchColor: Color?
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)
+    }
 
     var body: some View {
         let relative = tree.relativePath(of: nodeIndex, from: rootIndex)
         let rootBytes = max(1, tree.size(of: rootIndex, metric: metric))
         let fraction = Double(node.size(for: metric)) / Double(rootBytes)
+        let accent = swatchColor ?? Color.accentColor
 
-        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(spacing: Theme.Spacing.sm) {
+                if let swatchColor {
+                    Circle()
+                        .fill(swatchColor)
+                        .frame(width: 9, height: 9)
+                        .overlay(Circle().strokeBorder(Theme.Colors.border, lineWidth: 0.5))
+                }
                 SymbolImage(
                     name: node.isPackage ? "shippingbox.fill" : (node.isDirectory ? "folder.fill" : "doc.fill"),
                     size: 13)
@@ -215,6 +332,7 @@ struct DiskUsageHoverTooltip: View {
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .lineLimit(1)
+                    .truncationMode(.middle)
                 if isStaged {
                     Text("Staged")
                         .font(.caption2.weight(.semibold))
@@ -224,18 +342,17 @@ struct DiskUsageHoverTooltip: View {
                         .background(Theme.Colors.warning.opacity(0.18), in: Capsule())
                 }
             }
-            Text(relative)
-                .font(.caption)
-                .foregroundStyle(Theme.Colors.textSecondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            HStack(spacing: Theme.Spacing.md) {
+
+            HStack(spacing: Theme.Spacing.sm) {
                 Text(DiskSizeFormat.bytes(node.size(for: metric)))
-                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .font(.callout.weight(.bold).monospacedDigit())
                     .foregroundStyle(Theme.Colors.textPrimary)
                 Text(DiskSizeFormat.percentage(fraction))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(accent)
+                    .padding(.horizontal, Theme.Spacing.sm)
+                    .padding(.vertical, 1.5)
+                    .background(accent.opacity(0.16), in: Capsule())
                 if node.isDirectory {
                     Text("\(Int(node.itemCount)) items")
                         .font(.caption)
@@ -250,16 +367,30 @@ struct DiskUsageHoverTooltip: View {
                         .foregroundStyle(Theme.Colors.textTertiary)
                 }
             }
+
+            Text(relative)
+                .font(.caption2)
+                .foregroundStyle(Theme.Colors.textTertiary)
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
         .padding(.horizontal, Theme.Spacing.xl)
-        .padding(.vertical, Theme.Spacing.md)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline)
+        .padding(.vertical, Theme.Spacing.lg)
+        .background {
+            shape
+                .fill(Theme.Colors.panelScrim.opacity(0.55))
+                .background {
+                    Color.clear.glassEffect(.regular, in: shape)
+                }
         }
-        .shadow(color: Theme.Colors.tooltipShadow, radius: 8, y: 3)
-        .frame(maxWidth: 420, alignment: .leading)
+        .overlay {
+            shape.strokeBorder(
+                swatchColor?.opacity(0.45) ?? Theme.Colors.border,
+                lineWidth: Theme.Size.hairline)
+        }
+        .clipShape(shape)
+        .shadow(color: Theme.Colors.tooltipShadow, radius: 14, y: 5)
+        .frame(maxWidth: 296, alignment: .leading)
     }
 }
 
