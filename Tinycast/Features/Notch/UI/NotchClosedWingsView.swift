@@ -11,6 +11,13 @@ struct NotchClosedWingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        ZStack {
+            content
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch presentation {
         case .idle:
             EmptyView()
@@ -51,7 +58,8 @@ struct NotchClosedWingsView: View {
                     Text(verbatim: label)
                         .font(.caption2.weight(.semibold).monospacedDigit())
                         .foregroundStyle(.orange)
-                        .contentTransition(Motion.isEnabled ? .numericText(countsDown: true) : .identity)
+                        .contentTransition(.numericText(countsDown: true))
+                        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.tick), value: label)
                         .lineLimit(1)
                 })
         case .keepAwake(let end):
@@ -70,11 +78,13 @@ struct NotchClosedWingsView: View {
                 leading: Image(systemName: isCharged ? "battery.100percent" : "bolt.fill")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.green)
+                    .contentTransition(.symbolEffect(.replace))
                     .frame(width: 20, height: 20)
                     .background(.green.opacity(0.16), in: Circle()),
                 trailing: Text(verbatim: "\(percentage)%")
                     .font(.caption2.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.green)
+                    .contentTransition(.numericText(value: Double(percentage)))
                     .lineLimit(1))
         }
     }
@@ -86,7 +96,8 @@ struct NotchClosedWingsView: View {
             wingPair(
                 leading: Image(systemName: volumeSymbol(level: level, isMuted: isMuted))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(isMuted ? .white.opacity(0.5) : .white),
+                    .foregroundStyle(isMuted ? .white.opacity(0.5) : .white)
+                    .contentTransition(.symbolEffect(.replace)),
                 trailing: HStack(spacing: 5) {
                     GeometryReader { proxy in
                         let fill = isMuted ? 0 : min(1, max(0, level))
@@ -96,19 +107,22 @@ struct NotchClosedWingsView: View {
                         }
                     }
                     .frame(width: 34, height: 4)
-                    Text(verbatim: isMuted ? "0%" : "\(Int((level * 100).rounded()))%")
+                    Text(verbatim: "\(volumePercent(level: level, isMuted: isMuted))%")
                         .font(.system(size: 10, weight: .semibold).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.88))
+                        .contentTransition(.identity)
                 })
         case .battery(let percentage, let isCharging, let isPluggedIn):
             wingPair(
                 leading: Image(systemName: isPluggedIn ? "bolt.fill" : "battery.50percent")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(isPluggedIn ? .green : .white),
+                    .foregroundStyle(isPluggedIn ? .green : .white)
+                    .contentTransition(.symbolEffect(.replace)),
                 trailing: HStack(spacing: 4) {
                     Text(verbatim: "\(percentage)%")
                         .font(.caption2.weight(.semibold).monospacedDigit())
                         .foregroundStyle(isCharging || isPluggedIn ? .green : .white)
+                        .contentTransition(.numericText(value: Double(percentage)))
                     if isPluggedIn {
                         Image(systemName: "powerplug.fill")
                             .font(.system(size: 9))
@@ -140,10 +154,19 @@ struct NotchClosedWingsView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.trailing, 8)
         }
+        .transition(NotchMicroMotion.swap(reduceMotion: reduceMotion))
+    }
+
+    private var nowPlayingLeading: some View {
+        ZStack {
+            nowPlayingGlyph
+        }
+        .animation(
+            NotchMicroMotion.ifEnabled(NotchMicroMotion.crossfade), value: artwork.map(ObjectIdentifier.init))
     }
 
     @ViewBuilder
-    private var nowPlayingLeading: some View {
+    private var nowPlayingGlyph: some View {
         if let artwork {
             let glow = artworkTint?.color ?? .white
             Image(nsImage: artwork)
@@ -155,18 +178,25 @@ struct NotchClosedWingsView: View {
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
                         .stroke(.white.opacity(0.22), lineWidth: 0.5))
                 .shadow(color: glow.opacity(0.45), radius: 4, y: 1)
+                .id(ObjectIdentifier(artwork))
+                .transition(.opacity)
         } else {
             Image(systemName: "music.note")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.pink)
                 .frame(width: 20, height: 20)
                 .background(.pink.opacity(0.18), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .transition(.opacity)
         }
     }
 
     private func keepAwakeTrailing(end: Date?) -> String {
         guard let end else { return "∞" }
         return end.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func volumePercent(level: Double, isMuted: Bool) -> Int {
+        isMuted ? 0 : Int((level * 100).rounded())
     }
 
     private func volumeSymbol(level: Double, isMuted: Bool) -> String {

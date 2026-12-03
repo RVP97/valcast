@@ -24,6 +24,13 @@ live activities, transient system HUDs, and a file Drop Tray to the top centre o
   never loading MediaRemote. Spotify artwork fetches on a private `.ephemeral`, `urlCache = nil`
   `URLSession`. Volume monitoring uses CoreAudio `AudioObjectAddPropertyListenerBlock`; battery
   monitoring uses `IOKit.ps`.
+- **Mount, then morph.** Opening commits the host-frame resize and the expanded pages in one frame
+  while the island still draws closed; `NotchIslandView.presented` flips a frame later to start the
+  spring, so the costly mount never swallows its first frames. Pages lay out once at their final
+  size and the morphing silhouette clips them. Main-thread loads (`CalendarStore`, battery) run
+  early in the hover delay, after the swell starts. The closed island swells under the pointer
+  (`NotchHoverLift`); the panel gains that room only while hovered, and the hit rect never grows
+  with it.
 - **Full-screen isolation by default.** When `notchShowInFullScreen` is `false`, panels omit
   `.fullScreenAuxiliary` and hide on displays occupied by a full-screen window.
 - **Pure `Model/` layer.** Everything under `Tinycast/Features/Notch/Model/` imports only

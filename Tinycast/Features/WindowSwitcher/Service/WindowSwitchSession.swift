@@ -46,6 +46,13 @@ final class WindowSwitchSession {
         applyQuery()
     }
 
+    /// A closed window leaves its row at once, before its app has a chance to report it gone.
+    func removeWindow(_ handle: Int) {
+        elements[handle] = nil
+        snapshot.removeAll { $0.handle == handle }
+        applyQuery()
+    }
+
     private func observeTerminations() {
         guard terminationToken == nil else { return }
         terminationToken = NSWorkspace.shared.notificationCenter.addObserver(

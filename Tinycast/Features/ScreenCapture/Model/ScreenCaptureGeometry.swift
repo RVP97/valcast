@@ -17,10 +17,27 @@ enum ScreenCaptureGeometry {
     /// Smaller than this in either direction is a stray click, not a selection.
     static let minimumSide: CGFloat = 4
 
-    static func rect(from start: CGPoint, to end: CGPoint) -> CGRect {
-        CGRect(
-            x: min(start.x, end.x), y: min(start.y, end.y),
-            width: abs(end.x - start.x), height: abs(end.y - start.y))
+    /// How the held modifiers shape a drag, the same ones macOS's own screenshot tool reads.
+    struct DragShape: Equatable, Sendable {
+        /// Shift: both sides take the longer one, growing away from the anchor.
+        var square = false
+        /// Option: the anchor is the centre rather than a corner.
+        var fromCenter = false
+    }
+
+    static func rect(from start: CGPoint, to end: CGPoint, shape: DragShape = DragShape()) -> CGRect {
+        var dx = end.x - start.x
+        var dy = end.y - start.y
+        if shape.square {
+            let side = max(abs(dx), abs(dy))
+            dx = dx < 0 ? -side : side
+            dy = dy < 0 ? -side : side
+        }
+        if shape.fromCenter {
+            return CGRect(x: start.x - abs(dx), y: start.y - abs(dy), width: abs(dx) * 2, height: abs(dy) * 2)
+        }
+        return CGRect(
+            x: min(start.x, start.x + dx), y: min(start.y, start.y + dy), width: abs(dx), height: abs(dy))
     }
 
     static func isCapturable(_ rect: CGRect) -> Bool {
@@ -57,6 +74,10 @@ enum ScreenCaptureGeometry {
         CGRect(
             x: rect.minX - screenFrame.minX, y: screenFrame.maxY - rect.maxY,
             width: rect.width, height: rect.height)
+    }
+
+    static func local(_ point: CGPoint, in screenFrame: CGRect) -> CGPoint {
+        CGPoint(x: point.x - screenFrame.minX, y: screenFrame.maxY - point.y)
     }
 
     /// Front to back, so the first window holding the point is the one the pointer is over.

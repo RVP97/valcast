@@ -14,6 +14,12 @@ final class ShelfWindowState {
     var selectedItemIDs: Set<UUID> = []
     var lastSelectedItemID: UUID?
     var overlay: ShelfInlineOverlay?
+    /// Where the card sits inside a panel temporarily grown to hold both ends of a resize.
+    var cardInsets = EdgeInsets()
+    var isPresented = false
+    /// The stack fans in on the shelf's first show only, never again on each collapse.
+    var hasFannedIn = false
+    var presentAnchor: UnitPoint = .center
 
     func clearSelection() {
         selectedItemIDs.removeAll()
@@ -56,7 +62,7 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
     static let expandedMaxHeight: CGFloat = 460
     private static let expandedChromeHeight: CGFloat = 100
     private static let listRowPitch: CGFloat = 52
-    private static let gridRowPitch: CGFloat = 112
+    private static let gridRowPitch: CGFloat = 116
     private static let gridColumnCount = 3
 
     static func preferredSize(
@@ -102,6 +108,12 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
     let panel: ShelfPanel
     let containerView: ShelfDropContainerView
     private unowned let coordinator: ShelfCoordinator
+    /// The card's final size and its insets inside the grown panel, until the morph settles.
+    private var pendingMorph: (size: CGSize, insets: EdgeInsets)?
+    private var expandedFromRight: Bool?
+    private var settleTask: Task<Void, Never>?
+    private var shadowLink: CADisplayLink?
+    private var shadowTrackingUntil: CFTimeInterval = 0
 
     init(
         shelfID: UUID,
@@ -131,9 +143,36 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
         wireCallbacks()
     }
 
+    /// The card's own frame, which the panel only matches once a morph has settled.
+    var cardFrame: NSRect {
+        guard let pendingMorph else { return panel.frame }
+        return NSRect(
+            x: panel.frame.minX + pendingMorph.insets.leading,
+            y: panel.frame.minY + pendingMorph.insets.bottom,
+            width: pendingMorph.size.width,
+            height: pendingMorph.size.height)
+    }
+
     func show() {
+        let mouse = NSEvent.mouseLocation
+        let frame = panel.frame
+        state.presentAnchor = frame.contains(mouse)
+            ? UnitPoint(
+                x: (mouse.x - frame.minX) / max(frame.width, 1),
+                y: 1 - (mouse.y - frame.minY) / max(frame.height, 1))
+            : .center
+        guard Motion.isEnabled, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            state.isPresented = true
+            panel.orderFrontRegardless()
+            panel.invalidateShadow()
+            return
+        }
+        // Draw the closed state before ordering in, so the pop always has a first frame to grow from.
+        panel.contentView?.layoutSubtreeIfNeeded()
+        panel.displayIfNeeded()
         panel.orderFrontRegardless()
-        panel.invalidateShadow()
+        trackShadow(for: 0.4)
+        withAnimation(.spring(duration: 0.3, bounce: 0)) { state.isPresented = true }
     }
 
     func focus() {
@@ -145,8 +184,25 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
     func close() {
         panel.delegate = nil
         panel.quickLookController = nil
-        panel.orderOut(nil)
-        panel.close()
+        settleTask?.cancel()
+        let panel = panel
+        guard Motion.isEnabled, panel.isVisible,
+            !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        else {
+            stopShadowTracking()
+            panel.orderOut(nil)
+            panel.close()
+            return
+        }
+        panel.ignoresMouseEvents = true
+        trackShadow(for: 0.2)
+        withAnimation(.easeIn(duration: 0.14)) { state.isPresented = false }
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(160))
+            self?.stopShadowTracking()
+            panel.orderOut(nil)
+            panel.close()
+        }
     }
 
     func updateSize(for shelf: ShelfRecord?, showsInstantActions: Bool, animated: Bool = true) {
@@ -155,18 +211,28 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
             showsInstantActions: showsInstantActions,
             overlay: state.overlay
         )
-        guard abs(panel.frame.width - targetSize.width) > 0.5
-            || abs(panel.frame.height - targetSize.height) > 0.5
+        let current = cardFrame
+        guard abs(current.width - targetSize.width) > 0.5
+            || abs(current.height - targetSize.height) > 0.5
         else { return }
 
-        // Anchor the top-left corner so expanding grows downward like Tinycast's palette.
-        let topY = panel.frame.maxY
-        let proposedOrigin = ShelfPoint(
-            x: Double(panel.frame.origin.x),
-            y: Double(topY - targetSize.height)
-        )
         let visible = (panel.screen ?? NSScreen.main)?.visibleFrame
             ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        // Grow toward the roomier side, and remember that edge so collapsing lands back home.
+        let growsLeft: Bool
+        if targetSize.width > current.width + 0.5 {
+            growsLeft = current.midX > visible.midX
+            expandedFromRight = growsLeft
+        } else if targetSize.width < current.width - 0.5 {
+            growsLeft = expandedFromRight ?? (current.midX > visible.midX)
+            expandedFromRight = nil
+        } else {
+            growsLeft = current.midX > visible.midX
+        }
+        let proposedOrigin = ShelfPoint(
+            x: Double(growsLeft ? current.maxX - targetSize.width : current.minX),
+            y: Double(current.maxY - targetSize.height)
+        )
         let clamped = ShelfEdgeSnap.snappedOrigin(
             for: proposedOrigin,
             size: (width: Double(targetSize.width), height: Double(targetSize.height)),
@@ -175,18 +241,71 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
                 width: Double(visible.width), height: Double(visible.height)),
             threshold: 0
         )
-        let newFrame = NSRect(origin: NSPoint(x: clamped.x, y: clamped.y), size: targetSize)
-        if animated && Motion.isEnabled {
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = Motion.duration(0.16)
-                panel.animator().setFrame(newFrame, display: true)
-            } completionHandler: { [weak panel] in
-                Task { @MainActor in panel?.invalidateShadow() }
-            }
-        } else {
-            panel.setFrame(newFrame, display: true)
-            panel.invalidateShadow()
+        let target = NSRect(origin: NSPoint(x: clamped.x, y: clamped.y), size: targetSize)
+        let morph = ShelfChrome.morph(
+            reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        guard animated, panel.isVisible, let morph else {
+            settle(at: target)
+            return
         }
+
+        // The panel jumps once to hold both shapes; the card then springs inside it at frame rate.
+        let host = panel.frame.union(target)
+        if host != panel.frame {
+            withTransaction(Transaction(animation: nil)) {
+                state.cardInsets = Self.insets(of: current, in: host)
+            }
+            panel.setFrame(host, display: true)
+        }
+        let insets = Self.insets(of: target, in: host)
+        pendingMorph = (targetSize, insets)
+        withAnimation(morph) { state.cardInsets = insets }
+        trackShadow(for: 0.5)
+
+        settleTask?.cancel()
+        settleTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(480))
+            guard !Task.isCancelled, let self else { return }
+            self.settle(at: self.cardFrame)
+        }
+    }
+
+    private func settle(at frame: NSRect) {
+        settleTask?.cancel()
+        settleTask = nil
+        pendingMorph = nil
+        withTransaction(Transaction(animation: nil)) { state.cardInsets = EdgeInsets() }
+        if panel.frame != frame {
+            panel.setFrame(frame, display: true)
+        }
+        panel.invalidateShadow()
+    }
+
+    private static func insets(of card: NSRect, in host: NSRect) -> EdgeInsets {
+        EdgeInsets(
+            top: host.maxY - card.maxY,
+            leading: card.minX - host.minX,
+            bottom: card.minY - host.minY,
+            trailing: host.maxX - card.maxX)
+    }
+
+    /// The window shadow is traced from the card's pixels, so it is re-traced while they move.
+    private func trackShadow(for seconds: CFTimeInterval) {
+        shadowTrackingUntil = max(shadowTrackingUntil, CACurrentMediaTime() + seconds)
+        guard shadowLink == nil, let view = panel.contentView else { return }
+        let link = view.displayLink(target: self, selector: #selector(shadowTick(_:)))
+        link.add(to: .main, forMode: .common)
+        shadowLink = link
+    }
+
+    @objc private func shadowTick(_ link: CADisplayLink) {
+        panel.invalidateShadow()
+        if CACurrentMediaTime() >= shadowTrackingUntil { stopShadowTracking() }
+    }
+
+    private func stopShadowTracking() {
+        shadowLink?.invalidate()
+        shadowLink = nil
     }
 
     private func wireCallbacks() {
@@ -214,6 +333,7 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
         }
         containerView.onWindowMoveEnded = { [weak self] origin in
             guard let self else { return }
+            self.expandedFromRight = nil
             self.coordinator.recordShelfOrigin(origin, for: self.shelfID)
         }
 

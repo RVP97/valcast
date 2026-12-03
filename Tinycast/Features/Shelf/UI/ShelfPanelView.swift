@@ -11,6 +11,8 @@ struct ShelfPanelView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isCardHovered = false
+    @State private var isTitleHovered = false
+    @State private var isCollapseHovered = false
 
     private struct LayoutSignature: Equatable {
         let isExpanded: Bool
@@ -60,11 +62,16 @@ struct ShelfPanelView: View {
         ZStack {
             if let shelf {
                 VStack(spacing: 0) {
-                    if shelf.isExpanded {
-                        expandedBody(for: shelf)
-                    } else {
-                        compactCardBody(for: shelf)
+                    ZStack(alignment: .top) {
+                        if shelf.isExpanded {
+                            expandedBody(for: shelf)
+                                .transition(contentSwap)
+                        } else {
+                            compactCardBody(for: shelf)
+                                .transition(contentSwap)
+                        }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                     if showsInstantStrip {
                         ShelfInstantActionsBar(
@@ -90,7 +97,7 @@ struct ShelfPanelView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             ZStack {
-                Theme.Colors.panelScrim
+                ShelfChrome.cardScrim
                 if let tint = shelf?.colorTag.swiftUIColor {
                     RadialGradient(
                         colors: [tint.opacity(0.24), tint.opacity(0.06), .clear],
@@ -126,7 +133,11 @@ struct ShelfPanelView: View {
                 .allowsHitTesting(false)
             }
         }
+        .animation(ShelfChrome.quick(reduceMotion: reduceMotion), value: showsDropHighlight)
         .clipShape(panelShape)
+        .scaleEffect(windowState.isPresented ? 1 : 0.86, anchor: windowState.presentAnchor)
+        .opacity(windowState.isPresented ? 1 : 0)
+        .padding(windowState.cardInsets)
         .onHover { hovering in
             withAnimation(ShelfChrome.quick(reduceMotion: reduceMotion)) {
                 isCardHovered = hovering
@@ -136,6 +147,21 @@ struct ShelfPanelView: View {
             coordinator.syncWindowSize(for: shelfID)
         }
         .motionScope()
+    }
+
+    private var itemTransition: AnyTransition {
+        guard Motion.isEnabled, !reduceMotion else { return .identity }
+        return .asymmetric(
+            insertion: .scale(scale: 0.6).combined(with: .opacity),
+            removal: .scale(scale: 0.85).combined(with: .opacity))
+    }
+
+    /// The glass morphs first; old content leaves fast and the new fades in once the card has room.
+    private var contentSwap: AnyTransition {
+        guard Motion.isEnabled, !reduceMotion else { return .identity }
+        return .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.08)),
+            removal: .opacity.animation(.easeIn(duration: 0.08)))
     }
 
     private func specularRim(for colorTint: Color?) -> some View {
@@ -165,24 +191,29 @@ struct ShelfPanelView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(spacing: 0) {
+                    Spacer(minLength: 0)
                     ShelfStackPreviewView(
                         shelf: shelf,
                         stagingDirectory: store.stagingDirectory,
+                        isCardHovered: isCardHovered,
+                        isReceivingDrop: windowState.isDragHovering,
+                        startsFanned: windowState.hasFannedIn,
                         onExpand: { coordinator.toggleExpanded(shelfID: shelfID) }
                     )
-                    .padding(.top, 16)
                     .contextMenu {
                         itemContextMenu(for: shelf.items, in: shelf)
+                            .labelStyle(.titleAndIcon)
                     }
-
+                    .onAppear { windowState.hasFannedIn = true }
+                    Spacer(minLength: 4)
                     if let operation {
                         compactProgressPill(operation)
-                            .padding(.bottom, 10)
                     } else {
-                        compactFooterPill(for: shelf)
-                            .padding(.bottom, 10)
+                        compactTitlePill(for: shelf)
                     }
                 }
+                .padding(.top, 28)
+                .padding(.bottom, 10)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
@@ -193,119 +224,98 @@ struct ShelfPanelView: View {
 
     private func compactTopControls(for shelf: ShelfRecord) -> some View {
         let revealControls = isCardHovered || shelf.isEmpty
-        let controlOpacity: Double = isCardHovered ? 1 : (shelf.isEmpty ? 0.52 : 0)
 
         return ZStack {
             ShelfDragGestureOverlay(isWindowMoveHandle: true)
 
-            if !isCardHovered && !shelf.isEmpty {
-                HStack(spacing: Theme.Spacing.xs) {
-                    if let tint = shelf.colorTag.swiftUIColor {
-                        Circle()
-                            .fill(tint)
-                            .frame(width: 6, height: 6)
-                    }
-                    Capsule()
-                        .fill(ShelfChrome.dragGrip)
-                        .frame(width: 24, height: 3)
-                    if shelf.isPinned {
-                        SymbolImage(name: "pin.fill", size: 8)
-                            .foregroundStyle(Theme.Colors.brand)
-                    }
-                }
-                .allowsHitTesting(false)
-            }
-
             HStack(spacing: 2) {
-                ShelfMicroIconButton(
-                    symbol: shelf.isPinned ? "pin.fill" : "pin",
-                    label: shelf.isPinned ? String(localized: "Unpin Shelf") : String(localized: "Pin Shelf"),
-                    size: 20,
-                    glyphSize: 10,
-                    isActive: shelf.isPinned,
-                    tooltipEdge: .bottom,
-                    tooltipAlignment: .leading
-                ) {
-                    coordinator.togglePinned(shelfID: shelfID)
-                }
-
-                Spacer(minLength: 0)
-
-                if shelf.isEmpty {
-                    shelfMenuButton(for: shelf, buttonSize: 20, glyphSize: 10)
-                } else {
-                    ShelfMicroIconButton(
-                        symbol: "arrow.up.left.and.arrow.down.right",
-                        label: String(localized: "Expand Shelf"),
-                        size: 20,
-                        glyphSize: 10,
-                        tooltipEdge: .bottom,
-                        tooltipAlignment: .trailing
-                    ) {
-                        coordinator.toggleExpanded(shelfID: shelfID)
-                    }
-                }
-
                 ShelfMicroIconButton(
                     symbol: "xmark",
                     label: String(localized: "Close Shelf"),
-                    size: 20,
-                    glyphSize: 10,
+                    size: 26,
+                    glyphSize: 11,
                     tooltipEdge: .bottom,
-                    tooltipAlignment: .trailing
+                    tooltipAlignment: .leading
                 ) {
                     coordinator.requestCloseShelf(id: shelfID)
                 }
+                .shelfRevealed(revealControls)
+
+                Spacer(minLength: 0)
+
+                if let tint = shelf.colorTag.swiftUIColor, !revealControls {
+                    Circle()
+                        .fill(tint)
+                        .frame(width: 6, height: 6)
+                        .padding(.trailing, 7)
+                        .transition(.opacity)
+                }
+
+                ShelfMicroIconButton(
+                    symbol: shelf.isPinned ? "pin.fill" : "pin",
+                    label: shelf.isPinned ? String(localized: "Unpin Shelf") : String(localized: "Pin Shelf"),
+                    size: 26,
+                    glyphSize: 11,
+                    isActive: shelf.isPinned,
+                    tooltipEdge: .bottom,
+                    tooltipAlignment: .trailing
+                ) {
+                    coordinator.togglePinned(shelfID: shelfID)
+                }
+                .shelfRevealed(revealControls || shelf.isPinned)
+
+                ShelfMicroMenuButton(
+                    symbol: "ellipsis",
+                    label: String(localized: "Shelf Options"),
+                    size: 26,
+                    glyphSize: 11
+                ) {
+                    if !shelf.isEmpty {
+                        itemContextMenu(for: shelf.items, in: shelf)
+                        Divider()
+                    }
+                    shelfOptionsMenuItems(for: shelf)
+                }
+                .shelfRevealed(revealControls)
             }
-            .padding(.horizontal, 8)
-            .opacity(controlOpacity)
-            .allowsHitTesting(revealControls)
+            .padding(.horizontal, 6)
+            .padding(.top, 6)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .allowsHitTesting(revealControls || shelf.isPinned)
         }
-        .frame(height: 28)
+        .frame(height: 36)
     }
 
-    private func compactFooterPill(for shelf: ShelfRecord) -> some View {
-        let targets = shelf.items
-        return HStack(spacing: 2) {
-            ShelfMicroIconButton(
-                symbol: "eye",
-                label: String(localized: "Quick Look"),
-                size: 24,
-                glyphSize: 11,
-                tooltipEdge: .top,
-                tooltipAlignment: .leading
-            ) {
-                coordinator.quickLook(items: targets)
+    /// The card's one label, and its door: Dropover's "5 Files ›".
+    private func compactTitlePill(for shelf: ShelfRecord) -> some View {
+        Button {
+            coordinator.toggleExpanded(shelfID: shelfID)
+        } label: {
+            HStack(spacing: 4) {
+                Text(shelf.displayTitle)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .contentTransition(.numericText(value: Double(shelf.items.count)))
+                SymbolImage(name: "chevron.right", size: 8.5)
+                    .offset(x: isTitleHovered ? 1.5 : 0)
+                    .foregroundStyle(Theme.Colors.textTertiary)
             }
-            .disabled(!targets.contains(where: \.canQuickLook))
-            .opacity(targets.contains(where: \.canQuickLook) ? 1 : 0.35)
-
-            ShelfMicroIconButton(
-                symbol: "airplayaudio",
-                label: String(localized: "AirDrop"),
-                size: 24,
-                glyphSize: 11,
-                tooltipEdge: .top
-            ) {
-                coordinator.airDrop(targets, from: shelfID)
-            }
-
-            ShelfMicroMenuButton(
-                symbol: "ellipsis",
-                label: String(localized: "Actions"),
-                size: 24,
-                glyphSize: 11
-            ) {
-                itemContextMenu(for: targets, in: shelf)
-                Divider()
-                shelfOptionsMenuItems(for: shelf)
-            }
+            .padding(.leading, 12)
+            .padding(.trailing, 9)
+            .frame(height: 26)
+            .background(isTitleHovered ? ShelfChrome.pillHoverFill : ShelfChrome.pillFill, in: Capsule())
+            .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+            .contentShape(Capsule())
         }
-        .padding(.horizontal, 4)
-        .frame(height: ShelfChrome.compactFooterHeight)
-        .background(ShelfChrome.pillFill, in: Capsule())
-        .frosted(in: Capsule())
-        .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+        .buttonStyle(ShelfPressableStyle())
+        .animation(ShelfChrome.bouncy(reduceMotion: reduceMotion), value: shelf.items.count)
+        .frame(maxWidth: ShelfWindowController.compactSize.width - 28)
+        .onHover { hovering in
+            withAnimation(ShelfChrome.quick(reduceMotion: reduceMotion)) { isTitleHovered = hovering }
+        }
+        .accessibilityLabel(String(localized: "Expand Shelf"))
     }
 
     private func compactProgressPill(_ progress: ShelfOperationProgress) -> some View {
@@ -327,10 +337,8 @@ struct ShelfPanelView: View {
             .accessibilityLabel(String(localized: "Cancel"))
         }
         .padding(.horizontal, 9)
-        .frame(height: ShelfChrome.compactFooterHeight)
+        .frame(height: 22)
         .background(ShelfChrome.pillFill, in: Capsule())
-        .frosted(in: Capsule())
-        .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
         .padding(.horizontal, 10)
     }
 
@@ -355,7 +363,28 @@ struct ShelfPanelView: View {
     }
 
     private func expandedHeaderBar(for shelf: ShelfRecord) -> some View {
-        HStack(spacing: Theme.Spacing.xs) {
+        HStack(spacing: Theme.Spacing.sm) {
+            if !shelf.isEmpty {
+                Button {
+                    coordinator.toggleExpanded(shelfID: shelfID)
+                } label: {
+                    SymbolImage(name: "chevron.left", size: 11)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                        .frame(width: 26, height: 26)
+                        .background(
+                            isCollapseHovered ? ShelfChrome.pillHoverFill : ShelfChrome.pillFill,
+                            in: Circle()
+                        )
+                        .overlay(Circle().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(ShelfPressableStyle())
+                .animation(ShelfChrome.quick(reduceMotion: reduceMotion), value: isCollapseHovered)
+                .onHover { isCollapseHovered = $0 }
+                .tooltip(String(localized: "Collapse Shelf"), alignment: .leading, edge: .bottom)
+                .accessibilityLabel(String(localized: "Collapse Shelf"))
+            }
             ZStack(alignment: .leading) {
                 ShelfDragGestureOverlay(isWindowMoveHandle: true)
                 HStack(spacing: Theme.Spacing.sm) {
@@ -363,43 +392,32 @@ struct ShelfPanelView: View {
                         Circle()
                             .fill(tint)
                             .frame(width: Theme.Size.colorDot, height: Theme.Size.colorDot)
-                    } else {
-                        SymbolImage(name: "tray.2.fill", size: 12)
-                            .foregroundStyle(Theme.Colors.textSecondary)
                     }
-                    Text(shelf.displayTitle)
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    if shelf.items.count > 1, let totalSize = shelf.totalFileSize {
-                        Text(ByteCountFormatter.string(fromByteCount: totalSize, countStyle: .file))
-                            .font(.caption2)
-                            .foregroundStyle(Theme.Colors.textTertiary)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(shelf.displayTitle)
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(Theme.Colors.textPrimary)
                             .lineLimit(1)
+                            .truncationMode(.middle)
+                        if shelf.items.count > 1, let totalSize = shelf.totalFileSize {
+                            Text(ByteCountFormatter.string(fromByteCount: totalSize, countStyle: .file))
+                                .font(.caption2)
+                                .foregroundStyle(Theme.Colors.textTertiary)
+                                .lineLimit(1)
+                        }
                     }
                 }
                 .allowsHitTesting(false)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            HStack(spacing: 2) {
+            HStack(spacing: 4) {
                 if !shelf.isEmpty {
-                    ShelfMicroIconButton(
-                        symbol: "arrow.down.right.and.arrow.up.left",
-                        label: String(localized: "Collapse Shelf"),
-                        size: 24,
-                        glyphSize: 11,
-                        tooltipEdge: .bottom
-                    ) {
-                        coordinator.toggleExpanded(shelfID: shelfID)
-                    }
-
                     ShelfMicroIconButton(
                         symbol: shelf.layoutMode == .list ? "square.grid.2x2" : "list.bullet",
                         label: shelf.layoutMode == .list ? String(localized: "Grid View") : String(localized: "List View"),
-                        size: 24,
-                        glyphSize: 11,
+                        size: 26,
+                        glyphSize: 11.5,
                         tooltipEdge: .bottom
                     ) {
                         coordinator.toggleLayout(shelfID: shelfID)
@@ -409,21 +427,21 @@ struct ShelfPanelView: View {
                 ShelfMicroIconButton(
                     symbol: shelf.isPinned ? "pin.fill" : "pin",
                     label: shelf.isPinned ? String(localized: "Unpin Shelf") : String(localized: "Pin Shelf"),
-                    size: 24,
-                    glyphSize: 11,
+                    size: 26,
+                    glyphSize: 11.5,
                     isActive: shelf.isPinned,
                     tooltipEdge: .bottom
                 ) {
                     coordinator.togglePinned(shelfID: shelfID)
                 }
 
-                shelfMenuButton(for: shelf, buttonSize: 24, glyphSize: 11)
+                shelfMenuButton(for: shelf, buttonSize: 26, glyphSize: 11.5)
 
                 ShelfMicroIconButton(
                     symbol: "xmark",
                     label: String(localized: "Close Shelf"),
-                    size: 24,
-                    glyphSize: 11,
+                    size: 26,
+                    glyphSize: 11.5,
                     tooltipEdge: .bottom,
                     tooltipAlignment: .trailing
                 ) {
@@ -431,8 +449,9 @@ struct ShelfPanelView: View {
                 }
             }
         }
-        .padding(.horizontal, Theme.Spacing.xl)
-        .frame(height: 40)
+        .padding(.leading, Theme.Spacing.md)
+        .padding(.trailing, Theme.Spacing.md)
+        .frame(height: 46)
     }
 
     private func shelfMenuButton(for shelf: ShelfRecord, buttonSize: CGFloat, glyphSize: CGFloat) -> some View {
@@ -448,14 +467,18 @@ struct ShelfPanelView: View {
 
     @ViewBuilder
     private func shelfOptionsMenuItems(for shelf: ShelfRecord) -> some View {
-        Button("Add from Clipboard") {
+        Button {
             coordinator.addClipboardItems(to: shelfID)
+        } label: {
+            Label("Add from Clipboard", systemImage: "doc.on.clipboard")
         }
-        Button("Add from Finder Selection") {
+        Button {
             coordinator.addFinderSelection(to: shelfID)
+        } label: {
+            Label("Add from Finder Selection", systemImage: "plus.rectangle.on.folder")
         }
         Divider()
-        Menu("Color Tag") {
+        Menu {
             ForEach(ShelfColorTag.allCases, id: \.self) { tag in
                 Button {
                     coordinator.setColorTag(tag, for: shelfID)
@@ -467,27 +490,41 @@ struct ShelfPanelView: View {
                     }
                 }
             }
+        } label: {
+            Label("Color Tag", systemImage: "tag")
         }
         if !shelf.isEmpty {
             Divider()
-            Button("Select All") {
+            Button {
                 windowState.selectedItemIDs = Set(shelf.items.map(\.id))
+            } label: {
+                Label("Select All", systemImage: "checkmark.circle")
             }
-            Button("Clear Shelf", role: .destructive) {
+            Button(role: .destructive) {
                 coordinator.clearShelf(id: shelfID)
                 windowState.clearSelection()
+            } label: {
+                Label("Clear Shelf", systemImage: "xmark.bin")
             }
         }
         if store.canUndo {
             Divider()
-            Button("Undo") { coordinator.undo() }
+            Button {
+                coordinator.undo()
+            } label: {
+                Label("Undo", systemImage: "arrow.uturn.backward")
+            }
         }
         Divider()
-        Button("New Shelf") {
+        Button {
             coordinator.newShelf()
+        } label: {
+            Label("New Shelf", systemImage: "plus.square")
         }
-        Button("Shelf Settings…") {
+        Button {
             coordinator.openSettings()
+        } label: {
+            Label("Shelf Settings…", systemImage: "gearshape")
         }
     }
 
@@ -565,7 +602,9 @@ struct ShelfPanelView: View {
                         )
                         .contextMenu {
                             itemContextMenu(for: itemsForInteraction(clicked: item, in: shelf), in: shelf)
+                                .labelStyle(.titleAndIcon)
                         }
+                        .transition(itemTransition)
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.md)
@@ -597,13 +636,16 @@ struct ShelfPanelView: View {
                         )
                         .contextMenu {
                             itemContextMenu(for: itemsForInteraction(clicked: item, in: shelf), in: shelf)
+                                .labelStyle(.titleAndIcon)
                         }
+                        .transition(itemTransition)
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.md)
                 .padding(.vertical, Theme.Spacing.sm)
             }
         }
+        .animation(ShelfChrome.reflow(reduceMotion: reduceMotion), value: shelf.items.map(\.id))
         .scrollIndicators(.hidden)
         .mask {
             VStack(spacing: 0) {
@@ -630,13 +672,6 @@ struct ShelfPanelView: View {
                 }
 
                 ShelfGlassCapsuleButton(
-                    symbol: "airplayaudio",
-                    label: String(localized: "AirDrop")
-                ) {
-                    coordinator.airDrop(targets, from: shelfID)
-                }
-
-                ShelfGlassCapsuleButton(
                     symbol: "square.and.arrow.up",
                     label: String(localized: "Share")
                 ) {
@@ -659,7 +694,7 @@ struct ShelfPanelView: View {
             }
         }
         .padding(.horizontal, Theme.Spacing.xl)
-        .frame(height: 48)
+        .frame(height: 42)
     }
 
     private func progressBar(_ progress: ShelfOperationProgress) -> some View {
@@ -685,7 +720,7 @@ struct ShelfPanelView: View {
             .foregroundStyle(Theme.Colors.textSecondary)
         }
         .padding(.horizontal, Theme.Spacing.xl)
-        .frame(height: 48)
+        .frame(height: 42)
     }
 
     private func inlineOverlayBackdrop(_ overlay: ShelfInlineOverlay) -> some View {
@@ -726,92 +761,162 @@ struct ShelfPanelView: View {
     @ViewBuilder
     private func itemContextMenu(for targets: [ShelfItem], in shelf: ShelfRecord) -> some View {
         if targets.contains(where: \.canQuickLook) {
-            Button("Quick Look") { coordinator.quickLook(items: targets) }
+            Button {
+                coordinator.quickLook(items: targets)
+            } label: {
+                Label("Quick Look", systemImage: "eye")
+            }
         }
-        Button("Open") { coordinator.openItems(targets) }
+        Button {
+            coordinator.openItems(targets)
+        } label: {
+            Label("Open", systemImage: "arrow.up.forward.square")
+        }
         if targets.count == 1, let fileURL = targets[0].url, targets[0].isFileBacked {
             let apps = coordinator.openWithApps(for: fileURL)
             if !apps.isEmpty {
-                Menu("Open With") {
+                Menu {
                     ForEach(apps, id: \.path) { appURL in
-                        Button(appURL.deletingPathExtension().lastPathComponent) {
+                        Button {
                             coordinator.open(fileURL, withApplication: appURL)
+                        } label: {
+                            Label {
+                                Text(appURL.deletingPathExtension().lastPathComponent)
+                            } icon: {
+                                Image(nsImage: Self.menuAppIcon(for: appURL))
+                            }
                         }
                     }
+                } label: {
+                    Label("Open With", systemImage: "arrow.up.forward.app")
                 }
             }
         }
         if targets.contains(where: \.isFileBacked) {
-            Button("Reveal in Finder") { coordinator.revealInFinder(targets) }
+            Button {
+                coordinator.revealInFinder(targets)
+            } label: {
+                Label("Reveal in Finder", systemImage: "folder")
+            }
         }
 
         Divider()
 
-        Button("Copy") { coordinator.copyItems(targets) }
-        if targets.contains(where: \.isFileBacked) {
-            Button("Copy Path") { coordinator.copyPaths(targets) }
+        Button {
+            coordinator.copyItems(targets)
+        } label: {
+            Label("Copy", systemImage: "doc.on.doc")
         }
-        Button("Share…") { coordinator.share(targets, from: shelfID) }
-        Button("AirDrop") { coordinator.airDrop(targets, from: shelfID) }
+        if targets.contains(where: \.isFileBacked) {
+            Button {
+                coordinator.copyPaths(targets)
+            } label: {
+                Label("Copy Path", systemImage: "link")
+            }
+        }
+        Button {
+            coordinator.share(targets, from: shelfID)
+        } label: {
+            Label("Share…", systemImage: "square.and.arrow.up")
+        }
+        Button {
+            coordinator.airDrop(targets, from: shelfID)
+        } label: {
+            Label("AirDrop", systemImage: "dot.radiowaves.left.and.right")
+        }
 
         Divider()
 
         if targets.contains(where: \.isFileBacked) {
-            Menu("Copy to…") {
-                Button("Choose Folder…") {
+            Menu {
+                Button {
                     coordinator.copyOrMoveToChosenFolder(targets, move: false, in: shelfID)
+                } label: {
+                    Label("Choose Folder…", systemImage: "folder")
                 }
                 if !store.recentFolders.isEmpty {
                     Divider()
                     ForEach(store.recentFolders, id: \.path) { folder in
-                        Button(folder.lastPathComponent) {
+                        Button {
                             coordinator.copyOrMove(targets, to: folder, move: false, in: shelfID)
+                        } label: {
+                            Label(folder.lastPathComponent, systemImage: "folder")
                         }
                     }
                 }
+            } label: {
+                Label("Copy to…", systemImage: "folder.badge.plus")
             }
-            Menu("Move to…") {
-                Button("Choose Folder…") {
+            Menu {
+                Button {
                     coordinator.copyOrMoveToChosenFolder(targets, move: true, in: shelfID)
+                } label: {
+                    Label("Choose Folder…", systemImage: "folder")
                 }
                 if !store.recentFolders.isEmpty {
                     Divider()
                     ForEach(store.recentFolders, id: \.path) { folder in
-                        Button(folder.lastPathComponent) {
+                        Button {
                             coordinator.copyOrMove(targets, to: folder, move: true, in: shelfID)
+                        } label: {
+                            Label(folder.lastPathComponent, systemImage: "folder")
                         }
                     }
                 }
+            } label: {
+                Label("Move to…", systemImage: "arrow.right.circle")
             }
             if ShelfItemActions.isICloudDriveAvailable() {
-                Button("Copy to iCloud Drive") {
+                Button {
                     coordinator.copyToICloudDrive(targets, in: shelfID)
+                } label: {
+                    Label("Copy to iCloud Drive", systemImage: "icloud.and.arrow.up")
                 }
             }
         }
 
         if targets.count == 1, targets[0].isTextBased || targets[0].isImageFile {
-            Button("Save As…") { coordinator.saveItem(targets[0]) }
+            Button {
+                coordinator.saveItem(targets[0])
+            } label: {
+                Label("Save As…", systemImage: "square.and.arrow.down")
+            }
         }
         if targets.count == 1 {
-            Button("Rename…") { windowState.overlay = .rename(targets[0]) }
+            Button {
+                windowState.overlay = .rename(targets[0])
+            } label: {
+                Label("Rename…", systemImage: "pencil")
+            }
         }
         if targets.contains(where: \.isFileBacked) {
-            Button("Duplicate") { coordinator.duplicateItems(targets, in: shelfID) }
+            Button {
+                coordinator.duplicateItems(targets, in: shelfID)
+            } label: {
+                Label("Duplicate", systemImage: "plus.square.on.square")
+            }
         }
 
         Divider()
 
         if targets.contains(where: \.isFileBacked) {
-            Button("Compress to ZIP") { coordinator.compressToZip(targets, in: shelfID) }
+            Button {
+                coordinator.compressToZip(targets, in: shelfID)
+            } label: {
+                Label("Compress to ZIP", systemImage: "archivebox")
+            }
         }
         if targets.count == 1, targets[0].isArchiveFile {
-            Button("Extract Archive") { coordinator.extractArchive(targets[0], in: shelfID) }
+            Button {
+                coordinator.extractArchive(targets[0], in: shelfID)
+            } label: {
+                Label("Extract Archive", systemImage: "archivebox.fill")
+            }
         }
 
         let imageTargets = targets.filter(\.isImageFile)
         if !imageTargets.isEmpty {
-            Menu("Resize Images") {
+            Menu {
                 ForEach(ShelfImageResizePreset.allCases) { preset in
                     Button(preset.title) {
                         coordinator.resizeImages(
@@ -820,45 +925,68 @@ struct ShelfPanelView: View {
                     }
                 }
                 Divider()
-                Button("Custom Size…") {
+                Button {
                     windowState.overlay = .resize(imageTargets)
+                } label: {
+                    Label("Custom Size…", systemImage: "slider.horizontal.3")
                 }
+            } label: {
+                Label("Resize Images", systemImage: "arrow.up.left.and.arrow.down.right")
             }
-            Menu("Convert Images") {
+            Menu {
                 ForEach(ShelfImageFormat.allCases) { format in
                     Button(format.title) {
                         coordinator.convertImages(imageTargets, to: format, in: shelfID)
                     }
                 }
+            } label: {
+                Label("Convert Images", systemImage: "photo.on.rectangle.angled")
             }
-            Button("Remove Background") {
+            Button {
                 coordinator.removeBackground(imageTargets, in: shelfID)
+            } label: {
+                Label("Remove Background", systemImage: "person.and.background.dotted")
             }
         }
 
         if targets.contains(where: \.canOCR) {
-            Button("Copy Text from Image") {
+            Button {
                 coordinator.extractTextOCR(targets, in: shelfID)
+            } label: {
+                Label("Copy Text from Image", systemImage: "text.viewfinder")
             }
         }
         if targets.filter(\.canCombineToPDF).count >= 2 || (targets.count == 1 && targets[0].isImageFile) {
-            Button("Combine into PDF") {
+            Button {
                 coordinator.combineToPDF(targets, in: shelfID)
+            } label: {
+                Label("Combine into PDF", systemImage: "doc.richtext")
             }
         }
 
         Divider()
 
-        Button("Remove from Shelf") {
+        Button {
             coordinator.removeItems(ids: Set(targets.map(\.id)), from: shelfID)
             windowState.selectedItemIDs.subtract(targets.map(\.id))
+        } label: {
+            Label("Remove from Shelf", systemImage: "minus.circle")
         }
         if targets.contains(where: \.isFileBacked) {
-            Button("Move to Trash", role: .destructive) {
+            Button(role: .destructive) {
                 coordinator.moveToTrash(targets, in: shelfID)
                 windowState.selectedItemIDs.subtract(targets.map(\.id))
+            } label: {
+                Label("Move to Trash", systemImage: "trash")
             }
         }
+    }
+
+    private static func menuAppIcon(for appURL: URL) -> NSImage {
+        let icon = (NSWorkspace.shared.icon(forFile: appURL.path).copy() as? NSImage)
+            ?? NSWorkspace.shared.icon(forFile: appURL.path)
+        icon.size = NSSize(width: 16, height: 16)
+        return icon
     }
 
     private func itemsForInteraction(clicked: ShelfItem, in shelf: ShelfRecord) -> [ShelfItem] {

@@ -59,6 +59,9 @@ enum DiskBulkScanner {
         let linkCount: UInt32
         let allocatedSize: UInt64
         let logicalSize: UInt64
+        let privateSize: UInt64?
+        let cloneID: UInt64
+        let cloneRefCount: UInt32
         let entryError: UInt32
     }
 
@@ -109,6 +112,7 @@ enum DiskBulkScanner {
             DiskFileIdentity(deviceID: UInt64(UInt32(bitPattern: rootDevice)), inode: rootStat.st_ino)
         ]
         var hardLinks = DiskHardLinkAccounting()
+        var clones = DiskCloneAccounting()
 
         var totalFiles: UInt64 = 0
         var totalDirectories: UInt64 = 1
@@ -227,7 +231,10 @@ enum DiskBulkScanner {
                                 countedAlloc = 0
                                 countedLogical = 0
                             } else {
-                                countedAlloc = entry.allocatedSize
+                                countedAlloc = clones.countedSize(
+                                    deviceID: entry.deviceID, cloneID: entry.cloneID,
+                                    cloneRefCount: entry.cloneRefCount,
+                                    allocatedSize: entry.allocatedSize, privateSize: entry.privateSize)
                                 countedLogical = entry.logicalSize
                                 bytesCounted &+= countedAlloc
                             }
@@ -271,7 +278,7 @@ enum DiskBulkScanner {
             permissionDeniedPaths: permissionDeniedPaths,
             hardLinkDuplicateCount: hardLinks.duplicateCount,
             hardLinkDuplicateBytesSaved: hardLinks.duplicateAllocatedBytesSaved,
-            volumeSummary: options.volumeSummary)
+            volumeSummary: options.volumeSummary, cloneSharedBytesSaved: clones.bytesSaved)
     }
 
     private static func readDirectory(
@@ -307,6 +314,12 @@ enum DiskBulkScanner {
             attrgroup_t(ATTR_FILE_LINKCOUNT)
             | attrgroup_t(ATTR_FILE_ALLOCSIZE)
             | attrgroup_t(ATTR_FILE_DATALENGTH)
+        // Clone tracking rides in the fork group, which the extended option reinterprets.
+        attrList.forkattr =
+            attrgroup_t(ATTR_CMNEXT_PRIVATESIZE)
+            | attrgroup_t(ATTR_CMNEXT_CLONEID)
+            | attrgroup_t(ATTR_CMNEXT_CLONE_REFCNT)
+        var bulkOptions = UInt64(FSOPT_ATTR_CMN_EXTENDED)
 
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: batchBufferSize, alignment: 8)
         defer { buffer.deallocate() }
@@ -315,11 +328,16 @@ enum DiskBulkScanner {
 
         while true {
             if Task.isCancelled { break }
-            let count = getattrlistbulk(fd, &attrList, buffer, batchBufferSize, 0)
+            let count = getattrlistbulk(fd, &attrList, buffer, batchBufferSize, bulkOptions)
             if count == 0 { break }
             if count < 0 {
                 let code = errno
                 if code == EINTR { continue }
+                if code == EINVAL, bulkOptions != 0 {
+                    attrList.forkattr = 0
+                    bulkOptions = 0
+                    continue
+                }
                 if code == EACCES || code == EPERM {
                     return DirectoryBatchResult(
                         workID: workID, path: path, entries: entries, permissionDenied: true,
@@ -376,6 +394,9 @@ enum DiskBulkScanner {
             var linkCount: UInt32 = 1
             var allocatedSize: UInt64 = 0
             var logicalSize: UInt64 = 0
+            var privateSize: UInt64?
+            var cloneID: UInt64 = 0
+            var cloneRefCount: UInt32 = 0
 
             let common = returned.commonattr
             // Per getattrlistbulk(2), ATTR_CMN_ERROR always follows ATTR_CMN_RETURNED_ATTRS directly.
@@ -430,12 +451,27 @@ enum DiskBulkScanner {
                 logicalSize = raw > 0 ? UInt64(raw) : 0
             }
 
+            let extended = returned.forkattr
+            if (extended & attrgroup_t(ATTR_CMNEXT_PRIVATESIZE)) != 0 {
+                guard let raw = readChecked(off_t.self) else { continue }
+                privateSize = raw > 0 ? UInt64(raw) : 0
+            }
+            if (extended & attrgroup_t(ATTR_CMNEXT_CLONEID)) != 0 {
+                guard let raw = readChecked(UInt64.self) else { continue }
+                cloneID = raw
+            }
+            if (extended & attrgroup_t(ATTR_CMNEXT_CLONE_REFCNT)) != 0 {
+                guard let raw = readChecked(UInt32.self) else { continue }
+                cloneRefCount = raw
+            }
+
             guard entryError != 0 || !name.isEmpty else { continue }
             output.append(
                 ScannedEntry(
                     name: name, deviceID: deviceID, inode: inode, objectType: objectType,
                     bsdFlags: bsdFlags, linkCount: linkCount, allocatedSize: allocatedSize,
-                    logicalSize: logicalSize, entryError: entryError))
+                    logicalSize: logicalSize, privateSize: privateSize, cloneID: cloneID,
+                    cloneRefCount: cloneRefCount, entryError: entryError))
         }
     }
 

@@ -84,6 +84,8 @@ extension SettingsBackup {
             supportReminders: s.supportRemindersEnabled,
             screenCaptureDetectsCodes: s.screenCaptureDetectsCodes,
             screenCaptureSavesScreenshots: s.screenCaptureSavesScreenshots,
+            screenCaptureQuickAccess: s.screenCaptureQuickAccess,
+            screenCaptureQuickAccessCorner: s.screenCaptureQuickAccessCorner.rawValue,
             menuBarDisplayMode: s.menuBarDisplayMode.rawValue,
             menuBarAlwaysHiddenEnabled: s.menuBarAlwaysHiddenEnabled,
             menuBarToggleIcon: s.menuBarToggleIcon.rawValue,
@@ -512,6 +514,16 @@ extension SettingsBackup {
         }
         if let flag = s.screenCaptureSavesScreenshots {
             settings.screenCaptureSavesScreenshots = flag
+            count += 1
+        }
+        if let flag = s.screenCaptureQuickAccess {
+            settings.screenCaptureQuickAccess = flag
+            count += 1
+        }
+        if let raw = s.screenCaptureQuickAccessCorner,
+            let corner = ScreenCaptureQuickAccessCorner(rawValue: raw)
+        {
+            settings.screenCaptureQuickAccessCorner = corner
             count += 1
         }
         if let raw = s.menuBarDisplayMode, let mode = MenuBarDisplayMode(rawValue: raw) {

@@ -96,6 +96,9 @@ private struct MouseClickRingView: View {
     let hasModifiers: Bool
 
     @State private var expanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var grows: Bool { expanded && !reduceMotion }
 
     private var ringColor: Color {
         switch button {
@@ -109,21 +112,25 @@ private struct MouseClickRingView: View {
         ZStack {
             Circle()
                 .fill(ringColor.opacity(expanded ? 0 : 0.22))
-                .frame(width: expanded ? 62 : 16, height: expanded ? 62 : 16)
+                .frame(width: 62, height: 62)
+                .scaleEffect(grows ? 1 : 0.26)
 
             Circle()
-                .strokeBorder(ringColor.opacity(expanded ? 0 : 0.9), lineWidth: expanded ? 1.5 : 3)
-                .frame(width: expanded ? 72 : 18, height: expanded ? 72 : 18)
+                .strokeBorder(ringColor.opacity(expanded ? 0 : 0.9), lineWidth: grows ? 1.5 : 10)
+                .frame(width: 72, height: 72)
+                .scaleEffect(grows ? 1 : 0.25)
 
             if isDoubleClick {
                 Circle()
-                    .strokeBorder(ringColor.opacity(expanded ? 0 : 0.7), lineWidth: 2)
-                    .frame(width: expanded ? 50 : 10, height: expanded ? 50 : 10)
+                    .strokeBorder(ringColor.opacity(expanded ? 0 : 0.7), lineWidth: grows ? 2 : 10)
+                    .frame(width: 50, height: 50)
+                    .scaleEffect(grows ? 1 : 0.2)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
-            expanded = false
+            // With animations off the ring holds at rest; jumping to expanded would show nothing.
+            guard Motion.isEnabled else { return }
             withAnimation(.easeOut(duration: 0.34)) {
                 expanded = true
             }

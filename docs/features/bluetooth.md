@@ -49,7 +49,9 @@ connection HUDs, low-battery alerts, per-favorite global hotkeys, and a searchab
   toggles connection (with optional per-device `Prevent Accidental Disconnect`, requiring Option-click
   or right-click to disconnect); right-click exposes full battery details and quick toggles.
 - **Connection HUD & Low-Battery Alerts:** Optional Liquid Glass `BluetoothHUDView` via
-  `HUDPresenter` on connect/disconnect (with device icon and battery readout) and on low battery,
+  `HUDPresenter` on connect/disconnect (with device icon and battery readout) and on low battery;
+  the battery ring sweeps to its level as the HUD lands and a connect bounces its glyph once
+  (neither under Reduce Motion),
   paired with optional subtle macOS system sounds (`Tink`, `Pop`, `Basso`).
 - **Palette Screen & Favorite Hotkeys:** `Bluetooth Devices` opens `PaletteMode.bluetooth` to
   fuzzy-search paired devices by name, category, status, or address, toggle connections on Return,

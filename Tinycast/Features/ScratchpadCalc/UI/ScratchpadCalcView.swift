@@ -9,6 +9,8 @@ struct ScratchpadCalcView: View {
     @State private var renamingSheetID: UUID?
     @State private var renameDraft = ""
     @State private var isRatesHovered = false
+    @State private var hoveredSheetID: UUID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,7 +57,7 @@ struct ScratchpadCalcView: View {
             if !compact {
                 Color.clear.frame(width: 28, height: 1)
                 Button {
-                    withAnimation(Motion.isEnabled ? .easeOut(duration: 0.16) : nil) {
+                    withAnimation(Motion.isEnabled && !reduceMotion ? .easeOut(duration: 0.16) : nil) {
                         coordinator.toggleSidebar()
                     }
                 } label: {
@@ -67,7 +69,7 @@ struct ScratchpadCalcView: View {
                         )
                         .frame(width: 26, height: 26)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ScratchpadChromeButtonStyle())
                 .help("Toggle Sheets Sidebar (⌘\\)")
                 .accessibilityLabel("Toggle Sheets Sidebar")
             }
@@ -89,7 +91,7 @@ struct ScratchpadCalcView: View {
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .frame(width: 26, height: 26)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ScratchpadChromeButtonStyle())
             .help("New Sheet (⌘N)")
             .accessibilityLabel("New Sheet")
 
@@ -102,7 +104,7 @@ struct ScratchpadCalcView: View {
                         .foregroundStyle(Theme.Colors.textSecondary)
                         .frame(width: 26, height: 26)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ScratchpadChromeButtonStyle())
                 .help("Open in Window")
                 .accessibilityLabel("Open in Window")
             } else {
@@ -117,7 +119,7 @@ struct ScratchpadCalcView: View {
                         )
                         .frame(width: 26, height: 26)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ScratchpadChromeButtonStyle())
                 .help("Float Window on Top")
                 .accessibilityLabel("Float Window on Top")
             }
@@ -278,11 +280,20 @@ struct ScratchpadCalcView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         isSelected
-                            ? Color.accentColor.opacity(0.16) : Color.clear
+                            ? Color.accentColor.opacity(0.16)
+                            : (hoveredSheetID == sheet.id ? Theme.Colors.rowHover : Color.clear)
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 .buttonStyle(.plain)
+                .onHover { inside in
+                    if inside {
+                        hoveredSheetID = sheet.id
+                    } else if hoveredSheetID == sheet.id {
+                        hoveredSheetID = nil
+                    }
+                }
                 .contextMenu {
                     Button("Rename") {
                         renameDraft = sheet.title
@@ -377,5 +388,29 @@ private struct ScratchpadWindowDragView: NSViewRepresentable {
         override func mouseDown(with event: NSEvent) {
             window?.performDrag(with: event)
         }
+    }
+}
+
+/// Hover lifts a faint fill and a press sinks the glyph, matching the palette's bar buttons.
+private struct ScratchpadChromeButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ScratchpadChromeButton(configuration: configuration)
+    }
+}
+
+private struct ScratchpadChromeButton: View {
+    let configuration: ButtonStyle.Configuration
+    @State private var hovered = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        let pressed = configuration.isPressed && isEnabled
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(pressed ? Theme.Colors.selection : hovered ? Theme.Colors.rowHover : .clear))
+            .pressScale(pressed)
+            .contentShape(Rectangle())
+            .onHover { hovered = $0 && isEnabled }
     }
 }

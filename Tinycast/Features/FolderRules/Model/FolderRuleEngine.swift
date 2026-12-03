@@ -174,6 +174,43 @@ enum FolderRuleEngine {
         }
     }
 
+    /// Every condition's and group's own verdict, never short-circuited, keyed by item ID.
+    static func explain(
+        group: RuleConditionGroup,
+        file: FolderFileSnapshot,
+        context: FolderEvaluationContext
+    ) -> [UUID: Bool] {
+        var verdicts: [UUID: Bool] = [:]
+        explain(group: group, file: file, context: context, into: &verdicts)
+        return verdicts
+    }
+
+    @discardableResult
+    private static func explain(
+        group: RuleConditionGroup,
+        file: FolderFileSnapshot,
+        context: FolderEvaluationContext,
+        into verdicts: inout [UUID: Bool]
+    ) -> Bool {
+        let results = group.items.map { item in
+            switch item {
+            case .condition(let condition):
+                let matched = evaluate(condition: condition, file: file, context: context).matched
+                verdicts[condition.id] = matched
+                return matched
+            case .group(let nested):
+                return explain(group: nested, file: file, context: context, into: &verdicts)
+            }
+        }
+        let matched = switch group.matchMode {
+        case .all: results.allSatisfy(\.self)
+        case .any: results.contains(true)
+        case .none: !results.contains(true)
+        }
+        verdicts[group.id] = matched
+        return matched
+    }
+
     /// True if any condition in the group requires reading file contents.
     static func needsFileContents(_ group: RuleConditionGroup) -> Bool {
         group.items.contains { item in

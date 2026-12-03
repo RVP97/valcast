@@ -9,6 +9,8 @@ final class CameraCoordinator {
     private(set) var canSwitchCamera = false
     /// Remembered for the launch, so reopening the command keeps the framing you were happy with.
     var mirrored = true
+    /// Bumped per shot; the view blinks its stage on each change.
+    private(set) var shutterCount = 0
 
     @ObservationIgnored private let session = CameraSession(.capture)
     @ObservationIgnored private unowned let core: AppCore
@@ -54,6 +56,7 @@ final class CameraCoordinator {
     /// The panel goes with the shot: the command is done, and the camera light goes out with it.
     func takePhoto() {
         guard case .live = feed else { return }
+        shutterCount += 1
         let mirrored = mirrored
         let shooting = panel
         Task {

@@ -80,6 +80,7 @@ struct FolderRulesTests {
         testAISortPromptAndSanitization()
         testSafetyPolicyAndSerialization()
         testTemplates()
+        testExplainSummaryValidationAndDuplicate()
 
         print("FolderRulesTests: \(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
@@ -544,5 +545,77 @@ struct FolderRulesTests {
         expect(downloads.hygiene.pruneEmptyFolders, "smart downloads enables recursive empty folder pruning")
         expect(downloads.hygiene.deduplicateFiles, "smart downloads enables deduplication")
         expect(downloads.rules.count == 1, "smart downloads replaces 20+ manual rules with 1 Auto-Categorize rule")
+    }
+
+    // MARK: - 13. Editor: per-condition verdicts, summaries, validation, duplication
+
+    static func testExplainSummaryValidationAndDuplicate() {
+        let file = sampleFile(name: "Invoice", ext: "pdf", sizeBytes: 5_000_000)
+        let byExtension = RuleCondition(attribute: .fileExtension, operator: .is, stringValue: "pdf")
+        let byName = RuleCondition(attribute: .name, operator: .contains, stringValue: "Receipt")
+        let bySize = RuleCondition(
+            attribute: .sizeBytes, operator: .greaterThan, numberValue: 1, sizeUnit: .megabytes)
+        let nested = RuleConditionGroup(
+            matchMode: .any, items: [.condition(byName), .condition(bySize)])
+        let root = RuleConditionGroup(
+            matchMode: .all, items: [.condition(byExtension), .group(nested)])
+
+        let verdicts = FolderRuleEngine.explain(group: root, file: file, context: FolderEvaluationContext())
+        expect(verdicts[byExtension.id] == true, "explain marks a passing condition")
+        expect(verdicts[byName.id] == false, "explain evaluates past a failing any-clause")
+        expect(verdicts[bySize.id] == true, "explain records every condition, not just the first hit")
+        expect(verdicts[nested.id] == true, "explain records a nested group's own verdict")
+        expect(verdicts[root.id] == true, "explain's root verdict agrees with evaluate")
+        let matched = FolderRuleEngine.evaluate(group: root, file: file, context: FolderEvaluationContext())
+        expect(matched.matched == verdicts[root.id], "explain and evaluate never disagree")
+        let noneGroup = RuleConditionGroup(matchMode: .none, items: [.condition(byExtension)])
+        let noneVerdicts = FolderRuleEngine.explain(
+            group: noneGroup, file: file, context: FolderEvaluationContext())
+        expect(noneVerdicts[noneGroup.id] == false, "a none-group fails when a clause passes")
+
+        let summary = root.summary
+        expect(summary.contains("“pdf”"), "summary quotes text values")
+        expect(summary.contains("("), "summary parenthesises nested groups")
+        expect(RuleConditionGroup().summary.isEmpty == false, "an empty group still reads as a sentence")
+
+        expect(byExtension.issue == nil, "a filled condition has no issue")
+        var blankContains = byName
+        blankContains.stringValue = "  "
+        expect(blankContains.issue == .missingValue, "a blank contains would match every file")
+        var blankIs = byExtension
+        blankIs.stringValue = ""
+        expect(blankIs.issue == nil, "a blank exact match is a deliberate no-extension test")
+        let badRegex = RuleCondition(attribute: .name, operator: .matchesRegex, stringValue: "([a-z")
+        expect(badRegex.issue == .invalidRegex, "an uncompilable regex is flagged")
+        let negative = RuleCondition(attribute: .sizeBytes, operator: .greaterThan, numberValue: -1)
+        expect(negative.issue == .negativeNumber, "a negative size is flagged")
+
+        var rule = FolderRule(name: "Bills", conditionGroup: root, actions: [])
+        expect(rule.firstIssue(allowPermanentDelete: false) == .noActions, "a rule without actions")
+        rule.actions = [RuleAction(kind: .move(destination: " ", conflict: .skip))]
+        expect(
+            rule.firstIssue(allowPermanentDelete: false) == .missingDestination,
+            "a move needs a destination")
+        rule.actions = [RuleAction(kind: .deletePermanently)]
+        expect(
+            rule.firstIssue(allowPermanentDelete: false) == .permanentDeleteBlocked,
+            "permanent delete is flagged while the library forbids it")
+        expect(rule.firstIssue(allowPermanentDelete: true) == nil, "a complete rule has no issue")
+        let empty = FolderRule(name: "All", conditionGroup: RuleConditionGroup(), actions: rule.actions)
+        expect(
+            empty.firstIssue(allowPermanentDelete: true) == .noConditions,
+            "a rule with no conditions would act on every file")
+
+        let copy = rule.duplicated(name: "Bills Copy")
+        expect(copy.id != rule.id, "a duplicate gets its own identity")
+        expect(!copy.isEnabled, "a duplicate starts disabled")
+        expect(copy.conditionGroup.id != rule.conditionGroup.id, "duplicate re-identifies the tree")
+        expect(
+            Set(copy.conditionGroup.items.map(\.id)).isDisjoint(with: rule.conditionGroup.items.map(\.id)),
+            "duplicate shares no condition IDs")
+        expect(copy.actions.first?.id != rule.actions.first?.id, "duplicate re-identifies actions")
+        expect(
+            copy.conditionGroup.summary == rule.conditionGroup.summary,
+            "duplicate keeps the same logic")
     }
 }

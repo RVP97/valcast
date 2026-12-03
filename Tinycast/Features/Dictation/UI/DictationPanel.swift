@@ -10,25 +10,68 @@ final class DictationDisplayState {
     var levels = [Float](repeating: 0, count: DictationSpectrum.barCount)
 }
 
-private struct DictationWaveform: View {
-    let levels: [Float]
-    let processing: Bool
+/// Eases each bar toward the latest capture frame per display frame, so 20 Hz levels never step.
+private final class DictationLevelFollower {
+    private static let attack: Double = 0.045
+    private static let release: Double = 0.16
+
+    private var levels = [Float](repeating: 0, count: DictationSpectrum.barCount)
+    private var lastTime: TimeInterval?
+
+    func advance(toward target: [Float], at time: TimeInterval) -> [Float] {
+        let elapsed = lastTime.map { min(max(time - $0, 0), 0.1) } ?? 0
+        lastTime = time
+        let rise = Float(1 - exp(-elapsed / Self.attack))
+        let fall = Float(1 - exp(-elapsed / Self.release))
+        for index in levels.indices where index < target.count {
+            let goal = target[index]
+            levels[index] += (goal - levels[index]) * (goal > levels[index] ? rise : fall)
+        }
+        return levels
+    }
+}
+
+private enum DictationBars {
+    static func draw(
+        _ levels: [Float], processing: Bool, in context: GraphicsContext, size: CGSize
+    ) {
+        let bar = Theme.Size.dictationWaveBar
+        let gap = Theme.Spacing.dictationWaveGap
+        let count = CGFloat(levels.count)
+        var x = (size.width - (count * bar + (count - 1) * gap)) / 2
+        for index in levels.indices {
+            let level = CGFloat(levels[index])
+            let emphasis =
+                processing
+                ? Double(level)
+                : min(1, Double(min(index, levels.count - 1 - index)) / 3)
+            let height = 3 + (processing ? 9 : 25) * level
+            let rect = CGRect(x: x, y: (size.height - height) / 2, width: bar, height: height)
+            context.fill(
+                Path(roundedRect: rect, cornerRadius: bar / 2),
+                with: .color(Theme.Colors.textPrimary.opacity(0.4 + 0.6 * emphasis)))
+            x += bar + gap
+        }
+    }
+}
+
+private struct DictationListeningWave: View {
+    let state: DictationDisplayState
+    @State private var follower = DictationLevelFollower()
 
     var body: some View {
-        HStack(alignment: .center, spacing: Theme.Spacing.dictationWaveGap) {
-            ForEach(levels.indices, id: \.self) { index in
-                let emphasis =
-                    processing
-                    ? Double(levels[index])
-                    : min(1, Double(min(index, levels.count - 1 - index)) / 3)
-                Capsule()
-                    .fill(Theme.Colors.textPrimary.opacity(0.4 + 0.6 * emphasis))
-                    .frame(
-                        width: Theme.Size.dictationWaveBar,
-                        height: 3 + (processing ? 9 : 25) * CGFloat(levels[index]))
+        TimelineView(.animation) { timeline in
+            let target = state.levels
+            Canvas { context, size in
+                let levels = follower.advance(
+                    toward: target, at: timeline.date.timeIntervalSinceReferenceDate)
+                let tapered = levels.enumerated().map { index, level in
+                    let edge = min(1, Float(min(index, levels.count - 1 - index)) / 4)
+                    return level * (0.2 + 0.8 * edge * edge * (3 - 2 * edge))
+                }
+                DictationBars.draw(tapered, processing: false, in: context, size: size)
             }
         }
-        .animation(.easeOut(duration: 0.06), value: levels)
     }
 }
 
@@ -37,15 +80,17 @@ private struct DictationProcessingWave: View {
     @State private var startedAt = Date()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion)) { timeline in
             let progress =
                 timeline.date.timeIntervalSince(startedAt)
                 .truncatingRemainder(dividingBy: 1.2) / 1.2
             let center = (reduceMotion ? 0.5 : progress) * 28 - 4
-            DictationWaveform(
-                levels: (0..<DictationSpectrum.barCount).map { index in
+            Canvas { context, size in
+                let levels = (0..<DictationSpectrum.barCount).map { index in
                     Float(max(0, 1 - abs(Double(index) - center) / 4))
-                }, processing: true)
+                }
+                DictationBars.draw(levels, processing: true, in: context, size: size)
+            }
         }
     }
 }
@@ -54,21 +99,18 @@ private struct DictationPanelView: View {
     let state: DictationDisplayState
 
     var body: some View {
-        Group {
+        ZStack {
             if state.phase == .listening {
-                DictationWaveform(
-                    levels: state.levels.enumerated().map { index, level in
-                        let edge = min(1, Float(min(index, state.levels.count - 1 - index)) / 4)
-                        let taper = edge * edge * (3 - 2 * edge)
-                        return level * (0.2 + 0.8 * taper)
-                    }, processing: false
-                )
-                .accessibilityLabel("Dictation listening")
+                DictationListeningWave(state: state)
+                    .transition(.opacity)
+                    .accessibilityLabel("Dictation listening")
             } else {
                 DictationProcessingWave()
+                    .transition(.opacity)
                     .accessibilityLabel("Transcribing dictation")
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: state.phase)
         .frame(width: Theme.Size.dictationPanel.width, height: Theme.Size.dictationPanel.height)
         .glassEffect(.regular, in: .capsule)
     }

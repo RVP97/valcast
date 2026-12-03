@@ -54,7 +54,11 @@ expands the target divider(s), scans live item frames, captures the visible stri
 fallback for independent layer-25 windows), re-collapses the real dividers, and displays
 `MenuBarPanelController` directly below the menu bar. Clicking an item hides the panel, expands the
 real section if needed, re-reads the item's live frame, and posts a left- or right-click `CGEvent`
-via `MenuBarClickForwarder`. Closing the panel immediately drops all captured `CGImage` bitmaps.
+via `MenuBarClickForwarder`. Closing the panel drops all captured `CGImage` bitmaps once its
+fade-out (`Theme.Duration.exit`) ends; it ignores the mouse and reports `isVisible`/`frame` as gone
+from the moment the hide starts, so the rehide policy never sees the pointer in a fading panel.
+The panel fades in; its items rise into place, staggered from the toggle side (≤ 0.12 s total), and
+press with a 0.95 scale. Reduce Motion keeps the fades and drops the rise.
 
 ## Search Menu Bar Icons
 

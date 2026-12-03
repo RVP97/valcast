@@ -33,6 +33,18 @@ Apple Intelligence sorting, Trash management, and a bounded activity log with on
   (unique sizes are never hashed) and streams SHA-256 in 64 KB chunks inside `autoreleasepool`.
   Plain-text/XML/PDF extraction is bounded and runs only when a rule evaluates a `contents`
   condition or `Sort with AI`.
+- **A rule that reads as incomplete never saves.** `FolderRule.firstIssue(allowPermanentDelete:)`
+  (pure, in `FolderRuleModels`) flags an empty root group (it would match every file), a blank
+  `contains`/`starts with`/`ends with` value, an uncompilable regex, a negative number, an empty
+  destination/pattern/Shortcut/script/tag list, and Delete Permanently while it is disallowed. The
+  editor marks the offending row and disables Save; the pane's rule row shows the same warning.
+- **The editor's Test a File is read-only.** `FolderRulesRunner.explainRule` snapshots one chosen
+  item and `FolderRuleEngine.explain` returns every condition's and group's verdict without
+  short-circuiting, so each row shows its own ✓/✗ (Hazel's Preview). It never runs an action and
+  agrees with `evaluate` by construction; `FolderRulesTests` pins both.
+- **Destructive pane actions confirm.** Removing a folder, deleting a rule and clearing the activity
+  log each ask through a `confirmationDialog`; a duplicated rule starts disabled so two enabled
+  copies never race for the same files.
 - **Capability grants stay local.** `folderRulesEnabled` and `folderRulesPaused` have no
   `settings.json` keys and are excluded from settings backups. Only `folderRules.commands`
   participates in settings-file and iCloud shortcut sync.
@@ -54,3 +66,24 @@ Rules (`folder-rules.json`) and activity (`folder-rules-activity.json`) live in
 directly inside Settings; mutating operations (`runFolderRulesAll`, `runFolderRules`,
 `undoFolderRuleActivity`, `clearFolderRuleActivity`, `trashFolderDuplicates`) dispatch over
 `SettingsAction` so the main app remains the sole engine.
+
+## Editor & pane UX
+
+- **Reading a rule at a glance.** Each rule row shows its name, a one-line condition sentence
+  (`RuleConditionGroup.summary`: `all` joins with "and", `any` with "or", nested groups in
+  parentheses) and its actions joined by "→". Double-click or **Edit…** opens the editor; the ⋯ menu
+  and the context menu hold Duplicate, Move Up/Down and Delete.
+- **Condition rows follow Hazel.** "If [all/any/none] of the following conditions are met", then
+  attribute → operator → value rows, each with its own − and +. Option-click (or right-click) on + adds
+  a nested group, up to three levels deep. A new row starts as `Name contains ""` so it asks for a
+  value instead of silently matching. Removing a nested group's last row removes the group.
+- **Missing folders.** A watched folder whose path no longer exists shows **Folder Not Found** with a
+  **Locate…** button that re-points it, and both previews say so instead of "nothing matches".
+- **First run.** With no folders, the Folders section offers the first three templates inline.
+  Adding a folder or template whose path is already watched selects the existing one instead.
+- **Motion.** `FolderRulesMotion` (in `FolderRuleEditorSheet.swift`) is the feature's only motion
+  source: list reflow uses `.smooth(0.26, extraBounce: 0)` and becomes a cut under Reduce Motion;
+  rows enter and leave by opacity alone; the ± glyph buttons (`FolderRulesIconButtonStyle`) lift on
+  hover and press to 0.95 with `spring(response: 0.16, dampingFraction: 0.9)`. Both sheets apply
+  `motionScope()` because a sheet is its own hosting root.
+

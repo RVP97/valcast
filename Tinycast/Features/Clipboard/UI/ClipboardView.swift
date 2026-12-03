@@ -134,6 +134,12 @@ private struct ClipboardRow: View {
     /// This row's ⌘-digit, or nil when it is not among the first ten visible pins.
     let slot: Character?
     @State private var hovered = false
+    @Environment(LinkPreviewStore.self) private var linkPreviews
+    @Environment(AppSettings.self) private var settings
+
+    private var linkTarget: URL? {
+        item.linkPreviewTarget(store: linkPreviews, disabledApps: settings.clipboardDisabledApps)
+    }
 
     /// Selection wins over hover when a row is both; otherwise hover shows its fainter layer.
     private var fill: Color {
@@ -144,13 +150,18 @@ private struct ClipboardRow: View {
 
     var body: some View {
         IconCache.observeStyle()
+        let linkTarget = linkTarget
         return HStack(spacing: metrics.spacing.lg) {
-            thumbnail(item.colorValue)
+            thumbnail(linkTarget: linkTarget)
                 .frame(width: metrics.size.resultRowIcon, height: metrics.size.resultRowIcon)
-            Text(previewText)
-                .font(metrics.typography.menuRow)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            if let linkTarget {
+                LinkRowTitle(target: linkTarget, fallback: previewText)
+            } else {
+                Text(previewText)
+                    .font(metrics.typography.menuRow)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
             Spacer(minLength: 0)
             SlotChordReveal(slot: slot)
         }
@@ -161,6 +172,7 @@ private struct ClipboardRow: View {
                 .fill(fill)
         )
         .armedHover($hovered)
+        .modifier(LinkPreviewRequest(target: linkTarget))
     }
 
     private var previewText: String {
@@ -178,15 +190,22 @@ private struct ClipboardRow: View {
     }
 
     @ViewBuilder
-    private func thumbnail(_ color: ColorValue?) -> some View {
+    private func thumbnail(linkTarget: URL?) -> some View {
         switch item.kind {
         case .text:
-            // A colour states itself, so it takes the tile a glyph would otherwise fill.
-            if let color {
+            let form = item.textForm
+            if let linkTarget {
+                LinkFavicon(file: linkPreviews.entry(for: linkTarget).iconFile, maxPixel: 64) {
+                    Image(nsImage: IconCache.symbolIcon(named: Self.symbol(for: form))).resizable()
+                }
+                .frame(width: artworkSize, height: artworkSize)
+                .clipShape(RoundedRectangle(cornerRadius: metrics.radius.thumbnail, style: .continuous))
+            } else if form == .color, let color = item.colorValue {
+                // A colour states itself, so it takes the tile a glyph would otherwise fill.
                 ColorSwatch(color: color)
                     .frame(width: artworkSize, height: artworkSize)
             } else {
-                Image(nsImage: IconCache.symbolIcon(named: "doc.text")).resizable()
+                Image(nsImage: IconCache.symbolIcon(named: Self.symbol(for: form))).resizable()
             }
         case .image:
             AsyncThumbnail(url: imageURL, maxPixel: 64, source: .image(derived: ownsImage)) { image in
@@ -213,6 +232,15 @@ private struct ClipboardRow: View {
         }
     }
 
+    /// The type filter's glyph, so a link row and the "Links Only" menu item read as one thing.
+    private static func symbol(for form: ClipboardItem.TextForm?) -> String {
+        switch form {
+        case .link: ClipboardFilter.link.systemImage
+        case .email: ClipboardFilter.email.systemImage
+        case .plain, .color, nil: "doc.text"
+        }
+    }
+
     // Not `fileURLWithPath:`, which stats the path: on a network mount that stalls the render.
     private var fileURL: URL? {
         item.filePath.map { URL(filePath: $0, directoryHint: .inferFromPath) }
@@ -226,7 +254,7 @@ private struct ClipboardRow: View {
 }
 
 /// ImageIO for a blob we hold; QuickLook for a referenced file, which may be any type.
-private enum ThumbnailSource {
+enum ThumbnailSource {
     /// `derived` only for a blob we hold, so no copy is ever written beside someone else's file.
     case image(derived: Bool)
     case file
@@ -248,8 +276,15 @@ private enum ThumbnailSource {
     }
 }
 
+/// Outside the generic view, which cannot hold static stored properties.
+private enum ThumbnailMotion {
+    /// A decode that beats this swaps straight in, so arrowing never flashes the placeholder.
+    static let placeholderDelay = Duration.milliseconds(60)
+    static let reveal = Animation.easeOut(duration: 0.15)
+}
+
 /// A downsampled thumbnail, decoding misses off the main thread.
-private struct AsyncThumbnail<Content: View, Placeholder: View>: View {
+struct AsyncThumbnail<Content: View, Placeholder: View>: View {
     let url: URL?
     let maxPixel: CGFloat
     /// Not nested here: the off-main decode would carry this view's isolated `View` conformances.
@@ -257,27 +292,42 @@ private struct AsyncThumbnail<Content: View, Placeholder: View>: View {
     @ViewBuilder let content: (Image) -> Content
     @ViewBuilder let placeholder: () -> Placeholder
 
-    @State private var image: NSImage?
+    /// Keyed by URL, so a reused preview never shows the previous entry's image or placeholder.
+    @State private var loaded: (url: URL, image: NSImage?)?
+    @State private var placeholderURL: URL?
+
+    /// A cache hit draws on the very first frame instead of after the task's first hop.
+    private var image: NSImage? {
+        guard let url else { return nil }
+        if let loaded, loaded.url == url { return loaded.image }
+        return source.cached(url, maxPixel: maxPixel)
+    }
 
     var body: some View {
-        Group {
+        ZStack {
             if let image {
                 content(Image(nsImage: image))
-            } else {
+                    .transition(.opacity)
+            } else if url == nil || placeholderURL == url || loaded?.url == url {
                 placeholder()
+                    .transition(.opacity)
             }
         }
         .task(id: url) {
-            guard let url else {
-                image = nil
-                return
-            }
+            guard let url else { return }
             if let hit = source.cached(url, maxPixel: maxPixel) {
-                image = hit
+                loaded = (url, hit)
                 return
             }
-            image = nil  // show the placeholder while a new image decodes
-            image = await source.loadAsync(url, maxPixel: maxPixel)
+            let decoded = await source.loadAsync(url, maxPixel: maxPixel)
+            guard !Task.isCancelled else { return }
+            withAnimation(ThumbnailMotion.reveal) { loaded = (url, decoded) }
+        }
+        .task(id: url) {
+            guard let url, image == nil else { return }
+            try? await Task.sleep(for: ThumbnailMotion.placeholderDelay)
+            guard !Task.isCancelled else { return }
+            withAnimation(ThumbnailMotion.reveal) { placeholderURL = url }
         }
     }
 }
@@ -287,6 +337,8 @@ struct ClipboardPreview: View {
     @Environment(\.metrics) private var metrics
     let item: ClipboardItem?
     @Environment(ClipboardStore.self) private var store
+    @Environment(LinkPreviewStore.self) private var linkPreviews
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         if let item {
@@ -307,6 +359,20 @@ struct ClipboardPreview: View {
         case .text:
             if let color = item.colorValue {
                 ColorPreview(color: color, text: item.text ?? "")
+            } else if let target = item.linkPreviewTarget(
+                store: linkPreviews, disabledApps: settings.clipboardDisabledApps)
+            {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: metrics.spacing.md) {
+                        LinkPreviewCard(target: target)
+                        Text(item.text ?? "")
+                            .font(.system(.subheadline, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
+                    .padding(.vertical, metrics.spacing.sm)
+                }
             } else {
                 ScrollView {
                     Text(item.text ?? "")
@@ -408,10 +474,11 @@ private struct ClipboardInfoSection: View {
         switch item.kind {
         case .text:
             let isColor = item.colorValue != nil
-            rows.append(
-                InfoRow(
-                    label: String(localized: "Type"),
-                    value: isColor ? String(localized: "Color") : String(localized: "Text")))
+            let type =
+                isColor
+                ? String(localized: "Color")
+                : item.textForm == .link ? String(localized: "Link") : String(localized: "Text")
+            rows.append(InfoRow(label: String(localized: "Type"), value: type))
             // A colour's own notations are the pane above; its length is not what you came for.
             if !isColor {
                 if let characters = details.characters {

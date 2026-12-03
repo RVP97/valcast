@@ -22,6 +22,8 @@ struct ScreenCaptureTests {
         reading()
         cleaning()
         fileNames()
+        quickAccess()
+        loupe()
         print("ScreenCaptureTests: \(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
     }
@@ -29,6 +31,17 @@ struct ScreenCaptureTests {
     static func geometry() {
         let dragged = ScreenCaptureGeometry.rect(from: CGPoint(x: 50, y: 80), to: CGPoint(x: 10, y: 20))
         expect(dragged == CGRect(x: 10, y: 20, width: 40, height: 60), "a drag in any direction normalizes")
+        let square = ScreenCaptureGeometry.rect(
+            from: CGPoint(x: 50, y: 80), to: CGPoint(x: 10, y: 60), shape: .init(square: true))
+        expect(square == CGRect(x: 10, y: 40, width: 40, height: 40),
+            "Shift squares on the longer side, away from the anchor")
+        let centred = ScreenCaptureGeometry.rect(
+            from: CGPoint(x: 100, y: 100), to: CGPoint(x: 130, y: 90), shape: .init(fromCenter: true))
+        expect(centred == CGRect(x: 70, y: 90, width: 60, height: 20), "Option grows from the centre")
+        let both = ScreenCaptureGeometry.rect(
+            from: CGPoint(x: 100, y: 100), to: CGPoint(x: 110, y: 130),
+            shape: .init(square: true, fromCenter: true))
+        expect(both == CGRect(x: 70, y: 70, width: 60, height: 60), "Shift and Option combine")
         expect(!ScreenCaptureGeometry.isCapturable(CGRect(x: 0, y: 0, width: 3, height: 100)),
             "a sliver is a stray click")
         expect(ScreenCaptureGeometry.isCapturable(CGRect(x: 0, y: 0, width: 4, height: 4)),
@@ -129,5 +142,82 @@ struct ScreenCaptureTests {
             "a taken name counts upward")
         expect(ScreenCaptureFileName.unique("a/b:c", existing: []) == "a-b-c.png", "path separators are replaced")
         expect(ScreenCaptureFileName.unique("  ", existing: []) == "Screenshot.png", "an empty base still names a file")
+    }
+
+    static func quickAccess() {
+        typealias Layout = ScreenCaptureQuickAccessLayout
+        let wide = Layout.cardSize(
+            for: CGSize(width: 4000, height: 200), width: 200, minimumHeight: 100, maximumHeight: 180)
+        expect(wide == CGSize(width: 200, height: 100), "a wide capture keeps the card's floor")
+        let tall = Layout.cardSize(
+            for: CGSize(width: 100, height: 2000), width: 200, minimumHeight: 100, maximumHeight: 180)
+        expect(tall.height == 180, "a tall capture stops at the ceiling")
+        let even = Layout.cardSize(
+            for: CGSize(width: 1600, height: 1000), width: 200, minimumHeight: 100, maximumHeight: 180)
+        expect(even.height == 125, "a regular capture keeps its aspect")
+
+        expect(Layout.stackHeight([100, 120], spacing: 10) == 230, "the stack counts the gaps between")
+        expect(Layout.stackHeight([], spacing: 10) == 0, "an empty stack has no height")
+        expect(Layout.fittingCount([100, 100, 100], spacing: 10, available: 215) == 2,
+            "the oldest card leaves when the stack outgrows the screen")
+        expect(Layout.fittingCount([500], spacing: 10, available: 200) == 1, "the newest card always stays")
+
+        let visible = CGRect(x: 0, y: 40, width: 1000, height: 800)
+        let left = Layout.panelFrame(
+            stackHeight: 100, cardWidth: 200, margin: 16, corner: .bottomLeft, in: visible)
+        expect(left == CGRect(x: 0, y: 40, width: 232, height: 132), "a left stack sits flush at the bottom")
+        let right = Layout.panelFrame(
+            stackHeight: 100, cardWidth: 200, margin: 16, corner: .topRight, in: visible)
+        expect(right == CGRect(x: 768, y: 708, width: 232, height: 132), "a right stack hangs from the top")
+        let capped = Layout.panelFrame(
+            stackHeight: 5000, cardWidth: 200, margin: 16, corner: .bottomLeft, in: visible)
+        expect(capped.height == 800, "the panel never outgrows the screen")
+
+        expect(Layout.isSwipe(CGSize(width: -20, height: 5), corner: .bottomLeft), "left toward a left edge swipes")
+        expect(!Layout.isSwipe(CGSize(width: 20, height: 5), corner: .bottomLeft), "away from the edge drags out")
+        expect(!Layout.isSwipe(CGSize(width: -5, height: 20), corner: .bottomLeft), "an upward drag drags out")
+        expect(Layout.isSwipe(CGSize(width: 20, height: -5), corner: .topRight), "right toward a right edge swipes")
+
+        expect(Layout.swipeOffset(for: -50, corner: .bottomLeft) == -50, "toward the edge tracks 1:1")
+        let pulled = Layout.swipeOffset(for: 500, corner: .bottomLeft)
+        expect(pulled > 0 && pulled < Layout.resistanceLimit, "away from the edge resists")
+
+        expect(Layout.dismisses(offset: -90, velocity: 0, cardWidth: 200, corner: .bottomLeft),
+            "a drag most of the way out dismisses")
+        expect(!Layout.dismisses(offset: -40, velocity: -100, cardWidth: 200, corner: .bottomLeft),
+            "a short, slow drag springs back")
+        expect(Layout.dismisses(offset: -10, velocity: -900, cardWidth: 200, corner: .bottomLeft),
+            "a flick toward the edge dismisses")
+        expect(!Layout.dismisses(offset: 10, velocity: 900, cardWidth: 200, corner: .bottomLeft),
+            "a flick away from the edge does not")
+    }
+
+    static func loupe() {
+        let screen = CGRect(x: 1920, y: 0, width: 1440, height: 900)
+        expect(ScreenCaptureGeometry.local(CGPoint(x: 2000, y: 800), in: screen) == CGPoint(x: 80, y: 100),
+            "a global point lands in the screen's top-left space")
+        let middle = ScreenCaptureLoupe.sample(
+            at: CGPoint(x: 50, y: 50), scale: 2, imageWidth: 400, imageHeight: 400, across: 15)
+        expect(middle?.source == CGRect(x: 93, y: 93, width: 15, height: 15), "the pointer's pixel is centred")
+        expect(middle?.destination == CGRect(x: 0, y: 0, width: 1, height: 1), "an inner sample fills the loupe")
+        expect(middle?.pixelX == 100 && middle?.pixelY == 100, "points become snapshot pixels")
+
+        let corner = ScreenCaptureLoupe.sample(
+            at: .zero, scale: 1, imageWidth: 100, imageHeight: 100, across: 15)
+        expect(corner?.source == CGRect(x: 0, y: 0, width: 8, height: 8), "a corner sample is clipped")
+        expect(corner?.destination == CGRect(x: 7.0 / 15, y: 7.0 / 15, width: 8.0 / 15, height: 8.0 / 15),
+            "a clipped sample keeps its pixels where they belong")
+        let past = ScreenCaptureLoupe.sample(
+            at: CGPoint(x: 500, y: 500), scale: 1, imageWidth: 100, imageHeight: 100, across: 15)
+        expect(past?.pixelX == 99, "a pointer past the edge reads the last pixel")
+        expect(ScreenCaptureLoupe.sample(at: .zero, scale: 0, imageWidth: 10, imageHeight: 10) == nil,
+            "no scale samples nothing")
+
+        let size = CGSize(width: 100, height: 120)
+        let bounds = CGSize(width: 1000, height: 800)
+        expect(ScreenCaptureLoupe.origin(beside: CGPoint(x: 100, y: 100), size: size, gap: 20, in: bounds)
+            == CGPoint(x: 120, y: 120), "the loupe sits below and right of the pointer")
+        expect(ScreenCaptureLoupe.origin(beside: CGPoint(x: 950, y: 750), size: size, gap: 20, in: bounds)
+            == CGPoint(x: 830, y: 610), "near the far corner it flips to stay whole")
     }
 }

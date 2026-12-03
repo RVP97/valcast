@@ -19,7 +19,9 @@ Its commands live in Settings › Utilities.
 ## Behaviour
 
 Start Timer and Show Timers open the same screen. Typing a duration puts a "Start Timer" row first;
-the rest are running timers (soonest first, paused last) with a live countdown. ↵ pauses or resumes,
+the rest are running timers (soonest first, paused last) with a live countdown that ticks on each
+deadline's own second marks, so rows flip together and 0:00 lands when the timer ends; paused rows
+hold still. ↵ pauses or resumes,
 ⌃X cancels. A finished timer shows a HUD, posts a notification and, unless Settings › Utilities turns
 it off, plays the Glass sound.
 

@@ -33,6 +33,7 @@ struct MenuSearchScreen: PaletteScreen {
         case .searchable(let name):
             if session.state == .reading {
                 EmptyResults(text: String(localized: "Reading menu…"))
+                    .appearsAfterLoadingGrace()
             } else if rows.isEmpty {
                 EmptyResults(text: String(localized: "No menu items found in \(name)"))
             } else {

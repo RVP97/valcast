@@ -479,6 +479,9 @@ enum SettingsSearchCatalog {
             group: .navigationCommands, "Navigation commands",
             keywords: ["shortcut", "hotkey", "alias", "launcher"]),
         .init(
+            .navigationSwitcher, "Switcher style",
+            keywords: ["alt tab", "thumbnail", "preview", "overlay", "grid", "witch", "cmd tab"]),
+        .init(
             .navigationMenuSearch, "Show Apple menu items",
             keywords: ["apple menu", "about this mac", "recent items", "sleep", "logo"]),
         .init(
@@ -835,6 +838,12 @@ enum SettingsSearchCatalog {
         .init(
             .screenCaptureOptions, "Screenshots Folder",
             keywords: ["folder", "location", "desktop"]),
+        .init(
+            .screenCaptureOptions, "Show Quick Access after a screenshot",
+            keywords: ["preview", "thumbnail", "overlay", "drag", "floating"]),
+        .init(
+            .screenCaptureOptions, "Quick Access Position",
+            keywords: ["corner", "position", "left", "right"]),
         .init(
             group: .screenCaptureCommands, "Commands",
             keywords: ["shortcut", "hotkey", "launcher"])
@@ -1409,6 +1418,9 @@ enum SettingsSearchCatalog {
         .init(
             .windowGesturesFeedback, "Diagonal corner swipes",
             keywords: ["quarter", "corner", "diagonal", "snap"]),
+        .init(
+            .windowGesturesTargets, "Drag to screen edges to snap",
+            keywords: ["drag", "edge", "corner", "snap", "tile", "half", "quarter", "magnet"]),
         .init(
             .windowGesturesFeedback, "Preview overlay",
             keywords: ["ghost", "frame", "glass", "visual", "preview"]),

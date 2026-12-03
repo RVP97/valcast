@@ -8,8 +8,10 @@ final class ScreenCaptureTrackingView: NSView {
         case down(CGPoint)
         case dragged(CGPoint)
         case up(CGPoint)
+        case shape(ScreenCaptureGeometry.DragShape)
         case cancel
-        case toggleMode
+        case spaceDown
+        case spaceUp
     }
 
     private enum KeyCode {
@@ -20,7 +22,10 @@ final class ScreenCaptureTrackingView: NSView {
     private let onEvent: (Event) -> Void
     private let cursor: () -> NSCursor
 
-    init(content: some View, cursor: @escaping () -> NSCursor, onEvent: @escaping (Event) -> Void) {
+    init(
+        content: some View, accessory: NSView, cursor: @escaping () -> NSCursor,
+        onEvent: @escaping (Event) -> Void
+    ) {
         self.onEvent = onEvent
         self.cursor = cursor
         super.init(frame: .zero)
@@ -28,6 +33,7 @@ final class ScreenCaptureTrackingView: NSView {
         host.sizingOptions = []
         host.autoresizingMask = [.width, .height]
         addSubview(host)
+        addSubview(accessory)
     }
 
     @available(*, unavailable)
@@ -60,14 +66,19 @@ final class ScreenCaptureTrackingView: NSView {
     override func mouseDown(with event: NSEvent) { report(event, as: Event.down) }
     override func mouseDragged(with event: NSEvent) { report(event, as: Event.dragged) }
     override func mouseUp(with event: NSEvent) { report(event, as: Event.up) }
+    override func flagsChanged(with event: NSEvent) { onEvent(.shape(Self.shape(of: event))) }
     override func rightMouseDown(with event: NSEvent) { onEvent(.cancel) }
 
     override func keyDown(with event: NSEvent) {
         switch event.keyCode {
         case KeyCode.escape: onEvent(.cancel)
-        case KeyCode.space where !event.isARepeat: onEvent(.toggleMode)
+        case KeyCode.space where !event.isARepeat: onEvent(.spaceDown)
         default: break
         }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        if event.keyCode == KeyCode.space { onEvent(.spaceUp) }
     }
 
     override func cancelOperation(_ sender: Any?) { onEvent(.cancel) }
@@ -76,6 +87,12 @@ final class ScreenCaptureTrackingView: NSView {
     private func report(_ event: NSEvent, as make: (CGPoint) -> Event) {
         guard let window else { return }
         cursor().set()
+        onEvent(.shape(Self.shape(of: event)))
         onEvent(make(window.convertPoint(toScreen: event.locationInWindow)))
+    }
+
+    private static func shape(of event: NSEvent) -> ScreenCaptureGeometry.DragShape {
+        let flags = event.modifierFlags
+        return .init(square: flags.contains(.shift), fromCenter: flags.contains(.option))
     }
 }

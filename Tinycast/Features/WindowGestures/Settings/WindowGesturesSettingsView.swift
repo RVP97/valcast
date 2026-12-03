@@ -5,6 +5,7 @@ struct WindowGesturesSettingsView: View {
     @Environment(AppIndex.self) private var appIndex
 
     @State private var accessibilityTrusted = Permissions.isAccessibilityTrusted()
+    @State private var systemTilesAtEdges = SystemWindowTiling.tilesAtScreenEdges
     @State private var pickingApp = false
 
     var body: some View {
@@ -51,6 +52,7 @@ struct WindowGesturesSettingsView: View {
                 named: NSApplication.didBecomeActiveNotification)
             {
                 accessibilityTrusted = Permissions.isAccessibilityTrusted()
+                systemTilesAtEdges = SystemWindowTiling.tilesAtScreenEdges
             }
         }
     }
@@ -78,6 +80,26 @@ struct WindowGesturesSettingsView: View {
         }
     }
 
+    private var systemTilingRow: some View {
+        LabeledContent {
+            Button("Open Desktop & Dock…") {
+                SystemWindowTiling.openDesktopAndDockSettings()
+            }
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text("macOS is tiling dragged windows")
+                    Text("Valcast stands aside until “Drag windows to screen edges to tile” is off.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "info.circle")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
     @ViewBuilder
     private func targetsSection(settings: Bindable<AppSettings>) -> some View {
         Section {
@@ -94,6 +116,15 @@ struct WindowGesturesSettingsView: View {
             Toggle(isOn: settings.windowGesturesDockEnabled) {
                 SettingsRowTitle(.windowGesturesTargets, "Dock gestures")
                 Text("Swipe or pinch on a Dock icon to show, minimize, hide, or quit that app.")
+            }
+
+            Toggle(isOn: settings.windowGesturesDragSnapEnabled) {
+                SettingsRowTitle(.windowGesturesTargets, "Drag to screen edges to snap")
+                Text("Drag a window by its titlebar to an edge for a half, or a corner for a quarter.")
+            }
+
+            if self.settings.windowGesturesDragSnapEnabled, systemTilesAtEdges {
+                systemTilingRow
             }
 
             Picker(selection: settings.windowGesturesSuperchargeModifier) {

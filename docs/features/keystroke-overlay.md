@@ -43,6 +43,9 @@ pairing. Code lives in `Tinycast/Features/KeystrokeOverlay/`.
   pill, splitting on shortcuts, Return/Delete, pauses, or length cap.
 - **Repeat aggregation**: identical consecutive shortcuts, arrows, special keys, or mouse badges
   within `1.2s` increment a live repeat badge (`×2`, `×3`, …) and extend the line's linger timer.
+- **Lines fade out inside the panel.** A line grows in from 0.9 at the anchored corner (opacity only
+  under Reduce Motion) and fades on expiry; the panel grows at once but shrinks, or orders out after
+  the last line, only once `KeystrokeOverlayView.exitDuration` has passed, so no fade is clipped.
 - **Optional mouse click visualizer**: when enabled, draws a subtle 120 Hz expanding click ring at
   the cursor (`MouseClickRingController`) and shows badges for modifier+clicks (`⌘ Click`),
   right-clicks (`Right Click`), and double/triple-clicks without cluttering the stack on plain left

@@ -44,9 +44,11 @@ compilation of its 2-bit weights; Ultra's encoder and both variants' decoder/joi
 - The Liquid Glass capsule displays 21 fixed frequency bands driven by the microphone, sampled at
   most 20 times per second through a reused 512-point Accelerate transform on the capture queue.
   Logarithmic bands span 32–5000 Hz so speech sits nearer the middle. Smoothed levels taper and
-  fade only toward the edges, without a center peak or mirroring.
-  Transcription replaces them with a smaller wave whose white center fades to gray, moving left to
-  right at up to 30 frames per second.
+  fade only toward the edges, without a center peak or mirroring. The panel draws the bars in one
+  `Canvas` and eases each toward the latest capture frame at display rate (fast attack, slower
+  release), so 20 Hz samples never step and no per-sample animation restarts.
+  Transcription crossfades to a smaller wave whose white center fades to gray, moving left to
+  right at up to 60 frames per second.
   Reduce Motion pauses the processing timeline; closing the panel releases its hosting view so no
   animation continues while hidden.
 - Dictation fades the default output's software volume down by about 90% from shortcut press, or from

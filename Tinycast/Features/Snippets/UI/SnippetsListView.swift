@@ -53,14 +53,13 @@ struct SnippetsList: View {
                             SnippetRow(record: record, selected: record.id == selectedID)
                                 .selectionFrame(record.id == selectedID)
                                 .contentShape(Rectangle())
-                                .onTapGesture { onSelect(record) }
-                                .simultaneousGesture(
-                                    TapGesture(count: 2).onEnded {
+                                .onRightClick { onActions(record) }
+                                .onRowClick(
+                                    select: { onSelect(record) },
+                                    activate: {
                                         onSelect(record)
                                         onActivate()
-                                    }
-                                )
-                                .onRightClick { onActions(record) }
+                                    })
                         }
                     }
                 }
@@ -131,7 +130,7 @@ struct SnippetPreview: View {
             VStack(alignment: .leading, spacing: 0) {
                 // The raw template: expanding here would read the clipboard on every arrow key.
                 ScrollView {
-                    Text(record.snippet.text)
+                    Text(Self.highlighted(record.snippet.text))
                         .font(.system(.subheadline, design: .monospaced))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -143,6 +142,18 @@ struct SnippetPreview: View {
         } else {
             Color.clear
         }
+    }
+
+    /// Tints what expansion will substitute, so a template reads as text with holes in it.
+    private static func highlighted(_ text: String) -> AttributedString {
+        var attributed = AttributedString(text)
+        for range in SnippetTemplateEngine.placeholderRanges(in: text) {
+            guard let lower = AttributedString.Index(range.lowerBound, within: attributed),
+                let upper = AttributedString.Index(range.upperBound, within: attributed)
+            else { continue }
+            attributed[lower..<upper].foregroundColor = .accentColor
+        }
+        return attributed
     }
 }
 

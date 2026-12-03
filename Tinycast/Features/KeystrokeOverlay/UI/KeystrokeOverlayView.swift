@@ -10,7 +10,26 @@ struct KeystrokeOverlayRenderState: Equatable {
 }
 
 struct KeystrokeOverlayView: View {
+    static let exitDuration: TimeInterval = 0.24
+
     let state: KeystrokeOverlayRenderState
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The panel can outlast its content while a line fades, so content hugs the anchored corner.
+    private var contentAlignment: Alignment {
+        Alignment(horizontal: horizontalAlignment, vertical: state.anchor.isTop ? .top : .bottom)
+    }
+
+    private var lineTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        let anchor = UnitPoint(
+            x: horizontalAlignment == .leading ? 0 : horizontalAlignment == .trailing ? 1 : 0.5,
+            y: state.anchor.isTop ? 0 : 1)
+        return .asymmetric(
+            insertion: .scale(scale: 0.9, anchor: anchor).combined(with: .opacity),
+            removal: .opacity)
+    }
 
     private var horizontalAlignment: HorizontalAlignment {
         switch state.anchor {
@@ -32,10 +51,7 @@ struct KeystrokeOverlayView: View {
 
             ForEach(state.lines) { line in
                 KeystrokeLineView(line: line, theme: state.theme, scale: scale)
-                    .transition(
-                        .asymmetric(
-                            insertion: .scale(scale: 0.92).combined(with: .opacity),
-                            removal: .opacity))
+                    .transition(lineTransition)
             }
         }
         .padding(state.isPositionUnlocked ? 12 : 8)
@@ -48,8 +64,9 @@ struct KeystrokeOverlayView: View {
             }
         }
         .opacity(KeystrokeOverlayConfig.clampOpacity(state.opacity))
-        .animation(.snappy(duration: 0.2), value: state.lines)
+        .animation(.smooth(duration: Self.exitDuration), value: state.lines)
         .fixedSize()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: contentAlignment)
     }
 
     private var dragHintBadge: some View {

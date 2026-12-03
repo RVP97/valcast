@@ -5,7 +5,12 @@ import SwiftUI
 @MainActor
 final class ScreenCaptureOverlayController {
     private var panels: [ScreenCaptureOverlayPanel] = []
+    private var screens: [NSScreen] = []
+    private var loupes: [ScreenCaptureLoupeView] = []
     private var session: ScreenCaptureSelectionSession?
+    /// One display's snapshot at a time, so a wall of 5K displays never sits in memory at once.
+    private var snapshotDisplay: CGDirectDisplayID?
+    private var snapshotTask: Task<Void, Never>?
     private var continuation: CheckedContinuation<ScreenCaptureTarget?, Never>?
 
     var isPresenting: Bool { continuation != nil }
@@ -36,11 +41,14 @@ final class ScreenCaptureOverlayController {
     }
 
     private func present(_ session: ScreenCaptureSelectionSession, metrics: InterfaceMetrics) {
-        panels = NSScreen.screens.map { screen in
+        screens = NSScreen.screens
+        loupes = screens.map { _ in ScreenCaptureLoupeView() }
+        panels = zip(screens, loupes).map { screen, loupe in
             let content = ScreenCaptureOverlayView(session: session, screenFrame: screen.frame)
                 .environment(\.metrics, metrics)
+                .motionScope()
             let view = ScreenCaptureTrackingView(
-                content: content,
+                content: content, accessory: loupe,
                 cursor: { [weak session] in
                     session?.mode == .window ? NSCursor.pointingHand : NSCursor.crosshair
                 },
@@ -55,6 +63,7 @@ final class ScreenCaptureOverlayController {
         key?.makeKey()
         key?.makeFirstResponder(key?.contentView)
         NSCursor.crosshair.set()
+        refreshLoupes()
     }
 
     private func handle(_ event: ScreenCaptureTrackingView.Event) {
@@ -65,10 +74,49 @@ final class ScreenCaptureOverlayController {
         case .dragged(let point): session.drag(to: point)
         case .up(let point):
             if let target = session.end(at: point) { finish(target) }
+        case .shape(let shape): session.reshape(shape)
         case .cancel: finish(nil)
-        case .toggleMode:
+        case .spaceDown where session.isDragging: session.setMoving(true)
+        case .spaceDown:
             session.toggleMode()
             (session.mode == .window ? NSCursor.pointingHand : NSCursor.crosshair).set()
+        case .spaceUp: session.setMoving(false)
+        }
+        refreshLoupes()
+    }
+
+    /// The guides show on the display under the pointer only, and never while picking a window.
+    private func refreshLoupes() {
+        guard let session else { return }
+        let region = session.mode == .region
+        for (index, screen) in screens.enumerated() where loupes.indices.contains(index) {
+            let inside = screen.frame.contains(session.pointer)
+            loupes[index].update(
+                pointer: inside ? ScreenCaptureGeometry.local(session.pointer, in: screen.frame) : nil,
+                showsCrosshair: region && !session.isDragging, showsLoupe: region)
+            if inside, region { requestSnapshot(of: screen, for: loupes[index]) }
+        }
+    }
+
+    /// Read once the panels are up, without Tinycast's windows, so the overlay never reaches it.
+    private func requestSnapshot(of screen: NSScreen, for loupe: ScreenCaptureLoupeView) {
+        guard
+            let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+        else { return }
+        let display = CGDirectDisplayID(number.uint32Value)
+        guard display != snapshotDisplay else { return }
+        snapshotDisplay = display
+        snapshotTask?.cancel()
+        loupes.forEach { $0.snapshot = nil }
+        let width = Int((screen.frame.width * screen.backingScaleFactor).rounded())
+        let height = Int((screen.frame.height * screen.backingScaleFactor).rounded())
+        snapshotTask = Task { [weak self] in
+            let image = try? await ScreenCaptureRunner.snapshot(of: display, width: width, height: height)
+            guard let image, !Task.isCancelled, let self, self.snapshotDisplay == display,
+                self.loupes.contains(where: { $0 === loupe })
+            else { return }
+            loupe.snapshot = image
+            self.refreshLoupes()
         }
     }
 
@@ -78,6 +126,11 @@ final class ScreenCaptureOverlayController {
             panel.orderOut(nil)
         }
         panels = []
+        snapshotTask?.cancel()
+        snapshotTask = nil
+        snapshotDisplay = nil
+        loupes = []
+        screens = []
         session = nil
         NSCursor.arrow.set()
         continuation?.resume(returning: target)

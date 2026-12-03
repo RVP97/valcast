@@ -23,6 +23,10 @@ images, text snippets and links across spaces and windows.
   alongside their URLs and resolve stale bookmarks on load.
 - **Pure policy stays Foundation-only.** `Features/Shelf/Model/` imports only `Foundation` and is
   compiled directly by `Tests/ShelfTests.swift`.
+- **The card animates, the window does not.** `ShelfPanel` has `animationBehavior = .none`. A
+  shelf pops in from the cursor and fades out through `ShelfWindowState.isPresented`; a resize grows
+  the panel once to the union of the old and new frames, springs `cardInsets` inside it, then settles
+  the panel to the card. Never animate the frame with `animator()`: it steps at 50–75 ms.
 - **Cross-feature handoff goes through `ShelfCoordinator`.** Other features (such as Notch) hand
   items to Shelf through `ShelfCoordinator.newShelf(with:at:)`, `newShelf(withURLs:at:)`,
   `addToFrontmostShelf(_:)` and `addToFrontmostShelf(urls:)`.
@@ -52,10 +56,12 @@ images, text snippets and links across spaces and windows.
   `ShelfEdgeSnap`.
 - Drops accept files, folders, `NSFilePromiseReceiver` promises, browser image data, web URLs, rich
   text (RTF) and plain text. Multiple shelves can stay open simultaneously.
-- A populated shelf opens as a compact fanned thumbnail stack with a count badge; clicking expands
-  it to a scrollable List or Grid view with `QuickLookThumbnailing` previews (bounded by
-  `ShelfThumbnailCache`), single/multi-selection (`⌘`-click, `⇧`-click, `⌘A`) and native multi-item
-  drag-out.
+- A populated shelf opens as a compact fan of aspect-fit page thumbnails (icons stay unframed) over
+  a title pill; hovering spreads the fan and reveals close, colour, pin and the options menu.
+  Clicking the stack or pill expands it to a scrollable List or Grid view (back button, title and
+  total size in the header; grid cells show the page, name and size) with `QuickLookThumbnailing`
+  previews (bounded by `ShelfThumbnailCache` in two shared tiers, 96 px and 224 px),
+  single/multi-selection (`⌘`-click, `⇧`-click, `⌘A`) and native multi-item drag-out.
 - Closing a non-pinned shelf that still holds items never dragged out confirms via Tinycast's
   `DialogController` and records the shelf in `Recently Closed` so it can be reopened or undone (`⌘Z`).
 - With **Auto-Close When Emptied** enabled (`shelfAutoCloseWhenEmpty`), an unpinned shelf closes

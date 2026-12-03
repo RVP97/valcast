@@ -18,6 +18,7 @@ final class AppCore {
         fileURL: AppPaths.applicationSupport().appendingPathComponent("room-parking.json"))
     let roomSession = RoomSession()
     let clipboardStore = ClipboardStore(opensDatabase: ProcessRole.current == .main)
+    let linkPreviews = LinkPreviewStore()
     @ObservationIgnored private var clipboardTextIndexer: ClipboardTextIndexer?
     let clipboardManager: ClipboardManager
     let snippetsStore: SnippetsStore
@@ -55,6 +56,7 @@ final class AppCore {
     let emojiIndex = EmojiIndex()
     let frequentEmoji = FrequentEmojiStore()
     let pinnedEmoji = PinnedEmojiStore()
+    let emojiTones = EmojiToneStore()
     let runningApps = RunningAppsMonitor()
     let palette = PaletteState()
     let fileIndexer = FileIndexer()
@@ -218,8 +220,8 @@ final class AppCore {
         appIndex: appIndex, palette: palette, windowController: windowController,
         paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var emojiCoordinator = EmojiCoordinator(
-        frequentEmoji: frequentEmoji, settings: settings, windowController: windowController,
-        paletteCoordinator: paletteCoordinator)
+        frequentEmoji: frequentEmoji, tones: emojiTones, settings: settings,
+        windowController: windowController, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var calculatorCoordinator = CalculatorCoordinator(
         calcHistory: calcHistory, paletteCoordinator: paletteCoordinator,
         windowController: windowController, core: self)
@@ -379,6 +381,10 @@ final class AppCore {
             pinnedEmoji.onPersistenceFailure = { [weak self] in
                 self?.showMessage(String(localized: "Couldn't save Emoji & Symbols pins"), tone: .danger)
             }
+            emojiTones.onPersistenceFailure = { [weak self] in
+                self?.showMessage(String(localized: "Couldn't save the skin tone"), tone: .danger)
+            }
+            applyLinkPreviews()
 
             appIndex.batchUpdates {
                 var hiddenAtLaunch: Set<CommandID> = []
@@ -881,6 +887,13 @@ final class AppCore {
         await keepAwakeCoordinator.stopForTermination()
     }
 
+    /// Only the main app fetches; turning either switch off also empties the cache on disk.
+    func applyLinkPreviews() {
+        linkPreviews.setEnabled(
+            ProcessRole.current == .main && settings.clipboardEnabled
+                && settings.clipboardLinkPreviewsEnabled)
+    }
+
     /// Idempotent: both switches are tracked, and either one flipping re-runs the whole decision.
     func applyClipboardTextSearch() {
         guard settings.clipboardEnabled, settings.clipboardTextSearchEnabled else {
@@ -1083,6 +1096,11 @@ final class AppCore {
             { _ = $0.clipboardEnabled }, reproject: { $0.clipboardCoordinator.applyEnabled() })
         track(
             { _ = $0.clipboardTextSearchEnabled }, reproject: { $0.applyClipboardTextSearch() })
+        track(
+            {
+                _ = $0.clipboardEnabled
+                _ = $0.clipboardLinkPreviewsEnabled
+            }, reproject: { $0.applyLinkPreviews() })
         track(
             { _ = $0.fileSearchEnabled },
             reproject: {
@@ -1289,6 +1307,7 @@ final class AppCore {
                 _ = $0.windowGesturesDiagonalsEnabled
                 _ = $0.windowGesturesHapticsEnabled
                 _ = $0.windowGesturesPreviewEnabled
+                _ = $0.windowGesturesDragSnapEnabled
                 _ = $0.windowGesturesMappings
                 _ = $0.windowGesturesExcludedBundleIDs
             }, reproject: { $0.windowGesturesCoordinator.applyConfiguration() })

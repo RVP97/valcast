@@ -7,17 +7,30 @@ extension NotchArtworkTint {
     }
 }
 
-/// Tactile micro-scale button style for Notch controls; respects global Motion.isEnabled.
-struct NotchTactileButtonStyle: ButtonStyle {
-    var pressedScale: CGFloat = 0.94
+/// Springs for the island's small state changes; the open/close morph keeps its own `NotchMotion`.
+@MainActor
+enum NotchMicroMotion {
+    static let state = Animation.spring(response: 0.3, dampingFraction: 0.86)
+    static let pop = Animation.spring(response: 0.32, dampingFraction: 0.7)
+    static let tick = Animation.snappy(duration: 0.28)
+    static let crossfade = Animation.easeInOut(duration: 0.28)
 
+    static func ifEnabled(_ animation: Animation) -> Animation? {
+        Motion.isEnabled ? animation : nil
+    }
+
+    /// Reduce Motion keeps the fade and drops the scale and blur.
+    static func swap(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : AnyTransition(.blurReplace)
+    }
+}
+
+/// The shared press with a lighter dim, so white glyphs on black never flash grey.
+struct NotchTactileButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? pressedScale : 1.0)
             .opacity(configuration.isPressed ? 0.86 : 1.0)
-            .animation(
-                Motion.isEnabled ? .spring(response: 0.2, dampingFraction: 0.72) : nil,
-                value: configuration.isPressed)
+            .pressScale(configuration.isPressed)
     }
 }
 
@@ -82,16 +95,7 @@ struct NotchNowPlayingView: View {
         VStack(spacing: 7) {
             HStack(spacing: 10) {
                 artworkThumbnail(size: 48, cornerRadius: 10, isPlaying: track.isPlaying, tint: tint)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: track.title)
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(verbatim: track.artist.isEmpty ? track.album : track.artist)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.64))
-                        .lineLimit(1)
-                }
+                NotchTrackLabels(track: track, subtitleOpacity: 0.64, reduceMotion: reduceMotion)
                 Spacer(minLength: 4)
                 NotchEqualizerBars(
                     isPlaying: track.isPlaying,
@@ -137,16 +141,7 @@ struct NotchNowPlayingView: View {
             artworkThumbnail(size: 76, cornerRadius: 13, isPlaying: track.isPlaying, tint: tint)
             VStack(alignment: .leading, spacing: 7) {
                 HStack(alignment: .top, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: track.title)
-                            .font(.callout.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                        Text(verbatim: track.artist.isEmpty ? track.album : track.artist)
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.65))
-                            .lineLimit(1)
-                    }
+                    NotchTrackLabels(track: track, subtitleOpacity: 0.65, reduceMotion: reduceMotion)
                     Spacer(minLength: 6)
                     HStack(spacing: 6) {
                         NotchEqualizerBars(
@@ -241,12 +236,18 @@ struct NotchNowPlayingView: View {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFill()
+                    .id(ObjectIdentifier(image))
+                    .transition(.opacity)
             } else {
                 Image(systemName: "music.note")
                     .font(compact ? .body : .title2)
                     .foregroundStyle(.white.opacity(0.48))
+                    .transition(.opacity)
             }
         }
+        .animation(
+            NotchMicroMotion.ifEnabled(NotchMicroMotion.crossfade),
+            value: service.artwork.map(ObjectIdentifier.init))
         .frame(width: size, height: size)
         .clipShape(shape)
         .overlay(
@@ -397,20 +398,29 @@ private struct NotchTransportButton: View {
     let prominent: Bool
     let action: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
+    @State private var taps = 0
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            // Play/pause already morphs its glyph; a bounce on top would read as a double hit.
+            if Motion.isEnabled, !reduceMotion, !prominent { taps += 1 }
+            action()
+        } label: {
             Image(systemName: symbol)
                 .font(.system(size: symbolSize, weight: .semibold))
                 .foregroundStyle(.white)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce.down, options: .speed(1.4), value: taps)
+                .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.tick), value: symbol)
                 .frame(width: buttonSize, height: buttonSize)
                 .background(
                     Color.white.opacity(backgroundOpacity),
                     in: Circle())
                 .contentShape(Circle())
         }
-        .buttonStyle(NotchTactileButtonStyle(pressedScale: 0.88))
+        .buttonStyle(NotchTactileButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityLabel(label)
     }
@@ -418,5 +428,31 @@ private struct NotchTransportButton: View {
     private var backgroundOpacity: Double {
         if prominent { return isHovered ? 0.24 : 0.14 }
         return isHovered ? 0.13 : 0.0
+    }
+}
+
+/// Title and artist blur-replace as one block when the track changes, so neither line hard-swaps.
+private struct NotchTrackLabels: View {
+    let track: NotchNowPlayingTrack
+    let subtitleOpacity: Double
+    let reduceMotion: Bool
+
+    var body: some View {
+        let subtitle = track.artist.isEmpty ? track.album : track.artist
+        ZStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: track.title)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(verbatim: subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(subtitleOpacity))
+                    .lineLimit(1)
+            }
+            .id([track.title, subtitle])
+            .transition(NotchMicroMotion.swap(reduceMotion: reduceMotion))
+        }
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.state), value: [track.title, subtitle])
     }
 }

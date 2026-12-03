@@ -15,6 +15,7 @@ struct NotchBatteryView: View {
                 Image(systemName: status.symbolName)
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(accentColor)
+                    .contentTransition(.symbolEffect(.replace))
             }
             .frame(width: 60, height: 60)
 
@@ -24,6 +25,7 @@ struct NotchBatteryView: View {
                         Text(verbatim: "\(status.percentage)%")
                             .font(.title2.weight(.bold).monospacedDigit())
                             .foregroundStyle(.white)
+                            .contentTransition(.numericText(value: Double(status.percentage)))
                     }
                     Text(verbatim: status.statusLabel)
                         .font(.callout.weight(.medium))
@@ -56,6 +58,7 @@ struct NotchBatteryView: View {
             .clipShape(shape)
             .overlay(shape.strokeBorder(.white.opacity(0.09), lineWidth: 0.5))
         }
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.state), value: status)
     }
 
     private var accentColor: Color {

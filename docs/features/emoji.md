@@ -4,8 +4,8 @@ A palette sub-screen (reached like Clipboard / Calculator History) presenting a 
 
 ## Invariants
 
-- **`Model/` stays Foundation-only**: `EmojiCatalog`, `EmojiGridGeometry` and the generated dataset are
-  compiled by `EmojiTests`, so an `import AppKit` there breaks the test suite.
+- **`Model/` stays Foundation-only**: `EmojiCatalog`, `EmojiGridGeometry`, `EmojiToneMemory` and the
+  generated dataset are compiled by `EmojiTests`, so an `import AppKit` there breaks the test suite.
 - **`EmojiData.generated.swift` and `Resources/EmojiKeywords/` are emitted by `node Scripts/gen-emoji.js`**
   (Node 18+ for global `fetch`) and are never edited by hand. Regenerate and commit instead.
 - **Keyword packs are plain files, never `.lproj` folders.** Search loads packs for the user's
@@ -22,11 +22,13 @@ A palette sub-screen (reached like Clipboard / Calculator History) presenting a 
 | `Service/EmojiIndex.swift`                          | Search index over the catalog               |
 | `Service/FrequentEmojiStore.swift`                  | Persisted emoji history and usage counts    |
 | `Service/PinnedEmojiStore.swift`                    | Persisted pins, in the order the user set   |
+| `Model/EmojiToneMemory.swift`                       | Per-emoji tone picks and the strip's keys   |
+| `Service/EmojiToneStore.swift`                      | Persists those picks to `emoji-tones.json`  |
+| `UI/EmojiToneStripView.swift`                       | The six-variant skin-tone strip             |
 | `UI/EmojiGridView.swift`                            | The SwiftUI grid                            |
 | `UI/EmojiScreen.swift`, `UI/EmojiCoordinator.swift` | The palette screen and its action surface   |
 
-The index and the store are **effects**, so they live under `Service/`; only the three files above them
-are pure.
+The index and the stores are **effects**, so they live under `Service/`; the `Model/` files are pure.
 
 ## Search
 
@@ -62,7 +64,10 @@ machinery (notably the `NSView`-backed right-click catcher) costs roughly **100 
 which lazy containers never release. Per-row keeps it bounded to the handful of visible rows, so the
 cell view stays pure content: no gestures, no overlays, no hover tracking. Hover is resolved by
 mapping the pointer's x through the shared cell size and gap; points in a gap and empty trailing slots
-of a partial last row resolve to nil.
+of a partial last row resolve to nil. Press is resolved the same way, by a zero-distance drag riding beside the taps:
+the pressed cell takes the selection fill and settles to 0.96 (no scale under Reduce Motion), and it
+lets go once the pointer leaves the cell it went down in. ⌘↵ confirms with the "Copied to Clipboard"
+HUD, as Clipboard's copy does, since the palette closes and nothing else says it landed.
 
 **Rows sit directly under the outer `LazyVStack`.** A cell nested inside a `LazyVGrid` cannot be
 scrolled to until it is realized, which broke keyboard scrolling on key-hold. Keeping rows as the
@@ -91,3 +96,23 @@ picker; zoom, from Actions or its chords, writes only `PaletteState.emojiGridCol
 does not silently change the preference. Actual Size (`⌘0`) clears that override; `⌘+` and `⌘-`
 remove or add one column. Removing the selected item from the leading Pinned section keeps the
 selection on the neighbour that takes its place instead of following the item into the catalog.
+
+Pinning or unpinning shows a "Pinned" / "Unpinned" HUD, and Paste and Keep Window Open (⌥↵) shows
+"Pasted": the palette stays up over the target, so the HUD is the only sign the paste landed.
+
+## Skin tones
+
+The global `AppSettings.emojiSkinTone` is the default; a pick for one emoji overrides it for that
+emoji only. Picks live in `emoji-tones.json` under Application Support as `glyph → tone name`, capped
+at 1000, with unknown tone names dropped on read. A remembered `.none` means the yellow glyph, so a
+user can opt one emoji out of the global tone. They are not in the configuration backup, like the
+frequency store.
+
+The strip opens on a tone-capable emoji by long-pressing its cell (0.35 s), with ⌘S
+(`PaletteShortcut.chooseVariant`; bare ⌘T stays with the search field's Fonts panel) or with
+**Choose Skin Tone** in the Actions menu. ⌥↵ and right-click keep their palette-wide meanings. It is
+an inline overlay on the grid, placed through an anchor preference above the cell (below when it
+would clip) and never a popover or the menu panel. ←/→ move the strip's selection instantly, ↑/↓ or
+Escape (`PaletteScreen.dismissOverlay`) close it, and ↵, ⌘↵, ⌥↵ or a click deliver that variant and
+remember it. The strip grows from 0.92 with a fade over 0.2 s and no bounce, or only fades under Reduce
+Motion; its cells darken and scale to 0.97 on press.

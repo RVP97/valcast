@@ -6,6 +6,7 @@ import Foundation
 @Observable
 final class NotchState {
     var expandedDisplayID: CGDirectDisplayID?
+    var hoveredDisplayID: CGDirectDisplayID?
     var selectedModuleID: String = NotchModuleID.home.rawValue
     var isDraggingFiles = false
     var isDropTargeted = false
@@ -14,5 +15,9 @@ final class NotchState {
 
     func isExpanded(on displayID: CGDirectDisplayID) -> Bool {
         expandedDisplayID == displayID
+    }
+
+    func isHovered(on displayID: CGDirectDisplayID) -> Bool {
+        hoveredDisplayID == displayID && expandedDisplayID != displayID
     }
 }

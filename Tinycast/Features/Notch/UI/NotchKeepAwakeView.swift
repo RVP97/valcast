@@ -13,6 +13,7 @@ struct NotchKeepAwakeView: View {
                 Image(systemName: active ? "cup.and.heat.waves.fill" : "cup.and.saucer")
                     .font(.title2)
                     .foregroundStyle(active ? .orange : .white.opacity(0.55))
+                    .contentTransition(.symbolEffect(.replace))
                     .frame(width: 44, height: 44)
                     .background(
                         (active ? Color.orange.opacity(0.18) : Color.white.opacity(0.07)),
@@ -72,6 +73,8 @@ struct NotchKeepAwakeView: View {
                     active ? Color.orange.opacity(0.28) : Color.white.opacity(0.09),
                     lineWidth: 0.5))
         }
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.pop), value: active)
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.state), value: end)
     }
 
     private func subtitle(active: Bool, end: Date?) -> String {

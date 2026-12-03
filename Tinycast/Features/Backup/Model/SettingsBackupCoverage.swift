@@ -80,6 +80,8 @@ enum SettingsBackupCoverage {
         "supportReminders": .supportReminders,
         "screenCaptureDetectsCodes": .screenCaptureDetectsCodes,
         "screenCaptureSavesScreenshots": .screenCaptureSavesScreenshots,
+        "screenCaptureQuickAccess": .screenCaptureQuickAccess,
+        "screenCaptureQuickAccessCorner": .screenCaptureQuickAccessCorner,
         "menuBarDisplayMode": .menuBarDisplayMode,
         "menuBarAlwaysHiddenEnabled": .menuBarAlwaysHiddenEnabled,
         "menuBarToggleIcon": .menuBarToggleIcon,
@@ -116,6 +118,8 @@ enum SettingsBackupCoverage {
             "Dictation memory use stays a device-local preference.",
         AppSettingsKey.clipboardTextSearchEnabled.rawValue:
             "Background OCR is an opt-in processing choice on this Mac; a backup must not enable it.",
+        AppSettingsKey.clipboardLinkPreviewsEnabled.rawValue:
+            "Sends copied links to their websites; a backup must not switch that on.",
         AppSettingsKey.snippetsEnabled.rawValue:
             "Doubles as keyword-expansion consent; an import must not enable keystroke listening.",
         AppSettingsKey.scriptCommandsEnabled.rawValue:
@@ -509,6 +513,10 @@ enum SettingsBackupCoverage {
             "Window Gestures preferences stay local until backup supports them.",
         AppSettingsKey.windowGesturesPreviewEnabled.rawValue:
             "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesDragSnapEnabled.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowSwitcherStyle.rawValue:
+            "The window switcher's look stays local until backup supports it.",
         AppSettingsKey.windowGesturesMappings.rawValue:
             "Window Gestures preferences stay local until backup supports them.",
         AppSettingsKey.windowGesturesExcludedBundleIDs.rawValue:

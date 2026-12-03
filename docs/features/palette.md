@@ -80,7 +80,9 @@ selection invariant honest: a screen exposes `rows` as its single source of visi
 palette indexes into it. Adding a mode means adding a conformer, not a branch in `RootPaletteView`.
 A chord aimed at the selected row (⌃X, ⇧⌘F, ⌘Y and the rest) follows the same rule:
 `PaletteShortcut` recognises the key and carries its compact-bar and open-menu guards, and the screen
-answers through `perform(_:at:)`, so a new chord never adds a cast to the shell.
+answers through `perform(_:at:)`, so a new chord never adds a cast to the shell. A screen that
+draws its own overlay (the emoji skin-tone strip) closes it from `dismissOverlay()` before Escape
+reaches the palette.
 
 Where a reset leaves the highlight is the screen's to say too. Every reset (an open, a new query, a
 new filter) goes through `RootPaletteView.land()`, which reads `landingSelection`, so handlers that

@@ -351,6 +351,26 @@ enum SnippetTemplateEngine {
 
     // MARK: - Parsing
 
+    /// Where `expand` would substitute, scanned exactly as `parseSegments` does, for highlighting.
+    static func placeholderRanges(in source: String) -> [Range<String.Index>] {
+        var ranges: [Range<String.Index>] = []
+        var position = source.startIndex
+        while position < source.endIndex,
+            let opening = source[position...].firstIndex(of: "{"),
+            let closing = source[source.index(after: opening)...].firstIndex(of: "}")
+        {
+            let end = source.index(after: closing)
+            let tokenBody = String(source[source.index(after: opening)..<closing])
+            if segment(for: tokenBody, source: String(source[opening..<end])) != nil {
+                ranges.append(opening..<end)
+                position = end
+            } else {
+                position = source.index(after: opening)
+            }
+        }
+        return ranges
+    }
+
     private static func parseSegments(_ source: String) -> [Segment] {
         var segments: [Segment] = []
         var position = source.startIndex

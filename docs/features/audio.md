@@ -57,4 +57,5 @@ public CoreAudio and AudioToolbox APIs.
   mute pill, output/input/alert pickers, quick toggles) and/or dedicated `Mic Status` indicator (red
   muted mic / live mic, left-click instant toggle, right-click input picker).
 - **Floating Mic Muted badge:** Optional non-activating Liquid Glass corner pill shown while muted;
-  click to unmute.
+  click to unmute. Hover widens it at once and narrows the panel only after the pill has animated
+  back, so the shrinking capsule is never clipped.

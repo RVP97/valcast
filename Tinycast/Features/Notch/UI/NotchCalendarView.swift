@@ -118,7 +118,7 @@ struct NotchCalendarView: View {
             Button("Enable") {
                 Task { _ = await coordinator.setCalendarEnabled(true) }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NotchTactileButtonStyle())
             .font(.caption.weight(.semibold))
             .foregroundStyle(.black)
             .padding(.horizontal, 12)

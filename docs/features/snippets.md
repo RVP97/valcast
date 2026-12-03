@@ -243,6 +243,8 @@ The preview shows the **raw template**, never an expansion. Expanding per select
 clipboard, read the target's selected text and burn a `{uuid}` on every arrow key, and a snippet
 carrying `{argument}` would raise its prompt just to draw a pane. Beside it sits the name, keyword,
 shortcut, file name and character count.
+Tokens are tinted in the accent colour, located by `SnippetTemplateEngine.placeholderRanges`, which
+scans exactly as expansion parses, so a brace that would stay literal (`{nope}`) stays plain.
 
 ↵ runs `AppSettings.snippetDefaultAction` and ⌘↵ the other one, exactly as the clipboard's
 **Default action** swaps its chords; the ⌘K menu lists the two in that order with those keycaps.

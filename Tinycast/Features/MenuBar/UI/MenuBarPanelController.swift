@@ -18,8 +18,10 @@ final class MenuBarPanelController {
 
     private var panel: NSPanel?
     private var entries: [Entry] = []
+    private var isPresented = false
 
-    var isVisible: Bool { panel?.isVisible ?? false }
+    /// False once a hide starts, so the fade-out never counts as the pointer being in the panel.
+    var isVisible: Bool { isPresented && (panel?.isVisible ?? false) }
 
     var windowID: CGWindowID? {
         guard let number = panel?.windowNumber, number > 0 else { return nil }
@@ -27,7 +29,7 @@ final class MenuBarPanelController {
     }
 
     var frame: CGRect? {
-        guard let panel, panel.isVisible else { return nil }
+        guard let panel, isVisible else { return nil }
         return panel.frame
     }
 
@@ -68,20 +70,32 @@ final class MenuBarPanelController {
         panel.contentView = hosting
         panel.setFrame(targetFrame, display: true)
         panel.invalidateShadow()
-        panel.orderFrontRegardless()
+        panel.ignoresMouseEvents = false
+        isPresented = true
+        if panel.isVisible {
+            panel.cancelFade()
+        } else {
+            panel.fadeIn(duration: Theme.Duration.enter) { panel.orderFrontRegardless() }
+        }
     }
 
-    /// Drops every captured CGImage and orders out the panel so memory returns immediately to baseline.
+    /// Drops every captured CGImage once the panel has faded out, so memory returns to baseline.
     func hide() {
         entries = []
         guard let panel else { return }
-        panel.orderOut(nil)
-        panel.contentView = nil
+        isPresented = false
+        panel.ignoresMouseEvents = true
+        panel.fadeOut(duration: Theme.Duration.exit) { [weak self, weak panel] in
+            guard self?.isPresented == false else { return }
+            panel?.contentView = nil
+        }
         onHoverChanged?(false)
     }
 
     func tearDown() {
         hide()
+        panel?.orderOut(nil)
+        panel?.contentView = nil
         panel?.close()
         panel = nil
     }
@@ -124,8 +138,11 @@ private struct MenuBarPanelContentView: View {
                 .padding(.vertical, Theme.Spacing.md)
             } else {
                 HStack(spacing: Theme.Spacing.xs) {
-                    ForEach(entries) { entry in
-                        MenuBarPanelItemButton(entry: entry, onActivate: onActivate)
+                    ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                        MenuBarPanelItemButton(
+                            entry: entry,
+                            revealDelay: Self.revealDelay(index: index, count: entries.count),
+                            onActivate: onActivate)
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.md)
@@ -142,12 +159,24 @@ private struct MenuBarPanelContentView: View {
         }
         .onHover(perform: onHoverChanged)
     }
+
+    /// Items nearest the toggle (trailing) land first, as if sliding out from under it.
+    private static func revealDelay(index: Int, count: Int) -> Double {
+        let fromToggle = max(0, count - 1 - index)
+        return min(Double(fromToggle) * 0.018, 0.12)
+    }
 }
 
 private struct MenuBarPanelItemButton: View {
+    private static let revealOffset: CGFloat = 4
+
     let entry: MenuBarPanelController.Entry
+    let revealDelay: Double
     let onActivate: (MenuBarItem, Bool) -> Void
     @State private var hovered = false
+    @State private var pressed = false
+    @State private var revealed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var slotWidth: CGFloat {
         if let image = entry.image, image.height > 0 {
@@ -177,17 +206,26 @@ private struct MenuBarPanelItemButton: View {
                     .foregroundStyle(Theme.Colors.textPrimary)
             }
         }
+        .brightness(pressed ? Theme.PressMotion.darken : 0)
+        .pressScale(pressed)
         .frame(width: slotWidth, height: 28)
         .background(
             RoundedRectangle(cornerRadius: Theme.Radius.menuRow, style: .continuous)
                 .fill(hovered ? Theme.Colors.rowHover : .clear)
         )
+        .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
+        .opacity(revealed ? 1 : 0)
+        .offset(y: revealed || reduceMotion ? 0 : -Self.revealOffset)
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .overlay {
             MenuBarPanelClickOverlay(
+                onPress: { pressed = $0 },
                 onLeftClick: { onActivate(entry.item, false) },
                 onRightClick: { onActivate(entry.item, true) })
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: Theme.Duration.enter).delay(revealDelay)) { revealed = true }
         }
         .tooltip(entry.item.displayName, edge: .bottom)
         .accessibilityElement(children: .ignore)
@@ -198,28 +236,39 @@ private struct MenuBarPanelItemButton: View {
 
 /// Captures both left and right clicks inside the non-activating floating panel.
 private struct MenuBarPanelClickOverlay: NSViewRepresentable {
+    let onPress: (Bool) -> Void
     let onLeftClick: () -> Void
     let onRightClick: () -> Void
 
     func makeNSView(context: Context) -> ClickCaptureView {
         let view = ClickCaptureView()
-        view.onLeftClick = onLeftClick
-        view.onRightClick = onRightClick
+        updateNSView(view, context: context)
         return view
     }
 
     func updateNSView(_ nsView: ClickCaptureView, context: Context) {
+        nsView.onPress = onPress
         nsView.onLeftClick = onLeftClick
         nsView.onRightClick = onRightClick
     }
 
     final class ClickCaptureView: NSView {
+        var onPress: ((Bool) -> Void)?
         var onLeftClick: (() -> Void)?
         var onRightClick: (() -> Void)?
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+        override func mouseDown(with event: NSEvent) {
+            onPress?(true)
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            onPress?(bounds.contains(convert(event.locationInWindow, from: nil)))
+        }
+
         override func mouseUp(with event: NSEvent) {
+            onPress?(false)
             guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
             onLeftClick?()
         }

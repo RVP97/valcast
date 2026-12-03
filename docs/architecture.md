@@ -389,7 +389,7 @@ is listed below. Existing defaults are never flipped: that would change setups u
 Audited against `AppSettings.load()` in December 2026. Off by default: File Search, Notes,
 Dictation, AI, MCP, Custom Commands, Snippets (and its keystroke listener), Quick Actions,
 Navigation (Switch Windows, Menu Bar Search), Extensions, Calendar, Window Management, Quicklinks,
-Apple Shortcuts, clipboard text recognition, the `settings.json` mirror and iCloud Sync. Launch at
+Apple Shortcuts, clipboard text recognition, clipboard link previews, the `settings.json` mirror and iCloud Sync. Launch at
 login is whatever `SMAppService` reports, so it starts off.
 
 The exceptions, each on by default since before this rule was written down:

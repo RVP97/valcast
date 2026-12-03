@@ -55,6 +55,7 @@ struct SystemStatsPanelView: View {
                     } else {
                         ForEach(visibleModules) { module in
                             moduleCard(for: module)
+                                .transition(.opacity)
                         }
                     }
                 }
@@ -205,12 +206,13 @@ struct SystemStatsPanelView: View {
 
     private func toggleFilter(_ module: SystemStatsModule) {
         guard enabledModules.contains(module) else { return }
-        let next: SystemStatsModule? = selectedFilter == module ? nil : module
-        if Motion.isEnabled && !reduceMotion {
-            withAnimation(.easeOut(duration: Theme.Duration.hover)) {
-                selectedFilter = next
-            }
-        } else {
+        applyFilter(selectedFilter == module ? nil : module)
+    }
+
+    /// Cards cross-fade rather than slide: the list reflows, and motion there would only distract.
+    private func applyFilter(_ next: SystemStatsModule?) {
+        guard next != selectedFilter else { return }
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
             selectedFilter = next
         }
     }
@@ -221,12 +223,12 @@ struct SystemStatsPanelView: View {
                 FilterChipButton(
                     title: String(localized: "All"),
                     isSelected: selectedFilter == nil,
-                    action: { selectedFilter = nil })
+                    action: { applyFilter(nil) })
                 ForEach(enabledModules) { module in
                     FilterChipButton(
                         title: module.title,
                         isSelected: selectedFilter == module,
-                        action: { selectedFilter = module })
+                        action: { applyFilter(module) })
                 }
             }
             .padding(.horizontal, Theme.Spacing.xl)
@@ -316,6 +318,7 @@ private struct SummaryGaugeTile: View {
                             tint,
                             style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
+                        .systemStatsTween(clampedFraction)
                     if isCharging {
                         SymbolImage(name: "bolt.fill", size: 8, monochrome: true)
                             .foregroundStyle(tint)
@@ -348,7 +351,8 @@ private struct SummaryGaugeTile: View {
                     lineWidth: Theme.Size.hairline)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
+        .systemStatsHover(hovered || isSelected)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.55)
         .onHover { hovered = $0 }
@@ -402,7 +406,8 @@ private struct SummaryNetworkTile: View {
                     lineWidth: Theme.Size.hairline)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
+        .systemStatsHover(hovered || isSelected)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.55)
         .onHover { hovered = $0 }
@@ -435,7 +440,8 @@ private struct FilterChipButton: View {
                         lineWidth: Theme.Size.hairline)
                 )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
+        .systemStatsHover(hovered)
         .onHover { hovered = $0 }
     }
 }
@@ -455,7 +461,8 @@ private struct PanelIconButton: View {
                 .background(hovered ? Theme.Colors.controlHover : Theme.Colors.controlSurface, in: Circle())
                 .overlay(Circle().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
+        .systemStatsHover(hovered)
         .onHover { hovered = $0 }
         .accessibilityLabel(label)
     }
@@ -481,7 +488,8 @@ private struct FooterPillButton: View {
             .background(hovered ? Theme.Colors.controlHover : Theme.Colors.controlSurface, in: Capsule())
             .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
+        .systemStatsHover(hovered)
         .onHover { hovered = $0 }
     }
 }
@@ -498,7 +506,8 @@ private struct FooterTextButton: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(hovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
+        .systemStatsHover(hovered)
         .onHover { hovered = $0 }
     }
 }

@@ -8,65 +8,88 @@ struct NotchDropTrayView: View {
     let onSendToShelf: () -> Void
     let onSendItemToShelf: (NotchDropItem) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         let items = target.items
-        if items.isEmpty {
-            emptyDropZone
-        } else {
-            VStack(spacing: 8) {
-                HStack(spacing: 6) {
-                    Text("\(items.count) items staged")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.62))
-                    Spacer()
-                    if isShelfEnabled {
-                        Button(action: onSendToShelf) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "square.stack.3d.up.fill")
-                                    .font(.system(size: 10, weight: .semibold))
-                                Text("Move to \(String(localized: "Shelf"))")
-                                    .font(.caption2.weight(.semibold))
-                            }
-                            .foregroundStyle(.white.opacity(0.92))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(Color.accentColor.opacity(0.26), in: Capsule())
-                            .overlay(
-                                Capsule()
-                                    .stroke(Color.accentColor.opacity(0.45), lineWidth: 0.5))
-                        }
-                        .buttonStyle(NotchTactileButtonStyle())
-                    }
-                    Button("Clear") {
-                        target.clear()
-                    }
-                    .buttonStyle(NotchTactileButtonStyle())
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.74))
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(.white.opacity(0.08), in: Capsule())
-                }
-                .padding(.horizontal, 2)
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(items) { item in
-                            NotchDropThumbnailTile(
-                                item: item,
-                                compact: false,
-                                isShelfEnabled: isShelfEnabled,
-                                onOpen: { target.open(item) },
-                                onReveal: { target.revealInFinder(item) },
-                                onRemove: { target.remove(id: item.id) },
-                                onSendToShelf: { onSendItemToShelf(item) })
-                        }
-                    }
-                    .padding(.horizontal, 2)
-                    .padding(.vertical, 2)
-                }
+        ZStack(alignment: .topLeading) {
+            if items.isEmpty {
+                emptyDropZone
+                    .transition(.opacity)
+            } else {
+                populatedTray(items)
+                    .transition(.opacity)
             }
         }
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.pop), value: items.map(\.id))
+    }
+
+    private func populatedTray(_ items: [NotchDropItem]) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Text("\(items.count) items staged")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.62))
+                    .contentTransition(.numericText(value: Double(items.count)))
+                Spacer()
+                if isShelfEnabled {
+                    Button(action: onSendToShelf) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "square.stack.3d.up.fill")
+                                .font(.system(size: 10, weight: .semibold))
+                            Text("Move to \(String(localized: "Shelf"))")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .foregroundStyle(.white.opacity(0.92))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Color.accentColor.opacity(0.26), in: Capsule())
+                        .overlay(
+                            Capsule()
+                                .stroke(Color.accentColor.opacity(0.45), lineWidth: 0.5))
+                    }
+                    .buttonStyle(NotchTactileButtonStyle())
+                }
+                Button("Clear") {
+                    target.clear()
+                }
+                .buttonStyle(NotchTactileButtonStyle())
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(.white.opacity(0.74))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(.white.opacity(0.08), in: Capsule())
+            }
+            .padding(.horizontal, 2)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(items) { item in
+                        NotchDropThumbnailTile(
+                            item: item,
+                            compact: false,
+                            isShelfEnabled: isShelfEnabled,
+                            onOpen: { target.open(item) },
+                            onReveal: { target.revealInFinder(item) },
+                            onRemove: { target.remove(id: item.id) },
+                            onSendToShelf: { onSendItemToShelf(item) })
+                        .transition(NotchDropThumbnailTile.insertion(reduceMotion: reduceMotion))
+                    }
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 2)
+            }
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .fill(Color.accentColor.opacity(isDropTargeted ? 0.12 : 0))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .strokeBorder(Color.accentColor.opacity(isDropTargeted ? 0.8 : 0), lineWidth: 1))
+                .padding(-5)
+        }
+        .scaleEffect(isDropTargeted && !reduceMotion ? 1.015 : 1)
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.pop), value: isDropTargeted)
     }
 
     private var emptyDropZone: some View {
@@ -94,7 +117,8 @@ struct NotchDropTrayView: View {
                             isDropTargeted ? Color.accentColor.opacity(0.85) : .white.opacity(0.14),
                             style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
         }
-        .animation(Motion.isEnabled ? .spring(response: 0.25, dampingFraction: 0.78) : nil, value: isDropTargeted)
+        .scaleEffect(isDropTargeted && !reduceMotion ? 1.02 : 1)
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.pop), value: isDropTargeted)
     }
 }
 
@@ -107,16 +131,23 @@ struct NotchCompactDropTrayCard: View {
     let onSendToShelf: () -> Void
     let onSendItemToShelf: (NotchDropItem) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         let items = target.items
-        Group {
+        ZStack {
             if items.isEmpty {
                 emptyCompactZone
+                    .transition(.opacity)
             } else {
                 populatedCompactZone(items)
+                    .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scaleEffect(isDropTargeted && !reduceMotion ? 1.03 : 1)
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.pop), value: isDropTargeted)
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.pop), value: items.map(\.id))
     }
 
     private var emptyCompactZone: some View {
@@ -143,8 +174,7 @@ struct NotchCompactDropTrayCard: View {
                                 style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
             }
         }
-        .buttonStyle(.plain)
-        .animation(Motion.isEnabled ? .spring(response: 0.24, dampingFraction: 0.8) : nil, value: isDropTargeted)
+        .buttonStyle(NotchTactileButtonStyle())
     }
 
     private func populatedCompactZone(_ items: [NotchDropItem]) -> some View {
@@ -158,9 +188,10 @@ struct NotchCompactDropTrayCard: View {
                         Text(verbatim: "\(items.count)")
                             .font(.system(size: 10, weight: .semibold).monospacedDigit())
                             .foregroundStyle(.white.opacity(0.75))
+                            .contentTransition(.numericText(value: Double(items.count)))
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NotchTactileButtonStyle())
                 .accessibilityLabel(String(localized: "Tray"))
                 Spacer(minLength: 2)
                 if isShelfEnabled {
@@ -206,6 +237,7 @@ struct NotchCompactDropTrayCard: View {
                             onReveal: { target.revealInFinder(item) },
                             onRemove: { target.remove(id: item.id) },
                             onSendToShelf: { onSendItemToShelf(item) })
+                        .transition(NotchDropThumbnailTile.insertion(reduceMotion: reduceMotion))
                     }
                 }
                 .padding(.horizontal, 8)
@@ -238,6 +270,10 @@ private struct NotchDropThumbnailTile: View {
     @State private var isHovered = false
 
     private var previewSize: CGFloat { compact ? 44 : 56 }
+
+    static func insertion(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity)
+    }
     private var tileWidth: CGFloat { compact ? 58 : 78 }
 
     var body: some View {
@@ -285,7 +321,7 @@ private struct NotchDropThumbnailTile: View {
                     .background(.black.opacity(0.82), in: Circle())
                     .overlay(Circle().stroke(.white.opacity(0.28), lineWidth: 0.5))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NotchTactileButtonStyle())
             .offset(x: compact ? 2 : 0, y: compact ? -2 : 1)
             .opacity(isHovered ? 1 : 0)
             .scaleEffect(isHovered ? 1 : 0.72)
@@ -293,11 +329,7 @@ private struct NotchDropThumbnailTile: View {
             .accessibilityLabel(String(localized: "Remove Item"))
         }
         .onHover { hovering in
-            if Motion.isEnabled {
-                withAnimation(.spring(response: 0.22, dampingFraction: 0.8)) {
-                    isHovered = hovering
-                }
-            } else {
+            withAnimation(NotchMicroMotion.ifEnabled(.spring(response: 0.22, dampingFraction: 0.8))) {
                 isHovered = hovering
             }
         }

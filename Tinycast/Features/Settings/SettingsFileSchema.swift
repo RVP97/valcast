@@ -129,6 +129,7 @@ enum SettingsFileSchema {
         case .snippetsCommands: return launcher.commandsBinding(for: key, owner: .snippets)
         case .navigationEnabled: return bind(settings, \.navigationEnabled)
         case .menuSearchShowsAppleMenu: return bind(settings, \.menuSearchShowsAppleMenu)
+        case .windowSwitcherStyle: return bind(settings, \.windowSwitcherStyle)
         case .menuSearchDisabledApps: return bind(settings, \.menuSearchDisabledApps)
         case .navigationCommands: return launcher.commandsBinding(for: key, owner: .navigation)
         case .windowManagementEnabled: return bind(settings, \.windowManagementEnabled)
@@ -181,6 +182,8 @@ enum SettingsFileSchema {
         case .browserCommands: return launcher.commandsBinding(for: key, owner: .browser)
         case .screenCaptureDetectsCodes: return bind(settings, \.screenCaptureDetectsCodes)
         case .screenCaptureSavesScreenshots: return bind(settings, \.screenCaptureSavesScreenshots)
+        case .screenCaptureQuickAccess: return bind(settings, \.screenCaptureQuickAccess)
+        case .screenCaptureQuickAccessCorner: return bind(settings, \.screenCaptureQuickAccessCorner)
         case .screenCaptureFolder: return bind(settings, \.screenCaptureFolder, accept: folder)
         case .screenCaptureCommands: return launcher.commandsBinding(for: key, owner: .screenCapture)
         case .timersPlaySound: return bind(settings, \.timersPlaySound)
@@ -380,6 +383,8 @@ enum SettingsFileSchema {
         case .windowGesturesDiagonalsEnabled: return bind(settings, \.windowGesturesDiagonalsEnabled)
         case .windowGesturesHapticsEnabled: return bind(settings, \.windowGesturesHapticsEnabled)
         case .windowGesturesPreviewEnabled: return bind(settings, \.windowGesturesPreviewEnabled)
+        case .windowGesturesDragSnapEnabled:
+            return bind(settings, \.windowGesturesDragSnapEnabled)
         case .windowGesturesMappings: return bind(settings, \.windowGesturesMappings)
         case .windowGesturesExcludedBundleIDs:
             return bind(settings, \.windowGesturesExcludedBundleIDs) {
@@ -429,6 +434,7 @@ extension PopToRootTimeout: SettingsFileRawValue {}
 extension EscapeKeyBehavior: SettingsFileRawValue {}
 extension CommandID: SettingsFileRawValue {}
 extension KeepAwakeMode: SettingsFileRawValue {}
+extension ScreenCaptureQuickAccessCorner: SettingsFileRawValue {}
 extension NotchScreenMode: SettingsFileRawValue {}
 extension NotchNonNotchStyle: SettingsFileRawValue {}
 extension NotchHoverDelay: SettingsFileRawValue {}
@@ -504,6 +510,7 @@ extension KeyboardCleanUnlockShortcut: SettingsFileRawValue {}
 extension KeyboardCleanOverlayPlacement: SettingsFileRawValue {}
 extension WindowGestureModifier: SettingsFileRawValue {}
 extension WindowGestureSensitivity: SettingsFileRawValue {}
+extension WindowSwitcherStyle: SettingsFileRawValue {}
 
 extension WindowGestureMappings: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

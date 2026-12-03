@@ -106,12 +106,18 @@ struct EmojiGridView: View {
     /// Flat selection index across all sections, as in the list modes.
     let selection: Int
     let tone: EmojiSkinTone
+    let tones: EmojiToneMemory
     let columns: EmojiGridColumns
     /// The pending scroll request; mouse selection leaves it untouched.
     let scroll: ScrollIntent
+    /// Already validated against the selection, so a stale strip never reaches the grid.
+    let strip: EmojiToneStripState?
     let onSelect: (Int) -> Void
     let onActivate: () -> Void
     let onActions: (Int) -> Void
+    let onLongPress: (Int) -> Void
+    let onPickTone: (Int) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Headers + rows in visible order; rows are the scroll targets. docs/features/emoji.md
     private var items: [EmojiGridItem] {
@@ -162,8 +168,10 @@ struct EmojiGridView: View {
                                 title: title, count: count, isFirst: item.id == items.first?.id)
                         case .row(let row):
                             EmojiGridRowView(
-                                row: row, selection: selection, tone: tone, columns: columns,
-                                onSelect: onSelect, onActivate: onActivate, onActions: onActions
+                                row: row, selection: selection, tone: tone, tones: tones,
+                                columns: columns, stripIndex: strip?.index,
+                                onSelect: onSelect, onActivate: onActivate, onActions: onActions,
+                                onLongPress: onLongPress
                             )
                             .padding(
                                 .bottom,
@@ -185,7 +193,44 @@ struct EmojiGridView: View {
             .scrollFollowsSelection(
                 scroll, row: selectedRowID, atOrigin: selectedRowID == firstRowID, proxy: proxy
             )
+            .overlayPreferenceValue(EmojiToneAnchorKey.self) { anchor in
+                GeometryReader { proxy in
+                    if let strip, let anchor, let entry = entry(at: strip.index) {
+                        let placement = stripPlacement(cell: proxy[anchor], in: proxy.size)
+                        EmojiToneStripView(
+                            entry: entry, selectedIndex: strip.toneIndex, onPick: onPickTone
+                        )
+                        .position(placement.center)
+                        .transition(stripTransition(growingFrom: placement.anchor))
+                    }
+                }
+                .animation(EmojiToneStripMotion.appear, value: strip.map { "\($0.index)" + $0.glyph })
+            }
         }
+    }
+
+    private func entry(at index: Int) -> EmojiEntry? {
+        guard let section = sections.last(where: { index >= $0.start }),
+            index - section.start < section.entries.count
+        else { return nil }
+        return section.entries[index - section.start]
+    }
+
+    /// Above the cell when it fits, else below; always inside the grid's own bounds.
+    private func stripPlacement(cell: CGRect, in bounds: CGSize) -> (center: CGPoint, anchor: UnitPoint) {
+        let size = EmojiToneStripView.size
+        let gap = metrics.spacing.sm
+        let fitsAbove = cell.minY - gap - size.height >= 0
+        let y = fitsAbove ? cell.minY - gap - size.height / 2 : cell.maxY + gap + size.height / 2
+        let halfWidth = size.width / 2
+        let x = min(max(cell.midX, halfWidth), max(bounds.width - halfWidth, halfWidth))
+        let anchorX = (cell.midX - (x - halfWidth)) / size.width
+        return (CGPoint(x: x, y: y), UnitPoint(x: anchorX, y: fitsAbove ? 1 : 0))
+    }
+
+    private func stripTransition(growingFrom anchor: UnitPoint) -> AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .scale(scale: EmojiToneStripMotion.appearScale, anchor: anchor).combined(with: .opacity)
     }
 }
 
@@ -217,13 +262,19 @@ private struct EmojiGridRowView: View {
     let row: EmojiGridRow
     let selection: Int
     let tone: EmojiSkinTone
+    let tones: EmojiToneMemory
     let columns: EmojiGridColumns
+    let stripIndex: Int?
     let onSelect: (Int) -> Void
     let onActivate: () -> Void
     let onActions: (Int) -> Void
+    let onLongPress: (Int) -> Void
 
     @Environment(PaletteState.self) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hoveredColumn: Int?
+    @State private var pressedColumn: Int?
+    @State private var longPress: Task<Void, Never>?
 
     private var spacing: CGFloat { metrics.spacing.md }
 
@@ -239,11 +290,16 @@ private struct EmojiGridRowView: View {
             ForEach(0..<columns.rawValue, id: \.self) { column in
                 if column < row.entries.count {
                     EmojiCell(
-                        glyph: row[column].display(tone: tone),
+                        glyph: tones.display(row[column], default: tone),
                         selected: row.start + column == selection,
                         hovered: column == hoveredColumn,
+                        pressed: column == pressedColumn,
+                        pressScale: reduceMotion ? 1 : Theme.PressMotion.scale,
                         size: cellSize
                     )
+                    .anchorPreference(key: EmojiToneAnchorKey.self, value: .bounds) {
+                        row.start + column == stripIndex ? $0 : nil
+                    }
                 } else {
                     // Empty trailing slots keep a partial last row aligned with the full rows.
                     Color.clear.frame(width: cellSize, height: cellSize)
@@ -265,6 +321,22 @@ private struct EmojiGridRowView: View {
                 onActivate()
             }
         )
+        // Tracks the press only; it ends where the pointer leaves the cell it went down in.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    let start = column(at: value.startLocation)
+                    let inside = (0...cellSize).contains(value.location.y)
+                    let next = inside && start == column(at: value.location) ? start : nil
+                    guard next != pressedColumn else { return }
+                    pressedColumn = next
+                    armLongPress(next)
+                }
+                .onEnded { _ in
+                    pressedColumn = nil
+                    armLongPress(nil)
+                }
+        )
         .onRightClick { point in
             if let column = column(at: point) { onActions(row.start + column) }
         }
@@ -277,6 +349,20 @@ private struct EmojiGridRowView: View {
             }
         }
         .onChange(of: palette.hoverDisarmToken) { hoveredColumn = nil }
+        .onDisappear { armLongPress(nil) }
+    }
+
+    /// Only a tone-capable cell arms; leaving the cell or letting go before the delay disarms.
+    private func armLongPress(_ column: Int?) {
+        longPress?.cancel()
+        longPress = nil
+        guard let column, row[column].supportsSkinTone else { return }
+        longPress = Task {
+            try? await Task.sleep(for: EmojiCellMotion.longPress)
+            guard !Task.isCancelled, pressedColumn == column else { return }
+            pressedColumn = nil
+            onLongPress(row.start + column)
+        }
     }
 
     /// Point → column, rejecting the gap between cells and empty slots in a partial row.
@@ -290,16 +376,22 @@ private struct EmojiGridRowView: View {
     }
 }
 
+private enum EmojiCellMotion {
+    static let longPress = Duration.milliseconds(350)
+}
+
 /// Pure content: no gestures, overlays or hover tracking. See docs/features/emoji.md#rendering.
 private struct EmojiCell: View {
     @Environment(\.metrics) private var metrics
     let glyph: String
     let selected: Bool
     let hovered: Bool
+    let pressed: Bool
+    let pressScale: CGFloat
     let size: CGFloat
 
     private var fill: Color {
-        if selected { return Theme.Colors.selection }
+        if selected || pressed { return Theme.Colors.selection }
         if hovered { return Theme.Colors.rowHover }
         return Theme.Colors.emojiCell
     }
@@ -336,7 +428,9 @@ private struct EmojiCell: View {
             }
         }
         .frame(width: size, height: size)
+        .scaleEffect(pressed ? pressScale : 1)
         .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
+        .animation(Theme.PressMotion.animation, value: pressed)
     }
 
     /// Oversized before blur so its multi-colour wash reaches every corner of the selected tile.

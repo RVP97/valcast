@@ -18,6 +18,8 @@ struct WindowGesturesTests {
         testCompoundActionsAndPreviewFrames()
         testDockActionResolution()
         testMappingsAndSensitivityBounds()
+        testDragSnapZones()
+        testDragSnapRestore()
 
         print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
@@ -508,5 +510,86 @@ struct WindowGesturesTests {
                 && WindowGestureSensitivity.compact.strongSwipeDistance < WindowGestureSensitivity.normal.strongSwipeDistance
                 && WindowGestureSensitivity.normal.strongSwipeDistance < WindowGestureSensitivity.relaxed.strongSwipeDistance
         )
+    }
+
+    // MARK: - Drag Snapping
+
+    private static func testDragSnapZones() {
+        let main = CGRect(x: 0, y: 0, width: 1728, height: 1117)
+        let right = CGRect(x: 1728, y: 0, width: 1920, height: 1080)
+        let screens = [main, right]
+        func zone(_ x: CGFloat, _ y: CGFloat, current: WindowSnapZone? = nil) -> WindowSnapZone? {
+            WindowSnapZone.zone(at: CGPoint(x: x, y: y), screens: screens, current: current)
+        }
+
+        check("Snap: left edge mid-height is the left half", zone(0, 500) == .leftHalf)
+        check("Snap: top edge mid-width maximizes", zone(800, 0) == .maximize)
+        check("Snap: top-left corner along the left edge", zone(0, 20) == .topLeft)
+        check("Snap: top-left corner along the top edge", zone(30, 0) == .topLeft)
+        check("Snap: bottom-left corner", zone(2, 1100) == .bottomLeft)
+        check("Snap: far right edge of the right display", zone(3647, 500) == .rightHalf)
+        check("Snap: top-right corner of the right display", zone(3640, 3) == .topRight)
+        check("Snap: bottom-right corner along the bottom edge", zone(3600, 1079) == .bottomRight)
+        check("Snap: bottom edge mid-width is left to the Dock", zone(900, 1116) == nil)
+        check("Snap: the shared edge is crossed, not snapped", zone(1727, 500) == nil)
+        check("Snap: the shared edge from the other side", zone(1728, 500) == nil)
+        check("Snap: away from every edge", zone(800, 500) == nil)
+        check("Snap: off every display", zone(-50, 500) == nil)
+        check("Snap: 20pt in does not enter", zone(20, 500) == nil)
+        check("Snap: 20pt in keeps a zone already entered", zone(20, 500, current: .leftHalf) == .leftHalf)
+        check("Snap: 40pt in releases it", zone(40, 500, current: .leftHalf) == nil)
+        check("Snap: zones map to the quarter commands", WindowSnapZone.topRight.command == .topRightQuarter)
+        check("Snap: the top edge maps to Maximize", WindowSnapZone.maximize.command == .maximize)
+
+        let lowered = CGRect(x: 1728, y: 200, width: 1920, height: 1080)
+        let staggered = WindowSnapZone.zone(at: CGPoint(x: 1727, y: 100), screens: [main, lowered])
+        check("Snap: an edge is open where no display sits beside it", staggered == .rightHalf)
+    }
+
+    private static func testDragSnapRestore() {
+        let key = WindowSnapMemory.Key(pid: 42, windowID: 7)
+        let original = CGRect(x: 300, y: 200, width: 800, height: 600)
+        let snapped = CGRect(x: 0, y: 25, width: 864, height: 1092)
+        var memory = WindowSnapMemory()
+        memory.remember(key, original: original, snapped: snapped)
+        check(
+            "Restore: a window still where the snap put it gives back its old size",
+            memory.original(for: key, frame: snapped.offsetBy(dx: 1, dy: 0)) == original.size)
+        check(
+            "Restore: another window of the same app has nothing remembered",
+            memory.original(for: .init(pid: 42, windowID: 8), frame: snapped) == nil)
+        check(
+            "Restore: a snapped window resized since is forgotten",
+            memory.original(for: key, frame: snapped.insetBy(dx: 20, dy: 0)) == nil
+                && memory.count == 0)
+
+        memory.remember(key, original: original, snapped: snapped)
+        memory.forget(pid: 42)
+        check("Restore: an app's exit forgets its windows", memory.count == 0)
+
+        memory.remember(key, original: original, snapped: snapped)
+        memory.retain(windowIDs: [1, 2])
+        check("Restore: a closed window is forgotten", memory.count == 0)
+
+        for id in 0..<UInt32(WindowSnapMemory.capacity + 5) {
+            memory.remember(.init(pid: 1, windowID: id), original: original, snapped: snapped)
+        }
+        check("Restore: the table is capped", memory.count == WindowSnapMemory.capacity)
+        check(
+            "Restore: a full table drops the oldest snap first",
+            memory.original(for: .init(pid: 1, windowID: 0), frame: snapped) == nil
+                && memory.original(for: .init(pid: 1, windowID: 36), frame: snapped) != nil)
+
+        let grabbed = CGRect(x: 40, y: 25, width: 864, height: 1092)
+        let cursor = CGPoint(x: 40 + 864 * 0.75, y: 35)
+        let restored = WindowSnapMemory.restoredFrame(
+            original: original.size, current: grabbed, cursor: cursor)
+        check("Restore: the old size comes back", restored.size == original.size)
+        check(
+            "Restore: the cursor keeps its place across the title bar",
+            restored.minX == cursor.x - 600 && restored.minY == 25)
+        let pastEdge = WindowSnapMemory.restoredFrame(
+            original: original.size, current: grabbed, cursor: CGPoint(x: 10, y: 30))
+        check("Restore: a grip left of the window clamps to its left edge", pastEdge.minX == 10)
     }
 }

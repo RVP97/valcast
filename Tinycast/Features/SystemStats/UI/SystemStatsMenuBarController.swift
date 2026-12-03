@@ -51,7 +51,7 @@ final class SystemStatsMenuBarController: NSObject {
             guard let button = combinedItem?.button else { return }
             let image = SystemStatsMenuBarGlyph.combinedImage(entries: activeEntries, monitor: monitor)
             button.image = image
-            combinedItem?.length = image.size.width + 6
+            if let item = combinedItem { Self.setLength(image.size.width + 6, of: item) }
             let summary = String(localized: "System Stats")
             button.toolTip = summary
             button.setAccessibilityLabel(summary)
@@ -63,11 +63,17 @@ final class SystemStatsMenuBarController: NSObject {
             let image = SystemStatsMenuBarGlyph.image(
                 for: entry.module, style: entry.style, monitor: monitor)
             button.image = image
-            item.length = image.size.width + 6
+            Self.setLength(image.size.width + 6, of: item)
             let tip = tooltip(for: entry.module, monitor: monitor)
             button.toolTip = tip
             button.setAccessibilityLabel(tip)
         }
+    }
+
+    /// A tick that keeps the width skips the assignment, so the status bar is not asked to relayout.
+    private static func setLength(_ length: CGFloat, of item: NSStatusItem) {
+        guard item.length != length else { return }
+        item.length = length
     }
 
     func removeAll() {

@@ -38,6 +38,7 @@ nonisolated enum FolderRulesRunner {
 
     // MARK: - Dry-run previews (strictly read-only)
 
+    @concurrent
     static func previewRule(
         _ rule: FolderRule,
         in folder: WatchedFolder,
@@ -52,7 +53,7 @@ nonisolated enum FolderRulesRunner {
         var results: [RulePreviewItem] = []
 
         for file in entries {
-            try? Task.checkCancellation()
+            if Task.isCancelled { return [] }
             if file.fullName == ".DS_Store" || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName) {
                 continue
             }
@@ -76,6 +77,30 @@ nonisolated enum FolderRulesRunner {
         return results
     }
 
+    /// Each condition's verdict for one file, for the editor's Test a File; never runs an action.
+    static func explainRule(
+        _ rule: FolderRule,
+        fileURL: URL,
+        in folder: WatchedFolder,
+        now: Date = .now
+    ) -> [UUID: Bool]? {
+        let rootURL = folder.url.standardizedFileURL
+        let fileURL = fileURL.standardizedFileURL
+        let depth = max(0, fileURL.pathComponents.count - rootURL.pathComponents.count - 1)
+        guard let file = FileContentInspector.snapshot(of: fileURL, rootURL: rootURL, depth: depth)
+        else { return nil }
+        let dupes = FolderRuleEngine.needsDuplicateCheck(rule.conditionGroup)
+            ? Set(
+                duplicateURLSet(
+                    from: FileContentInspector.scanEntries(
+                        in: rootURL, maxDepth: folder.includeSubfoldersDepth)
+                ).map(\.standardizedFileURL))
+            : Set<URL>()
+        return FolderRuleEngine.explain(
+            group: rule.conditionGroup, file: file, context: makeContext(now: now, duplicates: dupes))
+    }
+
+    @concurrent
     static func previewFolder(
         _ folder: WatchedFolder,
         now: Date = .now
@@ -142,7 +167,7 @@ nonisolated enum FolderRulesRunner {
         let subfolders = FileContentInspector.scanDirectSubfolderNames(in: rootURL)
 
         for file in entries {
-            try? Task.checkCancellation()
+            if Task.isCancelled { return [] }
             if file.fullName == ".DS_Store" || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName) {
                 continue
             }

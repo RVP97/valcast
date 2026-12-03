@@ -103,10 +103,11 @@ extension View {
 
 private struct PanelEntrance: ViewModifier {
     @State private var appeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(appeared ? 1 : Self.entryScale)
+            .scaleEffect(appeared || reduceMotion ? 1 : Self.entryScale)
             .onAppear {
                 withAnimation(.easeOut(duration: Theme.Duration.enter)) { appeared = true }
             }

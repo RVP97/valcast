@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum FolderPreviewMode: Identifiable {
@@ -27,6 +28,7 @@ struct FolderPreviewSheet: View {
     let onRunFolder: (UUID) -> Void
 
     @State private var isLoading = true
+    @State private var folderMissing = false
     @State private var previewItems: [RulePreviewItem] = []
     @State private var dedupeGroups: [DedupeGroup] = []
 
@@ -40,6 +42,7 @@ struct FolderPreviewSheet: View {
         }
         .frame(minWidth: 560, minHeight: 420)
         .task { await load() }
+        .motionScope()
     }
 
     private var header: some View {
@@ -51,7 +54,6 @@ struct FolderPreviewSheet: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            if isLoading { ProgressView().controlSize(.small) }
         }
         .padding(.horizontal, Theme.Spacing.xl)
         .padding(.vertical, Theme.Spacing.md)
@@ -66,7 +68,15 @@ struct FolderPreviewSheet: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            .appearsAfterLoadingGrace()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .transition(.opacity)
+        } else if folderMissing {
+            ContentUnavailableView(
+                "Folder Not Found",
+                systemImage: "questionmark.folder",
+                description: Text("This folder may have been moved, renamed or deleted."))
+            .transition(.opacity)
         } else {
             switch mode {
             case .folderDryRun:
@@ -85,22 +95,49 @@ struct FolderPreviewSheet: View {
                 systemImage: "checkmark.circle",
                 description: Text("No files in \(mode.folder.name) currently match your hygiene switches or rules."))
         } else {
-            List(previewItems) { item in
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.fileName).fontWeight(.medium)
-                        Text(item.ruleName)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+            List {
+                ForEach(groupedByRule, id: \.rule) { group in
+                    Section(group.rule) {
+                        ForEach(group.items) { item in
+                            dryRunRow(item)
+                        }
                     }
-                    Spacer()
-                    Text(item.proposedDestination ?? item.actionSummary)
-                        .font(.caption)
-                        .foregroundStyle(item.isWarning ? Color.orange : Color.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
                 }
             }
+            .transition(.opacity)
+        }
+    }
+
+    /// Hazel's Rule Status reads per rule, so the plan groups by rule in first-seen order.
+    private var groupedByRule: [(rule: String, items: [RulePreviewItem])] {
+        var order: [String] = []
+        var buckets: [String: [RulePreviewItem]] = [:]
+        for item in previewItems {
+            if buckets[item.ruleName] == nil { order.append(item.ruleName) }
+            buckets[item.ruleName, default: []].append(item)
+        }
+        return order.map { ($0, buckets[$0] ?? []) }
+    }
+
+    private func dryRunRow(_ item: RulePreviewItem) -> some View {
+        HStack(spacing: Theme.Spacing.md) {
+            Text(item.fileName)
+                .fontWeight(.medium)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer()
+            Text(item.proposedDestination ?? item.actionSummary)
+                .font(.caption)
+                .foregroundStyle(item.isWarning ? Color.orange : Color.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .contextMenu { revealButton(path: item.filePath) }
+    }
+
+    private func revealButton(path: String) -> some View {
+        Button("Reveal in Finder", systemImage: "folder") {
+            NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
         }
     }
 
@@ -127,11 +164,14 @@ struct FolderPreviewSheet: View {
                         Label("Trash: \(duplicate.fullName)", systemImage: "trash")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            .padding(.leading, 16)
+                            .padding(.leading, Theme.Spacing.xl)
+                            .contextMenu { revealButton(path: duplicate.url.path) }
                     }
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, Theme.Spacing.xxs)
+                .contextMenu { revealButton(path: group.keeper.url.path) }
             }
+            .transition(.opacity)
         }
     }
 
@@ -148,7 +188,7 @@ struct FolderPreviewSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(isLoading || previewItems.isEmpty)
+                .disabled(isLoading || folderMissing || previewItems.isEmpty)
             case .deduplicate(let folder):
                 let batches = dedupeGroups.map {
                     VerifiedDuplicateBatch(
@@ -196,17 +236,24 @@ struct FolderPreviewSheet: View {
     private func load() async {
         isLoading = true
         let folder = mode.folder
+        let exists = FileManager.default.fileExists(atPath: folder.expandedPath)
+        var items: [RulePreviewItem] = []
+        var groups: [DedupeGroup] = []
         switch mode {
         case .folderDryRun:
-            previewItems = await Task.detached(priority: .utility) {
-                await FolderRulesRunner.previewFolder(folder)
-            }.value
+            items = await FolderRulesRunner.previewFolder(folder)
         case .deduplicate:
-            dedupeGroups = await Task.detached(priority: .utility) {
+            groups = await Task.detached(priority: .utility) {
                 FolderRulesRunner.scanDuplicates(
                     in: folder.url, strategy: folder.hygiene.deduplicateStrategy)
             }.value
         }
-        isLoading = false
+        guard !Task.isCancelled else { return }
+        withAnimation(FolderRulesMotion.fade) {
+            folderMissing = !exists
+            previewItems = items
+            dedupeGroups = groups
+            isLoading = false
+        }
     }
 }

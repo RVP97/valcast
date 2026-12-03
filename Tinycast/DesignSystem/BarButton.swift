@@ -53,15 +53,27 @@ struct BarButton<Label: View>: View {
             label
                 .padding(.horizontal, isCompact ? metrics.spacing.sm : metrics.spacing.md)
                 .frame(height: metrics.size.barButtonHeight)
-                .contentShape(shape)
-                .background(shape.fill(fill))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BarButtonStyle(shape: shape, isSelected: isSelected, hovered: hovered))
         .onHover { hovered = $0 }
     }
+}
 
-    private var fill: Color {
-        if isSelected { return Theme.Colors.selection }
+/// Pressed reads one step stronger than hover, so mouse-down answers before the action runs.
+private struct BarButtonStyle: ButtonStyle {
+    let shape: AnyShape
+    let isSelected: Bool
+    let hovered: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(shape)
+            .background(shape.fill(fill(pressed: configuration.isPressed)))
+            .pressScale(configuration.isPressed)
+    }
+
+    private func fill(pressed: Bool) -> Color {
+        if isSelected || pressed { return Theme.Colors.selection }
         return hovered ? Theme.Colors.rowHover : Color.clear
     }
 }

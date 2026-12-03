@@ -13,8 +13,10 @@ final class SystemStatsPanelController {
     private var panel: NSPanel?
     private var globalClickMonitor: Any?
     private var localKeyMonitor: Any?
+    private var isPresented = false
 
-    var isVisible: Bool { panel?.isVisible ?? false }
+    /// False once a hide starts, so a click during the fade-out reopens the panel.
+    var isVisible: Bool { isPresented && (panel?.isVisible ?? false) }
 
     isolated deinit {
         tearDown()
@@ -36,20 +38,32 @@ final class SystemStatsPanelController {
         panel.contentView = hosting
         panel.setFrame(frame, display: true)
         panel.invalidateShadow()
-        panel.orderFrontRegardless()
+        panel.ignoresMouseEvents = false
+        isPresented = true
+        // A panel still on screen is mid-fade-out, so bring it back rather than start another.
+        if panel.isVisible {
+            panel.cancelFade()
+        } else {
+            panel.fadeIn(duration: Theme.Duration.enter) { panel.orderFrontRegardless() }
+        }
         installDismissMonitors(anchorWindow: anchorButton?.window)
     }
 
     func hide() {
         removeDismissMonitors()
         guard let panel else { return }
-        let wasVisible = panel.isVisible
-        panel.orderOut(nil)
-        panel.contentView = nil
+        let wasVisible = isVisible
+        isPresented = false
+        panel.ignoresMouseEvents = true
+        panel.fadeOut(duration: Theme.Duration.exit) { [weak self, weak panel] in
+            guard self?.isPresented == false else { return }
+            panel?.contentView = nil
+        }
         if wasVisible { onClose?() }
     }
 
     func tearDown() {
+        isPresented = false
         removeDismissMonitors()
         panel?.orderOut(nil)
         panel?.contentView = nil

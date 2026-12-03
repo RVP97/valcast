@@ -1,4 +1,5 @@
 import AppKit
+@preconcurrency import ApplicationServices
 
 @MainActor
 final class WindowSwitchCoordinator {
@@ -11,6 +12,12 @@ final class WindowSwitchCoordinator {
     /// Armed by a repeat press with its modifiers held: letting go switches, as ⌘Tab does.
     private var releaseMonitor: Any?
     private static let chordModifiers: NSEvent.ModifierFlags = [.command, .option, .control, .shift]
+    private lazy var overlay = makeOverlay()
+    private let keyTap = WindowSwitchKeyTap()
+    /// The chord that opened the overlay; all of it let go is the switch.
+    private var overlayChord: CGEventFlags = []
+    /// Names one overlay session, so a key queued before a close never acts on the next one.
+    private var overlayToken = 0
 
     init(
         settings: AppSettings, appIndex: AppIndex, session: WindowSwitchSession,
@@ -28,13 +35,20 @@ final class WindowSwitchCoordinator {
         appIndex.setCommandsVisible(
             [.switchWindows, .switchWindowsBackwards], settings.navigationEnabled)
         guard !settings.navigationEnabled else { return }
+        closeOverlay()
         session.reset()
         if palette.mode == .switchWindows { palette.prepare(mode: .launcher) }
     }
 
     func show(backwards: Bool = false) {
         guard settings.navigationEnabled, hasAccessibility() else { return }
+        if overlay.isShowing { return overlay.move(backwards ? .previous : .next) }
         if paletteCoordinator.isShowing(.switchWindows) { return step(by: backwards ? -1 : 1) }
+        // Only a held chord has a release to switch on; a launcher row or a link gets the list.
+        let held = NSEvent.modifierFlags.intersection(Self.chordModifiers)
+        if settings.windowSwitcherStyle == .overlay, !held.isEmpty {
+            return showOverlay(backwards: backwards, held: held)
+        }
         disarmSwitchOnRelease()
         paletteCoordinator.togglePalette(mode: .switchWindows)
     }
@@ -95,6 +109,10 @@ final class WindowSwitchCoordinator {
         }
         // Restoring focus reactivates the displaced app, which races the raise below.
         paletteCoordinator.hidePalette(restoreFocus: false)
+        raise(entry, element)
+    }
+
+    private func raise(_ entry: WindowSwitchEntry, _ element: WindowSwitchSweep.Element) {
         if entry.isMinimized { _ = AXWindowAccess.unminimize(element.window) }
         AXWindowAccess.focus(element.window, in: element.application, of: element.app)
     }
@@ -119,6 +137,115 @@ final class WindowSwitchCoordinator {
     /// Rows leave when the app exits, so a quit refused by a save sheet keeps them.
     func quitApplication(_ entry: WindowSwitchEntry) {
         liveElement(for: entry)?.app.terminate()
+    }
+
+    // MARK: - Overlay
+
+    private func makeOverlay() -> WindowSwitchOverlayController {
+        let overlay = WindowSwitchOverlayController(settings: settings)
+        overlay.onActivate = { [weak self] index in
+            self?.overlay.select(index)
+            self?.switchToOverlaySelection()
+        }
+        overlay.onAllowPreviews = { [weak self] in
+            self?.closeOverlay()
+            Permissions.requestScreenRecording()
+            Permissions.openScreenRecordingSettings()
+        }
+        return overlay
+    }
+
+    private func showOverlay(backwards: Bool, held: NSEvent.ModifierFlags) {
+        disarmSwitchOnRelease()
+        if paletteCoordinator.isVisible { paletteCoordinator.hidePalette(restoreFocus: false) }
+        let snapshot = WindowSwitchSweep.snapshot(ranks: WindowZOrder.appRanks())
+        guard !snapshot.entries.isEmpty else {
+            return core.showMessage(String(localized: "No open windows"), tone: .neutral)
+        }
+        overlayChord = Self.eventFlags(held)
+        overlay.present(snapshot, backwards: backwards)
+        overlayToken += 1
+        let token = overlayToken
+        keyTap.start(held: overlayChord, keys: overlayKeys()) { [weak self] in
+            self?.handleOverlay($0, token: token)
+        }
+    }
+
+    /// Read at each show from the ASCII-capable layout, so AZERTY's Q and W are where they print.
+    private func overlayKeys() -> WindowSwitchKeyMap {
+        WindowSwitchKeyMap(
+            characters: ASCIIKeyboardLayout.baseCharacters(for: 0..<128),
+            forward: chord(for: .switchWindows), backward: chord(for: .switchWindowsBackwards))
+    }
+
+    private func chord(for command: CommandID) -> WindowSwitchKeyMap.Chord? {
+        guard let shortcut = core.hotKeys.binding(for: .command(command))?.shortcut else { return nil }
+        return WindowSwitchKeyMap.Chord(
+            keyCode: Int64(shortcut.carbonKeyCode),
+            shift: shortcut.modifierFlags.contains(.shift))
+    }
+
+    private func handleOverlay(_ event: WindowSwitchKeyTap.Event, token: Int) {
+        guard overlay.isShowing, token == overlayToken else { return }
+        switch event {
+        case .installed:
+            // A chord tapped and let go before the tap existed never reports its release.
+            if CGEventSource.flagsState(.combinedSessionState).isDisjoint(with: overlayChord) {
+                switchToOverlaySelection()
+            }
+        case .failed:
+            closeOverlay()
+            paletteCoordinator.togglePalette(mode: .switchWindows)
+        case .released, .key(.activate):
+            switchToOverlaySelection()
+        case .key(.cancel):
+            closeOverlay()
+        case .key(.move(let move)):
+            overlay.move(move)
+        case .key(.closeWindow):
+            closeOverlaySelection()
+        case .key(.quitApplication):
+            if let entry = overlay.selectedEntry {
+                overlay.session.element(for: entry.handle)?.app.terminate()
+            }
+        }
+    }
+
+    private func switchToOverlaySelection() {
+        let entry = overlay.selectedEntry
+        let element = entry.flatMap { overlay.session.element(for: $0.handle) }
+        closeOverlay()
+        guard let entry, hasAccessibility() else { return }
+        guard let element, !element.app.isTerminated else {
+            Task { await self.reportGone(entry) }
+            return
+        }
+        raise(entry, element)
+    }
+
+    private func closeOverlaySelection() {
+        guard let entry = overlay.selectedEntry, !entry.isMinimized,
+            let element = overlay.session.element(for: entry.handle),
+            let button = AXWindowAccess.element(element.window, kAXCloseButtonAttribute),
+            AXUIElementPerformAction(button, kAXPressAction as CFString) == .success
+        else { return }
+        overlay.removeWindow(entry.handle)
+        if overlay.session.snapshot.isEmpty { closeOverlay() }
+    }
+
+    private func closeOverlay() {
+        overlayToken += 1
+        keyTap.stop()
+        overlay.dismiss()
+    }
+
+    private static func eventFlags(_ flags: NSEvent.ModifierFlags) -> CGEventFlags {
+        var mask: CGEventFlags = []
+        if flags.contains(.command) { mask.insert(.maskCommand) }
+        if flags.contains(.option) { mask.insert(.maskAlternate) }
+        if flags.contains(.control) { mask.insert(.maskControl) }
+        if flags.contains(.shift) { mask.insert(.maskShift) }
+        return mask
     }
 
     private func liveElement(for entry: WindowSwitchEntry) -> WindowSwitchSweep.Element? {

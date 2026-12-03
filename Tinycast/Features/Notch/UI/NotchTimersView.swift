@@ -5,37 +5,38 @@ struct NotchTimersView: View {
 
     private static let presetMinutes = [1, 5, 10, 25]
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        let hasRunning = coordinator.store.timers.contains { !$0.isPaused }
+        let timers = coordinator.store.timers
+        let hasRunning = timers.contains { !$0.isPaused }
         VStack(alignment: .leading, spacing: 8) {
-            if coordinator.store.timers.isEmpty {
-                HStack(spacing: 10) {
-                    Image(systemName: "timer")
-                        .font(.title3)
-                        .foregroundStyle(.orange)
-                    Text("Start a quick timer")
-                        .font(.callout.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.85))
-                    Spacer()
-                }
-            } else if hasRunning {
-                TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                    let sorted = TimerOrder.sorted(coordinator.store.timers, at: timeline.date)
-                    VStack(spacing: 5) {
-                        ForEach(sorted.prefix(2)) { timer in
-                            timerRow(timer, now: timeline.date)
+            ZStack(alignment: .topLeading) {
+                if timers.isEmpty {
+                    HStack(spacing: 10) {
+                        Image(systemName: "timer")
+                            .font(.title3)
+                            .foregroundStyle(.orange)
+                        Text("Start a quick timer")
+                            .font(.callout.weight(.medium))
+                            .foregroundStyle(.white.opacity(0.85))
+                        Spacer()
+                    }
+                    .transition(.opacity)
+                } else {
+                    TimelineView(NotchSecondsSchedule(ticking: hasRunning)) { timeline in
+                        let sorted = TimerOrder.sorted(timers, at: timeline.date)
+                        VStack(spacing: 5) {
+                            ForEach(sorted.prefix(2)) { timer in
+                                timerRow(timer, now: timeline.date)
+                                    .transition(NotchMicroMotion.swap(reduceMotion: reduceMotion))
+                            }
                         }
                     }
-                }
-            } else {
-                let now = Date()
-                let sorted = TimerOrder.sorted(coordinator.store.timers, at: now)
-                VStack(spacing: 5) {
-                    ForEach(sorted.prefix(2)) { timer in
-                        timerRow(timer, now: now)
-                    }
+                    .transition(.opacity)
                 }
             }
+            .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.state), value: timers.map(\.id))
 
             HStack(spacing: 6) {
                 ForEach(Self.presetMinutes, id: \.self) { minutes in
@@ -72,28 +73,33 @@ struct NotchTimersView: View {
     }
 
     private func timerRow(_ timer: TimerItem, now: Date) -> some View {
-        HStack(spacing: 8) {
+        let clock = TimerFormatting.clock(timer.remaining(at: now))
+        return HStack(spacing: 8) {
             Image(systemName: timer.isPaused ? "pause.circle.fill" : "timer")
                 .font(.callout)
                 .foregroundStyle(timer.isPaused ? .white.opacity(0.55) : .orange)
+                .contentTransition(.symbolEffect(.replace))
             Text(verbatim: TimerCoordinator.title(timer))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.white.opacity(0.85))
                 .lineLimit(1)
             Spacer()
-            Text(verbatim: TimerFormatting.clock(timer.remaining(at: now)))
+            Text(verbatim: clock)
                 .font(.callout.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.white)
+                .contentTransition(.numericText(countsDown: true))
+                .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.tick), value: clock)
             Button {
                 coordinator.togglePause(timer)
             } label: {
                 Image(systemName: timer.isPaused ? "play.fill" : "pause.fill")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white)
+                    .contentTransition(.symbolEffect(.replace))
                     .frame(width: 24, height: 24)
                     .background(.white.opacity(0.12), in: Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NotchTactileButtonStyle())
             .accessibilityLabel(
                 timer.isPaused ? String(localized: "Resume Timer") : String(localized: "Pause Timer"))
             Button {
@@ -105,11 +111,21 @@ struct NotchTimersView: View {
                     .frame(width: 24, height: 24)
                     .background(.white.opacity(0.08), in: Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NotchTactileButtonStyle())
             .accessibilityLabel(String(localized: "Cancel Timer"))
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.state), value: timer.isPaused)
+    }
+}
+
+/// Holds one entry while all are paused, so pausing the last timer keeps its row's identity.
+private struct NotchSecondsSchedule: TimelineSchedule {
+    let ticking: Bool
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> StrideTo<Date> {
+        stride(from: startDate, to: ticking ? .distantFuture : startDate.addingTimeInterval(1), by: 1)
     }
 }

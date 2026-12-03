@@ -118,13 +118,15 @@ room starts with every member picked, a closed window standing as its app rather
 behind the window and dimmed, and one card per window: a title bar with the app and window name,
 the app's icon, an accent stroke. The cards are keyed by the window's number, so a card that
 exists before and after a change glides: `Theme.RoomMotion.glide`, 0.32 s on (0.2, 0, 0, 1). New
-cards fade in over 0.2 s, removed ones fade out over 0.18 s. Reduce Motion drops every animation.
+cards fade in and grow from 96 % over 0.2 s, removed ones fade out over 0.18 s. Reduce Motion, or
+animations off, drops every animation.
 
 The screen previews its selected room on every change of selection, of the room's value (a Tab's
 new layout rides in it) and of the desk read. After ↵ the preview stays while the windows move in
 under it, then fades over 0.25 s. The card's icon moves out from under the palette. AX and SwiftUI
 both grow downwards, so a card's frame is the AX rect offset by its display's AX origin, with no
-flip. The panels are released on hide, so memory returns to baseline with the palette.
+flip. The panels are released once the hide's fade ends, so memory returns to baseline with the
+palette; a preview shown during that fade takes the same panels back instead of stacking new ones.
 
 ## Entering a room
 

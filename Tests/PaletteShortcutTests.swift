@@ -54,6 +54,8 @@ struct PaletteShortcutTests {
         expect(resolve("v", command: true), nil, "bare ⌘V stays with the search field")
         expect(resolve("t", command: true, shift: true), .copyText, "⇧⌘T copies an image's text")
         expect(resolve("t", command: true), nil, "bare ⌘T stays with the search field")
+        expect(resolve("s", command: true), .chooseVariant, "⌘S opens the selected item's variants")
+        expect(resolve("s", command: true, shift: true), nil, "⇧⌘S is not the variants chord")
         expect(
             resolve("t", command: true, shift: true, option: true), .copyText,
             "an extra Option still reads ⇧⌘T")

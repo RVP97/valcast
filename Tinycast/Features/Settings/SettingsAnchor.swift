@@ -94,6 +94,7 @@ extension SettingsAnchor {
     static let navigationNavigation = Self(tab: .navigation, title: "Navigation")
     static let navigationCommands = Self(tab: .navigation, title: "Commands")
     static let navigationMenuSearch = Self(tab: .navigation, title: "Search Menu Bar Items")
+    static let navigationSwitcher = Self(tab: .navigation, title: "Switch Windows")
 
     static let screenCaptureScreenCapture = Self(tab: .screenCapture, title: "Screen Capture")
     static let screenCaptureOptions = Self(tab: .screenCapture, title: "Options")
