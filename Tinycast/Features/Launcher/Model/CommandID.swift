@@ -87,6 +87,12 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case pauseFolderRules = "command:pause-folder-rules"
     case deduplicateFolder = "command:deduplicate-folder"
     case folderRulesActivity = "command:folder-rules-activity"
+    case audioDevices = "command:audio-devices"
+    case switchAudioOutput = "command:switch-audio-output"
+    case switchAudioInput = "command:switch-audio-input"
+    case toggleAudioMicMute = "command:toggle-audio-mic-mute"
+    case toggleAudioOutputMute = "command:toggle-audio-output-mute"
+    case cycleAudioOutput = "command:cycle-audio-output"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -201,6 +207,12 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "Pause Folder Rules"
         case .deduplicateFolder: return "De-duplicate Folder…"
         case .folderRulesActivity: return "Folder Rules Activity"
+        case .audioDevices: return "Audio Devices"
+        case .switchAudioOutput: return "Switch Audio Output"
+        case .switchAudioInput: return "Switch Audio Input"
+        case .toggleAudioMicMute: return "Toggle Microphone Mute"
+        case .toggleAudioOutputMute: return "Toggle Output Mute"
+        case .cycleAudioOutput: return "Cycle Audio Output"
         }
     }
 
@@ -286,6 +298,12 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "pause.circle.fill"
         case .deduplicateFolder: return "doc.on.doc.fill"
         case .folderRulesActivity: return "clock.arrow.circlepath"
+        case .audioDevices: return "speaker.wave.2.fill"
+        case .switchAudioOutput: return "hifispeaker.fill"
+        case .switchAudioInput: return "mic.fill"
+        case .toggleAudioMicMute: return "mic.slash.fill"
+        case .toggleAudioOutputMute: return "speaker.slash.fill"
+        case .cycleAudioOutput: return "arrow.triangle.2.circlepath"
         }
     }
 
@@ -329,6 +347,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .blue
         case .runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity:
             return .blue
+        case .audioDevices, .switchAudioOutput, .switchAudioInput, .toggleAudioMicMute,
+            .toggleAudioOutputMute, .cycleAudioOutput:
+            return .pink
         }
     }
 

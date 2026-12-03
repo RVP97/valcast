@@ -146,6 +146,9 @@ Where a number has a special case, the case is a word:
 | `menuBar.displayMode`                   | `"inPlace"`, `"panel"`                                                      |
 | `menuBar.toggleIcon`                    | `"chevron"`, `"ellipsis"`, `"line"`, `"dot"`                                |
 | `menuBar.rehideDelay`                   | 2, 5, 10, 15, 30                                                            |
+| `audio.menuBarStyle`                    | `"off"`, `"unified"`, `"micIndicator"`, `"both"`                            |
+| `audio.micMuteMode`                     | `"toggle"`, `"pushToTalk"`, `"pushToMute"`                                  |
+| `audio.micBadgeCorner`                  | `"topRight"`, `"topLeft"`, `"bottomRight"`, `"bottomLeft"`                  |
 
 On first launch, `general.language` is set to the primary system language if supported, otherwise
 `"en"`. That explicit choice is saved; later system-language changes do not change it.

@@ -1049,6 +1049,76 @@ final class AppSettings {
         didSet { defaults.set(folderRulesPaused, forKey: Key.folderRulesPaused.rawValue) }
     }
 
+    var audioEnabled: Bool {
+        didSet { defaults.set(audioEnabled, forKey: Key.audioEnabled.rawValue) }
+    }
+
+    var audioMenuBarStyle: AudioMenuBarStyle {
+        didSet { defaults.set(audioMenuBarStyle.rawValue, forKey: Key.audioMenuBarStyle.rawValue) }
+    }
+
+    var audioMicMuteMode: AudioMicMuteMode {
+        didSet { defaults.set(audioMicMuteMode.rawValue, forKey: Key.audioMicMuteMode.rawValue) }
+    }
+
+    var audioPlayMuteSound: Bool {
+        didSet { defaults.set(audioPlayMuteSound, forKey: Key.audioPlayMuteSound.rawValue) }
+    }
+
+    var audioShowMicMutedBadge: Bool {
+        didSet { defaults.set(audioShowMicMutedBadge, forKey: Key.audioShowMicMutedBadge.rawValue) }
+    }
+
+    var audioMicBadgeCorner: AudioBadgeCorner {
+        didSet { defaults.set(audioMicBadgeCorner.rawValue, forKey: Key.audioMicBadgeCorner.rawValue) }
+    }
+
+    var audioUnmuteMicOnQuit: Bool {
+        didSet { defaults.set(audioUnmuteMicOnQuit, forKey: Key.audioUnmuteMicOnQuit.rawValue) }
+    }
+
+    var audioPreventBluetoothMicHijack: Bool {
+        didSet {
+            defaults.set(
+                audioPreventBluetoothMicHijack, forKey: Key.audioPreventBluetoothMicHijack.rawValue)
+        }
+    }
+
+    var audioPinSystemAlertsToBuiltIn: Bool {
+        didSet {
+            defaults.set(
+                audioPinSystemAlertsToBuiltIn, forKey: Key.audioPinSystemAlertsToBuiltIn.rawValue)
+        }
+    }
+
+    var audioPinnedSystemAlertUID: String? {
+        didSet { defaults.set(audioPinnedSystemAlertUID, forKey: Key.audioPinnedSystemAlertUID.rawValue) }
+    }
+
+    var audioAutoSwitchOutput: Bool {
+        didSet { defaults.set(audioAutoSwitchOutput, forKey: Key.audioAutoSwitchOutput.rawValue) }
+    }
+
+    var audioAutoSwitchInput: Bool {
+        didSet { defaults.set(audioAutoSwitchInput, forKey: Key.audioAutoSwitchInput.rawValue) }
+    }
+
+    var audioOutputPriorityUIDs: [String] {
+        didSet { defaults.set(audioOutputPriorityUIDs, forKey: Key.audioOutputPriorityUIDs.rawValue) }
+    }
+
+    var audioInputPriorityUIDs: [String] {
+        didSet { defaults.set(audioInputPriorityUIDs, forKey: Key.audioInputPriorityUIDs.rawValue) }
+    }
+
+    var audioFavoriteOutputUIDs: [String] {
+        didSet { defaults.set(audioFavoriteOutputUIDs, forKey: Key.audioFavoriteOutputUIDs.rawValue) }
+    }
+
+    var audioHiddenDeviceUIDs: [String] {
+        didSet { defaults.set(audioHiddenDeviceUIDs, forKey: Key.audioHiddenDeviceUIDs.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -1236,6 +1306,22 @@ final class AppSettings {
         case .shelfDefaultResizePreset: adopt(\.shelfDefaultResizePreset, from: stored)
         case .folderRulesEnabled: adopt(\.folderRulesEnabled, from: stored)
         case .folderRulesPaused: adopt(\.folderRulesPaused, from: stored)
+        case .audioEnabled: adopt(\.audioEnabled, from: stored)
+        case .audioMenuBarStyle: adopt(\.audioMenuBarStyle, from: stored)
+        case .audioMicMuteMode: adopt(\.audioMicMuteMode, from: stored)
+        case .audioPlayMuteSound: adopt(\.audioPlayMuteSound, from: stored)
+        case .audioShowMicMutedBadge: adopt(\.audioShowMicMutedBadge, from: stored)
+        case .audioMicBadgeCorner: adopt(\.audioMicBadgeCorner, from: stored)
+        case .audioUnmuteMicOnQuit: adopt(\.audioUnmuteMicOnQuit, from: stored)
+        case .audioPreventBluetoothMicHijack: adopt(\.audioPreventBluetoothMicHijack, from: stored)
+        case .audioPinSystemAlertsToBuiltIn: adopt(\.audioPinSystemAlertsToBuiltIn, from: stored)
+        case .audioPinnedSystemAlertUID: adopt(\.audioPinnedSystemAlertUID, from: stored)
+        case .audioAutoSwitchOutput: adopt(\.audioAutoSwitchOutput, from: stored)
+        case .audioAutoSwitchInput: adopt(\.audioAutoSwitchInput, from: stored)
+        case .audioOutputPriorityUIDs: adopt(\.audioOutputPriorityUIDs, from: stored)
+        case .audioInputPriorityUIDs: adopt(\.audioInputPriorityUIDs, from: stored)
+        case .audioFavoriteOutputUIDs: adopt(\.audioFavoriteOutputUIDs, from: stored)
+        case .audioHiddenDeviceUIDs: adopt(\.audioHiddenDeviceUIDs, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1653,5 +1739,35 @@ final class AppSettings {
             .flatMap(ShelfImageResizePreset.init(rawValue:)) ?? .width1280
         folderRulesEnabled = defaults.bool(forKey: Key.folderRulesEnabled.rawValue)
         folderRulesPaused = defaults.bool(forKey: Key.folderRulesPaused.rawValue)
+        audioEnabled = defaults.bool(forKey: Key.audioEnabled.rawValue)
+        audioMenuBarStyle =
+            defaults.string(forKey: Key.audioMenuBarStyle.rawValue)
+            .flatMap(AudioMenuBarStyle.init(rawValue:)) ?? .unified
+        audioMicMuteMode =
+            defaults.string(forKey: Key.audioMicMuteMode.rawValue)
+            .flatMap(AudioMicMuteMode.init(rawValue:)) ?? .toggle
+        audioPlayMuteSound =
+            defaults.object(forKey: Key.audioPlayMuteSound.rawValue) as? Bool ?? true
+        audioShowMicMutedBadge = defaults.bool(forKey: Key.audioShowMicMutedBadge.rawValue)
+        audioMicBadgeCorner =
+            defaults.string(forKey: Key.audioMicBadgeCorner.rawValue)
+            .flatMap(AudioBadgeCorner.init(rawValue:)) ?? .topRight
+        audioUnmuteMicOnQuit =
+            defaults.object(forKey: Key.audioUnmuteMicOnQuit.rawValue) as? Bool ?? true
+        audioPreventBluetoothMicHijack =
+            defaults.object(forKey: Key.audioPreventBluetoothMicHijack.rawValue) as? Bool ?? true
+        audioPinSystemAlertsToBuiltIn =
+            defaults.bool(forKey: Key.audioPinSystemAlertsToBuiltIn.rawValue)
+        audioPinnedSystemAlertUID = defaults.string(forKey: Key.audioPinnedSystemAlertUID.rawValue)
+        audioAutoSwitchOutput = defaults.bool(forKey: Key.audioAutoSwitchOutput.rawValue)
+        audioAutoSwitchInput = defaults.bool(forKey: Key.audioAutoSwitchInput.rawValue)
+        audioOutputPriorityUIDs =
+            defaults.stringArray(forKey: Key.audioOutputPriorityUIDs.rawValue) ?? []
+        audioInputPriorityUIDs =
+            defaults.stringArray(forKey: Key.audioInputPriorityUIDs.rawValue) ?? []
+        audioFavoriteOutputUIDs =
+            defaults.stringArray(forKey: Key.audioFavoriteOutputUIDs.rawValue) ?? []
+        audioHiddenDeviceUIDs =
+            defaults.stringArray(forKey: Key.audioHiddenDeviceUIDs.rawValue) ?? []
     }
 }

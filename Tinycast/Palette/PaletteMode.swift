@@ -39,6 +39,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case shelves
     case folderRulesActivity
     case folderRulesDedupe
+    case audioDevices
 
     var id: String { rawValue }
 
@@ -82,6 +83,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .shelves: return "tray.2.fill"
         case .folderRulesActivity: return "clock.arrow.circlepath"
         case .folderRulesDedupe: return "doc.on.doc.fill"
+        case .audioDevices: return "speaker.wave.2.fill"
         }
     }
     var placeholder: String {
@@ -124,6 +126,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .shelves: return String(localized: "Search shelves…")
         case .folderRulesActivity: return String(localized: "Search folder rules activity…")
         case .folderRulesDedupe: return String(localized: "Choose a folder or filter duplicates…")
+        case .audioDevices: return String(localized: "Search audio outputs and inputs…")
         }
     }
 }

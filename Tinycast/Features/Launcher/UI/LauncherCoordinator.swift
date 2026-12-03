@@ -354,6 +354,18 @@ final class LauncherCoordinator {
             core.folderRulesCoordinator.showDeduplicate()
         case .folderRulesActivity:
             core.folderRulesCoordinator.showActivity()
+        case .audioDevices:
+            core.audioCoordinator.showAudioDevices(filter: .all)
+        case .switchAudioOutput:
+            core.audioCoordinator.showAudioDevices(filter: .outputs)
+        case .switchAudioInput:
+            core.audioCoordinator.showAudioDevices(filter: .inputs)
+        case .toggleAudioMicMute:
+            core.audioCoordinator.handleMicHotKeyPressed()
+        case .toggleAudioOutputMute:
+            core.audioCoordinator.toggleOutputMute(showHUD: true)
+        case .cycleAudioOutput:
+            core.audioCoordinator.cycleFavoriteOutput()
         }
     }
 

@@ -89,6 +89,11 @@ extension SettingsTab {
             [.newShelf, .newShelfFromClipboard, .newShelfFromFinder, .showShelves, .closeAllShelves]
         case .folderRules:
             [.runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity]
+        case .audio:
+            [
+                .audioDevices, .switchAudioOutput, .switchAudioInput,
+                .toggleAudioMicMute, .toggleAudioOutputMute, .cycleAudioOutput
+            ]
         default: []
         }
     }

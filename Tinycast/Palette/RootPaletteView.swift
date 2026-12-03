@@ -163,6 +163,9 @@ struct RootPaletteView: View {
         case .folderRulesDedupe:
             return FolderRulesDedupeScreen(
                 coordinator: core.folderRulesCoordinator, query: vm.query)
+        case .audioDevices:
+            return AudioDevicesScreen(
+                coordinator: core.audioCoordinator, query: vm.query, select: { vm.selection = $0 })
         }
     }
 

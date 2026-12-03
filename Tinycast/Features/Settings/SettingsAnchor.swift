@@ -197,6 +197,12 @@ extension SettingsAnchor {
     static let folderRulesTrash = Self(tab: .folderRules, title: "Trash Management & Safety")
     static let folderRulesActivity = Self(tab: .folderRules, title: "Recent Activity")
     static let folderRulesCommands = Self(tab: .folderRules, title: "Commands")
+    static let audioEnable = Self(tab: .audio, title: "Audio")
+    static let audioCommands = Self(tab: .audio, title: "Commands")
+    static let audioMenuBar = Self(tab: .audio, title: "Menu Bar")
+    static let audioMicrophone = Self(tab: .audio, title: "Microphone & Mute")
+    static let audioPriority = Self(tab: .audio, title: "Priority & Auto-Switch")
+    static let audioDevices = Self(tab: .audio, title: "Devices & Favorites")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

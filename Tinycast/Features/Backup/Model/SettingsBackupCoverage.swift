@@ -328,6 +328,38 @@ enum SettingsBackupCoverage {
         AppSettingsKey.notchShowsTimerFinishedHUD.rawValue:
             "Notch preferences stay local until backup supports them.",
         AppSettingsKey.menuBarEnabled.rawValue:
-            "Menu bar monitoring and status-item manipulation are opt-in on this Mac; a backup must not enable them."
+            "Menu bar monitoring and status-item manipulation are opt-in on this Mac; a backup must not enable them.",
+        AppSettingsKey.audioEnabled.rawValue:
+            "CoreAudio monitoring and automatic device switching are opt-in on this Mac; a backup must not enable them.",
+        AppSettingsKey.audioMenuBarStyle.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioMicMuteMode.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioPlayMuteSound.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioShowMicMutedBadge.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioMicBadgeCorner.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioUnmuteMicOnQuit.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioPreventBluetoothMicHijack.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioPinSystemAlertsToBuiltIn.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioPinnedSystemAlertUID.rawValue:
+            "Names an audio device attached to this Mac.",
+        AppSettingsKey.audioAutoSwitchOutput.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioAutoSwitchInput.rawValue:
+            "Audio preferences stay local until backup supports them.",
+        AppSettingsKey.audioOutputPriorityUIDs.rawValue:
+            "Names audio output devices attached to this Mac.",
+        AppSettingsKey.audioInputPriorityUIDs.rawValue:
+            "Names audio input devices attached to this Mac.",
+        AppSettingsKey.audioFavoriteOutputUIDs.rawValue:
+            "Names audio output devices attached to this Mac.",
+        AppSettingsKey.audioHiddenDeviceUIDs.rawValue:
+            "Names audio devices attached to this Mac."
     ]
 }

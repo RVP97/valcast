@@ -258,6 +258,17 @@ enum SettingsFileSchema {
         case .shelfDefaultResizePreset: return bind(settings, \.shelfDefaultResizePreset)
         case .shelfCommands: return launcher.commandsBinding(for: key, owner: .shelf)
         case .folderRulesCommands: return launcher.commandsBinding(for: key, owner: .folderRules)
+        case .audioMenuBarStyle: return bind(settings, \.audioMenuBarStyle)
+        case .audioMicMuteMode: return bind(settings, \.audioMicMuteMode)
+        case .audioPlayMuteSound: return bind(settings, \.audioPlayMuteSound)
+        case .audioShowMicMutedBadge: return bind(settings, \.audioShowMicMutedBadge)
+        case .audioMicBadgeCorner: return bind(settings, \.audioMicBadgeCorner)
+        case .audioUnmuteMicOnQuit: return bind(settings, \.audioUnmuteMicOnQuit)
+        case .audioPreventBluetoothMicHijack: return bind(settings, \.audioPreventBluetoothMicHijack)
+        case .audioPinSystemAlertsToBuiltIn: return bind(settings, \.audioPinSystemAlertsToBuiltIn)
+        case .audioAutoSwitchOutput: return bind(settings, \.audioAutoSwitchOutput)
+        case .audioAutoSwitchInput: return bind(settings, \.audioAutoSwitchInput)
+        case .audioCommands: return launcher.commandsBinding(for: key, owner: .audio)
         }
     }
 
@@ -277,6 +288,9 @@ extension NotchNonNotchStyle: SettingsFileRawValue {}
 extension NotchHoverDelay: SettingsFileRawValue {}
 extension KeepAwakeMenuBarVisibility: SettingsFileRawValue {}
 extension KeepAwakeClickAction: SettingsFileRawValue {}
+extension AudioMenuBarStyle: SettingsFileRawValue {}
+extension AudioMicMuteMode: SettingsFileRawValue {}
+extension AudioBadgeCorner: SettingsFileRawValue {}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {
