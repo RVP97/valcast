@@ -89,6 +89,8 @@ extension SettingsTab {
             [.newShelf, .newShelfFromClipboard, .newShelfFromFinder, .showShelves, .closeAllShelves]
         case .folderRules:
             [.runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity]
+        case .mouseScroll:
+            [.toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp]
         default: []
         }
     }

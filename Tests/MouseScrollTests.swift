@@ -72,7 +72,9 @@ struct MouseScrollTests {
 
     // MARK: - Physics
 
-    private static func simulateScroll(impulseY: Double, duration: Double, hz: Double) -> (total: Int, frames: Int, firstDelta: Int32) {
+    private static func simulateScroll(
+        impulseY: Double, duration: Double, hz: Double
+    ) -> (total: Int, frames: Int, firstDelta: Int32) {
         var engine = MouseScrollPhysicsEngine()
         engine.enqueue(impulseX: 0, impulseY: impulseY, durationSeconds: duration, consumedModifiers: false)
         var total = 0
@@ -319,7 +321,10 @@ struct MouseScrollTests {
             buttonNumber: 3, isDown: false, frontmostBundleID: "com.apple.Safari", config: config,
             activeRemappedButtons: &active
         )
-        check("button 3 triggers navigateBack and suppresses its matching up", backDown == .trigger(.navigateBack) && backUp == .suppress)
+        check(
+            "button 3 triggers navigateBack and suppresses its matching up",
+            backDown == .trigger(.navigateBack) && backUp == .suppress
+        )
         check("untracked button up passes through", strayUp == .passThrough)
 
         let forwardDown = MouseScrollPolicy.buttonDecision(
@@ -360,10 +365,16 @@ struct MouseScrollTests {
     private static func testPresetAndBounds() {
         var config = MouseScrollConfig()
         config.preset = .crisp
-        check("crisp preset resolves its tuned parameters", config.effectiveStepSize == 36 && config.effectiveDurationSeconds == 0.20)
+        check(
+            "crisp preset resolves its tuned parameters",
+            config.effectiveStepSize == 36 && config.effectiveDurationSeconds == 0.20
+        )
 
         config.preset = .fluid
-        check("fluid preset resolves its tuned parameters", config.effectiveStepSize == 64 && config.effectiveDurationSeconds == 0.46)
+        check(
+            "fluid preset resolves its tuned parameters",
+            config.effectiveStepSize == 64 && config.effectiveDurationSeconds == 0.46
+        )
 
         config.preset = .custom
         config.stepSize = 500

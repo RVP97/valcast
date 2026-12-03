@@ -87,6 +87,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case pauseFolderRules = "command:pause-folder-rules"
     case deduplicateFolder = "command:deduplicate-folder"
     case folderRulesActivity = "command:folder-rules-activity"
+    case toggleSmoothScrolling = "command:toggle-smooth-scrolling"
+    case toggleReverseMouseScroll = "command:toggle-reverse-mouse-scroll"
+    case pauseMouseScrollForFrontmostApp = "command:pause-mouse-scroll-for-frontmost-app"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -201,6 +204,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "Pause Folder Rules"
         case .deduplicateFolder: return "De-duplicate Folder…"
         case .folderRulesActivity: return "Folder Rules Activity"
+        case .toggleSmoothScrolling: return "Toggle Smooth Scrolling"
+        case .toggleReverseMouseScroll: return "Toggle Reverse Mouse Scroll"
+        case .pauseMouseScrollForFrontmostApp: return "Pause Mouse Scroll for Frontmost App"
         }
     }
 
@@ -286,6 +292,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "pause.circle.fill"
         case .deduplicateFolder: return "doc.on.doc.fill"
         case .folderRulesActivity: return "clock.arrow.circlepath"
+        case .toggleSmoothScrolling: return "computermouse.fill"
+        case .toggleReverseMouseScroll: return "arrow.up.arrow.down.circle.fill"
+        case .pauseMouseScrollForFrontmostApp: return "pause.circle.fill"
         }
     }
 
@@ -329,6 +338,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .blue
         case .runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity:
             return .blue
+        case .toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp:
+            return .mint
         }
     }
 

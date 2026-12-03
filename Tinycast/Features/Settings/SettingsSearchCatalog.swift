@@ -110,7 +110,7 @@ enum SettingsSearchCatalog {
         + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
-        + contacts + notch + menuBar + keepAwake + shelf + folderRules
+        + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -725,6 +725,60 @@ enum SettingsSearchCatalog {
         .init(
             group: .folderRulesCommands, "Commands",
             keywords: ["shortcut", "hotkey", "launcher", "pause", "run"])
+    ]
+
+    private static let mouseScroll: [SettingsSearchEntry] = [
+        .init(
+            pane: .mouseScroll,
+            keywords: ["mos", "linearmouse", "wheel", "smooth", "reverse", "natural", "inertia", "120hz"]),
+        .init(
+            .mouseScrollEnable, "Enable Mouse Scroll",
+            keywords: ["mouse", "wheel", "smooth", "reverse", "accessibility"]),
+        .init(
+            group: .mouseScrollCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher", "toggle", "pause"]),
+        .init(
+            .mouseScrollDirection, "Reverse vertical scroll",
+            keywords: ["natural", "invert", "direction", "trackpad", "wheel"]),
+        .init(
+            .mouseScrollDirection, "Reverse horizontal scroll",
+            keywords: ["invert", "tilt", "horizontal", "direction"]),
+        .init(
+            .mouseScrollSmooth, "Smooth scrolling",
+            keywords: ["mos", "120hz", "promotion", "interpolation", "glide"]),
+        .init(
+            .mouseScrollSmooth, "Feel preset",
+            keywords: ["crisp", "balanced", "fluid", "custom"]),
+        .init(
+            .mouseScrollSmooth, "Step size",
+            keywords: ["distance", "pixels", "notch", "speed"]),
+        .init(
+            .mouseScrollSmooth, "Smoothness",
+            keywords: ["duration", "inertia", "decay", "glide"]),
+        .init(
+            .mouseScrollSmooth, "Rapid-scroll acceleration",
+            keywords: ["accelerate", "flick", "fast", "curve"]),
+        .init(
+            .mouseScrollModifiers, "Horizontal scroll",
+            keywords: ["shift", "pan", "sideways", "modifier"]),
+        .init(
+            .mouseScrollModifiers, "Speed boost",
+            keywords: ["option", "dash", "fast", "accelerate", "modifier"]),
+        .init(
+            .mouseScrollModifiers, "Boost multiplier",
+            keywords: ["speed", "multiplier", "factor"]),
+        .init(
+            .mouseScrollModifiers, "Bypass Mouse Scroll",
+            keywords: ["command", "zoom", "raw", "disable", "modifier"]),
+        .init(
+            .mouseScrollButtons, "Side buttons",
+            keywords: ["back", "forward", "thumb", "button 4", "button 5"]),
+        .init(
+            .mouseScrollButtons, "Middle click",
+            keywords: ["wheel click", "close tab", "new tab", "button 3"]),
+        .init(
+            .mouseScrollExceptions, "Exception mode",
+            keywords: ["blocklist", "allowlist", "exclude", "games", "cad", "per-app"])
     ]
 
     private static let colorPicker: [SettingsSearchEntry] = [

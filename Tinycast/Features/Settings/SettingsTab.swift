@@ -5,7 +5,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes, calendar, emoji,
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
         browser, screenCapture
-    case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules
+    case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules, mouseScroll
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -52,6 +52,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .keepAwake: "keep-awake"
         case .shelf: "shelf"
         case .folderRules: "folder-rules"
+        case .mouseScroll: "mouse-scroll"
         }
     }
 
@@ -92,6 +93,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .keepAwake: return String(localized: "Keep Awake")
         case .shelf: return String(localized: "Shelf")
         case .folderRules: return String(localized: "Folder Rules")
+        case .mouseScroll: return String(localized: "Mouse Scroll")
         }
     }
 
@@ -132,6 +134,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .keepAwake: return "cup.and.heat.waves.fill"
         case .shelf: return "tray.2.fill"
         case .folderRules: return "folder.badge.gearshape"
+        case .mouseScroll: return "computermouse.fill"
         }
     }
 
@@ -160,6 +163,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .keepAwake: return .orange
         case .shelf: return .blue
         case .folderRules: return .blue
+        case .mouseScroll: return .mint
         }
     }
 }
@@ -193,7 +197,7 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
                 .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf,
-                .folderRules
+                .folderRules, .mouseScroll
             ]
         case .advanced: return [.backup, .about]
         }

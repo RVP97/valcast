@@ -296,6 +296,8 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var folderRulesCoordinator = FolderRulesCoordinator(
         store: folderRulesStore, settings: settings, appIndex: appIndex,
         paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var mouseScrollCoordinator = MouseScrollCoordinator(
+        settings: settings, appIndex: appIndex, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -422,6 +424,7 @@ final class AppCore {
             keepAwakeCoordinator.start()
             shelfCoordinator.applyEnabled()
             folderRulesCoordinator.applyEnabled()
+            mouseScrollCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -764,6 +767,7 @@ final class AppCore {
             if settings.notchEnabled { notchCoordinator.prepareForTermination() }
             if settings.menuBarEnabled { menuBarCoordinator.prepareForTermination() }
             folderRulesCoordinator.prepareForTermination()
+            mouseScrollCoordinator.prepareForTermination()
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1001,6 +1005,25 @@ final class AppCore {
                 _ = $0.folderRulesEnabled
                 _ = $0.folderRulesPaused
             }, reproject: { $0.folderRulesCoordinator.applyEnabled() })
+        track({ _ = $0.mouseScrollEnabled }, reproject: { $0.mouseScrollCoordinator.applyEnabled() })
+        track(
+            {
+                _ = $0.mouseScrollSmoothEnabled
+                _ = $0.mouseScrollReverseVertical
+                _ = $0.mouseScrollReverseHorizontal
+                _ = $0.mouseScrollPreset
+                _ = $0.mouseScrollStepSize
+                _ = $0.mouseScrollDurationMs
+                _ = $0.mouseScrollAccelerationPercent
+                _ = $0.mouseScrollHorizontalModifier
+                _ = $0.mouseScrollBoostModifier
+                _ = $0.mouseScrollBoostMultiplier
+                _ = $0.mouseScrollBypassModifier
+                _ = $0.mouseScrollSideButtons
+                _ = $0.mouseScrollMiddleClickAction
+                _ = $0.mouseScrollExceptionMode
+                _ = $0.mouseScrollAppRules
+            }, reproject: { $0.mouseScrollCoordinator.applyConfiguration() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

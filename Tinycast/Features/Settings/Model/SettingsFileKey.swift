@@ -192,6 +192,22 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case shelfDefaultResizePreset = "shelf.defaultResizePreset"
     case shelfCommands = "shelf.commands"
     case folderRulesCommands = "folderRules.commands"
+    case mouseScrollSmoothEnabled = "mouseScroll.smoothEnabled"
+    case mouseScrollReverseVertical = "mouseScroll.reverseVertical"
+    case mouseScrollReverseHorizontal = "mouseScroll.reverseHorizontal"
+    case mouseScrollPreset = "mouseScroll.preset"
+    case mouseScrollStepSize = "mouseScroll.stepSize"
+    case mouseScrollDurationMs = "mouseScroll.durationMs"
+    case mouseScrollAccelerationPercent = "mouseScroll.accelerationPercent"
+    case mouseScrollHorizontalModifier = "mouseScroll.horizontalModifier"
+    case mouseScrollBoostModifier = "mouseScroll.boostModifier"
+    case mouseScrollBoostMultiplier = "mouseScroll.boostMultiplier"
+    case mouseScrollBypassModifier = "mouseScroll.bypassModifier"
+    case mouseScrollSideButtons = "mouseScroll.sideButtons"
+    case mouseScrollMiddleClickAction = "mouseScroll.middleClickAction"
+    case mouseScrollExceptionMode = "mouseScroll.exceptionMode"
+    case mouseScrollAppRules = "mouseScroll.appRules"
+    case mouseScrollCommands = "mouseScroll.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

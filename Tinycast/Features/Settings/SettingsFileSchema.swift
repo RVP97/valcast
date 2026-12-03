@@ -258,6 +258,35 @@ enum SettingsFileSchema {
         case .shelfDefaultResizePreset: return bind(settings, \.shelfDefaultResizePreset)
         case .shelfCommands: return launcher.commandsBinding(for: key, owner: .shelf)
         case .folderRulesCommands: return launcher.commandsBinding(for: key, owner: .folderRules)
+        case .mouseScrollSmoothEnabled: return bind(settings, \.mouseScrollSmoothEnabled)
+        case .mouseScrollReverseVertical: return bind(settings, \.mouseScrollReverseVertical)
+        case .mouseScrollReverseHorizontal: return bind(settings, \.mouseScrollReverseHorizontal)
+        case .mouseScrollPreset: return bind(settings, \.mouseScrollPreset)
+        case .mouseScrollStepSize:
+            return bind(settings, \.mouseScrollStepSize) {
+                MouseScrollBounds.stepSizeRange.contains($0) ? $0 : nil
+            }
+        case .mouseScrollDurationMs:
+            return bind(settings, \.mouseScrollDurationMs) {
+                MouseScrollBounds.durationMsRange.contains($0) ? $0 : nil
+            }
+        case .mouseScrollAccelerationPercent:
+            return bind(settings, \.mouseScrollAccelerationPercent) {
+                MouseScrollBounds.accelerationPercentRange.contains($0) ? $0 : nil
+            }
+        case .mouseScrollHorizontalModifier: return bind(settings, \.mouseScrollHorizontalModifier)
+        case .mouseScrollBoostModifier: return bind(settings, \.mouseScrollBoostModifier)
+        case .mouseScrollBoostMultiplier:
+            return bind(settings, \.mouseScrollBoostMultiplier) {
+                MouseScrollBounds.boostMultiplierRange.contains($0) ? $0 : nil
+            }
+        case .mouseScrollBypassModifier: return bind(settings, \.mouseScrollBypassModifier)
+        case .mouseScrollSideButtons: return bind(settings, \.mouseScrollSideButtons)
+        case .mouseScrollMiddleClickAction: return bind(settings, \.mouseScrollMiddleClickAction)
+        case .mouseScrollExceptionMode: return bind(settings, \.mouseScrollExceptionMode)
+        case .mouseScrollAppRules:
+            return bind(settings, \.mouseScrollAppRules) { MouseScrollBounds.sanitizedRules($0) }
+        case .mouseScrollCommands: return launcher.commandsBinding(for: key, owner: .mouseScroll)
         }
     }
 
@@ -277,6 +306,33 @@ extension NotchNonNotchStyle: SettingsFileRawValue {}
 extension NotchHoverDelay: SettingsFileRawValue {}
 extension KeepAwakeMenuBarVisibility: SettingsFileRawValue {}
 extension KeepAwakeClickAction: SettingsFileRawValue {}
+extension MouseScrollPreset: SettingsFileRawValue {}
+extension MouseScrollModifier: SettingsFileRawValue {}
+extension MouseScrollExceptionMode: SettingsFileRawValue {}
+extension MouseScrollExceptionScope: SettingsFileRawValue {}
+extension MouseScrollSideButtonMode: SettingsFileRawValue {}
+extension MouseScrollMiddleClickAction: SettingsFileRawValue {}
+
+extension MouseScrollAppRule: SettingsFileValue {
+    init?(settingsJSON: SettingsFileJSON) {
+        guard let bundleID = settingsJSON["bundleID"]?.string, !bundleID.isEmpty else { return nil }
+        let scope: MouseScrollExceptionScope
+        if let rawScope = settingsJSON["scope"] {
+            guard let parsed = MouseScrollExceptionScope(settingsJSON: rawScope) else { return nil }
+            scope = parsed
+        } else {
+            scope = .all
+        }
+        self.init(bundleID: bundleID, scope: scope)
+    }
+
+    var settingsJSON: SettingsFileJSON {
+        .object([
+            "bundleID": .string(bundleID),
+            "scope": scope.settingsJSON
+        ])
+    }
+}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

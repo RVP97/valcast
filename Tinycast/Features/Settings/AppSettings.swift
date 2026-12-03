@@ -1049,6 +1049,98 @@ final class AppSettings {
         didSet { defaults.set(folderRulesPaused, forKey: Key.folderRulesPaused.rawValue) }
     }
 
+    /// Consent as well as a switch: no event tap or display link exists while it is off.
+    var mouseScrollEnabled: Bool {
+        didSet { defaults.set(mouseScrollEnabled, forKey: Key.mouseScrollEnabled.rawValue) }
+    }
+
+    var mouseScrollSmoothEnabled: Bool {
+        didSet { defaults.set(mouseScrollSmoothEnabled, forKey: Key.mouseScrollSmoothEnabled.rawValue) }
+    }
+
+    var mouseScrollReverseVertical: Bool {
+        didSet { defaults.set(mouseScrollReverseVertical, forKey: Key.mouseScrollReverseVertical.rawValue) }
+    }
+
+    var mouseScrollReverseHorizontal: Bool {
+        didSet { defaults.set(mouseScrollReverseHorizontal, forKey: Key.mouseScrollReverseHorizontal.rawValue) }
+    }
+
+    var mouseScrollPreset: MouseScrollPreset {
+        didSet { defaults.set(mouseScrollPreset.rawValue, forKey: Key.mouseScrollPreset.rawValue) }
+    }
+
+    var mouseScrollStepSize: Int {
+        didSet { defaults.set(mouseScrollStepSize, forKey: Key.mouseScrollStepSize.rawValue) }
+    }
+
+    var mouseScrollDurationMs: Int {
+        didSet { defaults.set(mouseScrollDurationMs, forKey: Key.mouseScrollDurationMs.rawValue) }
+    }
+
+    var mouseScrollAccelerationPercent: Int {
+        didSet {
+            defaults.set(
+                mouseScrollAccelerationPercent, forKey: Key.mouseScrollAccelerationPercent.rawValue)
+        }
+    }
+
+    var mouseScrollHorizontalModifier: MouseScrollModifier {
+        didSet {
+            defaults.set(
+                mouseScrollHorizontalModifier.rawValue,
+                forKey: Key.mouseScrollHorizontalModifier.rawValue)
+        }
+    }
+
+    var mouseScrollBoostModifier: MouseScrollModifier {
+        didSet {
+            defaults.set(
+                mouseScrollBoostModifier.rawValue, forKey: Key.mouseScrollBoostModifier.rawValue)
+        }
+    }
+
+    var mouseScrollBoostMultiplier: Int {
+        didSet { defaults.set(mouseScrollBoostMultiplier, forKey: Key.mouseScrollBoostMultiplier.rawValue) }
+    }
+
+    var mouseScrollBypassModifier: MouseScrollModifier {
+        didSet {
+            defaults.set(
+                mouseScrollBypassModifier.rawValue, forKey: Key.mouseScrollBypassModifier.rawValue)
+        }
+    }
+
+    var mouseScrollSideButtons: MouseScrollSideButtonMode {
+        didSet {
+            defaults.set(
+                mouseScrollSideButtons.rawValue, forKey: Key.mouseScrollSideButtons.rawValue)
+        }
+    }
+
+    var mouseScrollMiddleClickAction: MouseScrollMiddleClickAction {
+        didSet {
+            defaults.set(
+                mouseScrollMiddleClickAction.rawValue,
+                forKey: Key.mouseScrollMiddleClickAction.rawValue)
+        }
+    }
+
+    var mouseScrollExceptionMode: MouseScrollExceptionMode {
+        didSet {
+            defaults.set(
+                mouseScrollExceptionMode.rawValue, forKey: Key.mouseScrollExceptionMode.rawValue)
+        }
+    }
+
+    var mouseScrollAppRules: [MouseScrollAppRule] {
+        didSet {
+            if let data = try? JSONEncoder().encode(mouseScrollAppRules) {
+                defaults.set(data, forKey: Key.mouseScrollAppRules.rawValue)
+            }
+        }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -1236,6 +1328,22 @@ final class AppSettings {
         case .shelfDefaultResizePreset: adopt(\.shelfDefaultResizePreset, from: stored)
         case .folderRulesEnabled: adopt(\.folderRulesEnabled, from: stored)
         case .folderRulesPaused: adopt(\.folderRulesPaused, from: stored)
+        case .mouseScrollEnabled: adopt(\.mouseScrollEnabled, from: stored)
+        case .mouseScrollSmoothEnabled: adopt(\.mouseScrollSmoothEnabled, from: stored)
+        case .mouseScrollReverseVertical: adopt(\.mouseScrollReverseVertical, from: stored)
+        case .mouseScrollReverseHorizontal: adopt(\.mouseScrollReverseHorizontal, from: stored)
+        case .mouseScrollPreset: adopt(\.mouseScrollPreset, from: stored)
+        case .mouseScrollStepSize: adopt(\.mouseScrollStepSize, from: stored)
+        case .mouseScrollDurationMs: adopt(\.mouseScrollDurationMs, from: stored)
+        case .mouseScrollAccelerationPercent: adopt(\.mouseScrollAccelerationPercent, from: stored)
+        case .mouseScrollHorizontalModifier: adopt(\.mouseScrollHorizontalModifier, from: stored)
+        case .mouseScrollBoostModifier: adopt(\.mouseScrollBoostModifier, from: stored)
+        case .mouseScrollBoostMultiplier: adopt(\.mouseScrollBoostMultiplier, from: stored)
+        case .mouseScrollBypassModifier: adopt(\.mouseScrollBypassModifier, from: stored)
+        case .mouseScrollSideButtons: adopt(\.mouseScrollSideButtons, from: stored)
+        case .mouseScrollMiddleClickAction: adopt(\.mouseScrollMiddleClickAction, from: stored)
+        case .mouseScrollExceptionMode: adopt(\.mouseScrollExceptionMode, from: stored)
+        case .mouseScrollAppRules: adopt(\.mouseScrollAppRules, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1653,5 +1761,53 @@ final class AppSettings {
             .flatMap(ShelfImageResizePreset.init(rawValue:)) ?? .width1280
         folderRulesEnabled = defaults.bool(forKey: Key.folderRulesEnabled.rawValue)
         folderRulesPaused = defaults.bool(forKey: Key.folderRulesPaused.rawValue)
+        mouseScrollEnabled = defaults.bool(forKey: Key.mouseScrollEnabled.rawValue)
+        mouseScrollSmoothEnabled =
+            defaults.object(forKey: Key.mouseScrollSmoothEnabled.rawValue) as? Bool ?? true
+        mouseScrollReverseVertical =
+            defaults.object(forKey: Key.mouseScrollReverseVertical.rawValue) as? Bool ?? true
+        mouseScrollReverseHorizontal = defaults.bool(forKey: Key.mouseScrollReverseHorizontal.rawValue)
+        mouseScrollPreset =
+            defaults.string(forKey: Key.mouseScrollPreset.rawValue)
+            .flatMap(MouseScrollPreset.init(rawValue:)) ?? .balanced
+        let savedMouseScrollStep = defaults.object(forKey: Key.mouseScrollStepSize.rawValue) as? Int
+        mouseScrollStepSize = MouseScrollBounds.clampedStepSize(
+            savedMouseScrollStep ?? MouseScrollPreset.balanced.defaultStepSize)
+        let savedMouseScrollDuration = defaults.object(forKey: Key.mouseScrollDurationMs.rawValue) as? Int
+        mouseScrollDurationMs = MouseScrollBounds.clampedDurationMs(
+            savedMouseScrollDuration ?? MouseScrollPreset.balanced.defaultDurationMs)
+        let savedMouseScrollAccel =
+            defaults.object(forKey: Key.mouseScrollAccelerationPercent.rawValue) as? Int
+        mouseScrollAccelerationPercent = MouseScrollBounds.clampedAccelerationPercent(
+            savedMouseScrollAccel ?? MouseScrollPreset.balanced.defaultAccelerationPercent)
+        mouseScrollHorizontalModifier =
+            defaults.string(forKey: Key.mouseScrollHorizontalModifier.rawValue)
+            .flatMap(MouseScrollModifier.init(rawValue:)) ?? .shift
+        mouseScrollBoostModifier =
+            defaults.string(forKey: Key.mouseScrollBoostModifier.rawValue)
+            .flatMap(MouseScrollModifier.init(rawValue:)) ?? .option
+        let savedMouseScrollBoost =
+            defaults.object(forKey: Key.mouseScrollBoostMultiplier.rawValue) as? Int
+        mouseScrollBoostMultiplier = MouseScrollBounds.clampedBoostMultiplier(
+            savedMouseScrollBoost ?? 3)
+        mouseScrollBypassModifier =
+            defaults.string(forKey: Key.mouseScrollBypassModifier.rawValue)
+            .flatMap(MouseScrollModifier.init(rawValue:)) ?? .command
+        mouseScrollSideButtons =
+            defaults.string(forKey: Key.mouseScrollSideButtons.rawValue)
+            .flatMap(MouseScrollSideButtonMode.init(rawValue:)) ?? .disabled
+        mouseScrollMiddleClickAction =
+            defaults.string(forKey: Key.mouseScrollMiddleClickAction.rawValue)
+            .flatMap(MouseScrollMiddleClickAction.init(rawValue:)) ?? .native
+        mouseScrollExceptionMode =
+            defaults.string(forKey: Key.mouseScrollExceptionMode.rawValue)
+            .flatMap(MouseScrollExceptionMode.init(rawValue:)) ?? .blocklist
+        if let ruleData = defaults.data(forKey: Key.mouseScrollAppRules.rawValue),
+            let decoded = try? JSONDecoder().decode([MouseScrollAppRule].self, from: ruleData)
+        {
+            mouseScrollAppRules = MouseScrollBounds.sanitizedRules(decoded)
+        } else {
+            mouseScrollAppRules = []
+        }
     }
 }

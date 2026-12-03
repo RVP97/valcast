@@ -51,7 +51,8 @@ enum DeepLinkConsentPolicy {
             .keepAwakeIndefinitely, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours,
             .keepAwakeWhileDownloading, .toggleKeepAwakeClosedLid, .turnOffKeepAwake,
             .newShelfFromClipboard, .newShelfFromFinder,
-            .closeAllShelves, .runFolderRulesNow, .pauseFolderRules:
+            .closeAllShelves, .runFolderRulesNow, .pauseFolderRules,
+            .toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,

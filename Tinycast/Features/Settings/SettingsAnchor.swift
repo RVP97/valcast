@@ -197,6 +197,13 @@ extension SettingsAnchor {
     static let folderRulesTrash = Self(tab: .folderRules, title: "Trash Management & Safety")
     static let folderRulesActivity = Self(tab: .folderRules, title: "Recent Activity")
     static let folderRulesCommands = Self(tab: .folderRules, title: "Commands")
+    static let mouseScrollEnable = Self(tab: .mouseScroll, title: "Mouse Scroll")
+    static let mouseScrollCommands = Self(tab: .mouseScroll, title: "Commands")
+    static let mouseScrollDirection = Self(tab: .mouseScroll, title: "Scroll Direction")
+    static let mouseScrollSmooth = Self(tab: .mouseScroll, title: "Smooth Scrolling")
+    static let mouseScrollModifiers = Self(tab: .mouseScroll, title: "Modifier Keys")
+    static let mouseScrollButtons = Self(tab: .mouseScroll, title: "Mouse Buttons")
+    static let mouseScrollExceptions = Self(tab: .mouseScroll, title: "Per-App Exceptions")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

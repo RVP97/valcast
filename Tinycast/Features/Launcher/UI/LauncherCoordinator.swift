@@ -354,6 +354,15 @@ final class LauncherCoordinator {
             core.folderRulesCoordinator.showDeduplicate()
         case .folderRulesActivity:
             core.folderRulesCoordinator.showActivity()
+        case .toggleSmoothScrolling:
+            dismissPalette()
+            core.mouseScrollCoordinator.toggleSmoothScrolling()
+        case .toggleReverseMouseScroll:
+            dismissPalette()
+            core.mouseScrollCoordinator.toggleReverseScroll()
+        case .pauseMouseScrollForFrontmostApp:
+            dismissPalette()
+            core.mouseScrollCoordinator.toggleFrontmostAppPause()
         }
     }
 

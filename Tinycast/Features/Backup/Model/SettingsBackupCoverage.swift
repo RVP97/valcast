@@ -153,6 +153,38 @@ enum SettingsBackupCoverage {
             "Doubles as consent to watch and modify local folders; an import must not arm it.",
         AppSettingsKey.folderRulesPaused.rawValue:
             "Pause state applies only to the active watchers on this Mac.",
+        AppSettingsKey.mouseScrollEnabled.rawValue:
+            "Doubles as consent to intercept global mouse events; an import must not switch it on.",
+        AppSettingsKey.mouseScrollSmoothEnabled.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollReverseVertical.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollReverseHorizontal.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollPreset.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollStepSize.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollDurationMs.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollAccelerationPercent.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollHorizontalModifier.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollBoostModifier.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollBoostMultiplier.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollBypassModifier.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollSideButtons.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollMiddleClickAction.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollExceptionMode.rawValue:
+            "Mouse Scroll preferences stay local until backup supports them.",
+        AppSettingsKey.mouseScrollAppRules.rawValue:
+            "Mouse Scroll exceptions reference apps installed on this Mac.",
         AppSettingsKey.browserTabsShowInLauncher.rawValue:
             "Launcher switches added with Browser and Contacts stay local until backup supports them.",
         AppSettingsKey.contactsShowInLauncher.rawValue:
