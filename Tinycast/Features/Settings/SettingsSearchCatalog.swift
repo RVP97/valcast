@@ -127,6 +127,9 @@ enum SettingsSearchCatalog {
             .generalGeneral, "Show in menu bar",
             keywords: ["menubar", "status item", "icon", "hide"]),
         .init(
+            .generalGeneral, "Show in Dock",
+            keywords: ["dock", "icon", "hide", "menubar", "accessory"]),
+        .init(
             .generalGeneral, "Automatically check for updates",
             keywords: ["software", "update", "automatic", "disable", "popup"]),
         .init(

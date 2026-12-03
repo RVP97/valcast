@@ -509,6 +509,7 @@ final class AppCore {
         chatPresets.load()
         if settings.calendarEnabled { calendarStore.start() }
         track({ _ = $0.snippetsEnabled }, reproject: { $0.applySnippetsStoreEnabled() })
+        track({ _ = $0.showInDock }, reproject: { $0.applyDockIconPolicy() })
         let mainApp = MainAppLink(link: link, mirror: makeSharedStateMirror, core: self)
         self.mainApp = mainApp
         hotKeys.onBindingEdit = { [weak mainApp] action, binding in
@@ -532,6 +533,7 @@ final class AppCore {
         applyAppearance()
         applyMotion()
         applyIconStyle()
+        applyDockIconPolicy()
         observeEffectiveAppearance()
         appIndex.start(settings: settings)
         Task { await appIndex.refresh() }
@@ -914,6 +916,7 @@ final class AppCore {
         track(
             { _ = $0.quickActionsEnabled },
             reproject: { $0.quickActionCoordinator.applyEnabled() })
+        track({ _ = $0.showInDock }, reproject: { $0.applyDockIconPolicy() })
         track({ _ = $0.calendarEnabled }, reproject: { $0.calendarCoordinator.applyEnabled() })
         track({ _ = $0.contactsEnabled }, reproject: { $0.contactsCoordinator.applyEnabled() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
@@ -989,6 +992,19 @@ final class AppCore {
 
     private func applyIconStyle() {
         IconCache.style.tilesFollowSystem = settings.iconStyle == .system
+    }
+
+    private func applyDockIconPolicy() {
+        switch ProcessRole.current {
+        case .main:
+            activationPolicy.allowsDockIcon = settings.showInDock
+        case .settings:
+            let policy: NSApplication.ActivationPolicy = settings.showInDock ? .regular : .accessory
+            if NSApp.activationPolicy() != policy {
+                NSApp.setActivationPolicy(policy)
+                _ = settingsCoordinator.focusExisting()
+            }
+        }
     }
 
     private var isLanguagePending: Bool { settings.language.rawValue != launchLocalization }

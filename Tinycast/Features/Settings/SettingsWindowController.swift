@@ -13,9 +13,15 @@ final class SettingsWindowController {
 
     init(core: AppCore, onClose: @escaping () -> Void) {
         self.core = core
+        var dismissEditors: (() -> Void)?
         window = AppWindowController(
             title: String(localized: "Settings"), contentSize: Theme.Size.settingsWindow, resizable: true,
-            autosaveName: "SettingsWindow", activation: nil, onClose: onClose)
+            autosaveName: "SettingsWindow", activation: nil,
+            onClose: {
+                dismissEditors?()
+                onClose()
+            })
+        dismissEditors = { [weak self] in self?.editorPresenter?.dismissAll() }
     }
 
     /// A fresh window mounts on the request's tab; an open one navigates to it, recording history.

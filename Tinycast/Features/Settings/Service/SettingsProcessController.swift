@@ -21,6 +21,7 @@ final class SettingsProcessController {
     private var pendingShow: (id: UUID, request: SettingsRequest)?
     private var hasShown = false
     private var isClosing = false
+    private var closeWatchdog: Task<Void, Never>?
     private var stagedBackup: (preview: BackupPreview, staging: BackupStaging)?
 
     init(core: AppCore) {
@@ -28,8 +29,9 @@ final class SettingsProcessController {
     }
 
     func show(_ request: SettingsRequest) {
-        // Activate now so cooperative handoff to the Settings process is permitted.
+        // Activate and pre-yield now, before palette or menu dismissal hands focus away.
         NSApp.activate()
+        yieldActivationToBundle()
         if let link, !link.isOpen || isChildTerminated(link) {
             didClose(error: nil)
         }
@@ -105,11 +107,30 @@ final class SettingsProcessController {
             mirror?.flush()
             isClosing = true
             link?.send(.readyToClose)
+            scheduleCloseWatchdog()
         }
+    }
+
+    /// Reaps a Settings process that stalls during shutdown so reopening never wedges.
+    private func scheduleCloseWatchdog() {
+        closeWatchdog?.cancel()
+        let current = link
+        closeWatchdog = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(1500)) } catch { return }
+            guard let self, self.link === current, self.isClosing else { return }
+            current?.terminateChild()
+            self.didClose(error: nil)
+        }
+    }
+
+    private func yieldActivationToBundle() {
+        guard let bundleID = Bundle.main.bundleIdentifier else { return }
+        NSApp.yieldActivation(toApplicationWithBundleIdentifier: bundleID)
     }
 
     /// This app received the click or key that asked for Settings, so only it may pass focus on.
     private func activateSettings() {
+        yieldActivationToBundle()
         guard let pid = link?.childProcessIdentifier,
             let settings = NSRunningApplication(processIdentifier: pid)
         else { return }
@@ -129,6 +150,8 @@ final class SettingsProcessController {
     }
 
     private func didClose(error: Error?) {
+        closeWatchdog?.cancel()
+        closeWatchdog = nil
         let reopen = hasShown || isClosing ? pendingShow?.request : nil
         let showFailure = !isClosing && (error != nil || !hasShown)
         pendingShow = nil

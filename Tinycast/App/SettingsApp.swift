@@ -29,7 +29,7 @@ struct SettingsApp: App {
 final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
     /// Before any window: built first, one joins a fullscreen Space its menus never reach.
     func applicationWillFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.regular)
+        NSApp.setActivationPolicy(AppCore.shared.settings.showInDock ? .regular : .accessory)
         ProcessDisplayName.set(String(localized: "\(Bundle.main.appDisplayName) (Settings)"))
         UserDefaults.standard.set("WhenScrolling", forKey: "AppleShowScrollBars")
     }
@@ -38,11 +38,17 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
         AppCore.shared.startSettings()
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard AppCore.shared.mainApp?.isClosing != true else { return }
+        _ = AppCore.shared.settingsCoordinator.focusExisting()
+    }
+
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls { AppCore.shared.mainApp?.open(url) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard AppCore.shared.mainApp?.isClosing != true else { return false }
         AppCore.shared.settingsCoordinator.showSettings()
         return true
     }

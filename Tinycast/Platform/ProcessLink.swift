@@ -37,6 +37,10 @@ final class ProcessLink<Outgoing: Encodable & Sendable, Incoming: Decodable & Se
 
     var childProcessIdentifier: pid_t? { child?.processIdentifier }
 
+    func terminateChild() {
+        if let child, child.isRunning { child.terminate() }
+    }
+
     /// The child ends itself when the link closes.
     static func spawn(_ executable: URL, arguments: [String]) throws -> ProcessLink {
         let process = Process()

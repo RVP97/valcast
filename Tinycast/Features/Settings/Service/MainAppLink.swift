@@ -17,13 +17,18 @@ final class MainAppLink {
 
     private enum CloseState {
         case open
-        case waiting((() -> Void)?)
+        case waiting((@MainActor () -> Void)?)
         case ready
     }
 
     @ObservationIgnored private var calls: [UUID: PendingCall] = [:]
     @ObservationIgnored private var closeTimeout: Task<Void, Never>?
     @ObservationIgnored private var closeState = CloseState.open
+
+    var isClosing: Bool {
+        if case .open = closeState { return false }
+        return true
+    }
 
     private var acceptsRequests: Bool {
         guard case .open = closeState else { return false }
@@ -151,7 +156,7 @@ final class MainAppLink {
         }
     }
 
-    func prepareToClose(_ completion: @escaping () -> Void) -> Bool {
+    func prepareToClose(_ completion: @escaping @MainActor () -> Void) -> Bool {
         guard link.isOpen else { return false }
         beginClosing()
         guard case .waiting(let registered) = closeState else { return false }
@@ -164,7 +169,13 @@ final class MainAppLink {
         closeState = .ready
         closeTimeout?.cancel()
         closeTimeout = nil
-        completion?()
+        if let completion {
+            RunLoop.main.perform(inModes: [.common]) {
+                MainActor.assumeIsolated { completion() }
+            }
+        } else {
+            core.terminate()
+        }
     }
 
     private func receive(_ message: SettingsWire.ToSettings) {

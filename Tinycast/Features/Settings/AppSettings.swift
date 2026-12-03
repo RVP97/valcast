@@ -166,6 +166,10 @@ final class AppSettings {
         didSet { defaults.set(showInMenuBar, forKey: Key.showInMenuBar.rawValue) }
     }
 
+    var showInDock: Bool {
+        didSet { defaults.set(showInDock, forKey: Key.showInDock.rawValue) }
+    }
+
     var automaticallyCheckForUpdates: Bool {
         didSet {
             defaults.set(
@@ -825,6 +829,7 @@ final class AppSettings {
         case .emojiSkinTone: adopt(\.emojiSkinTone, from: stored)
         case .emojiGridColumns: adopt(\.emojiGridColumns, from: stored)
         case .showInMenuBar: adopt(\.showInMenuBar, from: stored)
+        case .showInDock: adopt(\.showInDock, from: stored)
         case .automaticallyCheckForUpdates: adopt(\.automaticallyCheckForUpdates, from: stored)
         case .popToRootTimeout: adopt(\.popToRootTimeout, from: stored)
         case .escapeKeyBehavior: adopt(\.escapeKeyBehavior, from: stored)
@@ -985,6 +990,7 @@ final class AppSettings {
         showInMenuBar =
             defaults.object(forKey: Key.showInMenuBar.rawValue) == nil
             || defaults.bool(forKey: Key.showInMenuBar.rawValue)
+        showInDock = defaults.bool(forKey: Key.showInDock.rawValue)
         automaticallyCheckForUpdates =
             defaults.object(forKey: Key.automaticallyCheckForUpdates.rawValue) == nil
             || defaults.bool(forKey: Key.automaticallyCheckForUpdates.rawValue)

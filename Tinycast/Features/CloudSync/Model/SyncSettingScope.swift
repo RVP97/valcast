@@ -25,6 +25,7 @@ enum SyncSettingScope {
             .clipboardEnabled, .screenCaptureFolder:
             nil
         case .showInMenuBar: .showInMenuBar
+        case .showInDock: .otherSettings
         case .appearance, .animationsEnabled, .iconStyle: .appearance
         case .interfaceSize: .interfaceSize
         case .compactMode, .compactBarCommands: .windowMode
