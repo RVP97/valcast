@@ -1,5 +1,13 @@
 import AppKit
+import ImageIO
 import OSLog
+
+/// Dominant vibrant accent sampled from the active album artwork for ambient glow and visualizer tint.
+struct NotchArtworkTint: Equatable, Sendable {
+    let red: Double
+    let green: Double
+    let blue: Double
+}
 
 /// Reads and controls Music and Spotify via AppleScript; zero timers when closed and idle.
 @MainActor
@@ -7,6 +15,7 @@ import OSLog
 final class NotchNowPlayingService {
     private(set) var track: NotchNowPlayingTrack?
     private(set) var artwork: NSImage?
+    private(set) var artworkTint: NotchArtworkTint?
     private(set) var needsAutomation: NotchMediaPlayer?
     private(set) var runningPlayers: [NotchMediaPlayer] = []
 
@@ -55,6 +64,7 @@ final class NotchNowPlayingService {
         artworkSession = nil
         artworkKey = nil
         artwork = nil
+        artworkTint = nil
         needsAutomation = nil
         runningPlayers = []
         if track != nil {
@@ -201,6 +211,7 @@ final class NotchNowPlayingService {
             artworkTask = nil
             artworkKey = nil
             artwork = nil
+            artworkTint = nil
             return
         }
         let key = next.trackKey
@@ -208,11 +219,13 @@ final class NotchNowPlayingService {
         artworkTask?.cancel()
         artworkKey = key
         artwork = nil
+        artworkTint = nil
         let session = activeArtworkSession()
         artworkTask = Task { [weak self] in
-            let data = await Self.fetchArtworkData(for: next, session: session)
+            let loaded = await Self.fetchArtwork(for: next, session: session)
             guard !Task.isCancelled, let self, self.isRunning, self.artworkKey == key else { return }
-            self.artwork = data.flatMap(NSImage.init(data:))
+            self.artwork = loaded.data.flatMap(NSImage.init(data:))
+            self.artworkTint = loaded.tint
         }
     }
 
@@ -282,6 +295,21 @@ final class NotchNowPlayingService {
             unauthorizedPlayer: found.isEmpty ? unauthorized : nil)
     }
 
+    private struct ArtworkPayload: Sendable {
+        let data: Data?
+        let tint: NotchArtworkTint?
+    }
+
+    @concurrent
+    private static func fetchArtwork(
+        for track: NotchNowPlayingTrack,
+        session: URLSession
+    ) async -> ArtworkPayload {
+        let data = await fetchArtworkData(for: track, session: session)
+        let tint = data.flatMap(extractAccentTint(from:))
+        return ArtworkPayload(data: data, tint: tint)
+    }
+
     @concurrent
     private static func fetchArtworkData(
         for track: NotchNowPlayingTrack,
@@ -301,6 +329,60 @@ final class NotchNowPlayingService {
             else { return nil }
             return data
         }
+    }
+
+    /// Downsamples artwork to 16×16 off-main and returns a saturation-weighted luminous accent.
+    private nonisolated static func extractAccentTint(from data: Data) -> NotchArtworkTint? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { return nil }
+        let side = 16
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        guard let context = CGContext(
+            data: &pixels,
+            width: side,
+            height: side,
+            bitsPerComponent: 8,
+            bytesPerRow: side * 4,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.interpolationQuality = .medium
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: side, height: side))
+
+        var weightedR = 0.0
+        var weightedG = 0.0
+        var weightedB = 0.0
+        var totalWeight = 0.0
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            let alpha = Double(pixels[index + 3]) / 255.0
+            guard alpha > 0.2 else { continue }
+            let r = Double(pixels[index]) / 255.0
+            let g = Double(pixels[index + 1]) / 255.0
+            let b = Double(pixels[index + 2]) / 255.0
+            let maxC = max(r, max(g, b))
+            let minC = min(r, min(g, b))
+            let sat = maxC > 0 ? (maxC - minC) / maxC : 0
+            // Favor saturated mid-bright hues so dark bezels still catch an ambient glow.
+            let weight = (0.15 + sat * sat * 2.4) * (0.25 + maxC * 0.75) * alpha
+            weightedR += r * weight
+            weightedG += g * weight
+            weightedB += b * weight
+            totalWeight += weight
+        }
+        guard totalWeight > 0 else { return nil }
+        var r = weightedR / totalWeight
+        var g = weightedG / totalWeight
+        var b = weightedB / totalWeight
+        let peak = max(r, max(g, b))
+        if peak > 0.02, peak < 0.78 {
+            let boost = 0.78 / peak
+            r = min(1, r * boost)
+            g = min(1, g * boost)
+            b = min(1, b * boost)
+        }
+        return NotchArtworkTint(red: r, green: g, blue: b)
     }
 
     @concurrent

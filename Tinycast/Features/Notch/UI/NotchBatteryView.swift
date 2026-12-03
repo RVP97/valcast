@@ -4,22 +4,22 @@ struct NotchBatteryView: View {
     let status: NotchBatteryStatus
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 16) {
             ZStack {
                 Circle()
-                    .stroke(.white.opacity(0.12), lineWidth: 5)
+                    .stroke(.white.opacity(0.12), lineWidth: 5.5)
                 Circle()
                     .trim(from: 0, to: CGFloat(status.percentage) / 100)
-                    .stroke(accentColor, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .stroke(accentColor, style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Image(systemName: status.symbolName)
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(accentColor)
             }
-            .frame(width: 56, height: 56)
+            .frame(width: 60, height: 60)
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if status.hasBattery {
                         Text(verbatim: "\(status.percentage)%")
                             .font(.title2.weight(.bold).monospacedDigit())
@@ -41,7 +41,21 @@ struct NotchBatteryView: View {
             }
             Spacer()
         }
-        .padding(.horizontal, 6)
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+            ZStack {
+                shape.fill(.white.opacity(0.05))
+                RadialGradient(
+                    colors: [accentColor.opacity(0.16), .clear],
+                    center: .leading,
+                    startRadius: 8,
+                    endRadius: 160)
+            }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(.white.opacity(0.09), lineWidth: 0.5))
+        }
     }
 
     private var accentColor: Color {

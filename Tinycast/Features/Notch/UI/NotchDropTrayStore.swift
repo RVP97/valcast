@@ -1,5 +1,82 @@
 import AppKit
 import Foundation
+import QuickLookThumbnailing
+
+/// Decoded QuickLook preview or fallback file icon for a staged Notch Drop Tray item.
+struct NotchDropThumbnail {
+    let image: NSImage
+    let isPreview: Bool
+}
+
+/// Bounded in-memory QuickLook thumbnail cache for Notch Drop Tray tiles, purged on clear or disable.
+@MainActor
+enum NotchDropThumbnailCache {
+    private final class Entry: NSObject {
+        let thumbnail: NotchDropThumbnail
+        init(_ thumbnail: NotchDropThumbnail) { self.thumbnail = thumbnail }
+    }
+
+    private static let cache: NSCache<NSString, Entry> = {
+        let store = NSCache<NSString, Entry>()
+        store.countLimit = 48
+        store.totalCostLimit = 8 * 1024 * 1024
+        return store
+    }()
+
+    private static let knownSizes: [Int] = [44, 56]
+
+    static func cached(for url: URL, pixelSize: CGFloat) -> NotchDropThumbnail? {
+        cache.object(forKey: key(for: url, pixelSize: Int(pixelSize)))?.thumbnail
+    }
+
+    static func load(for url: URL, pixelSize: CGFloat) async -> NotchDropThumbnail? {
+        let sizeKey = Int(pixelSize)
+        let cacheKey = key(for: url, pixelSize: sizeKey)
+        if let existing = cache.object(forKey: cacheKey) {
+            return existing.thumbnail
+        }
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let request = QLThumbnailGenerator.Request(
+            fileAt: url,
+            size: CGSize(width: pixelSize, height: pixelSize),
+            scale: 2,
+            representationTypes: .all)
+        let rendered = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
+        guard !Task.isCancelled else { return nil }
+
+        let result: NotchDropThumbnail
+        let cost: Int
+        if let rendered {
+            let cgImage = rendered.cgImage
+            let image = NSImage(
+                cgImage: cgImage,
+                size: NSSize(width: cgImage.width, height: cgImage.height))
+            result = NotchDropThumbnail(image: image, isPreview: rendered.type == .thumbnail)
+            cost = max(1, cgImage.bytesPerRow * cgImage.height)
+        } else {
+            result = NotchDropThumbnail(
+                image: NSWorkspace.shared.icon(forFile: url.path),
+                isPreview: false)
+            cost = sizeKey * sizeKey * 4
+        }
+        cache.setObject(Entry(result), forKey: cacheKey, cost: cost)
+        return result
+    }
+
+    static func remove(url: URL) {
+        for size in knownSizes {
+            cache.removeObject(forKey: key(for: url, pixelSize: size))
+        }
+    }
+
+    static func purge() {
+        cache.removeAllObjects()
+    }
+
+    private static func key(for url: URL, pixelSize: Int) -> NSString {
+        "\(url.standardizedFileURL.path)#\(pixelSize)" as NSString
+    }
+}
 
 /// Minimal self-contained drop tray; replaced when ShelfCoordinator is wired into NotchCoordinator.
 @MainActor
@@ -31,11 +108,15 @@ final class NotchDropTrayStore: NotchDropTarget {
     }
 
     func remove(id: UUID) {
+        if let removed = items.first(where: { $0.id == id }) {
+            NotchDropThumbnailCache.remove(url: removed.url)
+        }
         items.removeAll { $0.id == id }
     }
 
     func clear() {
         items.removeAll()
+        NotchDropThumbnailCache.purge()
     }
 
     func open(_ item: NotchDropItem) {

@@ -18,13 +18,21 @@ struct NotchTimersView: View {
                         .foregroundStyle(.white.opacity(0.85))
                     Spacer()
                 }
-            } else {
-                TimelineView(.periodic(from: .now, by: hasRunning ? 1 : 3600)) { timeline in
+            } else if hasRunning {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
                     let sorted = TimerOrder.sorted(coordinator.store.timers, at: timeline.date)
                     VStack(spacing: 5) {
                         ForEach(sorted.prefix(2)) { timer in
                             timerRow(timer, now: timeline.date)
                         }
+                    }
+                }
+            } else {
+                let now = Date()
+                let sorted = TimerOrder.sorted(coordinator.store.timers, at: now)
+                VStack(spacing: 5) {
+                    ForEach(sorted.prefix(2)) { timer in
+                        timerRow(timer, now: now)
                     }
                 }
             }
@@ -36,7 +44,7 @@ struct NotchTimersView: View {
                             coordinator.start(request)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NotchTactileButtonStyle())
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.white.opacity(0.88))
                     .padding(.horizontal, 10)
@@ -47,15 +55,20 @@ struct NotchTimersView: View {
                 Button("Custom…") {
                     coordinator.show()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NotchTactileButtonStyle())
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.white.opacity(0.65))
-                .padding(.horizontal, 8)
+                .foregroundStyle(.white.opacity(0.68))
+                .padding(.horizontal, 9)
                 .padding(.vertical, 5)
-                .background(.white.opacity(0.06), in: Capsule())
+                .background(.white.opacity(0.07), in: Capsule())
             }
         }
-        .padding(.horizontal, 4)
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .stroke(.white.opacity(0.09), lineWidth: 0.5))
     }
 
     private func timerRow(_ timer: TimerItem, now: Date) -> some View {

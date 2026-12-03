@@ -30,19 +30,19 @@ enum NotchGeometry {
     static let pillWidth: CGFloat = 136
     static let pillHeight: CGFloat = 26
     static let pillTopInset: CGFloat = 5
-    static let expandedWidth: CGFloat = 448
-    static let expandedHeight: CGFloat = 188
+    static let expandedWidth: CGFloat = 520
+    static let expandedHeight: CGFloat = 206
     static let expandedPillTopInset: CGFloat = 6
     static let dragZonePaddingX: CGFloat = 64
     static let dragZonePaddingBottom: CGFloat = 44
     static let hoverExitMargin: CGFloat = 18
-    static let hostPaddingX: CGFloat = 24
-    static let hostPaddingBottom: CGFloat = 28
+    static let hostPaddingX: CGFloat = 40
+    static let hostPaddingBottom: CGFloat = 40
 
     static let closedNotchCorners = NotchCornerRadii(top: 6, bottom: 11)
-    static let expandedNotchCorners = NotchCornerRadii(top: 14, bottom: 22)
+    static let expandedNotchCorners = NotchCornerRadii(top: 16, bottom: 24)
     static let closedPillCorners = NotchCornerRadii(top: 13, bottom: 13)
-    static let expandedPillCorners = NotchCornerRadii(top: 22, bottom: 22)
+    static let expandedPillCorners = NotchCornerRadii(top: 24, bottom: 24)
 
     static func silhouette(
         for screen: NotchScreenMetrics, nonNotchStyle: NotchNonNotchStyle
