@@ -296,6 +296,8 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var folderRulesCoordinator = FolderRulesCoordinator(
         store: folderRulesStore, settings: settings, appIndex: appIndex,
         paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var systemStatsCoordinator = SystemStatsCoordinator(
+        settings: settings, appIndex: appIndex, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -422,6 +424,7 @@ final class AppCore {
             keepAwakeCoordinator.start()
             shelfCoordinator.applyEnabled()
             folderRulesCoordinator.applyEnabled()
+            systemStatsCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -764,6 +767,7 @@ final class AppCore {
             if settings.notchEnabled { notchCoordinator.prepareForTermination() }
             if settings.menuBarEnabled { menuBarCoordinator.prepareForTermination() }
             folderRulesCoordinator.prepareForTermination()
+            if settings.systemStatsEnabled { systemStatsCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1001,6 +1005,15 @@ final class AppCore {
                 _ = $0.folderRulesEnabled
                 _ = $0.folderRulesPaused
             }, reproject: { $0.folderRulesCoordinator.applyEnabled() })
+        track({ _ = $0.systemStatsEnabled }, reproject: { $0.systemStatsCoordinator.applyEnabled() })
+        track(
+            {
+                _ = $0.systemStatsMenuBarVisible
+                _ = $0.systemStatsCombinedMenuBar
+                _ = $0.systemStatsUpdateInterval
+                _ = $0.systemStatsDisplayStyle
+                _ = $0.systemStatsSensors
+            }, reproject: { $0.systemStatsCoordinator.applyConfiguration() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

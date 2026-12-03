@@ -354,6 +354,12 @@ final class LauncherCoordinator {
             core.folderRulesCoordinator.showDeduplicate()
         case .folderRulesActivity:
             core.folderRulesCoordinator.showActivity()
+        case .showSystemStats:
+            dismissPalette()
+            core.systemStatsCoordinator.showStatsPanel()
+        case .toggleSystemStatsMenuBar:
+            dismissPalette()
+            core.systemStatsCoordinator.toggleMenuBar()
         }
     }
 

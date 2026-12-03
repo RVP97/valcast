@@ -328,6 +328,18 @@ enum SettingsBackupCoverage {
         AppSettingsKey.notchShowsTimerFinishedHUD.rawValue:
             "Notch preferences stay local until backup supports them.",
         AppSettingsKey.menuBarEnabled.rawValue:
-            "Menu bar monitoring and status-item manipulation are opt-in on this Mac; a backup must not enable them."
+            "Menu bar monitoring and status-item manipulation are opt-in on this Mac; a backup must not enable them.",
+        AppSettingsKey.systemStatsEnabled.rawValue:
+            "System monitoring and menu bar sensors are opt-in on this Mac; a backup must not enable them.",
+        AppSettingsKey.systemStatsMenuBarVisible.rawValue:
+            "System Stats preferences stay local until backup supports them.",
+        AppSettingsKey.systemStatsCombinedMenuBar.rawValue:
+            "System Stats preferences stay local until backup supports them.",
+        AppSettingsKey.systemStatsUpdateInterval.rawValue:
+            "System Stats preferences stay local until backup supports them.",
+        AppSettingsKey.systemStatsDisplayStyle.rawValue:
+            "System Stats preferences stay local until backup supports them.",
+        AppSettingsKey.systemStatsSensors.rawValue:
+            "System Stats preferences stay local until backup supports them."
     ]
 }

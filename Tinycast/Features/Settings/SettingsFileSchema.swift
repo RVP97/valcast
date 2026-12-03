@@ -258,6 +258,13 @@ enum SettingsFileSchema {
         case .shelfDefaultResizePreset: return bind(settings, \.shelfDefaultResizePreset)
         case .shelfCommands: return launcher.commandsBinding(for: key, owner: .shelf)
         case .folderRulesCommands: return launcher.commandsBinding(for: key, owner: .folderRules)
+        case .systemStatsShowInMenuBar: return bind(settings, \.systemStatsMenuBarVisible)
+        case .systemStatsCombinedMenuBar: return bind(settings, \.systemStatsCombinedMenuBar)
+        case .systemStatsUpdateInterval: return bind(settings, \.systemStatsUpdateInterval)
+        case .systemStatsDisplayStyle: return bind(settings, \.systemStatsDisplayStyle)
+        case .systemStatsSensors:
+            return bind(settings, \.systemStatsSensors) { SystemStatsConfiguration.sanitize($0) }
+        case .systemStatsCommands: return launcher.commandsBinding(for: key, owner: .systemStats)
         }
     }
 
@@ -483,5 +490,41 @@ extension HideCurrentEvent: SettingsFileToken {
         case .afterTen: 10
         case .afterThirty: 30
         }
+    }
+}
+
+extension SystemStatsModule: SettingsFileRawValue {}
+extension SystemStatsDisplayStyle: SettingsFileRawValue {}
+extension SystemStatsUpdateInterval: SettingsFileRawValue {}
+
+extension SystemStatsSensorConfig: SettingsFileValue {
+    init?(settingsJSON: SettingsFileJSON) {
+        guard let moduleValue = settingsJSON["module"].flatMap(SystemStatsModule.init(settingsJSON:)),
+            let isEnabled = settingsJSON["enabled"]?.bool
+        else { return nil }
+        let style: SystemStatsDisplayStyle?
+        if let rawStyle = settingsJSON["style"] {
+            if rawStyle == .null {
+                style = nil
+            } else if let parsed = SystemStatsDisplayStyle(settingsJSON: rawStyle) {
+                style = parsed
+            } else {
+                return nil
+            }
+        } else {
+            style = nil
+        }
+        self.init(module: moduleValue, isEnabled: isEnabled, style: style)
+    }
+
+    var settingsJSON: SettingsFileJSON {
+        var members: [SettingsFileJSON.Member] = [
+            .init(key: "module", value: module.settingsJSON),
+            .init(key: "enabled", value: .bool(isEnabled))
+        ]
+        if let style {
+            members.append(.init(key: "style", value: style.settingsJSON))
+        }
+        return .object(members)
     }
 }

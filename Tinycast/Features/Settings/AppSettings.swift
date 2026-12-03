@@ -1049,6 +1049,46 @@ final class AppSettings {
         didSet { defaults.set(folderRulesPaused, forKey: Key.folderRulesPaused.rawValue) }
     }
 
+    /// Off by default: zero timers, status items, or system reads run while disabled.
+    var systemStatsEnabled: Bool {
+        didSet { defaults.set(systemStatsEnabled, forKey: Key.systemStatsEnabled.rawValue) }
+    }
+
+    var systemStatsMenuBarVisible: Bool {
+        didSet {
+            defaults.set(systemStatsMenuBarVisible, forKey: Key.systemStatsMenuBarVisible.rawValue)
+        }
+    }
+
+    var systemStatsCombinedMenuBar: Bool {
+        didSet {
+            defaults.set(
+                systemStatsCombinedMenuBar, forKey: Key.systemStatsCombinedMenuBar.rawValue)
+        }
+    }
+
+    var systemStatsUpdateInterval: SystemStatsUpdateInterval {
+        didSet {
+            defaults.set(
+                systemStatsUpdateInterval.rawValue, forKey: Key.systemStatsUpdateInterval.rawValue)
+        }
+    }
+
+    var systemStatsDisplayStyle: SystemStatsDisplayStyle {
+        didSet {
+            defaults.set(
+                systemStatsDisplayStyle.rawValue, forKey: Key.systemStatsDisplayStyle.rawValue)
+        }
+    }
+
+    var systemStatsSensors: [SystemStatsSensorConfig] {
+        didSet {
+            if let data = try? JSONEncoder().encode(systemStatsSensors) {
+                defaults.set(data, forKey: Key.systemStatsSensors.rawValue)
+            }
+        }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -1236,6 +1276,12 @@ final class AppSettings {
         case .shelfDefaultResizePreset: adopt(\.shelfDefaultResizePreset, from: stored)
         case .folderRulesEnabled: adopt(\.folderRulesEnabled, from: stored)
         case .folderRulesPaused: adopt(\.folderRulesPaused, from: stored)
+        case .systemStatsEnabled: adopt(\.systemStatsEnabled, from: stored)
+        case .systemStatsMenuBarVisible: adopt(\.systemStatsMenuBarVisible, from: stored)
+        case .systemStatsCombinedMenuBar: adopt(\.systemStatsCombinedMenuBar, from: stored)
+        case .systemStatsUpdateInterval: adopt(\.systemStatsUpdateInterval, from: stored)
+        case .systemStatsDisplayStyle: adopt(\.systemStatsDisplayStyle, from: stored)
+        case .systemStatsSensors: adopt(\.systemStatsSensors, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1653,5 +1699,21 @@ final class AppSettings {
             .flatMap(ShelfImageResizePreset.init(rawValue:)) ?? .width1280
         folderRulesEnabled = defaults.bool(forKey: Key.folderRulesEnabled.rawValue)
         folderRulesPaused = defaults.bool(forKey: Key.folderRulesPaused.rawValue)
+        systemStatsEnabled = defaults.bool(forKey: Key.systemStatsEnabled.rawValue)
+        systemStatsMenuBarVisible =
+            defaults.object(forKey: Key.systemStatsMenuBarVisible.rawValue) as? Bool ?? true
+        systemStatsCombinedMenuBar = defaults.bool(forKey: Key.systemStatsCombinedMenuBar.rawValue)
+        systemStatsUpdateInterval =
+            SystemStatsUpdateInterval(
+                rawValue: defaults.integer(forKey: Key.systemStatsUpdateInterval.rawValue))
+            ?? .twoSeconds
+        systemStatsDisplayStyle =
+            defaults.string(forKey: Key.systemStatsDisplayStyle.rawValue)
+            .flatMap(SystemStatsDisplayStyle.init(rawValue:)) ?? .combined
+        systemStatsSensors =
+            defaults.data(forKey: Key.systemStatsSensors.rawValue)
+            .flatMap { try? JSONDecoder().decode([SystemStatsSensorConfig].self, from: $0) }
+            .map(SystemStatsConfiguration.sanitize)
+            ?? SystemStatsConfiguration.defaultSensors
     }
 }

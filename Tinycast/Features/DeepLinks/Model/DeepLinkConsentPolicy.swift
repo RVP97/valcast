@@ -68,6 +68,8 @@ enum DeepLinkConsentPolicy {
             false
         case .toggleHiddenMenuBarItems, .showAlwaysHiddenMenuBarItems, .searchMenuBarIcons:
             false
+        case .showSystemStats, .toggleSystemStatsMenuBar:
+            false
         }
     }
 }

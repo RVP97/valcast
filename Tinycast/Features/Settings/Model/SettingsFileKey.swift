@@ -192,6 +192,12 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case shelfDefaultResizePreset = "shelf.defaultResizePreset"
     case shelfCommands = "shelf.commands"
     case folderRulesCommands = "folderRules.commands"
+    case systemStatsShowInMenuBar = "systemStats.showInMenuBar"
+    case systemStatsCombinedMenuBar = "systemStats.combinedMenuBar"
+    case systemStatsUpdateInterval = "systemStats.updateInterval"
+    case systemStatsDisplayStyle = "systemStats.displayStyle"
+    case systemStatsSensors = "systemStats.sensors"
+    case systemStatsCommands = "systemStats.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

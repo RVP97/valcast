@@ -196,4 +196,10 @@ enum AppSettingsKey: String, CaseIterable {
     case shelfDefaultResizePreset = "shelfDefaultResizePreset"
     case folderRulesEnabled = "folderRulesEnabled"
     case folderRulesPaused = "folderRulesPaused"
+    case systemStatsEnabled = "systemStatsEnabled"
+    case systemStatsMenuBarVisible = "systemStatsMenuBarVisible"
+    case systemStatsCombinedMenuBar = "systemStatsCombinedMenuBar"
+    case systemStatsUpdateInterval = "systemStatsUpdateInterval"
+    case systemStatsDisplayStyle = "systemStatsDisplayStyle"
+    case systemStatsSensors = "systemStatsSensors"
 }

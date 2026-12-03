@@ -1031,6 +1031,33 @@ enum SettingsSearchCatalog {
             keywords: ["highlight", "padding", "NSStatusItemSelectionPadding"]),
         .init(
             group: .menuBarCommands, "Commands",
-            keywords: ["shortcut", "hotkey", "search", "toggle"])
+            keywords: ["shortcut", "hotkey", "search", "toggle"]),
+        .init(
+            pane: .systemStats,
+            keywords: [
+                "istat", "stats", "cpu", "memory", "ram", "network", "disk", "battery", "monitor",
+                "sensors", "performance", "temperature", "wattage"
+            ]),
+        .init(
+            .systemStatsSystemStats, "Enable System Stats",
+            keywords: ["istat", "monitor", "menu bar", "sensors", "turn on"]),
+        .init(
+            .systemStatsDisplay, "Show in menu bar",
+            keywords: ["status bar", "widgets", "icons", "hide"]),
+        .init(
+            .systemStatsDisplay, "Combine into one item",
+            keywords: ["merged", "compact", "single", "combined"]),
+        .init(
+            .systemStatsDisplay, "Menu bar style",
+            keywords: ["graph", "sparkline", "bar", "text", "percentage", "combined"]),
+        .init(
+            .systemStatsDisplay, "Update interval",
+            keywords: ["refresh", "rate", "frequency", "seconds", "polling"]),
+        .init(
+            group: .systemStatsSensors, "Sensors",
+            keywords: ["cpu", "memory", "network", "disk", "battery", "order", "reorder"]),
+        .init(
+            group: .systemStatsCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "show", "toggle"])
     ]
 }

@@ -87,6 +87,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case pauseFolderRules = "command:pause-folder-rules"
     case deduplicateFolder = "command:deduplicate-folder"
     case folderRulesActivity = "command:folder-rules-activity"
+    case showSystemStats = "command:show-system-stats"
+    case toggleSystemStatsMenuBar = "command:toggle-system-stats-menu-bar"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -201,6 +203,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "Pause Folder Rules"
         case .deduplicateFolder: return "De-duplicate Folder…"
         case .folderRulesActivity: return "Folder Rules Activity"
+        case .showSystemStats: return "Show System Stats"
+        case .toggleSystemStatsMenuBar: return "Toggle System Stats Menu Bar"
         }
     }
 
@@ -286,6 +290,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "pause.circle.fill"
         case .deduplicateFolder: return "doc.on.doc.fill"
         case .folderRulesActivity: return "clock.arrow.circlepath"
+        case .showSystemStats: return "waveform.path.ecg"
+        case .toggleSystemStatsMenuBar: return "menubar.rectangle"
         }
     }
 
@@ -329,6 +335,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .blue
         case .runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity:
             return .blue
+        case .showSystemStats, .toggleSystemStatsMenuBar:
+            return .mint
         }
     }
 

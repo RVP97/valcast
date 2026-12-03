@@ -197,6 +197,10 @@ extension SettingsAnchor {
     static let folderRulesTrash = Self(tab: .folderRules, title: "Trash Management & Safety")
     static let folderRulesActivity = Self(tab: .folderRules, title: "Recent Activity")
     static let folderRulesCommands = Self(tab: .folderRules, title: "Commands")
+    static let systemStatsSystemStats = Self(tab: .systemStats, title: "System Stats")
+    static let systemStatsDisplay = Self(tab: .systemStats, title: "Menu Bar & Refresh")
+    static let systemStatsSensors = Self(tab: .systemStats, title: "Sensors")
+    static let systemStatsCommands = Self(tab: .systemStats, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {
