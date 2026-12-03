@@ -262,4 +262,10 @@ enum AppSettingsKey: String, CaseIterable {
     case keystrokeOverlayCustomOrigin = "keystrokeOverlayCustomOrigin"
     case keystrokeOverlayShowMouseClicks = "keystrokeOverlayShowMouseClicks"
     case keystrokeOverlayExcludedBundleIDs = "keystrokeOverlayExcludedBundleIDs"
+    case idleAppsEnabled = "idleAppsEnabled"
+    case idleAppsPaused = "idleAppsPaused"
+    case idleAppsRules = "idleAppsRules"
+    case idleAppsSkipAudioApps = "idleAppsSkipAudioApps"
+    case idleAppsSkipFullscreenApps = "idleAppsSkipFullscreenApps"
+    case idleAppsNotifyHUD = "idleAppsNotifyHUD"
 }

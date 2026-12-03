@@ -56,6 +56,8 @@ enum SettingsAction: Codable, Sendable {
     case setKeystrokeOverlayPositionUnlocked(Bool)
     case resetKeystrokeOverlayCustomPosition
     case previewKeystrokeOverlay
+    case runIdleAppsCheckNow
+    case reopenLastAutoQuitApp
 
     var presentsWindow: Bool {
         switch self {

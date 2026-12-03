@@ -304,6 +304,10 @@ final class SettingsProcessController {
             core.keystrokeOverlayCoordinator.resetCustomPosition()
         case .previewKeystrokeOverlay:
             core.keystrokeOverlayCoordinator.previewOverlay()
+        case .runIdleAppsCheckNow:
+            core.idleAppsCoordinator.runCheckNow()
+        case .reopenLastAutoQuitApp:
+            core.idleAppsCoordinator.reopenLastAutoQuitApp()
         }
     }
 
@@ -503,7 +507,8 @@ final class SettingsProcessController {
             keystrokeOverlayCasting: core.settings.keystrokeOverlayEnabled
                 ? core.keystrokeOverlayCoordinator.isCasting : false,
             keystrokeOverlayPositionUnlocked: core.settings.keystrokeOverlayEnabled
-                ? core.keystrokeOverlayCoordinator.isPositionUnlocked : false)
+                ? core.keystrokeOverlayCoordinator.isPositionUnlocked : false,
+            idleApps: core.settings.idleAppsEnabled ? core.idleAppsCoordinator.mainAppStatus() : .init())
     }
 
     private func extensionsStatus() -> MainAppStatus.Extensions {

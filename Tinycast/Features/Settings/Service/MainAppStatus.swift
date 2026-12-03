@@ -52,6 +52,12 @@ struct MainAppStatus: Codable, Equatable, Sendable {
         var availableVersion: String?
     }
 
+    struct IdleApps: Codable, Equatable, Sendable {
+        var snapshots: [String: IdleAppRuntimeSnapshot] = [:]
+        var pausedAt: Date?
+        var lastAutoQuitApp: IdleAppReopenRecord?
+    }
+
     var hiddenCommands: Set<CommandID> = []
     var unlistedCommands: Set<CommandID> = []
     var launcherRankingIsEmpty = true
@@ -67,4 +73,5 @@ struct MainAppStatus: Codable, Equatable, Sendable {
     var extensions = Extensions()
     var keystrokeOverlayCasting = false
     var keystrokeOverlayPositionUnlocked = false
+    var idleApps = IdleApps()
 }

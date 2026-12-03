@@ -1058,6 +1058,7 @@ run SystemStatsTests       Tinycast/Features/SystemStats/Model/*.swift
 run AudioTests             $L/SearchRelevance.swift \
                            Tinycast/Features/Audio/Model/*.swift
 run KeystrokeOverlayTests  Tinycast/Features/KeystrokeOverlay/Model/*.swift
+run IdleAppsTests          Tinycast/Features/IdleApps/Model/*.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"

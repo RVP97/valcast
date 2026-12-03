@@ -111,7 +111,7 @@ enum SettingsSearchCatalog {
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
         + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
-        + bluetooth + audio + keystrokeOverlay
+        + bluetooth + audio + keystrokeOverlay + idleApps
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1279,5 +1279,32 @@ enum SettingsSearchCatalog {
         .init(
             group: .keystrokeOverlayCommands, "Commands",
             keywords: ["shortcut", "hotkey", "toggle", "casting"])
+    ]
+
+    private static let idleApps: [SettingsSearchEntry] = [
+        .init(
+            pane: .idleApps,
+            keywords: ["quitter", "auto quit", "auto hide", "inactive", "distraction", "focus", "timeout"]),
+        .init(
+            .idleAppsEnable, "Enable Idle Apps",
+            keywords: ["quitter", "hide", "quit", "idle", "inactive", "automatic"]),
+        .init(
+            group: .idleAppsCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher", "pause", "hide", "reopen"]),
+        .init(
+            group: .idleAppsRules, "App Rules",
+            keywords: ["hide", "quit", "timeout", "minutes", "countdown", "rules"]),
+        .init(
+            group: .idleAppsPresets, "Quick Presets",
+            keywords: ["mail", "slack", "discord", "messages", "templates", "distractors"]),
+        .init(
+            .idleAppsSafety, "Skip apps playing audio",
+            keywords: ["music", "media", "sound", "audio", "playback"]),
+        .init(
+            .idleAppsSafety, "Skip apps with fullscreen windows",
+            keywords: ["fullscreen", "presentation", "video", "window"]),
+        .init(
+            .idleAppsSafety, "Show notification on hide or quit",
+            keywords: ["hud", "pill", "alert", "notification", "undo"])
     ]
 }

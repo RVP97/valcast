@@ -108,6 +108,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case cycleAudioOutput = "command:cycle-audio-output"
     case toggleKeystrokeOverlay = "command:toggle-keystroke-overlay"
     case toggleKeystrokeShortcutsOnly = "command:toggle-keystroke-shortcuts-only"
+    case idleAppRules = "command:idle-app-rules"
+    case toggleIdleAppsPause = "command:toggle-idle-apps-pause"
+    case hideIdleAppsNow = "command:hide-idle-apps-now"
+    case reopenLastAutoQuitApp = "command:reopen-last-auto-quit-app"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -243,6 +247,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .cycleAudioOutput: return "Cycle Audio Output"
         case .toggleKeystrokeOverlay: return "Toggle Keystroke Overlay"
         case .toggleKeystrokeShortcutsOnly: return "Toggle Keystroke Shortcuts-Only Mode"
+        case .idleAppRules: return "Idle App Rules"
+        case .toggleIdleAppsPause: return "Toggle Idle App Manager Pause"
+        case .hideIdleAppsNow: return "Hide Idle Apps Now"
+        case .reopenLastAutoQuitApp: return "Reopen Last Auto-Quit App"
         }
     }
 
@@ -348,6 +356,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .cycleAudioOutput: return "arrow.triangle.2.circlepath"
         case .toggleKeystrokeOverlay: return "keyboard"
         case .toggleKeystrokeShortcutsOnly: return "command.square"
+        case .idleAppRules: return "app.badge.clock.fill"
+        case .toggleIdleAppsPause: return "pause.circle.fill"
+        case .hideIdleAppsNow: return "eye.slash.fill"
+        case .reopenLastAutoQuitApp: return "arrow.uturn.backward.circle.fill"
         }
     }
 
@@ -404,6 +416,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             .toggleAudioOutputMute, .cycleAudioOutput:
             return .pink
         case .toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly:
+        case .idleAppRules, .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp:
             return .indigo
         }
     }

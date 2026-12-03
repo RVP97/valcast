@@ -6,7 +6,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
         browser, screenCapture
     case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules, mouseScroll, diskUsage,
-    bluetooth, systemStats, audio, keystrokeOverlay
+    bluetooth, systemStats, audio, keystrokeOverlay, idleApps
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -59,6 +59,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemStats: "system-stats"
         case .audio: "audio"
         case .keystrokeOverlay: "keystroke-overlay"
+        case .idleApps: "idle-apps"
         }
     }
 
@@ -105,6 +106,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemStats: return String(localized: "System Stats")
         case .audio: return String(localized: "Audio")
         case .keystrokeOverlay: return String(localized: "Keystroke Overlay")
+        case .idleApps: return String(localized: "Idle Apps")
         }
     }
 
@@ -151,6 +153,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemStats: return "waveform.path.ecg"
         case .audio: return "speaker.wave.2.fill"
         case .keystrokeOverlay: return "keyboard"
+        case .idleApps: return "app.badge.clock.fill"
         }
     }
 
@@ -185,6 +188,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemStats: return .mint
         case .audio: return .pink
         case .keystrokeOverlay: return .indigo
+        case .idleApps: return .indigo
         }
     }
 }
@@ -219,7 +223,7 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
                 .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf,
                 .folderRules, .mouseScroll, .diskUsage, .bluetooth, .systemStats, .audio,
-                .keystrokeOverlay
+                .keystrokeOverlay, .idleApps
             ]
         case .advanced: return [.backup, .about]
         }

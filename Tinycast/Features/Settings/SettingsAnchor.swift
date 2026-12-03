@@ -230,6 +230,11 @@ extension SettingsAnchor {
     static let keystrokeOverlayAppearance = Self(tab: .keystrokeOverlay, title: "Appearance")
     static let keystrokeOverlayPosition = Self(tab: .keystrokeOverlay, title: "Position")
     static let keystrokeOverlayCommands = Self(tab: .keystrokeOverlay, title: "Commands")
+    static let idleAppsEnable = Self(tab: .idleApps, title: "Idle Apps")
+    static let idleAppsCommands = Self(tab: .idleApps, title: "Commands")
+    static let idleAppsRules = Self(tab: .idleApps, title: "App Rules")
+    static let idleAppsPresets = Self(tab: .idleApps, title: "Quick Presets")
+    static let idleAppsSafety = Self(tab: .idleApps, title: "Safety & Notifications")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

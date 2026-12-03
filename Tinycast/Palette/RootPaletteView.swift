@@ -168,6 +168,10 @@ struct RootPaletteView: View {
         case .audioDevices:
             return AudioDevicesScreen(
                 coordinator: core.audioCoordinator, query: vm.query, select: { vm.selection = $0 })
+        case .idleApps:
+            return IdleAppsScreen(
+                coordinator: core.idleAppsCoordinator, settings: settings, appIndex: appIndex,
+                query: vm.query)
         }
     }
 

@@ -309,6 +309,8 @@ final class AppCore {
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var keystrokeOverlayCoordinator = KeystrokeOverlayCoordinator(
         settings: settings, appIndex: appIndex, core: self)
+    @ObservationIgnored private(set) lazy var idleAppsCoordinator = IdleAppsCoordinator(
+        settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -441,6 +443,7 @@ final class AppCore {
             systemStatsCoordinator.applyEnabled()
             audioCoordinator.applyEnabled()
             keystrokeOverlayCoordinator.applyEnabled()
+            idleAppsCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -794,6 +797,7 @@ final class AppCore {
             if settings.systemStatsEnabled { systemStatsCoordinator.prepareForTermination() }
             if settings.audioEnabled { audioCoordinator.prepareForTermination() }
             if settings.keystrokeOverlayEnabled { keystrokeOverlayCoordinator.prepareForTermination() }
+            if settings.idleAppsEnabled { idleAppsCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1070,6 +1074,15 @@ final class AppCore {
                 _ = $0.systemStatsSensors
             }, reproject: { $0.systemStatsCoordinator.applyConfiguration() })
         track({ _ = $0.audioEnabled }, reproject: { $0.audioCoordinator.applyEnabled() })
+        track({ _ = $0.idleAppsEnabled }, reproject: { $0.idleAppsCoordinator.applyEnabled() })
+        track(
+            {
+                _ = $0.idleAppsPaused
+                _ = $0.idleAppsRules
+                _ = $0.idleAppsSkipAudioApps
+                _ = $0.idleAppsSkipFullscreenApps
+                _ = $0.idleAppsNotifyHUD
+            }, reproject: { $0.idleAppsCoordinator.applyConfiguration() })
         track(
             {
                 _ = $0.audioMenuBarStyle

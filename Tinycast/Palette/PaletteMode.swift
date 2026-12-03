@@ -41,6 +41,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case folderRulesDedupe
     case bluetooth
     case audioDevices
+    case idleApps
 
     var id: String { rawValue }
 
@@ -86,6 +87,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .folderRulesDedupe: return "doc.on.doc.fill"
         case .bluetooth: return "dot.radiowaves.left.and.right"
         case .audioDevices: return "speaker.wave.2.fill"
+        case .idleApps: return "app.badge.clock.fill"
         }
     }
     var placeholder: String {
@@ -130,6 +132,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .folderRulesDedupe: return String(localized: "Choose a folder or filter duplicates…")
         case .bluetooth: return String(localized: "Search Bluetooth devices…")
         case .audioDevices: return String(localized: "Search audio outputs and inputs…")
+        case .idleApps: return String(localized: "Filter idle app rules…")
         }
     }
 }
