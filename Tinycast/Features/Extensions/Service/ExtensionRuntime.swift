@@ -81,8 +81,9 @@ final class ExtensionRuntime: @unchecked Sendable {
         guard context == nil else { return }
         guard
             let url = runtimeOverride
+                ?? Bundle.main.url(forResource: "RaycastRuntime.generated.js", withExtension: "lzma")
                 ?? Bundle.main.url(forResource: "RaycastRuntime.generated", withExtension: "js"),
-            let source = try? String(contentsOf: url, encoding: .utf8)
+            let source = Self.readRuntimeSource(at: url)
         else { throw RuntimeError.runtimeResourceMissing }
 
         guard let context = JSContext() else { throw RuntimeError.bootFailed("no JSContext") }
@@ -361,6 +362,16 @@ final class ExtensionRuntime: @unchecked Sendable {
             let array = try? JSONSerialization.jsonObject(with: data) as? [Any]
         else { return [] }
         return array
+    }
+
+    private static func readRuntimeSource(at url: URL) -> String? {
+        if url.pathExtension == "lzma" {
+            guard let data = try? Data(contentsOf: url),
+                let decoded = try? (data as NSData).decompressed(using: .lzma) as Data
+            else { return nil }
+            return String(decoding: decoded, as: UTF8.self)
+        }
+        return try? String(contentsOf: url, encoding: .utf8)
     }
 
     /// Fragment-tolerant encoding: host results are frequently bare strings, numbers or nil.

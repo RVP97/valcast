@@ -73,12 +73,26 @@ final class EmojiIndex {
 
     /// Plain files let search follow macOS languages independently of the app's UI language.
     private nonisolated static func keywordPacks(for languages: [String], in bundle: Bundle) -> [String] {
-        let urls = bundle.urls(forResourcesWithExtension: "txt", subdirectory: "EmojiKeywords") ?? []
+        let compressed =
+            bundle.urls(forResourcesWithExtension: "lzma", subdirectory: "EmojiKeywords") ?? []
+        let plain =
+            bundle.urls(forResourcesWithExtension: "txt", subdirectory: "EmojiKeywords") ?? []
+        let urls = compressed.isEmpty ? plain : compressed
         let byLanguage = Dictionary(
             urls.map { ($0.deletingPathExtension().lastPathComponent, $0) },
             uniquingKeysWith: { first, _ in first })
         return EmojiCatalog.keywordLanguages(available: byLanguage.keys.sorted(), preferred: languages)
-            .compactMap { byLanguage[$0].flatMap { try? String(contentsOf: $0, encoding: .utf8) } }
+            .compactMap { byLanguage[$0].flatMap(Self.readKeywordPack) }
+    }
+
+    private nonisolated static func readKeywordPack(at url: URL) -> String? {
+        if url.pathExtension == "lzma" {
+            guard let data = try? Data(contentsOf: url),
+                let decoded = try? (data as NSData).decompressed(using: .lzma) as Data
+            else { return nil }
+            return String(decoding: decoded, as: UTF8.self)
+        }
+        return try? String(contentsOf: url, encoding: .utf8)
     }
 
     func entry(for glyph: String) -> EmojiEntry? { byGlyph[glyph] }

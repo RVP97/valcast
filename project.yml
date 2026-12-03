@@ -42,11 +42,15 @@ settings:
       STRIP_SWIFT_SYMBOLS: YES
       DEAD_CODE_STRIPPING: YES
       SWIFT_OPTIMIZATION_LEVEL: -Osize
+      SWIFT_COMPILATION_MODE: singlefile
       SWIFT_REFLECTION_METADATA_LEVEL: without-names
       LLVM_LTO: YES_THIN
       GCC_OPTIMIZATION_LEVEL: z
       GCC_SYMBOLS_PRIVATE_EXTERN: YES
       LD_EXPORT_SYMBOLS: NO
+      OTHER_LDFLAGS:
+        - "$(inherited)"
+        - "-Wl,-dead_strip_dylibs"
       SWIFT_SERIALIZE_DEBUGGING_OPTIONS: NO
       ASSETCATALOG_COMPILER_OPTIMIZATION: space
       STRINGS_FILE_OUTPUT_ENCODING: binary
@@ -135,6 +139,21 @@ targets:
           </dict>
           </plist>
           EOF
+    postBuildScripts:
+      - name: Compress Release Text Resources
+        basedOnDependencyAnalysis: false
+        script: |
+          [ "$CONFIGURATION" = "Release" ] || exit 0
+          RES="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+          for f in "${RES}/EmojiKeywords"/*.txt; do
+            [ -f "$f" ] || continue
+            /usr/bin/compression_tool -encode -a lzma -i "$f" -o "${f%.txt}.lzma"
+            rm -f "$f"
+          done
+          if [ -f "${RES}/RaycastRuntime.generated.js" ]; then
+            /usr/bin/compression_tool -encode -a lzma -i "${RES}/RaycastRuntime.generated.js" -o "${RES}/RaycastRuntime.generated.js.lzma"
+            rm -f "${RES}/RaycastRuntime.generated.js"
+          fi
     settings:
       base:
         PRODUCT_NAME: Valcast

@@ -6515,6 +6515,7 @@
 				B97A7EF09E070F3DD382610C /* Embed KeepAwake LaunchDaemon Plist */,
 				0E8F5C3C217EFF5576B2CB4F /* Resources */,
 				4AAF1BA4D980892A8FDF2D3E /* Embed Dependencies */,
+				136008C35183C31CAF64DC46 /* Compress Release Text Resources */,
 			);
 			buildRules = (
 			);
@@ -6628,6 +6629,25 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		136008C35183C31CAF64DC46 /* Compress Release Text Resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Compress Release Text Resources";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "[ \"$CONFIGURATION\" = \"Release\" ] || exit 0\nRES=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nfor f in \"${RES}/EmojiKeywords\"/*.txt; do\n  [ -f \"$f\" ] || continue\n  /usr/bin/compression_tool -encode -a lzma -i \"$f\" -o \"${f%.txt}.lzma\"\n  rm -f \"$f\"\ndone\nif [ -f \"${RES}/RaycastRuntime.generated.js\" ]; then\n  /usr/bin/compression_tool -encode -a lzma -i \"${RES}/RaycastRuntime.generated.js\" -o \"${RES}/RaycastRuntime.generated.js.lzma\"\n  rm -f \"${RES}/RaycastRuntime.generated.js\"\nfi\n";
+		};
 		B97A7EF09E070F3DD382610C /* Embed KeepAwake LaunchDaemon Plist */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -8389,13 +8409,17 @@
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-Wl,-dead_strip_dylibs",
+				);
 				PLIST_FILE_OUTPUT_FORMAT = binary;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				STRINGS_FILE_OUTPUT_ENCODING = binary;
 				STRIP_INSTALLED_PRODUCT = YES;
 				STRIP_SWIFT_SYMBOLS = YES;
-				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_COMPILATION_MODE = singlefile;
 				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
 				SWIFT_REFLECTION_METADATA_LEVEL = "without-names";
 				SWIFT_SERIALIZE_DEBUGGING_OPTIONS = NO;

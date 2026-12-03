@@ -107,7 +107,15 @@ enum SearchScopes {
     /// Empty when unreadable, which `.numeric` ranks below every real version.
     private static func shortVersion(of url: URL) -> String {
         guard url.pathExtension == "app" else { return "" }
-        return Bundle(url: url)?.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        for relative in ["Contents/Info.plist", "Info.plist"] {
+            let plistURL = url.appendingPathComponent(relative)
+            guard let data = try? Data(contentsOf: plistURL),
+                let info = try? PropertyListSerialization.propertyList(from: data, format: nil)
+                    as? [String: Any]
+            else { continue }
+            return info["CFBundleShortVersionString"] as? String ?? ""
+        }
+        return ""
     }
 
     /// Without `.app`, so `Xcode` sorts before `Xcode-beta` rather than after it.
