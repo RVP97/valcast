@@ -1044,6 +1044,7 @@ run TimerTests             Tinycast/Features/Timers/Model/*.swift \
                            Tinycast/Features/KeepAwake/Model/*.swift
 run ProcessTests           Tinycast/Features/Processes/Model/*.swift
 run ContactsTests          Tinycast/Features/Contacts/Model/*.swift
+run ShelfTests             Tinycast/Features/Shelf/Model/*.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"
