@@ -41,6 +41,16 @@ settings:
       STRIP_INSTALLED_PRODUCT: YES
       STRIP_SWIFT_SYMBOLS: YES
       DEAD_CODE_STRIPPING: YES
+      SWIFT_OPTIMIZATION_LEVEL: -Osize
+      SWIFT_REFLECTION_METADATA_LEVEL: without-names
+      LLVM_LTO: YES_THIN
+      GCC_OPTIMIZATION_LEVEL: z
+      GCC_SYMBOLS_PRIVATE_EXTERN: YES
+      LD_EXPORT_SYMBOLS: NO
+      SWIFT_SERIALIZE_DEBUGGING_OPTIONS: NO
+      ASSETCATALOG_COMPILER_OPTIMIZATION: space
+      STRINGS_FILE_OUTPUT_ENCODING: binary
+      PLIST_FILE_OUTPUT_FORMAT: binary
 
 targets:
   Tinycast:
@@ -182,7 +192,9 @@ targets:
         EXECUTABLE_NAME: FileIndexHelper
         PRODUCT_MODULE_NAME: FileIndexHelper
         SKIP_INSTALL: YES
-        SWIFT_OPTIMIZATION_LEVEL: -O
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: -O
 
   DictationHelper:
     type: application
@@ -210,7 +222,9 @@ targets:
         PRODUCT_MODULE_NAME: DictationHelper
         PRODUCT_BUNDLE_IDENTIFIER: "$(TINYCAST_BUNDLE_IDENTIFIER).dictation"
         SKIP_INSTALL: YES
-        SWIFT_OPTIMIZATION_LEVEL: -O
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: -O
 
   KeepAwakeHelper:
     type: tool
@@ -230,4 +244,6 @@ targets:
         INFOPLIST_FILE: Tinycast/Features/KeepAwake/Helper/Info.plist
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         SKIP_INSTALL: YES
-        SWIFT_OPTIMIZATION_LEVEL: -O
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: -O

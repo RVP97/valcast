@@ -722,23 +722,19 @@ final class ExtensionNodeShims: @unchecked Sendable {
         }
         guard length > 0 else { return Data() }
 
-        var key = Data(count: length)
-        let status = key.withUnsafeMutableBytes { keyBytes in
-            password.withUnsafeBytes { passwordBytes in
-                salt.withUnsafeBytes { saltBytes in
-                    CCKeyDerivationPBKDF(
-                        CCPBKDFAlgorithm(kCCPBKDF2),
-                        passwordBytes.baseAddress?.assumingMemoryBound(to: CChar.self), password.count,
-                        saltBytes.baseAddress?.assumingMemoryBound(to: UInt8.self), salt.count,
-                        CCPseudoRandomAlgorithm(function), UInt32(iterations),
-                        keyBytes.baseAddress?.assumingMemoryBound(to: UInt8.self), length)
-                }
-            }
-        }
+        let passwordBytes = password.map { CChar(bitPattern: $0) }
+        let saltBytes = Array(salt)
+        var key = [UInt8](repeating: 0, count: length)
+        let status = CCKeyDerivationPBKDF(
+            CCPBKDFAlgorithm(kCCPBKDF2),
+            passwordBytes, passwordBytes.count,
+            saltBytes, saltBytes.count,
+            CCPseudoRandomAlgorithm(function), UInt32(iterations),
+            &key, length)
         guard status == kCCSuccess else {
             throw ShimError.failed("PBKDF2 failed (CommonCrypto status \(status)).")
         }
-        return key
+        return Data(key)
     }
 
     private func crypt(
@@ -764,30 +760,25 @@ final class ExtensionNodeShims: @unchecked Sendable {
         if padding && !decrypt { options |= CCOptions(kCCOptionPKCS7Padding) }
         if mode == "ecb" { options |= CCOptions(kCCOptionECBMode) }
 
-        var output = Data(count: data.count + blockSize)
+        let keyBytes = Array(key)
+        let ivBytes = Array(iv)
+        let dataBytes = Array(data)
+        var output = [UInt8](repeating: 0, count: dataBytes.count + blockSize)
         let capacity = output.count
         var written = 0
-        let status = output.withUnsafeMutableBytes { outputBytes in
-            key.withUnsafeBytes { keyBytes in
-                iv.withUnsafeBytes { ivBytes in
-                    data.withUnsafeBytes { dataBytes in
-                        CCCrypt(
-                            CCOperation(decrypt ? kCCDecrypt : kCCEncrypt),
-                            CCAlgorithm(kCCAlgorithmAES), options,
-                            keyBytes.baseAddress, key.count,
-                            mode == "ecb" ? nil : ivBytes.baseAddress,
-                            dataBytes.baseAddress, data.count,
-                            outputBytes.baseAddress, capacity, &written)
-                    }
-                }
-            }
-        }
+        let status = CCCrypt(
+            CCOperation(decrypt ? kCCDecrypt : kCCEncrypt),
+            CCAlgorithm(kCCAlgorithmAES), options,
+            keyBytes, keyBytes.count,
+            mode == "ecb" ? nil : ivBytes,
+            dataBytes, dataBytes.count,
+            &output, capacity, &written)
         guard Int(status) != kCCAlignmentError else { throw wrongBlockLength }
         guard status == kCCSuccess else {
             throw ShimError.failed("AES failed (CommonCrypto status \(status)).")
         }
-        output.count = written
-        guard unpads else { return output }
+        output.removeLast(output.count - written)
+        guard unpads else { return Data(output) }
 
         let padLength = Int(output.last ?? 0)
         guard (1...blockSize).contains(padLength),
@@ -795,7 +786,7 @@ final class ExtensionNodeShims: @unchecked Sendable {
         else {
             throw ShimError.failed("error:1C800064:Provider routines::bad decrypt", "ERR_OSSL_BAD_DECRYPT")
         }
-        return output.dropLast(padLength)
+        return Data(output.dropLast(padLength))
     }
 
     private func sealGCM(key: Data, iv: Data, data: Data, aad: Data) throws -> AES.GCM.SealedBox {
