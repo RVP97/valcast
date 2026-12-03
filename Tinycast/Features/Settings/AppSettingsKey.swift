@@ -268,4 +268,5 @@ enum AppSettingsKey: String, CaseIterable {
     case idleAppsSkipAudioApps = "idleAppsSkipAudioApps"
     case idleAppsSkipFullscreenApps = "idleAppsSkipFullscreenApps"
     case idleAppsNotifyHUD = "idleAppsNotifyHUD"
+    case defaultAppsEnabled = "defaultAppsEnabled"
 }

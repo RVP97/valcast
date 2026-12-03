@@ -112,6 +112,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case toggleIdleAppsPause = "command:toggle-idle-apps-pause"
     case hideIdleAppsNow = "command:hide-idle-apps-now"
     case reopenLastAutoQuitApp = "command:reopen-last-auto-quit-app"
+    case defaultApps = "command:default-apps"
+    case switchDefaultBrowser = "command:switch-default-browser"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -251,6 +253,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleIdleAppsPause: return "Toggle Idle App Manager Pause"
         case .hideIdleAppsNow: return "Hide Idle Apps Now"
         case .reopenLastAutoQuitApp: return "Reopen Last Auto-Quit App"
+        case .defaultApps: return "Default Apps"
+        case .switchDefaultBrowser: return "Switch Default Browser"
         }
     }
 
@@ -360,6 +364,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleIdleAppsPause: return "pause.circle.fill"
         case .hideIdleAppsNow: return "eye.slash.fill"
         case .reopenLastAutoQuitApp: return "arrow.uturn.backward.circle.fill"
+        case .defaultApps: return "app.badge.checkmark.fill"
+        case .switchDefaultBrowser: return "globe"
         }
     }
 
@@ -418,6 +424,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly:
         case .idleAppRules, .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp:
             return .indigo
+        case .defaultApps, .switchDefaultBrowser:
+            return .blue
         }
     }
 

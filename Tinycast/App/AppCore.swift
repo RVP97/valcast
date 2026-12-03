@@ -310,6 +310,7 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var keystrokeOverlayCoordinator = KeystrokeOverlayCoordinator(
         settings: settings, appIndex: appIndex, core: self)
     @ObservationIgnored private(set) lazy var idleAppsCoordinator = IdleAppsCoordinator(
+    @ObservationIgnored private(set) lazy var defaultAppsCoordinator = DefaultAppsCoordinator(
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
@@ -444,6 +445,7 @@ final class AppCore {
             audioCoordinator.applyEnabled()
             keystrokeOverlayCoordinator.applyEnabled()
             idleAppsCoordinator.applyEnabled()
+            defaultAppsCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -798,6 +800,7 @@ final class AppCore {
             if settings.audioEnabled { audioCoordinator.prepareForTermination() }
             if settings.keystrokeOverlayEnabled { keystrokeOverlayCoordinator.prepareForTermination() }
             if settings.idleAppsEnabled { idleAppsCoordinator.prepareForTermination() }
+            if settings.defaultAppsEnabled { defaultAppsCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1083,6 +1086,7 @@ final class AppCore {
                 _ = $0.idleAppsSkipFullscreenApps
                 _ = $0.idleAppsNotifyHUD
             }, reproject: { $0.idleAppsCoordinator.applyConfiguration() })
+        track({ _ = $0.defaultAppsEnabled }, reproject: { $0.defaultAppsCoordinator.applyEnabled() })
         track(
             {
                 _ = $0.audioMenuBarStyle

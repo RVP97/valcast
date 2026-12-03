@@ -78,6 +78,8 @@ enum DeepLinkConsentPolicy {
             false
         case .showSystemStats, .toggleSystemStatsMenuBar:
             false
+        case .defaultApps, .switchDefaultBrowser:
+            false
         }
     }
 }

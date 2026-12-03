@@ -350,6 +350,7 @@ enum SettingsFileSchema {
         case .idleAppsSkipFullscreenApps: return bind(settings, \.idleAppsSkipFullscreenApps)
         case .idleAppsNotifyHUD: return bind(settings, \.idleAppsNotifyHUD)
         case .idleAppsCommands: return launcher.commandsBinding(for: key, owner: .idleApps)
+        case .defaultAppsCommands: return launcher.commandsBinding(for: key, owner: .defaultApps)
         }
     }
 

@@ -421,6 +421,10 @@ final class LauncherCoordinator {
         case .reopenLastAutoQuitApp:
             dismissPalette()
             core.idleAppsCoordinator.reopenLastAutoQuitApp()
+        case .defaultApps:
+            core.defaultAppsCoordinator.showDefaultApps()
+        case .switchDefaultBrowser:
+            core.defaultAppsCoordinator.showBrowserSwitcher()
         }
     }
 

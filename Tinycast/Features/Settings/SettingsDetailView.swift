@@ -49,6 +49,7 @@ struct SettingsDetailView: View {
             case .audio: AudioSettingsView()
             case .keystrokeOverlay: KeystrokeOverlaySettingsView()
             case .idleApps: IdleAppsSettingsView()
+            case .defaultApps: DefaultAppsSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

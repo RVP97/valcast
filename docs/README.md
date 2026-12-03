@@ -63,6 +63,7 @@ open with an `## Invariants` section; read it before changing anything in that a
 [audio](features/audio.md) ·
 [keystroke overlay](features/keystroke-overlay.md) ·
 [idle apps](features/idle-apps.md) ·
+[default apps](features/default-apps.md) ·
 [uninstall](features/uninstall.md) ·
 [backup](features/backup.md) ·
 [settings file](features/settings-file.md) ·

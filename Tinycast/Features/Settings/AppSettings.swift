@@ -1462,6 +1462,8 @@ final class AppSettings {
 
     var idleAppsNotifyHUD: Bool {
         didSet { defaults.set(idleAppsNotifyHUD, forKey: Key.idleAppsNotifyHUD.rawValue) }
+    var defaultAppsEnabled: Bool {
+        didSet { defaults.set(defaultAppsEnabled, forKey: Key.defaultAppsEnabled.rawValue) }
     }
 
     /// Adopts what another process stored, through each property, so its observers run here too.
@@ -1723,6 +1725,7 @@ final class AppSettings {
         case .idleAppsSkipAudioApps: adopt(\.idleAppsSkipAudioApps, from: stored)
         case .idleAppsSkipFullscreenApps: adopt(\.idleAppsSkipFullscreenApps, from: stored)
         case .idleAppsNotifyHUD: adopt(\.idleAppsNotifyHUD, from: stored)
+        case .defaultAppsEnabled: adopt(\.defaultAppsEnabled, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2316,5 +2319,6 @@ final class AppSettings {
             defaults.object(forKey: Key.idleAppsSkipFullscreenApps.rawValue) as? Bool ?? true
         idleAppsNotifyHUD =
             defaults.object(forKey: Key.idleAppsNotifyHUD.rawValue) as? Bool ?? true
+        defaultAppsEnabled = defaults.bool(forKey: Key.defaultAppsEnabled.rawValue)
     }
 }

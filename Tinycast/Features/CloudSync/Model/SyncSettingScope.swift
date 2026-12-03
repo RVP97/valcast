@@ -46,7 +46,7 @@ enum SyncSettingScope {
             .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
             .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
-            .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands:
+            .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands, .defaultAppsCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,

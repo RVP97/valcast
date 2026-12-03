@@ -472,6 +472,8 @@ enum SettingsBackupCoverage {
         AppSettingsKey.idleAppsSkipFullscreenApps.rawValue:
             "Idle Apps preferences stay local until backup supports them.",
         AppSettingsKey.idleAppsNotifyHUD.rawValue:
-            "Idle Apps preferences stay local until backup supports them."
+            "Idle Apps preferences stay local until backup supports them.",
+        AppSettingsKey.defaultAppsEnabled.rawValue:
+            "Default Apps is a local opt-in utility on this Mac; a backup must not enable it."
     ]
 }

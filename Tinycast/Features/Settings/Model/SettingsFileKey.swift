@@ -253,6 +253,7 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case idleAppsSkipFullscreenApps = "idleApps.skipFullscreenApps"
     case idleAppsNotifyHUD = "idleApps.notifyHUD"
     case idleAppsCommands = "idleApps.commands"
+    case defaultAppsCommands = "defaultApps.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

@@ -109,6 +109,8 @@ extension SettingsTab {
             [.toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly]
         case .idleApps:
             [.idleAppRules, .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp]
+        case .defaultApps:
+            [.defaultApps, .switchDefaultBrowser]
         default: []
         }
     }

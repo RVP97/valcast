@@ -235,6 +235,13 @@ extension SettingsAnchor {
     static let idleAppsRules = Self(tab: .idleApps, title: "App Rules")
     static let idleAppsPresets = Self(tab: .idleApps, title: "Quick Presets")
     static let idleAppsSafety = Self(tab: .idleApps, title: "Safety & Notifications")
+    static let defaultAppsEnable = Self(tab: .defaultApps, title: "Default Apps")
+    static let defaultAppsCommands = Self(tab: .defaultApps, title: "Commands")
+    static let defaultAppsRoles = Self(tab: .defaultApps, title: "Quick Roles")
+    static let defaultAppsFileInspector = Self(tab: .defaultApps, title: "File Inspector")
+    static let defaultAppsFileTypes = Self(tab: .defaultApps, title: "File Extensions & UTTypes")
+    static let defaultAppsURLSchemes = Self(tab: .defaultApps, title: "URL Schemes")
+    static let defaultAppsByApp = Self(tab: .defaultApps, title: "By Application")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {
