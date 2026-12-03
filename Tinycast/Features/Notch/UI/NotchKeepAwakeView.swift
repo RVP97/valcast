@@ -29,7 +29,7 @@ struct NotchKeepAwakeView: View {
                 Button(active ? "Turn Off" : "Keep Awake") {
                     coordinator.toggle()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NotchTactileButtonStyle())
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(active ? .white : .black)
                 .padding(.horizontal, 12)
@@ -42,7 +42,7 @@ struct NotchKeepAwakeView: View {
                     Button(TimerFormatting.duration(seconds, locale: .current)) {
                         coordinator.keepAwake(for: seconds)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NotchTactileButtonStyle())
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.white.opacity(0.85))
                     .padding(.horizontal, 10)
@@ -52,7 +52,26 @@ struct NotchKeepAwakeView: View {
                 Spacer()
             }
         }
-        .padding(.horizontal, 4)
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+            ZStack {
+                shape.fill(.white.opacity(0.05))
+                if active {
+                    RadialGradient(
+                        colors: [.orange.opacity(0.18), .clear],
+                        center: .topLeading,
+                        startRadius: 6,
+                        endRadius: 170)
+                }
+            }
+            .clipShape(shape)
+            .overlay(
+                shape.strokeBorder(
+                    active ? Color.orange.opacity(0.28) : Color.white.opacity(0.09),
+                    lineWidth: 0.5))
+        }
     }
 
     private func subtitle(active: Bool, end: Date?) -> String {

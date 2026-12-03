@@ -5,6 +5,7 @@ import SwiftUI
 struct NotchClosedWingsView: View {
     let presentation: NotchClosedPresentation
     let artwork: NSImage?
+    let artworkTint: NotchArtworkTint?
     let centerGapWidth: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,7 +21,7 @@ struct NotchClosedWingsView: View {
                     .foregroundStyle(Color.accentColor),
                 trailing: Text("Drop")
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.9)))
+                    .foregroundStyle(.white.opacity(0.92)))
         case .live(let activity):
             liveWings(activity)
         case .transient(let hud):
@@ -34,32 +35,43 @@ struct NotchClosedWingsView: View {
         case .nowPlaying(_, _, let isPlaying):
             wingPair(
                 leading: nowPlayingLeading,
-                trailing: AudioEqualizerBars(isPlaying: isPlaying, reduceMotion: reduceMotion))
+                trailing: NotchEqualizerBars(
+                    isPlaying: isPlaying,
+                    tint: artworkTint?.color ?? .white,
+                    reduceMotion: reduceMotion))
         case .timer(_, _, let endDate, _):
             wingPair(
                 leading: Image(systemName: "timer")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange),
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.orange)
+                    .frame(width: 20, height: 20)
+                    .background(.orange.opacity(0.16), in: Circle()),
                 trailing: TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                    Text(verbatim: TimerFormatting.clock(max(0, endDate.timeIntervalSince(timeline.date))))
+                    let label = TimerFormatting.clock(max(0, endDate.timeIntervalSince(timeline.date)))
+                    Text(verbatim: label)
                         .font(.caption2.weight(.semibold).monospacedDigit())
                         .foregroundStyle(.orange)
+                        .contentTransition(Motion.isEnabled ? .numericText(countsDown: true) : .identity)
                         .lineLimit(1)
                 })
         case .keepAwake(let end):
             wingPair(
                 leading: Image(systemName: "cup.and.heat.waves.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange),
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.orange)
+                    .frame(width: 20, height: 20)
+                    .background(.orange.opacity(0.16), in: Circle()),
                 trailing: Text(verbatim: keepAwakeTrailing(end: end))
                     .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.82))
+                    .foregroundStyle(.orange.opacity(0.9))
                     .lineLimit(1))
         case .charging(let percentage, let isCharged):
             wingPair(
                 leading: Image(systemName: isCharged ? "battery.100percent" : "bolt.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.green),
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.green)
+                    .frame(width: 20, height: 20)
+                    .background(.green.opacity(0.16), in: Circle()),
                 trailing: Text(verbatim: "\(percentage)%")
                     .font(.caption2.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.green)
@@ -75,18 +87,18 @@ struct NotchClosedWingsView: View {
                 leading: Image(systemName: volumeSymbol(level: level, isMuted: isMuted))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(isMuted ? .white.opacity(0.5) : .white),
-                trailing: HStack(spacing: 4) {
+                trailing: HStack(spacing: 5) {
                     GeometryReader { proxy in
                         let fill = isMuted ? 0 : min(1, max(0, level))
                         ZStack(alignment: .leading) {
-                            Capsule().fill(.white.opacity(0.22))
-                            Capsule().fill(.white).frame(width: proxy.size.width * fill)
+                            Capsule().fill(.white.opacity(0.2))
+                            Capsule().fill(.white).frame(width: max(fill > 0 ? 4 : 0, proxy.size.width * fill))
                         }
                     }
                     .frame(width: 34, height: 4)
                     Text(verbatim: isMuted ? "0%" : "\(Int((level * 100).rounded()))%")
                         .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(.white.opacity(0.88))
                 })
         case .battery(let percentage, let isCharging, let isPluggedIn):
             wingPair(
@@ -133,15 +145,22 @@ struct NotchClosedWingsView: View {
     @ViewBuilder
     private var nowPlayingLeading: some View {
         if let artwork {
+            let glow = artworkTint?.color ?? .white
             Image(nsImage: artwork)
                 .resizable()
                 .scaledToFill()
-                .frame(width: 18, height: 18)
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .frame(width: 20, height: 20)
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .stroke(.white.opacity(0.22), lineWidth: 0.5))
+                .shadow(color: glow.opacity(0.45), radius: 4, y: 1)
         } else {
             Image(systemName: "music.note")
-                .font(.caption.weight(.semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.pink)
+                .frame(width: 20, height: 20)
+                .background(.pink.opacity(0.18), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
         }
     }
 
@@ -158,13 +177,17 @@ struct NotchClosedWingsView: View {
     }
 }
 
-private struct AudioEqualizerBars: View {
+/// Fluid 4-bar visualizer used in closed wings and expanded Now Playing; zero wakeups when paused.
+struct NotchEqualizerBars: View {
     let isPlaying: Bool
+    var tint: Color = .white
+    var barWidth: CGFloat = 2.2
+    var maxHeight: CGFloat = 14
     let reduceMotion: Bool
 
     var body: some View {
         if isPlaying, !reduceMotion, Motion.isEnabled {
-            TimelineView(.animation(minimumInterval: 1.0 / 20)) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 24)) { timeline in
                 bars(phase: timeline.date.timeIntervalSinceReferenceDate)
             }
         } else {
@@ -173,18 +196,21 @@ private struct AudioEqualizerBars: View {
     }
 
     private func bars(phase: Double, staticMode: Bool = false) -> some View {
-        let frequencies: [Double] = [5.1, 6.8, 4.3, 6.0]
-        let offsets: [Double] = [0.0, 1.3, 2.4, 0.7]
+        let frequencies: [Double] = [5.4, 7.1, 4.6, 6.3]
+        let offsets: [Double] = [0.0, 1.4, 2.5, 0.8]
+        let staticHeights: [Double] = [0.38, 0.72, 0.52, 0.32]
         return HStack(alignment: .center, spacing: 2) {
             ForEach(0..<4, id: \.self) { index in
-                let fraction = staticMode
-                    ? (isPlaying ? 0.55 : 0.22)
-                    : 0.25 + 0.75 * abs(sin(phase * frequencies[index] + offsets[index]))
+                let fraction: Double = if staticMode {
+                    isPlaying ? staticHeights[index] : 0.20
+                } else {
+                    0.22 + 0.78 * pow(abs(sin(phase * frequencies[index] + offsets[index])), 0.85)
+                }
                 Capsule()
-                    .fill(.white.opacity(isPlaying ? 0.9 : 0.45))
-                    .frame(width: 2.2, height: 3 + 11 * fraction)
+                    .fill(tint.opacity(isPlaying ? 0.92 : 0.38))
+                    .frame(width: barWidth, height: max(2.5, maxHeight * fraction))
             }
         }
-        .frame(height: 16)
+        .frame(height: maxHeight + 2)
     }
 }

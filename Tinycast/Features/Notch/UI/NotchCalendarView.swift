@@ -19,7 +19,7 @@ struct NotchCalendarView: View {
                         }
                     }
                 }
-                .frame(maxHeight: 112)
+                .frame(maxHeight: 132)
             }
         }
     }
@@ -37,10 +37,10 @@ struct NotchCalendarView: View {
     private func eventRow(_ event: MeetingEvent) -> some View {
         let now = Date()
         let inProgress = event.isInProgress(now: now)
-        return HStack(spacing: 8) {
-            Circle()
+        return HStack(spacing: 9) {
+            Capsule()
                 .fill(calendarColor(event))
-                .frame(width: 7, height: 7)
+                .frame(width: 3, height: 26)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: event.title)
                     .font(.caption.weight(.semibold))
@@ -48,7 +48,7 @@ struct NotchCalendarView: View {
                     .lineLimit(1)
                 Text(verbatim: timeSummary(event, now: now))
                     .font(.caption2)
-                    .foregroundStyle(inProgress ? .green : .white.opacity(0.55))
+                    .foregroundStyle(inProgress ? .green : .white.opacity(0.56))
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
@@ -56,10 +56,10 @@ struct NotchCalendarView: View {
                 Button("Join") {
                     coordinator.join(event)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NotchTactileButtonStyle())
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.black)
-                .padding(.horizontal, 9)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .background(.white, in: Capsule())
             } else {
@@ -68,17 +68,20 @@ struct NotchCalendarView: View {
                 } label: {
                     Image(systemName: "arrow.up.right")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .frame(width: 22, height: 22)
+                        .foregroundStyle(.white.opacity(0.65))
+                        .frame(width: 24, height: 24)
                         .background(.white.opacity(0.08), in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NotchTactileButtonStyle())
                 .accessibilityLabel(String(localized: "Open in Calendar"))
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .stroke(.white.opacity(0.09), lineWidth: 0.5))
     }
 
     private func calendarColor(_ event: MeetingEvent) -> Color {

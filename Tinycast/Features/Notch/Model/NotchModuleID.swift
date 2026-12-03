@@ -1,6 +1,7 @@
 import Foundation
 
 enum NotchModuleID: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case home
     case nowPlaying
     case calendar
     case timers

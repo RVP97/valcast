@@ -1,14 +1,36 @@
 import AppKit
 import SwiftUI
 
+extension NotchArtworkTint {
+    var color: Color {
+        Color(red: red, green: green, blue: blue)
+    }
+}
+
+/// Tactile micro-scale button style for Notch controls; respects global Motion.isEnabled.
+struct NotchTactileButtonStyle: ButtonStyle {
+    var pressedScale: CGFloat = 0.94
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressedScale : 1.0)
+            .opacity(configuration.isPressed ? 0.86 : 1.0)
+            .animation(
+                Motion.isEnabled ? .spring(response: 0.2, dampingFraction: 0.72) : nil,
+                value: configuration.isPressed)
+    }
+}
+
 struct NotchNowPlayingView: View {
     let service: NotchNowPlayingService
+    var compact: Bool = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scrubFraction: Double?
 
     var body: some View {
         if let track = service.track {
-            trackView(track)
+            trackCard(track)
         } else if let player = service.needsAutomation {
             automationView(player)
         } else {
@@ -16,10 +38,104 @@ struct NotchNowPlayingView: View {
         }
     }
 
-    private func trackView(_ track: NotchNowPlayingTrack) -> some View {
+    private func trackCard(_ track: NotchNowPlayingTrack) -> some View {
+        let tint = service.artworkTint?.color ?? .white
+        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+        return Group {
+            if compact {
+                compactTrackLayout(track, tint: tint)
+            } else {
+                fullTrackLayout(track, tint: tint)
+            }
+        }
+        .padding(compact ? 10 : 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                shape.fill(.white.opacity(0.05))
+                RadialGradient(
+                    colors: [
+                        tint.opacity(service.artwork != nil ? 0.34 : 0.08),
+                        tint.opacity(service.artwork != nil ? 0.11 : 0.0),
+                        .clear
+                    ],
+                    center: UnitPoint(x: 0.18, y: 0.32),
+                    startRadius: 6,
+                    endRadius: compact ? 165 : 240)
+            }
+            .clipShape(shape)
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            tint.opacity(service.artwork != nil ? 0.26 : 0.12),
+                            .white.opacity(0.08)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing),
+                    lineWidth: 0.5))
+        }
+        .animation(Motion.isEnabled ? .easeInOut(duration: 0.35) : nil, value: service.artworkTint)
+    }
+
+    private func compactTrackLayout(_ track: NotchNowPlayingTrack, tint: Color) -> some View {
+        VStack(spacing: 7) {
+            HStack(spacing: 10) {
+                artworkThumbnail(size: 48, cornerRadius: 10, isPlaying: track.isPlaying, tint: tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: track.title)
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text(verbatim: track.artist.isEmpty ? track.album : track.artist)
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.64))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                NotchEqualizerBars(
+                    isPlaying: track.isPlaying,
+                    tint: tint,
+                    barWidth: 2.2,
+                    maxHeight: 13,
+                    reduceMotion: reduceMotion)
+            }
+
+            progressSection(track, tint: tint)
+
+            HStack(spacing: 16) {
+                Spacer(minLength: 0)
+                NotchTransportButton(
+                    symbol: "backward.fill",
+                    label: String(localized: "Previous Track"),
+                    symbolSize: 12,
+                    buttonSize: 26,
+                    prominent: false,
+                    action: service.previousTrack)
+                NotchTransportButton(
+                    symbol: track.isPlaying ? "pause.fill" : "play.fill",
+                    label: track.isPlaying
+                        ? String(localized: "Pause") : String(localized: "Play"),
+                    symbolSize: 14,
+                    buttonSize: 30,
+                    prominent: true,
+                    action: service.togglePlayPause)
+                NotchTransportButton(
+                    symbol: "forward.fill",
+                    label: String(localized: "Next Track"),
+                    symbolSize: 12,
+                    buttonSize: 26,
+                    prominent: false,
+                    action: service.nextTrack)
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func fullTrackLayout(_ track: NotchNowPlayingTrack, tint: Color) -> some View {
         HStack(spacing: 14) {
-            artworkThumbnail
-            VStack(alignment: .leading, spacing: 6) {
+            artworkThumbnail(size: 76, cornerRadius: 13, isPlaying: track.isPlaying, tint: tint)
+            VStack(alignment: .leading, spacing: 7) {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: track.title)
@@ -28,154 +144,152 @@ struct NotchNowPlayingView: View {
                             .lineLimit(1)
                         Text(verbatim: track.artist.isEmpty ? track.album : track.artist)
                             .font(.caption)
-                            .foregroundStyle(.white.opacity(0.62))
+                            .foregroundStyle(.white.opacity(0.65))
                             .lineLimit(1)
                     }
-                    Spacer(minLength: 4)
-                    Text(verbatim: track.player.displayName)
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.55))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.white.opacity(0.08), in: Capsule())
-                }
-
-                TimelineView(
-                    .periodic(from: .now, by: track.isPlaying ? 1 : 3600)
-                ) { timeline in
-                    let now = timeline.date
-                    let fraction = scrubFraction ?? track.progressFraction(at: now)
-                    let elapsed = scrubFraction.map { $0 * track.duration }
-                        ?? track.interpolatedPosition(at: now)
-                    VStack(spacing: 4) {
-                        scrubBar(fraction: fraction, duration: track.duration)
-                        HStack {
-                            Text(verbatim: NotchNowPlayingTrack.formatTime(elapsed))
-                            Spacer()
-                            Text(verbatim: NotchNowPlayingTrack.formatTime(track.duration))
-                        }
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.45))
+                    Spacer(minLength: 6)
+                    HStack(spacing: 6) {
+                        NotchEqualizerBars(
+                            isPlaying: track.isPlaying,
+                            tint: tint,
+                            barWidth: 2.2,
+                            maxHeight: 12,
+                            reduceMotion: reduceMotion)
+                        Text(verbatim: track.player.displayName)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(.white.opacity(0.62))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2.5)
+                            .background(.white.opacity(0.09), in: Capsule())
                     }
                 }
 
+                progressSection(track, tint: tint)
+
                 HStack(spacing: 20) {
-                    Spacer()
-                    transportButton(
+                    Spacer(minLength: 0)
+                    NotchTransportButton(
                         symbol: "backward.fill",
                         label: String(localized: "Previous Track"),
-                        size: 13,
+                        symbolSize: 13,
+                        buttonSize: 28,
+                        prominent: false,
                         action: service.previousTrack)
-                    transportButton(
+                    NotchTransportButton(
                         symbol: track.isPlaying ? "pause.fill" : "play.fill",
                         label: track.isPlaying
                             ? String(localized: "Pause") : String(localized: "Play"),
-                        size: 17,
+                        symbolSize: 15,
+                        buttonSize: 32,
+                        prominent: true,
                         action: service.togglePlayPause)
-                    transportButton(
+                    NotchTransportButton(
                         symbol: "forward.fill",
                         label: String(localized: "Next Track"),
-                        size: 13,
+                        symbolSize: 13,
+                        buttonSize: 28,
+                        prominent: false,
                         action: service.nextTrack)
-                    Spacer()
+                    Spacer(minLength: 0)
                 }
             }
         }
-        .padding(.horizontal, 4)
     }
 
-    private var artworkThumbnail: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(.white.opacity(0.08))
+    @ViewBuilder
+    private func progressSection(_ track: NotchNowPlayingTrack, tint: Color) -> some View {
+        if track.isPlaying {
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                progressRow(track: track, now: timeline.date, tint: tint)
+            }
+        } else {
+            progressRow(track: track, now: track.capturedAt, tint: tint)
+        }
+    }
+
+    private func progressRow(track: NotchNowPlayingTrack, now: Date, tint: Color) -> some View {
+        let fraction = scrubFraction ?? track.progressFraction(at: now)
+        let elapsed = scrubFraction.map { $0 * track.duration }
+            ?? track.interpolatedPosition(at: now)
+        return VStack(spacing: 3) {
+            NotchScrubBar(
+                fraction: fraction,
+                tint: tint,
+                duration: track.duration,
+                onScrubChanged: { scrubFraction = $0 },
+                onScrubEnded: { target in
+                    scrubFraction = nil
+                    service.seek(to: target)
+                })
+            HStack {
+                Text(verbatim: NotchNowPlayingTrack.formatTime(elapsed))
+                Spacer()
+                Text(verbatim: NotchNowPlayingTrack.formatTime(track.duration))
+            }
+            .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+            .foregroundStyle(.white.opacity(0.48))
+        }
+    }
+
+    private func artworkThumbnail(
+        size: CGFloat, cornerRadius: CGFloat, isPlaying: Bool, tint: Color
+    ) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return ZStack {
+            shape.fill(.white.opacity(0.08))
             if let image = service.artwork {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFill()
             } else {
                 Image(systemName: "music.note")
-                    .font(.title2)
-                    .foregroundStyle(.white.opacity(0.45))
+                    .font(compact ? .body : .title2)
+                    .foregroundStyle(.white.opacity(0.48))
             }
         }
-        .frame(width: 68, height: 68)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .frame(width: size, height: size)
+        .clipShape(shape)
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(.white.opacity(0.12), lineWidth: 0.5))
-    }
-
-    private func scrubBar(fraction: Double, duration: TimeInterval) -> some View {
-        GeometryReader { proxy in
-            let width = max(1, proxy.size.width)
-            let clamped = min(1, max(0, fraction))
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(.white.opacity(0.16))
-                    .frame(height: 4)
-                Capsule()
-                    .fill(.white.opacity(0.92))
-                    .frame(width: max(4, width * clamped), height: 4)
-            }
-            .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        guard duration > 0 else { return }
-                        scrubFraction = min(1, max(0, value.location.x / width))
-                    }
-                    .onEnded { value in
-                        guard duration > 0 else { return }
-                        let target = min(1, max(0, value.location.x / width)) * duration
-                        scrubFraction = nil
-                        service.seek(to: target)
-                    })
-        }
-        .frame(height: 12)
-    }
-
-    private func transportButton(
-        symbol: String, label: String, size: CGFloat, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 28, height: 24)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+            shape.strokeBorder(.white.opacity(0.22), lineWidth: 0.5))
+        .shadow(color: tint.opacity(service.artwork != nil ? 0.42 : 0.2), radius: 8, y: 3)
+        .scaleEffect(isPlaying ? 1.0 : 0.93)
+        .animation(Motion.isEnabled ? .spring(response: 0.34, dampingFraction: 0.72) : nil, value: isPlaying)
     }
 
     private func automationView(_ player: NotchMediaPlayer) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "music.note.list")
-                .font(.title2)
-                .foregroundStyle(.white.opacity(0.6))
-                .frame(width: 44, height: 44)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            VStack(alignment: .leading, spacing: 3) {
+                .font(.title3)
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(width: 42, height: 42)
+                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Allow \(player.displayName) control")
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.white)
+                    .lineLimit(1)
                 Text("Grant Automation access to display and control playback.")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(2)
             }
-            Spacer()
+            Spacer(minLength: 4)
             Button("Allow") {
                 service.requestAutomation(for: player)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NotchTactileButtonStyle())
             .font(.caption.weight(.semibold))
             .foregroundStyle(.black)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(.white, in: Capsule())
         }
-        .padding(.horizontal, 4)
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .stroke(.white.opacity(0.09), lineWidth: 0.5))
     }
 
     private var emptyView: some View {
@@ -199,15 +313,110 @@ struct NotchNowPlayingView: View {
                     Button(player.displayName) {
                         service.launchPlayer(player)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NotchTactileButtonStyle())
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(.white.opacity(0.88))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(.white.opacity(0.1), in: Capsule())
                 }
             }
         }
-        .padding(.horizontal, 4)
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .stroke(.white.opacity(0.09), lineWidth: 0.5))
+    }
+}
+
+private struct NotchScrubBar: View {
+    let fraction: Double
+    let tint: Color
+    let duration: TimeInterval
+    let onScrubChanged: (Double) -> Void
+    let onScrubEnded: (TimeInterval) -> Void
+
+    @State private var isHovering = false
+    @State private var isDragging = false
+
+    var body: some View {
+        let active = isHovering || isDragging
+        let trackHeight: CGFloat = active ? 5.5 : 3.5
+        GeometryReader { proxy in
+            let width = max(1, proxy.size.width)
+            let clamped = min(1, max(0, fraction))
+            let fillWidth = max(trackHeight, width * clamped)
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(.white.opacity(active ? 0.22 : 0.16))
+                    .frame(height: trackHeight)
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [tint.opacity(0.95), .white],
+                            startPoint: .leading,
+                            endPoint: .trailing))
+                    .frame(width: fillWidth, height: trackHeight)
+                if active {
+                    Circle()
+                        .fill(.white)
+                        .frame(width: 9, height: 9)
+                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                        .offset(x: min(max(0, width * clamped - 4.5), width - 9))
+                }
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onHover { isHovering = $0 }
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard duration > 0 else { return }
+                        isDragging = true
+                        onScrubChanged(min(1, max(0, value.location.x / width)))
+                    }
+                    .onEnded { value in
+                        isDragging = false
+                        guard duration > 0 else { return }
+                        let target = min(1, max(0, value.location.x / width)) * duration
+                        onScrubEnded(target)
+                    })
+        }
+        .frame(height: 12)
+        .animation(Motion.isEnabled ? .spring(response: 0.2, dampingFraction: 0.8) : nil, value: active)
+    }
+}
+
+private struct NotchTransportButton: View {
+    let symbol: String
+    let label: String
+    let symbolSize: CGFloat
+    let buttonSize: CGFloat
+    let prominent: Bool
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: symbolSize, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: buttonSize, height: buttonSize)
+                .background(
+                    Color.white.opacity(backgroundOpacity),
+                    in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(NotchTactileButtonStyle(pressedScale: 0.88))
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(label)
+    }
+
+    private var backgroundOpacity: Double {
+        if prominent { return isHovered ? 0.24 : 0.14 }
+        return isHovered ? 0.13 : 0.0
     }
 }

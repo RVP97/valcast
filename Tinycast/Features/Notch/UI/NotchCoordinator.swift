@@ -36,11 +36,13 @@ final class NotchCoordinator {
         self.appIndex = appIndex
         self.core = core
         self.dropTarget = defaultDropTray
-        defaultDropTray.onAcceptURLs = { [weak self] urls in
-            guard let self, self.settings.shelfEnabled else { return }
-            self.core.shelfCoordinator.addToFrontmostShelf(urls: urls)
-        }
     }
+
+    var isShelfEnabled: Bool { settings.shelfEnabled }
+    var calendarStore: CalendarStore { core.calendarStore }
+    var calendarCoordinator: CalendarCoordinator { core.calendarCoordinator }
+    var keepAwakeCoordinator: KeepAwakeCoordinator { core.keepAwakeCoordinator }
+    var timerCoordinator: TimerCoordinator { core.timerCoordinator }
 
     var modules: [any NotchModule] {
         builtInModules() + customModules
@@ -166,6 +168,7 @@ final class NotchCoordinator {
         dragMonitor.stop()
 
         activityQueue.clear()
+        NotchDropThumbnailCache.purge()
         state.expandedDisplayID = nil
         state.isDraggingFiles = false
         state.isDropTargeted = false
@@ -231,7 +234,33 @@ final class NotchCoordinator {
 
     func selectModule(id: String) {
         state.selectedModuleID = id
+        reconcileOptionalMonitors()
         onModuleBecameVisible(id)
+    }
+
+    func sendTrayToShelf() {
+        guard settings.shelfEnabled else { return }
+        let urls = dropTarget.items.map(\.url)
+        guard !urls.isEmpty else { return }
+        if settings.notchHapticsEnabled {
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
+        core.shelfCoordinator.addToFrontmostShelf(urls: urls)
+    }
+
+    func sendItemToShelf(_ item: NotchDropItem) {
+        guard settings.shelfEnabled else { return }
+        if settings.notchHapticsEnabled {
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
+        core.shelfCoordinator.addToFrontmostShelf(urls: [item.url])
+    }
+
+    func toggleKeepAwakeFromNotch() {
+        core.keepAwakeCoordinator.toggle()
+        if settings.notchHapticsEnabled {
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
     }
 
     func openSettings() {
@@ -272,7 +301,7 @@ final class NotchCoordinator {
         guard isRunning else { return }
         state.isDraggingFiles = true
         state.isDropTargeted = true
-        expand(on: displayID, module: .dropTray, haptic: true)
+        expand(on: displayID, module: dropTargetModule(for: displayID), haptic: true)
     }
 
     func handleDirectDragExited() {
@@ -284,8 +313,17 @@ final class NotchCoordinator {
         dropTarget.accept(urls: urls)
         state.isDraggingFiles = false
         state.isDropTargeted = false
-        expand(on: displayID, module: .dropTray, haptic: true)
+        expand(on: displayID, module: dropTargetModule(for: displayID), haptic: true)
         recomputePresentation()
+    }
+
+    private func dropTargetModule(for displayID: CGDirectDisplayID) -> NotchModuleID? {
+        if state.expandedDisplayID == displayID,
+            state.selectedModuleID == NotchModuleID.home.rawValue
+        {
+            return nil
+        }
+        return .dropTray
     }
 
     private func handleGlobalFileDrag(at point: NSPoint) {
@@ -299,7 +337,10 @@ final class NotchCoordinator {
             let zone = NotchGeometry.dragActivationRect(
                 on: metrics, nonNotchStyle: settings.notchNonNotchStyle)
             if zone.contains(point) {
-                expand(on: displayID, module: .dropTray, haptic: state.expandedDisplayID != displayID)
+                expand(
+                    on: displayID,
+                    module: dropTargetModule(for: displayID),
+                    haptic: state.expandedDisplayID != displayID)
                 return
             }
         }
@@ -420,9 +461,11 @@ final class NotchCoordinator {
             volumeMonitor.stop()
         }
 
-        if settings.notchShowsCharging || settings.notchShowsBatteryHUD
-            || (expanded && state.selectedModuleID == NotchModuleID.battery.rawValue)
-        {
+        let needsBatteryInUI =
+            expanded
+            && (state.selectedModuleID == NotchModuleID.battery.rawValue
+                || state.selectedModuleID == NotchModuleID.home.rawValue)
+        if settings.notchShowsCharging || settings.notchShowsBatteryHUD || needsBatteryInUI {
             batteryMonitor.start()
             state.batteryStatus = batteryMonitor.status
         } else {
@@ -438,6 +481,11 @@ final class NotchCoordinator {
 
     private func onModuleBecameVisible(_ moduleID: String) {
         switch moduleID {
+        case NotchModuleID.home.rawValue:
+            if core.calendarStore.access == .granted {
+                core.calendarStore.reloadIfStale(now: .now)
+            }
+            state.batteryStatus = batteryMonitor.readNow()
         case NotchModuleID.calendar.rawValue:
             if core.calendarStore.access == .granted {
                 core.calendarStore.reloadIfStale(now: .now)
@@ -470,8 +518,15 @@ final class NotchCoordinator {
     private func builtInModules() -> [any NotchModule] {
         [
             BuiltInNotchModule(
+                id: .home,
+                title: String(localized: "Home"),
+                systemImage: "square.grid.2x2.fill",
+                page: { [weak self] in
+                    if let self { NotchHomeDashboardView(coordinator: self) }
+                }),
+            BuiltInNotchModule(
                 id: .nowPlaying,
-                title: String(localized: "Now Playing"),
+                title: String(localized: "Media"),
                 systemImage: "music.note",
                 hasActiveBadge: { [weak self] in self?.nowPlaying.track?.isPlaying == true },
                 liveActivity: { [weak self] in
@@ -552,7 +607,10 @@ final class NotchCoordinator {
                     if let self {
                         NotchDropTrayView(
                             target: self.dropTarget,
-                            isDropTargeted: self.state.isDropTargeted)
+                            isDropTargeted: self.state.isDropTargeted,
+                            isShelfEnabled: self.settings.shelfEnabled,
+                            onSendToShelf: { [weak self] in self?.sendTrayToShelf() },
+                            onSendItemToShelf: { [weak self] item in self?.sendItemToShelf(item) })
                     }
                 })
         ]
