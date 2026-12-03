@@ -9,4 +9,6 @@ extension NSWindow.Level {
     static let dialog = NSWindow.Level(rawValue: palette.rawValue + 1)
     /// Over the menu bar and the Dock, so a selection can reach every point of every display.
     static let screenCaptureOverlay = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue)
+    /// Above the menu bar so the Dynamic Island sits flush over the physical notch.
+    static let notch = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 3)
 }
