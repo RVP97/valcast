@@ -46,7 +46,8 @@ enum SyncSettingScope {
             .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
             .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
-            .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands, .defaultAppsCommands:
+            .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands, .defaultAppsCommands,
+            .keyboardCleanCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -103,7 +104,10 @@ enum SyncSettingScope {
             .keystrokeOverlayMaxLines, .keystrokeOverlayAnchor, .keystrokeOverlayDisplayTarget,
             .keystrokeOverlayShowMouseClicks, .keystrokeOverlayExcludedBundleIDs,
             .idleAppsRules, .idleAppsSkipAudioApps, .idleAppsSkipFullscreenApps,
-            .idleAppsNotifyHUD:
+            .idleAppsNotifyHUD,
+            .keyboardCleanAutoUnlockSeconds, .keyboardCleanUnlockShortcut,
+            .keyboardCleanLockPointerByDefault, .keyboardCleanOverlayPlacement,
+            .keyboardCleanPlaysSound, .keyboardCleanShowInMenuBar:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

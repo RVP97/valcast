@@ -50,6 +50,7 @@ struct SettingsDetailView: View {
             case .keystrokeOverlay: KeystrokeOverlaySettingsView()
             case .idleApps: IdleAppsSettingsView()
             case .defaultApps: DefaultAppsSettingsView()
+            case .keyboardClean: KeyboardCleanSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

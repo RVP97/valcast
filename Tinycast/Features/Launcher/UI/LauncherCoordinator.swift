@@ -425,6 +425,12 @@ final class LauncherCoordinator {
             core.defaultAppsCoordinator.showDefaultApps()
         case .switchDefaultBrowser:
             core.defaultAppsCoordinator.showBrowserSwitcher()
+        case .cleanKeyboard:
+            dismissPalette()
+            core.keyboardCleanCoordinator.startCleaning()
+        case .cleanKeyboardAndTrackpad:
+            dismissPalette()
+            core.keyboardCleanCoordinator.startCleaning(lockPointer: true)
         }
     }
 

@@ -111,6 +111,8 @@ extension SettingsTab {
             [.idleAppRules, .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp]
         case .defaultApps:
             [.defaultApps, .switchDefaultBrowser]
+        case .keyboardClean:
+            [.cleanKeyboard, .cleanKeyboardAndTrackpad]
         default: []
         }
     }

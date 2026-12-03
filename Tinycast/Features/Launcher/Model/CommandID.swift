@@ -114,6 +114,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case reopenLastAutoQuitApp = "command:reopen-last-auto-quit-app"
     case defaultApps = "command:default-apps"
     case switchDefaultBrowser = "command:switch-default-browser"
+    case cleanKeyboard = "command:clean-keyboard"
+    case cleanKeyboardAndTrackpad = "command:clean-keyboard-and-trackpad"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -255,6 +257,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .reopenLastAutoQuitApp: return "Reopen Last Auto-Quit App"
         case .defaultApps: return "Default Apps"
         case .switchDefaultBrowser: return "Switch Default Browser"
+        case .cleanKeyboard: return "Clean Keyboard"
+        case .cleanKeyboardAndTrackpad: return "Clean Keyboard & Trackpad"
         }
     }
 
@@ -366,6 +370,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .reopenLastAutoQuitApp: return "arrow.uturn.backward.circle.fill"
         case .defaultApps: return "app.badge.checkmark.fill"
         case .switchDefaultBrowser: return "globe"
+        case .cleanKeyboard: return "keyboard.fill"
+        case .cleanKeyboardAndTrackpad: return "lock.shield.fill"
         }
     }
 
@@ -426,6 +432,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .indigo
         case .defaultApps, .switchDefaultBrowser:
             return .blue
+        case .cleanKeyboard, .cleanKeyboardAndTrackpad:
+            return .cyan
         }
     }
 

@@ -351,6 +351,18 @@ enum SettingsFileSchema {
         case .idleAppsNotifyHUD: return bind(settings, \.idleAppsNotifyHUD)
         case .idleAppsCommands: return launcher.commandsBinding(for: key, owner: .idleApps)
         case .defaultAppsCommands: return launcher.commandsBinding(for: key, owner: .defaultApps)
+        case .keyboardCleanAutoUnlockSeconds:
+            return bind(settings, \.keyboardCleanAutoUnlockSeconds) {
+                KeyboardCleanSafetyPolicy.clampedConfiguredDuration($0)
+            }
+        case .keyboardCleanUnlockShortcut: return bind(settings, \.keyboardCleanUnlockShortcut)
+        case .keyboardCleanLockPointerByDefault:
+            return bind(settings, \.keyboardCleanLockPointerByDefault)
+        case .keyboardCleanOverlayPlacement: return bind(settings, \.keyboardCleanOverlayPlacement)
+        case .keyboardCleanPlaysSound: return bind(settings, \.keyboardCleanPlaysSound)
+        case .keyboardCleanShowInMenuBar: return bind(settings, \.keyboardCleanShowInMenuBar)
+        case .keyboardCleanCommands:
+            return launcher.commandsBinding(for: key, owner: .keyboardClean)
         }
     }
 
@@ -436,6 +448,8 @@ extension IdleAppRule: SettingsFileValue {
         ])
     }
 }
+extension KeyboardCleanUnlockShortcut: SettingsFileRawValue {}
+extension KeyboardCleanOverlayPlacement: SettingsFileRawValue {}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

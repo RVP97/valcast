@@ -242,6 +242,10 @@ extension SettingsAnchor {
     static let defaultAppsFileTypes = Self(tab: .defaultApps, title: "File Extensions & UTTypes")
     static let defaultAppsURLSchemes = Self(tab: .defaultApps, title: "URL Schemes")
     static let defaultAppsByApp = Self(tab: .defaultApps, title: "By Application")
+    static let keyboardCleanEnable = Self(tab: .keyboardClean, title: "Keyboard Clean")
+    static let keyboardCleanCommands = Self(tab: .keyboardClean, title: "Commands")
+    static let keyboardCleanSafety = Self(tab: .keyboardClean, title: "Safety & Unlock")
+    static let keyboardCleanFeedback = Self(tab: .keyboardClean, title: "Overlay & Feedback")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

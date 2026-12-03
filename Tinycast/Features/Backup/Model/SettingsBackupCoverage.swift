@@ -474,6 +474,20 @@ enum SettingsBackupCoverage {
         AppSettingsKey.idleAppsNotifyHUD.rawValue:
             "Idle Apps preferences stay local until backup supports them.",
         AppSettingsKey.defaultAppsEnabled.rawValue:
-            "Default Apps is a local opt-in utility on this Mac; a backup must not enable it."
+            "Default Apps is a local opt-in utility on this Mac; a backup must not enable it.",
+        AppSettingsKey.keyboardCleanEnabled.rawValue:
+            "Doubles as consent to intercept global keyboard and trackpad input; an import must not switch it on.",
+        AppSettingsKey.keyboardCleanAutoUnlockSeconds.rawValue:
+            "Keyboard Clean preferences stay local until backup supports them.",
+        AppSettingsKey.keyboardCleanUnlockShortcut.rawValue:
+            "Keyboard Clean preferences stay local until backup supports them.",
+        AppSettingsKey.keyboardCleanLockPointerByDefault.rawValue:
+            "Keyboard Clean preferences stay local until backup supports them.",
+        AppSettingsKey.keyboardCleanOverlayPlacement.rawValue:
+            "Keyboard Clean preferences stay local until backup supports them.",
+        AppSettingsKey.keyboardCleanPlaysSound.rawValue:
+            "Keyboard Clean preferences stay local until backup supports them.",
+        AppSettingsKey.keyboardCleanShowInMenuBar.rawValue:
+            "Keyboard Clean preferences stay local until backup supports them."
     ]
 }

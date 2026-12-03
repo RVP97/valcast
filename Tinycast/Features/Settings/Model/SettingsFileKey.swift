@@ -254,6 +254,13 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case idleAppsNotifyHUD = "idleApps.notifyHUD"
     case idleAppsCommands = "idleApps.commands"
     case defaultAppsCommands = "defaultApps.commands"
+    case keyboardCleanAutoUnlockSeconds = "keyboardClean.autoUnlockSeconds"
+    case keyboardCleanUnlockShortcut = "keyboardClean.unlockShortcut"
+    case keyboardCleanLockPointerByDefault = "keyboardClean.lockPointerByDefault"
+    case keyboardCleanOverlayPlacement = "keyboardClean.overlayPlacement"
+    case keyboardCleanPlaysSound = "keyboardClean.playsSound"
+    case keyboardCleanShowInMenuBar = "keyboardClean.showInMenuBar"
+    case keyboardCleanCommands = "keyboardClean.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

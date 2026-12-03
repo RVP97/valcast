@@ -111,7 +111,7 @@ enum SettingsSearchCatalog {
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
         + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
-        + bluetooth + audio + keystrokeOverlay + idleApps + defaultApps
+        + bluetooth + audio + keystrokeOverlay + idleApps + defaultApps + keyboardClean
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1336,5 +1336,41 @@ enum SettingsSearchCatalog {
         .init(
             group: .defaultAppsByApp, "By Application",
             keywords: ["application", "supported", "all types", "make default"])
+    ]
+
+    private static let keyboardClean: [SettingsSearchEntry] = [
+        .init(
+            pane: .keyboardClean,
+            keywords: [
+                "keyboardcleantool", "lock", "wipe", "dust", "clean", "trackpad", "mouse", "cat",
+                "keys"
+            ]),
+        .init(
+            .keyboardCleanEnable, "Enable Keyboard Clean",
+            keywords: ["lock", "keyboard", "cleaning", "wipe", "turn on"]),
+        .init(
+            .keyboardCleanEnable, "Start cleaning now",
+            keywords: ["lock keyboard", "trackpad", "clean"]),
+        .init(
+            group: .keyboardCleanCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "clean keyboard", "trackpad", "lock"]),
+        .init(
+            .keyboardCleanSafety, "Auto-unlock timer",
+            keywords: ["countdown", "timeout", "safety", "duration", "seconds", "minutes"]),
+        .init(
+            .keyboardCleanSafety, "Emergency unlock shortcut",
+            keywords: ["escape", "chord", "rapid", "shortcut", "unlock"]),
+        .init(
+            .keyboardCleanSafety, "Lock trackpad by default",
+            keywords: ["pointer", "clicks", "scroll", "trackpad", "mouse"]),
+        .init(
+            .keyboardCleanFeedback, "Overlay display",
+            keywords: ["hud", "screen", "monitor", "primary", "all displays"]),
+        .init(
+            .keyboardCleanFeedback, "Play confirmation sounds",
+            keywords: ["sound", "chime", "audio", "feedback"]),
+        .init(
+            .keyboardCleanFeedback, "Show in menu bar",
+            keywords: ["status item", "menubar", "icon", "countdown"])
     ]
 }

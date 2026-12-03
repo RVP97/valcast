@@ -58,6 +58,7 @@ enum SettingsAction: Codable, Sendable {
     case previewKeystrokeOverlay
     case runIdleAppsCheckNow
     case reopenLastAutoQuitApp
+    case startKeyboardClean(lockPointer: Bool)
 
     var presentsWindow: Bool {
         switch self {

@@ -269,4 +269,11 @@ enum AppSettingsKey: String, CaseIterable {
     case idleAppsSkipFullscreenApps = "idleAppsSkipFullscreenApps"
     case idleAppsNotifyHUD = "idleAppsNotifyHUD"
     case defaultAppsEnabled = "defaultAppsEnabled"
+    case keyboardCleanEnabled = "keyboardCleanEnabled"
+    case keyboardCleanAutoUnlockSeconds = "keyboardCleanAutoUnlockSeconds"
+    case keyboardCleanUnlockShortcut = "keyboardCleanUnlockShortcut"
+    case keyboardCleanLockPointerByDefault = "keyboardCleanLockPointerByDefault"
+    case keyboardCleanOverlayPlacement = "keyboardCleanOverlayPlacement"
+    case keyboardCleanPlaysSound = "keyboardCleanPlaysSound"
+    case keyboardCleanShowInMenuBar = "keyboardCleanShowInMenuBar"
 }
