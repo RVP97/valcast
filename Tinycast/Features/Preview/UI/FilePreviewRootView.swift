@@ -103,10 +103,12 @@ struct FilePreviewRootView: View {
 
             let modes = coordinator.session.availableViewModes
             if modes.count > 1 {
-                Picker("", selection: session.viewMode) {
+                Picker(selection: session.viewMode) {
                     ForEach(modes, id: \.self) { mode in
                         Text(mode.title).tag(mode)
                     }
+                } label: {
+                    EmptyView()
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()

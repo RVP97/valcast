@@ -488,6 +488,20 @@ enum SettingsBackupCoverage {
         AppSettingsKey.keyboardCleanPlaysSound.rawValue:
             "Keyboard Clean preferences stay local until backup supports them.",
         AppSettingsKey.keyboardCleanShowInMenuBar.rawValue:
-            "Keyboard Clean preferences stay local until backup supports them."
+            "Keyboard Clean preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewEnabled.rawValue:
+            "Universal File Preview is a local opt-in utility on this Mac; a backup must not enable it.",
+        AppSettingsKey.filePreviewReplacesFileSearchQuickLook.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewReplacesShelfQuickLook.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewCodeFontSize.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewWordWrap.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewShowInspector.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewImageBackdrop.rawValue:
+            "File Preview preferences stay local until backup supports them."
     ]
 }

@@ -47,7 +47,7 @@ enum SyncSettingScope {
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
             .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
             .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands, .defaultAppsCommands,
-            .keyboardCleanCommands:
+            .keyboardCleanCommands, .filePreviewCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -107,7 +107,10 @@ enum SyncSettingScope {
             .idleAppsNotifyHUD,
             .keyboardCleanAutoUnlockSeconds, .keyboardCleanUnlockShortcut,
             .keyboardCleanLockPointerByDefault, .keyboardCleanOverlayPlacement,
-            .keyboardCleanPlaysSound, .keyboardCleanShowInMenuBar:
+            .keyboardCleanPlaysSound, .keyboardCleanShowInMenuBar,
+            .filePreviewReplacesFileSearchQuickLook, .filePreviewReplacesShelfQuickLook,
+            .filePreviewCodeFontSize, .filePreviewWordWrap, .filePreviewShowInspector,
+            .filePreviewImageBackdrop:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

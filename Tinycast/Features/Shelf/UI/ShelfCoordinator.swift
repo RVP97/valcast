@@ -437,10 +437,24 @@ final class ShelfCoordinator {
         let previewable = shelf.items.filter(\.canQuickLook)
         guard !previewable.isEmpty else { return }
         let startIndex = previewable.firstIndex { selectedIDs.contains($0.id) } ?? 0
+        if settings.filePreviewEnabled && settings.filePreviewReplacesShelfQuickLook {
+            let urls = previewable.compactMap(\.url)
+            if !urls.isEmpty {
+                core.filePreviewCoordinator.preview(urls: urls, initialIndex: min(startIndex, urls.count - 1))
+                return
+            }
+        }
         quickLookController.toggle(items: previewable, initialIndex: startIndex)
     }
 
     func quickLook(items: [ShelfItem]) {
+        if settings.filePreviewEnabled && settings.filePreviewReplacesShelfQuickLook {
+            let urls = items.compactMap(\.url)
+            if !urls.isEmpty {
+                core.filePreviewCoordinator.preview(urls: urls, initialIndex: 0)
+                return
+            }
+        }
         quickLookController.toggle(items: items, initialIndex: 0)
     }
 

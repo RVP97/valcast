@@ -363,6 +363,16 @@ enum SettingsFileSchema {
         case .keyboardCleanShowInMenuBar: return bind(settings, \.keyboardCleanShowInMenuBar)
         case .keyboardCleanCommands:
             return launcher.commandsBinding(for: key, owner: .keyboardClean)
+        case .filePreviewReplacesFileSearchQuickLook:
+            return bind(settings, \.filePreviewReplacesFileSearchQuickLook)
+        case .filePreviewReplacesShelfQuickLook:
+            return bind(settings, \.filePreviewReplacesShelfQuickLook)
+        case .filePreviewCodeFontSize: return bind(settings, \.filePreviewCodeFontSize)
+        case .filePreviewWordWrap: return bind(settings, \.filePreviewWordWrap)
+        case .filePreviewShowInspector: return bind(settings, \.filePreviewShowInspector)
+        case .filePreviewImageBackdrop: return bind(settings, \.filePreviewImageBackdrop)
+        case .filePreviewCommands:
+            return launcher.commandsBinding(for: key, owner: .filePreview)
         }
     }
 
@@ -450,6 +460,8 @@ extension IdleAppRule: SettingsFileValue {
 }
 extension KeyboardCleanUnlockShortcut: SettingsFileRawValue {}
 extension KeyboardCleanOverlayPlacement: SettingsFileRawValue {}
+extension FilePreviewCodeFontSize: SettingsFileRawValue {}
+extension FilePreviewBackdropStyle: SettingsFileRawValue {}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

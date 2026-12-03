@@ -66,7 +66,7 @@ struct PreviewDirectoryItem: Identifiable, Equatable, Sendable {
 
 enum FilePreviewPayload: Equatable, Sendable {
     case code(HighlightedCodeDocument)
-    case markdown(MarkdownDocument)
+    case markdown(PreviewMarkdownDocument)
     case structuredData(StructuredDataDocument)
     case delimitedTable(DelimitedTableDocument)
     case archive(ArchiveInspectionDocument)
@@ -137,7 +137,7 @@ enum FilePreviewLoader {
         case .markdown:
             let (text, truncated) = readBoundedText(url: url, totalBytes: metadata.byteCount)
             try Task.checkCancellation()
-            let doc = MarkdownDocument.parse(
+            let doc = PreviewMarkdownDocument.parse(
                 text, isTruncated: truncated, totalByteCount: metadata.byteCount)
             return FilePreviewDocument(
                 url: url, kind: kind, metadata: enrichedMetadata,

@@ -106,10 +106,12 @@ struct ImagePreviewView: View {
 
             Spacer()
 
-            Picker("", selection: $backdrop) {
+            Picker(selection: $backdrop) {
                 ForEach(FilePreviewBackdropStyle.allCases) { style in
                     Text(style.title).tag(style)
                 }
+            } label: {
+                EmptyView()
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -129,7 +131,10 @@ struct ImagePreviewView: View {
                     zoomMode = .fit
                     scale = 1.0
                 } label: {
-                    Text(zoomMode == .fit ? String(localized: "Fit") : "\(Int((scale * 100).rounded()))%")
+                    let zoomLabel = zoomMode == .fit
+                        ? String(localized: "Fit")
+                        : "\(Int((scale * 100).rounded()))%"
+                    Text(verbatim: zoomLabel)
                         .font(.caption.monospacedDigit())
                         .frame(minWidth: 42)
                 }

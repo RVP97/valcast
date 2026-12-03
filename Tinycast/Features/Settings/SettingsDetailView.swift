@@ -51,6 +51,7 @@ struct SettingsDetailView: View {
             case .idleApps: IdleAppsSettingsView()
             case .defaultApps: DefaultAppsSettingsView()
             case .keyboardClean: KeyboardCleanSettingsView()
+            case .filePreview: FilePreviewSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

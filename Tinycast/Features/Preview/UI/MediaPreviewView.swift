@@ -72,25 +72,25 @@ struct MediaPreviewView: View {
                     .foregroundStyle(.secondary)
             }
             if let w = metadata.videoWidth, let h = metadata.videoHeight {
-                Text("·").foregroundStyle(.quaternary)
+                Text(verbatim: "·").foregroundStyle(.quaternary)
                 Text(verbatim: "\(w)×\(h)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
             if let fps = metadata.frameRate {
-                Text("·").foregroundStyle(.quaternary)
+                Text(verbatim: "·").foregroundStyle(.quaternary)
                 Text(verbatim: String(format: "%.1f fps", fps))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
             if let vCodec = metadata.videoCodec {
-                Text("·").foregroundStyle(.quaternary)
+                Text(verbatim: "·").foregroundStyle(.quaternary)
                 Text(verbatim: vCodec)
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
             }
             if let aCodec = metadata.audioCodec {
-                Text("·").foregroundStyle(.quaternary)
+                Text(verbatim: "·").foregroundStyle(.quaternary)
                 Text(verbatim: aCodec)
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
@@ -102,13 +102,13 @@ struct MediaPreviewView: View {
                     .foregroundStyle(.secondary)
             }
             if let hz = metadata.sampleRateHz {
-                Text("·").foregroundStyle(.quaternary)
+                Text(verbatim: "·").foregroundStyle(.quaternary)
                 Text(verbatim: String(format: "%.1f kHz", Double(hz) / 1000.0))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
             if let ch = metadata.channelCount {
-                Text("·").foregroundStyle(.quaternary)
+                Text(verbatim: "·").foregroundStyle(.quaternary)
                 Text("\(ch) ch")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)

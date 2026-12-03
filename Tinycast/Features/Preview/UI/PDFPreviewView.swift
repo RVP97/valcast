@@ -81,13 +81,12 @@ struct PDFPreviewView: View {
                 .onSubmit { stepMatch(1) }
 
             if !findQuery.isEmpty {
-                Text(
-                    matchCount == 0
-                        ? String(localized: "0 matches")
-                        : "\(activeMatchIndex + 1) / \(matchCount)"
-                )
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                let matchLabel = matchCount == 0
+                    ? String(localized: "0 matches")
+                    : "\(activeMatchIndex + 1) / \(matchCount)"
+                Text(verbatim: matchLabel)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
 
             Button { stepMatch(-1) } label: { Image(systemName: "chevron.up") }
@@ -238,23 +237,30 @@ private struct NativePDFSurface: NSViewRepresentable {
         var lastQuery = ""
         var lastMatches: [PDFSelection] = []
         private var observer: NotificationToken?
+        private var pageChangeHandler: ((Int, Int) -> Void)?
 
         func observe(view: PDFView, onPageChange: @escaping (Int, Int) -> Void) {
-            observer = NotificationToken(
-                center: .default,
-                name: .PDFViewPageChanged,
-                object: view
-            ) { [weak view] _ in
+            pageChangeHandler = onPageChange
+            let center = NotificationCenter.default
+            let token = center.addObserver(
+                forName: .PDFViewPageChanged,
+                object: view,
+                queue: .main
+            ) { [weak self, weak view] _ in
                 Task { @MainActor in
-                    guard let view, let doc = view.document, let page = view.currentPage else { return }
+                    guard let self, let view, let doc = view.document, let page = view.currentPage else {
+                        return
+                    }
                     let idx = doc.index(for: page)
-                    onPageChange(idx + 1, doc.pageCount)
+                    self.pageChangeHandler?(idx + 1, doc.pageCount)
                 }
             }
+            observer = NotificationToken(token, center: center)
         }
 
         func stopObserving() {
             observer = nil
+            pageChangeHandler = nil
             lastMatches = []
         }
     }

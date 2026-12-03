@@ -246,6 +246,10 @@ extension SettingsAnchor {
     static let keyboardCleanCommands = Self(tab: .keyboardClean, title: "Commands")
     static let keyboardCleanSafety = Self(tab: .keyboardClean, title: "Safety & Unlock")
     static let keyboardCleanFeedback = Self(tab: .keyboardClean, title: "Overlay & Feedback")
+    static let filePreviewEnable = Self(tab: .filePreview, title: "File Preview")
+    static let filePreviewCommands = Self(tab: .filePreview, title: "Commands")
+    static let filePreviewIntegration = Self(tab: .filePreview, title: "Integration")
+    static let filePreviewAppearance = Self(tab: .filePreview, title: "Appearance")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

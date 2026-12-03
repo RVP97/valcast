@@ -261,6 +261,13 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case keyboardCleanPlaysSound = "keyboardClean.playsSound"
     case keyboardCleanShowInMenuBar = "keyboardClean.showInMenuBar"
     case keyboardCleanCommands = "keyboardClean.commands"
+    case filePreviewReplacesFileSearchQuickLook = "filePreview.replacesFileSearchQuickLook"
+    case filePreviewReplacesShelfQuickLook = "filePreview.replacesShelfQuickLook"
+    case filePreviewCodeFontSize = "filePreview.codeFontSize"
+    case filePreviewWordWrap = "filePreview.wordWrap"
+    case filePreviewShowInspector = "filePreview.showInspector"
+    case filePreviewImageBackdrop = "filePreview.imageBackdrop"
+    case filePreviewCommands = "filePreview.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

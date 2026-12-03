@@ -116,6 +116,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case switchDefaultBrowser = "command:switch-default-browser"
     case cleanKeyboard = "command:clean-keyboard"
     case cleanKeyboardAndTrackpad = "command:clean-keyboard-and-trackpad"
+    case previewSelectedFile = "command:preview-selected-file"
+    case previewFile = "command:preview-file"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -259,6 +261,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .switchDefaultBrowser: return "Switch Default Browser"
         case .cleanKeyboard: return "Clean Keyboard"
         case .cleanKeyboardAndTrackpad: return "Clean Keyboard & Trackpad"
+        case .previewSelectedFile: return "Preview Selected File"
+        case .previewFile: return "Preview File…"
         }
     }
 
@@ -372,6 +376,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .switchDefaultBrowser: return "globe"
         case .cleanKeyboard: return "keyboard.fill"
         case .cleanKeyboardAndTrackpad: return "lock.shield.fill"
+        case .previewSelectedFile: return "doc.viewfinder.fill"
+        case .previewFile: return "eye.fill"
         }
     }
 
@@ -435,6 +441,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .blue
         case .cleanKeyboard, .cleanKeyboardAndTrackpad:
             return .cyan
+        case .previewSelectedFile, .previewFile:
+            return .indigo
         }
     }
 

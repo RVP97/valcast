@@ -59,10 +59,11 @@ enum SettingsAction: Codable, Sendable {
     case runIdleAppsCheckNow
     case reopenLastAutoQuitApp
     case startKeyboardClean(lockPointer: Bool)
+    case previewFile
 
     var presentsWindow: Bool {
         switch self {
-        case .showSupport, .showOnboarding, .openDiskUsage: true
+        case .showSupport, .showOnboarding, .openDiskUsage, .previewFile: true
         default: false
         }
     }

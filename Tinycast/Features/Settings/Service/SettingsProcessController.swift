@@ -285,6 +285,8 @@ final class SettingsProcessController {
             core.diskUsageCoordinator.showHome()
         case .startKeyboardClean(let lockPointer):
             core.keyboardCleanCoordinator.startCleaning(lockPointer: lockPointer)
+        case .previewFile:
+            core.filePreviewCoordinator.previewChosenFile()
         case .resetMenuBarDividers:
             core.menuBarCoordinator.resetDividerPositions()
         case .runFolderRulesAll:

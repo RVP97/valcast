@@ -106,13 +106,12 @@ struct CodePreviewView: View {
                 .onSubmit { stepMatch(1) }
 
             if !findQuery.isEmpty {
-                Text(
-                    matches.isEmpty
-                        ? String(localized: "0 matches")
-                        : "\(activeMatchIndex + 1) / \(matches.count)"
-                )
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                let matchLabel = matches.isEmpty
+                    ? String(localized: "0 matches")
+                    : "\(activeMatchIndex + 1) / \(matches.count)"
+                Text(verbatim: matchLabel)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
 
             Button {
@@ -152,12 +151,12 @@ struct CodePreviewView: View {
             Text(verbatim: document.language.displayName)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
-            Text("·")
+            Text(verbatim: "·")
                 .foregroundStyle(.quaternary)
             Text("\(document.lines.count) lines")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
-            Text("·")
+            Text(verbatim: "·")
                 .foregroundStyle(.quaternary)
             Text("\(document.characterCount) chars")
                 .font(.caption.monospacedDigit())

@@ -129,7 +129,7 @@ struct FilePreviewTests {
             let x = 1
             ```
             """
-        let doc = MarkdownDocument.parse(md)
+        let doc = PreviewMarkdownDocument.parse(md)
         check("Frontmatter parsed", doc.frontmatter.count == 2 && doc.frontmatter[0].key == "title")
         check("Heading parsed", doc.blocks.contains {
             if case .heading(_, 1, let c) = $0 { return c.map(\.plainText).joined() == "Heading One" }

@@ -83,7 +83,7 @@ struct ArchivePreviewView: View {
                 Text("\(document.fileCount) files")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
-                Text("·")
+                Text(verbatim: "·")
                     .foregroundStyle(.quaternary)
                 Text(verbatim: HexDumpModel.formatByteCount(document.totalUncompressedBytes))
                     .font(.caption.monospacedDigit())
@@ -138,7 +138,7 @@ private struct ArchiveNodeRow: View {
                     .truncationMode(.middle)
 
                 if node.isDirectory {
-                    Text("(\(node.fileCount))")
+                    Text(verbatim: "(\(node.fileCount))")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.tertiary)
                 }

@@ -315,6 +315,8 @@ final class AppCore {
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var keyboardCleanCoordinator = KeyboardCleanCoordinator(
         settings: settings, appIndex: appIndex, core: self)
+    @ObservationIgnored private(set) lazy var filePreviewCoordinator = FilePreviewCoordinator(
+        settings: settings, appIndex: appIndex, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -450,6 +452,7 @@ final class AppCore {
             idleAppsCoordinator.applyEnabled()
             defaultAppsCoordinator.applyEnabled()
             keyboardCleanCoordinator.applyEnabled()
+            filePreviewCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -806,6 +809,7 @@ final class AppCore {
             if settings.idleAppsEnabled { idleAppsCoordinator.prepareForTermination() }
             if settings.defaultAppsEnabled { defaultAppsCoordinator.prepareForTermination() }
             if settings.keyboardCleanEnabled { keyboardCleanCoordinator.prepareForTermination() }
+            if settings.filePreviewEnabled { filePreviewCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1123,6 +1127,9 @@ final class AppCore {
         track(
             { _ = $0.keyboardCleanShowInMenuBar },
             reproject: { $0.keyboardCleanCoordinator.applyMenuBarItem() })
+        track(
+            { _ = $0.filePreviewEnabled },
+            reproject: { $0.filePreviewCoordinator.applyEnabled() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

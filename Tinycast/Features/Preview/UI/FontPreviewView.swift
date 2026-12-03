@@ -69,10 +69,12 @@ struct FontPreviewView: View {
 
             Spacer()
 
-            Picker("", selection: $tab) {
+            Picker(selection: $tab) {
                 ForEach(FontPreviewTab.allCases) { item in
                     Text(item.title).tag(item)
                 }
+            } label: {
+                EmptyView()
             }
             .pickerStyle(.segmented)
             .labelsHidden()

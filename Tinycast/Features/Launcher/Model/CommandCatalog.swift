@@ -113,6 +113,8 @@ extension SettingsTab {
             [.defaultApps, .switchDefaultBrowser]
         case .keyboardClean:
             [.cleanKeyboard, .cleanKeyboardAndTrackpad]
+        case .filePreview:
+            [.previewSelectedFile, .previewFile]
         default: []
         }
     }

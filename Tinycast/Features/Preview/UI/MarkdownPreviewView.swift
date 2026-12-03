@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct MarkdownPreviewView: View {
-    let document: MarkdownDocument
+    let document: PreviewMarkdownDocument
     let onCopyText: (String) -> Void
 
     var body: some View {
@@ -41,7 +41,7 @@ struct MarkdownPreviewView: View {
 }
 
 private struct FlowLayoutRow: View {
-    let entries: [MarkdownFrontmatterEntry]
+    let entries: [PreviewMarkdownFrontmatterEntry]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
@@ -61,7 +61,7 @@ private struct FlowLayoutRow: View {
 }
 
 struct MarkdownBlocksView: View {
-    let blocks: [MarkdownBlock]
+    let blocks: [PreviewMarkdownBlock]
     let onCopyCode: (String) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -75,7 +75,7 @@ struct MarkdownBlocksView: View {
     }
 
     @ViewBuilder
-    private func blockView(_ block: MarkdownBlock) -> some View {
+    private func blockView(_ block: PreviewMarkdownBlock) -> some View {
         switch block {
         case .heading(_, let level, let content):
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
@@ -172,7 +172,7 @@ struct MarkdownBlocksView: View {
         }
     }
 
-    private func renderInlines(_ inlines: [MarkdownInline]) -> AttributedString {
+    private func renderInlines(_ inlines: [PreviewMarkdownInline]) -> AttributedString {
         var result = AttributedString()
         for inline in inlines {
             result.append(renderInline(inline))
@@ -180,7 +180,7 @@ struct MarkdownBlocksView: View {
         return result
     }
 
-    private func renderInline(_ inline: MarkdownInline) -> AttributedString {
+    private func renderInline(_ inline: PreviewMarkdownInline) -> AttributedString {
         switch inline {
         case .text(let value):
             return AttributedString(value)
@@ -277,10 +277,10 @@ private struct MarkdownCodeBlockCard: View {
 }
 
 private struct MarkdownTableCard: View {
-    let headers: [[MarkdownInline]]
-    let alignments: [MarkdownTableAlignment]
-    let rows: [[[MarkdownInline]]]
-    let renderInlines: ([MarkdownInline]) -> AttributedString
+    let headers: [[PreviewMarkdownInline]]
+    let alignments: [PreviewMarkdownTableAlignment]
+    let rows: [[[PreviewMarkdownInline]]]
+    let renderInlines: ([PreviewMarkdownInline]) -> AttributedString
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -324,9 +324,9 @@ private struct MarkdownTableCard: View {
     private func alignment(for col: Int) -> Alignment {
         guard col < alignments.count else { return .leading }
         switch alignments[col] {
-        case .leading: .leading
-        case .center: .center
-        case .trailing: .trailing
+        case .leading: return .leading
+        case .center: return .center
+        case .trailing: return .trailing
         }
     }
 }

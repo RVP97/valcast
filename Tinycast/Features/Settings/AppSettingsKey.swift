@@ -276,4 +276,11 @@ enum AppSettingsKey: String, CaseIterable {
     case keyboardCleanOverlayPlacement = "keyboardCleanOverlayPlacement"
     case keyboardCleanPlaysSound = "keyboardCleanPlaysSound"
     case keyboardCleanShowInMenuBar = "keyboardCleanShowInMenuBar"
+    case filePreviewEnabled = "filePreviewEnabled"
+    case filePreviewReplacesFileSearchQuickLook = "filePreviewReplacesFileSearchQuickLook"
+    case filePreviewReplacesShelfQuickLook = "filePreviewReplacesShelfQuickLook"
+    case filePreviewCodeFontSize = "filePreviewCodeFontSize"
+    case filePreviewWordWrap = "filePreviewWordWrap"
+    case filePreviewShowInspector = "filePreviewShowInspector"
+    case filePreviewImageBackdrop = "filePreviewImageBackdrop"
 }

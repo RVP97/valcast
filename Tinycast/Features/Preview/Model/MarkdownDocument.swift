@@ -1,19 +1,19 @@
 import Foundation
 
-struct MarkdownFrontmatterEntry: Identifiable, Equatable, Sendable {
+struct PreviewMarkdownFrontmatterEntry: Identifiable, Equatable, Sendable {
     let key: String
     let value: String
 
     var id: String { "\(key)=\(value)" }
 }
 
-enum MarkdownInline: Equatable, Sendable {
+enum PreviewMarkdownInline: Equatable, Sendable {
     case text(String)
-    case bold([MarkdownInline])
-    case italic([MarkdownInline])
-    case strikethrough([MarkdownInline])
+    case bold([PreviewMarkdownInline])
+    case italic([PreviewMarkdownInline])
+    case strikethrough([PreviewMarkdownInline])
     case code(String)
-    case link(label: [MarkdownInline], destination: String)
+    case link(label: [PreviewMarkdownInline], destination: String)
     case image(alt: String, source: String)
 
     var plainText: String {
@@ -27,32 +27,32 @@ enum MarkdownInline: Equatable, Sendable {
     }
 }
 
-enum MarkdownTableAlignment: Equatable, Sendable {
+enum PreviewMarkdownTableAlignment: Equatable, Sendable {
     case leading, center, trailing
 }
 
-struct MarkdownTaskItem: Identifiable, Equatable, Sendable {
+struct PreviewMarkdownTaskItem: Identifiable, Equatable, Sendable {
     let id: Int
     let checked: Bool
-    let content: [MarkdownInline]
+    let content: [PreviewMarkdownInline]
 }
 
-struct MarkdownListItem: Identifiable, Equatable, Sendable {
+struct PreviewMarkdownListItem: Identifiable, Equatable, Sendable {
     let id: Int
-    let content: [MarkdownInline]
+    let content: [PreviewMarkdownInline]
 }
 
-enum MarkdownBlock: Identifiable, Equatable, Sendable {
-    case heading(id: Int, level: Int, content: [MarkdownInline])
-    case paragraph(id: Int, content: [MarkdownInline])
+enum PreviewMarkdownBlock: Identifiable, Equatable, Sendable {
+    case heading(id: Int, level: Int, content: [PreviewMarkdownInline])
+    case paragraph(id: Int, content: [PreviewMarkdownInline])
     case codeBlock(id: Int, language: String, code: String)
-    case blockquote(id: Int, blocks: [MarkdownBlock])
-    case bulletList(id: Int, items: [MarkdownListItem])
-    case numberedList(id: Int, start: Int, items: [MarkdownListItem])
-    case taskList(id: Int, items: [MarkdownTaskItem])
+    case blockquote(id: Int, blocks: [PreviewMarkdownBlock])
+    case bulletList(id: Int, items: [PreviewMarkdownListItem])
+    case numberedList(id: Int, start: Int, items: [PreviewMarkdownListItem])
+    case taskList(id: Int, items: [PreviewMarkdownTaskItem])
     case table(
-        id: Int, headers: [[MarkdownInline]], alignments: [MarkdownTableAlignment],
-        rows: [[[MarkdownInline]]])
+        id: Int, headers: [[PreviewMarkdownInline]], alignments: [PreviewMarkdownTableAlignment],
+        rows: [[[PreviewMarkdownInline]]])
     case thematicBreak(id: Int)
 
     var id: Int {
@@ -65,9 +65,9 @@ enum MarkdownBlock: Identifiable, Equatable, Sendable {
     }
 }
 
-struct MarkdownDocument: Equatable, Sendable {
-    let frontmatter: [MarkdownFrontmatterEntry]
-    let blocks: [MarkdownBlock]
+struct PreviewMarkdownDocument: Equatable, Sendable {
+    let frontmatter: [PreviewMarkdownFrontmatterEntry]
+    let blocks: [PreviewMarkdownBlock]
     let rawSource: String
     let wordCount: Int
     let isTruncated: Bool
@@ -96,9 +96,9 @@ struct MarkdownDocument: Equatable, Sendable {
         )
     }
 
-    private static func extractFrontmatter(from lines: [String]) -> ([MarkdownFrontmatterEntry], Int) {
+    private static func extractFrontmatter(from lines: [String]) -> ([PreviewMarkdownFrontmatterEntry], Int) {
         guard lines.first?.trimmingCharacters(in: .whitespaces) == "---" else { return ([], 0) }
-        var entries: [MarkdownFrontmatterEntry] = []
+        var entries: [PreviewMarkdownFrontmatterEntry] = []
         for index in 1..<min(lines.count, 80) {
             let trimmed = lines[index].trimmingCharacters(in: .whitespaces)
             if trimmed == "---" || trimmed == "..." {
@@ -112,14 +112,14 @@ struct MarkdownDocument: Equatable, Sendable {
                 .trimmingCharacters(in: .whitespaces)
                 .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
             if !key.isEmpty {
-                entries.append(MarkdownFrontmatterEntry(key: key, value: value))
+                entries.append(PreviewMarkdownFrontmatterEntry(key: key, value: value))
             }
         }
         return ([], 0)
     }
 
-    private static func parseBlocks(_ lines: [String], nextID: inout Int) -> [MarkdownBlock] {
-        var blocks: [MarkdownBlock] = []
+    private static func parseBlocks(_ lines: [String], nextID: inout Int) -> [PreviewMarkdownBlock] {
+        var blocks: [PreviewMarkdownBlock] = []
         var index = 0
 
         func allocID() -> Int {
@@ -188,7 +188,7 @@ struct MarkdownDocument: Equatable, Sendable {
             {
                 let headerCells = splitTableRow(line).map { parseInlines($0) }
                 index += 2
-                var rows: [[[MarkdownInline]]] = []
+                var rows: [[[PreviewMarkdownInline]]] = []
                 while index < lines.count {
                     let rowLine = lines[index].trimmingCharacters(in: .whitespaces)
                     guard !rowLine.isEmpty, rowLine.contains("|") else { break }
@@ -201,10 +201,10 @@ struct MarkdownDocument: Equatable, Sendable {
             }
 
             if parseTaskLine(trimmed) != nil {
-                var items: [MarkdownTaskItem] = []
+                var items: [PreviewMarkdownTaskItem] = []
                 while index < lines.count, let task = parseTaskLine(lines[index].trimmingCharacters(in: .whitespaces)) {
                     items.append(
-                        MarkdownTaskItem(id: allocID(), checked: task.checked, content: parseInlines(task.text)))
+                        PreviewMarkdownTaskItem(id: allocID(), checked: task.checked, content: parseInlines(task.text)))
                     index += 1
                 }
                 blocks.append(.taskList(id: allocID(), items: items))
@@ -212,12 +212,12 @@ struct MarkdownDocument: Equatable, Sendable {
             }
 
             if parseBulletLine(trimmed) != nil {
-                var items: [MarkdownListItem] = []
+                var items: [PreviewMarkdownListItem] = []
                 while index < lines.count {
                     let current = lines[index].trimmingCharacters(in: .whitespaces)
                     if parseTaskLine(current) != nil { break }
                     guard let bullet = parseBulletLine(current) else { break }
-                    items.append(MarkdownListItem(id: allocID(), content: parseInlines(bullet)))
+                    items.append(PreviewMarkdownListItem(id: allocID(), content: parseInlines(bullet)))
                     index += 1
                 }
                 blocks.append(.bulletList(id: allocID(), items: items))
@@ -225,12 +225,12 @@ struct MarkdownDocument: Equatable, Sendable {
             }
 
             if let firstNumbered = parseNumberedLine(trimmed) {
-                var items: [MarkdownListItem] = []
+                var items: [PreviewMarkdownListItem] = []
                 let startNumber = firstNumbered.number
                 while index < lines.count,
                       let numbered = parseNumberedLine(lines[index].trimmingCharacters(in: .whitespaces))
                 {
-                    items.append(MarkdownListItem(id: allocID(), content: parseInlines(numbered.text)))
+                    items.append(PreviewMarkdownListItem(id: allocID(), content: parseInlines(numbered.text)))
                     index += 1
                 }
                 blocks.append(.numberedList(id: allocID(), start: startNumber, items: items))
@@ -258,8 +258,8 @@ struct MarkdownDocument: Equatable, Sendable {
         return blocks
     }
 
-    static func parseInlines(_ input: String) -> [MarkdownInline] {
-        var result: [MarkdownInline] = []
+    static func parseInlines(_ input: String) -> [PreviewMarkdownInline] {
+        var result: [PreviewMarkdownInline] = []
         var buffer = ""
         var index = input.startIndex
 
@@ -421,12 +421,12 @@ struct MarkdownDocument: Equatable, Sendable {
         return (number, String(afterPunct.dropFirst()).trimmingCharacters(in: .whitespaces))
     }
 
-    private static func parseTableSeparator(_ line: String) -> [MarkdownTableAlignment]? {
+    private static func parseTableSeparator(_ line: String) -> [PreviewMarkdownTableAlignment]? {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         guard trimmed.contains("|"), trimmed.contains("-") else { return nil }
         let cells = splitTableRow(trimmed)
         guard !cells.isEmpty else { return nil }
-        var alignments: [MarkdownTableAlignment] = []
+        var alignments: [PreviewMarkdownTableAlignment] = []
         for cell in cells {
             let clean = cell.trimmingCharacters(in: .whitespaces)
             guard !clean.isEmpty else { return nil }

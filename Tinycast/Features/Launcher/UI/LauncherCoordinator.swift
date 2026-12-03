@@ -431,6 +431,12 @@ final class LauncherCoordinator {
         case .cleanKeyboardAndTrackpad:
             dismissPalette()
             core.keyboardCleanCoordinator.startCleaning(lockPointer: true)
+        case .previewSelectedFile:
+            dismissPalette()
+            core.filePreviewCoordinator.previewSelectedFinderFile()
+        case .previewFile:
+            dismissPalette()
+            core.filePreviewCoordinator.previewChosenFile()
         }
     }
 

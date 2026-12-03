@@ -252,6 +252,22 @@ final class FileSearchCoordinator {
     func quickLook(_ result: FileSearchResult) {
         let inFileSearch = palette.mode == .fileSearch
 
+        if settings.filePreviewEnabled && settings.filePreviewReplacesFileSearchQuickLook {
+            let urls: [URL]
+            let startIndex: Int
+            if inFileSearch && !session.results.isEmpty {
+                urls = session.results.map(\.url)
+                startIndex = session.results.firstIndex(where: { $0.url == result.url }) ?? 0
+            } else {
+                urls = [result.url]
+                startIndex = 0
+            }
+            core.filePreviewCoordinator.preview(urls: urls, initialIndex: startIndex) { [weak self] in
+                self?.windowController.restoreKeyFocusIfVisible()
+            }
+            return
+        }
+
         let callbacks = FileQuickLookController.Callbacks(
             onOpen: { [weak self] item in self?.open(item) },
             onShowInFinder: { [weak self] item in self?.showInFinder(item) },

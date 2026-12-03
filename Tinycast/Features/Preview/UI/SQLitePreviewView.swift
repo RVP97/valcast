@@ -137,9 +137,11 @@ struct SQLitePreviewView: View {
 
             Spacer()
 
-            Picker("", selection: $showSchema) {
+            Picker(selection: $showSchema) {
                 Text("Rows").tag(false)
                 Text("Schema").tag(true)
+            } label: {
+                EmptyView()
             }
             .pickerStyle(.segmented)
             .labelsHidden()

@@ -40,7 +40,7 @@ struct JupyterNotebookPreviewView: View {
             Label(document.kernelName, systemImage: "cpu")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.primary)
-            Text("·")
+            Text(verbatim: "·")
                 .foregroundStyle(.quaternary)
             Text(verbatim: "nbformat \(document.nbFormat)")
                 .font(.caption.monospaced())
@@ -49,7 +49,7 @@ struct JupyterNotebookPreviewView: View {
             Text("\(document.codeCellCount) code")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
-            Text("·")
+            Text(verbatim: "·")
                 .foregroundStyle(.quaternary)
             Text("\(document.markdownCellCount) markdown")
                 .font(.caption.monospacedDigit())
@@ -64,7 +64,7 @@ struct JupyterNotebookPreviewView: View {
     private func notebookCellView(_ cell: NotebookCell) -> some View {
         switch cell.kind {
         case .markdown:
-            let md = MarkdownDocument.parse(cell.source)
+            let md = PreviewMarkdownDocument.parse(cell.source)
             MarkdownBlocksView(blocks: md.blocks, onCopyCode: onCopyText)
                 .padding(.horizontal, Theme.Spacing.xs)
 
