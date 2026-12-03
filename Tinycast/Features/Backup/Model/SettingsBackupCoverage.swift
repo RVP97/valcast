@@ -488,6 +488,30 @@ enum SettingsBackupCoverage {
         AppSettingsKey.keyboardCleanPlaysSound.rawValue:
             "Keyboard Clean preferences stay local until backup supports them.",
         AppSettingsKey.keyboardCleanShowInMenuBar.rawValue:
-            "Keyboard Clean preferences stay local until backup supports them."
+            "Keyboard Clean preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesEnabled.rawValue:
+            "Doubles as consent to intercept global trackpad and scroll gestures; an import must not switch it on.",
+        AppSettingsKey.windowGesturesTitlebarEnabled.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesMenuBarEnabled.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesDockEnabled.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesSuperchargeModifier.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesDisplaySwipeModifier.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesSensitivity.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesDiagonalsEnabled.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesHapticsEnabled.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesPreviewEnabled.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesMappings.rawValue:
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.windowGesturesExcludedBundleIDs.rawValue:
+            "Window Gestures preferences stay local until backup supports them."
     ]
 }

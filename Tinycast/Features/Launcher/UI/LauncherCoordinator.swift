@@ -431,6 +431,12 @@ final class LauncherCoordinator {
         case .cleanKeyboardAndTrackpad:
             dismissPalette()
             core.keyboardCleanCoordinator.startCleaning(lockPointer: true)
+        case .toggleWindowGestures:
+            dismissPalette()
+            core.windowGesturesCoordinator.toggleEnabled()
+        case .pauseWindowGesturesForFrontmostApp:
+            dismissPalette()
+            core.windowGesturesCoordinator.toggleFrontmostAppPause()
         }
     }
 

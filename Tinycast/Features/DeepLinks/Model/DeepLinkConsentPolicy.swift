@@ -58,7 +58,8 @@ enum DeepLinkConsentPolicy {
             .toggleAudioMicMute, .toggleAudioOutputMute, .cycleAudioOutput,
             .toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly,
             .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp,
-            .cleanKeyboard, .cleanKeyboardAndTrackpad:
+            .cleanKeyboard, .cleanKeyboardAndTrackpad,
+            .toggleWindowGestures, .pauseWindowGesturesForFrontmostApp:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,

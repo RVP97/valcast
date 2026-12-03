@@ -1523,6 +1523,90 @@ final class AppSettings {
         }
     }
 
+    var windowGesturesEnabled: Bool {
+        didSet { defaults.set(windowGesturesEnabled, forKey: Key.windowGesturesEnabled.rawValue) }
+    }
+
+    var windowGesturesTitlebarEnabled: Bool {
+        didSet {
+            defaults.set(
+                windowGesturesTitlebarEnabled, forKey: Key.windowGesturesTitlebarEnabled.rawValue)
+        }
+    }
+
+    var windowGesturesMenuBarEnabled: Bool {
+        didSet {
+            defaults.set(
+                windowGesturesMenuBarEnabled, forKey: Key.windowGesturesMenuBarEnabled.rawValue)
+        }
+    }
+
+    var windowGesturesDockEnabled: Bool {
+        didSet {
+            defaults.set(windowGesturesDockEnabled, forKey: Key.windowGesturesDockEnabled.rawValue)
+        }
+    }
+
+    var windowGesturesSuperchargeModifier: WindowGestureModifier {
+        didSet {
+            defaults.set(
+                windowGesturesSuperchargeModifier.rawValue,
+                forKey: Key.windowGesturesSuperchargeModifier.rawValue)
+        }
+    }
+
+    var windowGesturesDisplaySwipeModifier: WindowGestureModifier {
+        didSet {
+            defaults.set(
+                windowGesturesDisplaySwipeModifier.rawValue,
+                forKey: Key.windowGesturesDisplaySwipeModifier.rawValue)
+        }
+    }
+
+    var windowGesturesSensitivity: WindowGestureSensitivity {
+        didSet {
+            defaults.set(
+                windowGesturesSensitivity.rawValue, forKey: Key.windowGesturesSensitivity.rawValue)
+        }
+    }
+
+    var windowGesturesDiagonalsEnabled: Bool {
+        didSet {
+            defaults.set(
+                windowGesturesDiagonalsEnabled, forKey: Key.windowGesturesDiagonalsEnabled.rawValue)
+        }
+    }
+
+    var windowGesturesHapticsEnabled: Bool {
+        didSet {
+            defaults.set(
+                windowGesturesHapticsEnabled, forKey: Key.windowGesturesHapticsEnabled.rawValue)
+        }
+    }
+
+    var windowGesturesPreviewEnabled: Bool {
+        didSet {
+            defaults.set(
+                windowGesturesPreviewEnabled, forKey: Key.windowGesturesPreviewEnabled.rawValue)
+        }
+    }
+
+    var windowGesturesMappings: WindowGestureMappings {
+        didSet {
+            if let data = try? JSONEncoder().encode(windowGesturesMappings) {
+                defaults.set(data, forKey: Key.windowGesturesMappings.rawValue)
+            }
+        }
+    }
+
+    var windowGesturesExcludedBundleIDs: [String] {
+        didSet {
+            defaults.set(
+                windowGesturesExcludedBundleIDs,
+                forKey: Key.windowGesturesExcludedBundleIDs.rawValue)
+        }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -1791,6 +1875,21 @@ final class AppSettings {
         case .keyboardCleanOverlayPlacement: adopt(\.keyboardCleanOverlayPlacement, from: stored)
         case .keyboardCleanPlaysSound: adopt(\.keyboardCleanPlaysSound, from: stored)
         case .keyboardCleanShowInMenuBar: adopt(\.keyboardCleanShowInMenuBar, from: stored)
+        case .windowGesturesEnabled: adopt(\.windowGesturesEnabled, from: stored)
+        case .windowGesturesTitlebarEnabled: adopt(\.windowGesturesTitlebarEnabled, from: stored)
+        case .windowGesturesMenuBarEnabled: adopt(\.windowGesturesMenuBarEnabled, from: stored)
+        case .windowGesturesDockEnabled: adopt(\.windowGesturesDockEnabled, from: stored)
+        case .windowGesturesSuperchargeModifier:
+            adopt(\.windowGesturesSuperchargeModifier, from: stored)
+        case .windowGesturesDisplaySwipeModifier:
+            adopt(\.windowGesturesDisplaySwipeModifier, from: stored)
+        case .windowGesturesSensitivity: adopt(\.windowGesturesSensitivity, from: stored)
+        case .windowGesturesDiagonalsEnabled: adopt(\.windowGesturesDiagonalsEnabled, from: stored)
+        case .windowGesturesHapticsEnabled: adopt(\.windowGesturesHapticsEnabled, from: stored)
+        case .windowGesturesPreviewEnabled: adopt(\.windowGesturesPreviewEnabled, from: stored)
+        case .windowGesturesMappings: adopt(\.windowGesturesMappings, from: stored)
+        case .windowGesturesExcludedBundleIDs:
+            adopt(\.windowGesturesExcludedBundleIDs, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2406,5 +2505,36 @@ final class AppSettings {
             defaults.object(forKey: Key.keyboardCleanPlaysSound.rawValue) as? Bool ?? true
         keyboardCleanShowInMenuBar = defaults.bool(
             forKey: Key.keyboardCleanShowInMenuBar.rawValue)
+        windowGesturesEnabled = defaults.bool(forKey: Key.windowGesturesEnabled.rawValue)
+        windowGesturesTitlebarEnabled =
+            defaults.object(forKey: Key.windowGesturesTitlebarEnabled.rawValue) as? Bool ?? true
+        windowGesturesMenuBarEnabled =
+            defaults.object(forKey: Key.windowGesturesMenuBarEnabled.rawValue) as? Bool ?? true
+        windowGesturesDockEnabled =
+            defaults.object(forKey: Key.windowGesturesDockEnabled.rawValue) as? Bool ?? true
+        windowGesturesSuperchargeModifier =
+            defaults.string(forKey: Key.windowGesturesSuperchargeModifier.rawValue)
+            .flatMap(WindowGestureModifier.init(rawValue:)) ?? .option
+        windowGesturesDisplaySwipeModifier =
+            defaults.string(forKey: Key.windowGesturesDisplaySwipeModifier.rawValue)
+            .flatMap(WindowGestureModifier.init(rawValue:)) ?? .command
+        windowGesturesSensitivity =
+            defaults.string(forKey: Key.windowGesturesSensitivity.rawValue)
+            .flatMap(WindowGestureSensitivity.init(rawValue:)) ?? .normal
+        windowGesturesDiagonalsEnabled =
+            defaults.object(forKey: Key.windowGesturesDiagonalsEnabled.rawValue) as? Bool ?? true
+        windowGesturesHapticsEnabled =
+            defaults.object(forKey: Key.windowGesturesHapticsEnabled.rawValue) as? Bool ?? true
+        windowGesturesPreviewEnabled =
+            defaults.object(forKey: Key.windowGesturesPreviewEnabled.rawValue) as? Bool ?? true
+        if let mappingData = defaults.data(forKey: Key.windowGesturesMappings.rawValue),
+            let decoded = try? JSONDecoder().decode(WindowGestureMappings.self, from: mappingData)
+        {
+            windowGesturesMappings = WindowGestureMappings(overrides: decoded.overrides)
+        } else {
+            windowGesturesMappings = .default
+        }
+        windowGesturesExcludedBundleIDs = WindowGestureExclusionPolicy.sanitizedBundleIDs(
+            defaults.stringArray(forKey: Key.windowGesturesExcludedBundleIDs.rawValue) ?? [])
     }
 }

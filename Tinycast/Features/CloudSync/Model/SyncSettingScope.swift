@@ -47,7 +47,7 @@ enum SyncSettingScope {
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
             .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
             .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands, .defaultAppsCommands,
-            .keyboardCleanCommands:
+            .keyboardCleanCommands, .windowGesturesCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -107,7 +107,13 @@ enum SyncSettingScope {
             .idleAppsNotifyHUD,
             .keyboardCleanAutoUnlockSeconds, .keyboardCleanUnlockShortcut,
             .keyboardCleanLockPointerByDefault, .keyboardCleanOverlayPlacement,
-            .keyboardCleanPlaysSound, .keyboardCleanShowInMenuBar:
+            .keyboardCleanPlaysSound, .keyboardCleanShowInMenuBar,
+            .windowGesturesTitlebarEnabled, .windowGesturesMenuBarEnabled,
+            .windowGesturesDockEnabled, .windowGesturesSuperchargeModifier,
+            .windowGesturesDisplaySwipeModifier, .windowGesturesSensitivity,
+            .windowGesturesDiagonalsEnabled, .windowGesturesHapticsEnabled,
+            .windowGesturesPreviewEnabled, .windowGesturesMappings,
+            .windowGesturesExcludedBundleIDs:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

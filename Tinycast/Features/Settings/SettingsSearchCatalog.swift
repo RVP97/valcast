@@ -112,6 +112,7 @@ enum SettingsSearchCatalog {
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
         + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
         + bluetooth + audio + keystrokeOverlay + idleApps + defaultApps + keyboardClean
+        + windowGestures
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1372,5 +1373,56 @@ enum SettingsSearchCatalog {
         .init(
             .keyboardCleanFeedback, "Show in menu bar",
             keywords: ["status item", "menubar", "icon", "countdown"])
+    ]
+
+    private static let windowGestures: [SettingsSearchEntry] = [
+        .init(
+            pane: .windowGestures,
+            keywords: [
+                "swish", "trackpad", "magic mouse", "swipe", "pinch", "double tap", "titlebar",
+                "menubar", "dock", "supercharge", "haptics", "snap", "tile", "quarters"
+            ]),
+        .init(
+            .windowGesturesEnable, "Enable Window Gestures",
+            keywords: ["swish", "trackpad", "gestures", "window", "turn on"]),
+        .init(
+            group: .windowGesturesCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "toggle", "pause", "window gestures"]),
+        .init(
+            .windowGesturesTargets, "Titlebar gestures",
+            keywords: ["title bar", "toolbar", "window", "swipe", "pinch"]),
+        .init(
+            .windowGesturesTargets, "Menu bar gestures",
+            keywords: ["menubar", "top bar", "frontmost", "window"]),
+        .init(
+            .windowGesturesTargets, "Dock gestures",
+            keywords: ["dock", "app icon", "hide", "minimize", "quit"]),
+        .init(
+            .windowGesturesTargets, "Supercharge modifier",
+            keywords: ["option", "command", "control", "anywhere", "supercharge", "modifier"]),
+        .init(
+            .windowGesturesTargets, "Modifier swipe key",
+            keywords: ["display", "monitor", "space", "modifier", "swipe"]),
+        .init(
+            .windowGesturesFeedback, "Gesture sensitivity",
+            keywords: ["threshold", "deadzone", "compact", "normal", "relaxed", "distance"]),
+        .init(
+            .windowGesturesFeedback, "Diagonal corner swipes",
+            keywords: ["quarter", "corner", "diagonal", "snap"]),
+        .init(
+            .windowGesturesFeedback, "Preview overlay",
+            keywords: ["ghost", "frame", "glass", "visual", "preview"]),
+        .init(
+            .windowGesturesFeedback, "Tactile haptic feedback",
+            keywords: ["taptic", "vibration", "click", "haptics"]),
+        .init(
+            .windowGesturesFeedback, "Strong pinch-in quits app",
+            keywords: ["pinch", "close", "quit", "terminate", "safety"]),
+        .init(
+            group: .windowGesturesActions, "Gesture Actions",
+            keywords: ["mapping", "swipe", "pinch", "double tap", "halves", "thirds", "maximize"]),
+        .init(
+            group: .windowGesturesExceptions, "Excluded Applications",
+            keywords: ["ignore", "exclude", "pause", "games", "remote desktop", "apps"])
     ]
 }

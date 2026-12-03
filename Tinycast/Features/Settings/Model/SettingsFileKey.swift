@@ -261,6 +261,18 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case keyboardCleanPlaysSound = "keyboardClean.playsSound"
     case keyboardCleanShowInMenuBar = "keyboardClean.showInMenuBar"
     case keyboardCleanCommands = "keyboardClean.commands"
+    case windowGesturesTitlebarEnabled = "windowGestures.titlebarEnabled"
+    case windowGesturesMenuBarEnabled = "windowGestures.menuBarEnabled"
+    case windowGesturesDockEnabled = "windowGestures.dockEnabled"
+    case windowGesturesSuperchargeModifier = "windowGestures.superchargeModifier"
+    case windowGesturesDisplaySwipeModifier = "windowGestures.displaySwipeModifier"
+    case windowGesturesSensitivity = "windowGestures.sensitivity"
+    case windowGesturesDiagonalsEnabled = "windowGestures.diagonalsEnabled"
+    case windowGesturesHapticsEnabled = "windowGestures.hapticsEnabled"
+    case windowGesturesPreviewEnabled = "windowGestures.previewEnabled"
+    case windowGesturesMappings = "windowGestures.mappings"
+    case windowGesturesExcludedBundleIDs = "windowGestures.excludedApps"
+    case windowGesturesCommands = "windowGestures.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

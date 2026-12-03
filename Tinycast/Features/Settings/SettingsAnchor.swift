@@ -246,6 +246,12 @@ extension SettingsAnchor {
     static let keyboardCleanCommands = Self(tab: .keyboardClean, title: "Commands")
     static let keyboardCleanSafety = Self(tab: .keyboardClean, title: "Safety & Unlock")
     static let keyboardCleanFeedback = Self(tab: .keyboardClean, title: "Overlay & Feedback")
+    static let windowGesturesEnable = Self(tab: .windowGestures, title: "Window Gestures")
+    static let windowGesturesCommands = Self(tab: .windowGestures, title: "Commands")
+    static let windowGesturesTargets = Self(tab: .windowGestures, title: "Target Zones")
+    static let windowGesturesFeedback = Self(tab: .windowGestures, title: "Feel & Feedback")
+    static let windowGesturesActions = Self(tab: .windowGestures, title: "Gesture Actions")
+    static let windowGesturesExceptions = Self(tab: .windowGestures, title: "Excluded Applications")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

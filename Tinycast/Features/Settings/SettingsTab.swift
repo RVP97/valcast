@@ -6,7 +6,8 @@ enum SettingsTab: CaseIterable, Identifiable {
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
         browser, screenCapture
     case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules, mouseScroll, diskUsage,
-    bluetooth, systemStats, audio, keystrokeOverlay, idleApps, defaultApps, keyboardClean
+    bluetooth, systemStats, audio, keystrokeOverlay, idleApps, defaultApps, keyboardClean,
+    windowGestures
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -62,6 +63,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .idleApps: "idle-apps"
         case .defaultApps: "default-apps"
         case .keyboardClean: "keyboard-clean"
+        case .windowGestures: "window-gestures"
         }
     }
 
@@ -111,6 +113,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .idleApps: return String(localized: "Idle Apps")
         case .defaultApps: return String(localized: "Default Apps")
         case .keyboardClean: return String(localized: "Keyboard Clean")
+        case .windowGestures: return String(localized: "Window Gestures")
         }
     }
 
@@ -160,6 +163,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .idleApps: return "app.badge.clock.fill"
         case .defaultApps: return "app.badge.checkmark.fill"
         case .keyboardClean: return "keyboard.fill"
+        case .windowGestures: return "hand.draw.fill"
         }
     }
 
@@ -197,6 +201,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .idleApps: return .indigo
         case .defaultApps: return .blue
         case .keyboardClean: return .cyan
+        case .windowGestures: return .mint
         }
     }
 }
@@ -231,7 +236,7 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
                 .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf,
                 .folderRules, .mouseScroll, .diskUsage, .bluetooth, .systemStats, .audio,
-                .keystrokeOverlay, .idleApps, .defaultApps, .keyboardClean
+                .keystrokeOverlay, .idleApps, .defaultApps, .keyboardClean, .windowGestures
             ]
         case .advanced: return [.backup, .about]
         }

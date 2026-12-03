@@ -116,6 +116,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case switchDefaultBrowser = "command:switch-default-browser"
     case cleanKeyboard = "command:clean-keyboard"
     case cleanKeyboardAndTrackpad = "command:clean-keyboard-and-trackpad"
+    case toggleWindowGestures = "command:toggle-window-gestures"
+    case pauseWindowGesturesForFrontmostApp = "command:pause-window-gestures-for-frontmost-app"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -259,6 +261,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .switchDefaultBrowser: return "Switch Default Browser"
         case .cleanKeyboard: return "Clean Keyboard"
         case .cleanKeyboardAndTrackpad: return "Clean Keyboard & Trackpad"
+        case .toggleWindowGestures: return "Toggle Window Gestures"
+        case .pauseWindowGesturesForFrontmostApp: return "Pause Window Gestures for Frontmost App"
         }
     }
 
@@ -372,6 +376,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .switchDefaultBrowser: return "globe"
         case .cleanKeyboard: return "keyboard.fill"
         case .cleanKeyboardAndTrackpad: return "lock.shield.fill"
+        case .toggleWindowGestures: return "hand.draw.fill"
+        case .pauseWindowGesturesForFrontmostApp: return "pause.circle.fill"
         }
     }
 
@@ -435,6 +441,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .blue
         case .cleanKeyboard, .cleanKeyboardAndTrackpad:
             return .cyan
+        case .toggleWindowGestures, .pauseWindowGesturesForFrontmostApp:
+            return .mint
         }
     }
 

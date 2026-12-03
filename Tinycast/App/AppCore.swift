@@ -315,6 +315,9 @@ final class AppCore {
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var keyboardCleanCoordinator = KeyboardCleanCoordinator(
         settings: settings, appIndex: appIndex, core: self)
+    @ObservationIgnored private(set) lazy var windowGesturesCoordinator = WindowGesturesCoordinator(
+        settings: settings, appIndex: appIndex, windowMover: windowMover,
+        spaceSwitcher: spaceSwitcher, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -450,6 +453,7 @@ final class AppCore {
             idleAppsCoordinator.applyEnabled()
             defaultAppsCoordinator.applyEnabled()
             keyboardCleanCoordinator.applyEnabled()
+            windowGesturesCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -806,6 +810,7 @@ final class AppCore {
             if settings.idleAppsEnabled { idleAppsCoordinator.prepareForTermination() }
             if settings.defaultAppsEnabled { defaultAppsCoordinator.prepareForTermination() }
             if settings.keyboardCleanEnabled { keyboardCleanCoordinator.prepareForTermination() }
+            if settings.windowGesturesEnabled { windowGesturesCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1123,6 +1128,23 @@ final class AppCore {
         track(
             { _ = $0.keyboardCleanShowInMenuBar },
             reproject: { $0.keyboardCleanCoordinator.applyMenuBarItem() })
+        track(
+            { _ = $0.windowGesturesEnabled },
+            reproject: { $0.windowGesturesCoordinator.applyEnabled() })
+        track(
+            {
+                _ = $0.windowGesturesTitlebarEnabled
+                _ = $0.windowGesturesMenuBarEnabled
+                _ = $0.windowGesturesDockEnabled
+                _ = $0.windowGesturesSuperchargeModifier
+                _ = $0.windowGesturesDisplaySwipeModifier
+                _ = $0.windowGesturesSensitivity
+                _ = $0.windowGesturesDiagonalsEnabled
+                _ = $0.windowGesturesHapticsEnabled
+                _ = $0.windowGesturesPreviewEnabled
+                _ = $0.windowGesturesMappings
+                _ = $0.windowGesturesExcludedBundleIDs
+            }, reproject: { $0.windowGesturesCoordinator.applyConfiguration() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

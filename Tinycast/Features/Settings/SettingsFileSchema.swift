@@ -363,6 +363,24 @@ enum SettingsFileSchema {
         case .keyboardCleanShowInMenuBar: return bind(settings, \.keyboardCleanShowInMenuBar)
         case .keyboardCleanCommands:
             return launcher.commandsBinding(for: key, owner: .keyboardClean)
+        case .windowGesturesTitlebarEnabled: return bind(settings, \.windowGesturesTitlebarEnabled)
+        case .windowGesturesMenuBarEnabled: return bind(settings, \.windowGesturesMenuBarEnabled)
+        case .windowGesturesDockEnabled: return bind(settings, \.windowGesturesDockEnabled)
+        case .windowGesturesSuperchargeModifier:
+            return bind(settings, \.windowGesturesSuperchargeModifier)
+        case .windowGesturesDisplaySwipeModifier:
+            return bind(settings, \.windowGesturesDisplaySwipeModifier)
+        case .windowGesturesSensitivity: return bind(settings, \.windowGesturesSensitivity)
+        case .windowGesturesDiagonalsEnabled: return bind(settings, \.windowGesturesDiagonalsEnabled)
+        case .windowGesturesHapticsEnabled: return bind(settings, \.windowGesturesHapticsEnabled)
+        case .windowGesturesPreviewEnabled: return bind(settings, \.windowGesturesPreviewEnabled)
+        case .windowGesturesMappings: return bind(settings, \.windowGesturesMappings)
+        case .windowGesturesExcludedBundleIDs:
+            return bind(settings, \.windowGesturesExcludedBundleIDs) {
+                WindowGestureExclusionPolicy.sanitizedBundleIDs($0)
+            }
+        case .windowGesturesCommands:
+            return launcher.commandsBinding(for: key, owner: .windowGestures)
         }
     }
 
@@ -450,6 +468,31 @@ extension IdleAppRule: SettingsFileValue {
 }
 extension KeyboardCleanUnlockShortcut: SettingsFileRawValue {}
 extension KeyboardCleanOverlayPlacement: SettingsFileRawValue {}
+extension WindowGestureModifier: SettingsFileRawValue {}
+extension WindowGestureSensitivity: SettingsFileRawValue {}
+
+extension WindowGestureMappings: SettingsFileValue {
+    init?(settingsJSON: SettingsFileJSON) {
+        guard let members = settingsJSON.members else { return nil }
+        var overrides: [String: String] = [:]
+        for member in members {
+            guard let trigger = WindowGestureTrigger(rawValue: member.key),
+                let rawAction = member.value.string,
+                let action = WindowGestureAction(rawValue: rawAction)
+            else { return nil }
+            overrides[trigger.rawValue] = action.rawValue
+        }
+        self.init(overrides: overrides)
+    }
+
+    var settingsJSON: SettingsFileJSON {
+        let members = WindowGestureTrigger.allCases.compactMap { trigger -> SettingsFileJSON.Member? in
+            guard let raw = overrides[trigger.rawValue] else { return nil }
+            return SettingsFileJSON.Member(key: trigger.rawValue, value: .string(raw))
+        }
+        return .object(members)
+    }
+}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {
