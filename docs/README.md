@@ -65,6 +65,7 @@ open with an `## Invariants` section; read it before changing anything in that a
 [idle apps](features/idle-apps.md) ·
 [default apps](features/default-apps.md) ·
 [keyboard clean](features/keyboard-clean.md) ·
+[scratchpad calc](features/scratchpad-calc.md) ·
 [uninstall](features/uninstall.md) ·
 [backup](features/backup.md) ·
 [settings file](features/settings-file.md) ·
