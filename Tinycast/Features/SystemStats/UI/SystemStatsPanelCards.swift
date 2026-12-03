@@ -1,33 +1,39 @@
 import SwiftUI
 
+private enum SystemStatsCardChrome {
+    static let specularStroke = LinearGradient(
+        colors: [
+            Theme.Colors.ramp(dark: 0.16, light: 0.15),
+            Theme.Colors.ramp(dark: 0.06, light: 0.07)
+        ],
+        startPoint: .top,
+        endPoint: .bottom)
+}
+
 struct SystemStatsCardContainer<HeaderTrailing: View, Content: View>: View {
     let module: SystemStatsModule
-    let accent: Color
+    let iconTint: IconTint
     @ViewBuilder let headerTrailing: () -> HeaderTrailing
     @ViewBuilder let content: () -> Content
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.emojiCell, style: .continuous)
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             HStack(spacing: Theme.Spacing.sm) {
-                SymbolImage(name: module.sfSymbol, size: 13, monochrome: true)
-                    .foregroundStyle(accent)
+                IconTile(symbol: module.sfSymbol, tint: iconTint)
+                    .frame(width: 22, height: 22)
                 Text(verbatim: module.title)
                     .font(Theme.Typography.sectionHeader)
                     .foregroundStyle(Theme.Colors.textPrimary)
+                    .lineLimit(1)
                 Spacer(minLength: Theme.Spacing.xs)
                 headerTrailing()
             }
             content()
         }
         .padding(Theme.Spacing.xl)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.Colors.cardFill)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline)
-        )
+        .background(shape.fill(Theme.Colors.cardFill))
+        .overlay(shape.strokeBorder(SystemStatsCardChrome.specularStroke, lineWidth: Theme.Size.hairline))
     }
 }
 
@@ -37,7 +43,7 @@ struct SystemStatsCPUCard: View {
 
     var body: some View {
         let snap = monitor.cpu
-        SystemStatsCardContainer(module: .cpu, accent: .cyan) {
+        SystemStatsCardContainer(module: .cpu, iconTint: .cyan) {
             HStack(spacing: Theme.Spacing.md) {
                 if let snap {
                     metricPill(
@@ -52,6 +58,7 @@ struct SystemStatsCPUCard: View {
                 Text(verbatim: SystemStatsFormatting.wholePercent(snap?.totalPercent ?? 0))
                     .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
                     .foregroundStyle(Theme.Colors.textPrimary)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         } content: {
             SystemStatsGraphCanvas(
@@ -60,7 +67,7 @@ struct SystemStatsCPUCard: View {
                 maxValue: 100,
                 primaryColor: .cyan,
                 secondaryColor: .orange)
-                .frame(height: 56)
+                .frame(height: 60)
 
             if let snap, !snap.cores.isEmpty {
                 coreGrid(cores: snap.cores, clusters: snap.clusters)
@@ -80,10 +87,11 @@ struct SystemStatsCPUCard: View {
             }
 
             if !monitor.topCPUProcesses.isEmpty {
-                processSection(
+                SystemStatsProcessSection(
                     title: String(localized: "Top CPU Processes"),
                     processes: monitor.topCPUProcesses,
                     mode: .cpu,
+                    accent: .cyan,
                     onOpenProcesses: onOpenProcesses)
             }
         }
@@ -99,6 +107,7 @@ struct SystemStatsCPUCard: View {
                             Text(verbatim: "\(cluster.name) (\(cluster.coreCount))")
                                 .font(.caption2)
                                 .foregroundStyle(Theme.Colors.textSecondary)
+                                .lineLimit(1)
                             Text(verbatim: SystemStatsFormatting.wholePercent(cluster.averagePercent))
                                 .font(.caption2.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(Theme.Colors.textPrimary)
@@ -121,14 +130,19 @@ struct SystemStatsCPUCard: View {
             let totalH = height * CGFloat(min(max(core.totalPercent / 100, 0), 1))
             let sysH = height * CGFloat(min(max(core.systemPercent / 100, 0), 1))
             ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                     .fill(Theme.Colors.controlSurface)
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(Color.cyan.opacity(0.85))
-                    .frame(height: max(totalH, totalH > 0 ? 1.5 : 0))
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(Color.orange.opacity(0.9))
-                    .frame(height: max(sysH, sysH > 0 ? 1 : 0))
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.cyan, Color.cyan.opacity(0.65)],
+                            startPoint: .top,
+                            endPoint: .bottom)
+                    )
+                    .frame(height: max(totalH, totalH > 0 ? 2 : 0))
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(Color.orange.opacity(0.92))
+                    .frame(height: max(sysH, sysH > 0 ? 1.5 : 0))
             }
         }
         .frame(maxWidth: .infinity)
@@ -141,8 +155,9 @@ struct SystemStatsMemoryCard: View {
 
     var body: some View {
         let snap = monitor.memory
-        let pressureColor = memoryPressureColor(snap?.pressure ?? .normal)
-        SystemStatsCardContainer(module: .memory, accent: pressureColor) {
+        let pressure = snap?.pressure ?? .normal
+        let pressureColor = memoryPressureColor(pressure)
+        SystemStatsCardContainer(module: .memory, iconTint: memoryIconTint(pressure)) {
             HStack(spacing: Theme.Spacing.sm) {
                 if let snap {
                     Text(verbatim: snap.pressure.title)
@@ -151,11 +166,15 @@ struct SystemStatsMemoryCard: View {
                         .padding(.horizontal, Theme.Spacing.sm)
                         .padding(.vertical, Theme.Spacing.xxs)
                         .background(pressureColor.opacity(0.16), in: Capsule())
+                        .overlay(
+                            Capsule().strokeBorder(pressureColor.opacity(0.28), lineWidth: Theme.Size.hairline)
+                        )
                     let usedText = SystemStatsFormatting.memoryBytes(snap.usedBytes)
                     let totalText = SystemStatsFormatting.memoryBytes(snap.totalBytes)
                     Text(verbatim: "\(usedText) / \(totalText)")
                         .font(.callout.weight(.semibold).monospacedDigit())
                         .foregroundStyle(Theme.Colors.textPrimary)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
         } content: {
@@ -163,7 +182,7 @@ struct SystemStatsMemoryCard: View {
                 primary: monitor.memoryHistory.values,
                 maxValue: 100,
                 primaryColor: pressureColor)
-                .frame(height: 52)
+                .frame(height: 54)
 
             if let snap {
                 segmentedMemoryBar(snap)
@@ -177,24 +196,28 @@ struct SystemStatsMemoryCard: View {
                     memoryLegendRow(color: .purple, label: String(localized: "Compressed"), bytes: snap.compressedBytes)
                     memoryLegendRow(color: .green, label: String(localized: "Cached"), bytes: snap.cachedBytes)
                 }
-                HStack {
+                HStack(spacing: Theme.Spacing.xs) {
                     Text("Swap")
                         .font(.caption)
                         .foregroundStyle(Theme.Colors.textSecondary)
-                    Spacer()
+                        .lineLimit(1)
+                    Spacer(minLength: Theme.Spacing.xs)
                     let swapUsed = SystemStatsFormatting.memoryBytes(snap.swapUsedBytes)
                     let swapTotal = SystemStatsFormatting.memoryBytes(snap.swapTotalBytes)
                     Text(verbatim: "\(swapUsed) / \(swapTotal)")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(Theme.Colors.textPrimary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
 
             if !monitor.topMemoryProcesses.isEmpty {
-                processSection(
+                SystemStatsProcessSection(
                     title: String(localized: "Top Memory Processes"),
                     processes: monitor.topMemoryProcesses,
                     mode: .memory,
+                    accent: pressureColor,
                     onOpenProcesses: onOpenProcesses)
             }
         }
@@ -205,20 +228,21 @@ struct SystemStatsMemoryCard: View {
         return GeometryReader { geo in
             let width = geo.size.width
             HStack(spacing: 1) {
-                Rectangle().fill(Color.blue.opacity(0.85))
+                Rectangle().fill(Color.blue.opacity(0.88))
                     .frame(width: max(0, width * CGFloat(Double(snap.appBytes) / total)))
-                Rectangle().fill(Color.orange.opacity(0.9))
+                Rectangle().fill(Color.orange.opacity(0.92))
                     .frame(width: max(0, width * CGFloat(Double(snap.wiredBytes) / total)))
-                Rectangle().fill(Color.purple.opacity(0.85))
+                Rectangle().fill(Color.purple.opacity(0.88))
                     .frame(width: max(0, width * CGFloat(Double(snap.compressedBytes) / total)))
-                Rectangle().fill(Color.green.opacity(0.45))
+                Rectangle().fill(Color.green.opacity(0.50))
                     .frame(width: max(0, width * CGFloat(Double(snap.cachedBytes) / total)))
                 Spacer(minLength: 0)
             }
             .background(Theme.Colors.controlSurface)
             .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
         }
-        .frame(height: 6)
+        .frame(height: 7)
     }
 
     private func memoryLegendRow(color: Color, label: String, bytes: UInt64) -> some View {
@@ -227,14 +251,27 @@ struct SystemStatsMemoryCard: View {
             Text(verbatim: label)
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
-            Spacer(minLength: Theme.Spacing.xs)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             Text(verbatim: SystemStatsFormatting.memoryBytes(bytes))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(Theme.Colors.textPrimary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
         }
     }
 
     private func memoryPressureColor(_ pressure: SystemStatsMemoryPressure) -> Color {
+        switch pressure {
+        case .normal: .green
+        case .warning: .orange
+        case .critical: .red
+        }
+    }
+
+    private func memoryIconTint(_ pressure: SystemStatsMemoryPressure) -> IconTint {
         switch pressure {
         case .normal: .green
         case .warning: .orange
@@ -253,7 +290,7 @@ struct SystemStatsNetworkCard: View {
         let peak = max(
             monitor.networkDownloadHistory.peakValue(minimumFloor: 1024),
             monitor.networkUploadHistory.peakValue(minimumFloor: 1024))
-        SystemStatsCardContainer(module: .network, accent: .cyan) {
+        SystemStatsCardContainer(module: .network, iconTint: .indigo) {
             HStack(spacing: Theme.Spacing.md) {
                 rateLabel(
                     symbol: "arrow.down",
@@ -271,23 +308,28 @@ struct SystemStatsNetworkCard: View {
                 maxValue: peak,
                 primaryColor: .cyan,
                 secondaryColor: .purple)
-                .frame(height: 52)
+                .frame(height: 54)
 
             if let snap {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    HStack {
+                    HStack(spacing: Theme.Spacing.xs) {
                         Text("Session")
                             .font(.caption)
                             .foregroundStyle(Theme.Colors.textSecondary)
-                        Spacer()
+                            .lineLimit(1)
+                        Spacer(minLength: Theme.Spacing.xs)
                         let downTotal = SystemStatsFormatting.storageBytes(snap.sessionDownloadedBytes)
                         let upTotal = SystemStatsFormatting.storageBytes(snap.sessionUploadedBytes)
                         Text(verbatim: "↓ \(downTotal)  ↑ \(upTotal)")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(Theme.Colors.textPrimary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                         Button(action: onResetSession) {
                             SymbolImage(name: "arrow.counterclockwise", size: 10, monochrome: true)
                                 .foregroundStyle(Theme.Colors.textSecondary)
+                                .frame(width: 18, height: 18)
+                                .background(Theme.Colors.controlSurface, in: Circle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(String(localized: "Reset Session Totals"))
@@ -297,10 +339,10 @@ struct SystemStatsNetworkCard: View {
                         detailRow(label: String(localized: "Interface"), value: interface)
                     }
                     if let ipv4 = snap.ipv4 {
-                        copyableRow(label: "IPv4", value: ipv4, onCopy: onCopyIP)
+                        CopyableStatRow(label: "IPv4", value: ipv4, onCopy: onCopyIP)
                     }
                     if let ipv6 = snap.ipv6 {
-                        copyableRow(label: "IPv6", value: ipv6, onCopy: onCopyIP)
+                        CopyableStatRow(label: "IPv6", value: ipv6, onCopy: onCopyIP)
                     }
                     if let wifi = snap.wifi {
                         let channelText = wifi.channel.map { " · Ch \($0)" } ?? ""
@@ -321,32 +363,7 @@ struct SystemStatsNetworkCard: View {
             Text(verbatim: value)
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(Theme.Colors.textPrimary)
-        }
-    }
-
-    private func copyableRow(
-        label: String, value: String, onCopy: @escaping (String) -> Void
-    ) -> some View {
-        HStack {
-            Text(verbatim: label)
-                .font(.caption)
-                .foregroundStyle(Theme.Colors.textSecondary)
-            Spacer()
-            Button {
-                onCopy(value)
-            } label: {
-                HStack(spacing: Theme.Spacing.xs) {
-                    Text(verbatim: value)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(Theme.Colors.textPrimary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    SymbolImage(name: "doc.on.doc", size: 9, monochrome: true)
-                        .foregroundStyle(Theme.Colors.textTertiary)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Copy \(label)"))
+                .fixedSize(horizontal: true, vertical: false)
         }
     }
 }
@@ -359,7 +376,7 @@ struct SystemStatsDiskCard: View {
         let peak = max(
             monitor.diskReadHistory.peakValue(minimumFloor: 65_536),
             monitor.diskWriteHistory.peakValue(minimumFloor: 65_536))
-        SystemStatsCardContainer(module: .disk, accent: .blue) {
+        SystemStatsCardContainer(module: .disk, iconTint: .blue) {
             HStack(spacing: Theme.Spacing.md) {
                 HStack(spacing: 3) {
                     Text(verbatim: "R")
@@ -368,6 +385,7 @@ struct SystemStatsDiskCard: View {
                     Text(verbatim: SystemStatsFormatting.rate(snap?.readBytesPerSec ?? 0))
                         .font(.caption.weight(.semibold).monospacedDigit())
                         .foregroundStyle(Theme.Colors.textPrimary)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 HStack(spacing: 3) {
                     Text(verbatim: "W")
@@ -376,6 +394,7 @@ struct SystemStatsDiskCard: View {
                     Text(verbatim: SystemStatsFormatting.rate(snap?.writeBytesPerSec ?? 0))
                         .font(.caption.weight(.semibold).monospacedDigit())
                         .foregroundStyle(Theme.Colors.textPrimary)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
         } content: {
@@ -385,7 +404,7 @@ struct SystemStatsDiskCard: View {
                 maxValue: peak,
                 primaryColor: .blue,
                 secondaryColor: .orange)
-                .frame(height: 52)
+                .frame(height: 54)
 
             if let volumes = snap?.volumes, !volumes.isEmpty {
                 VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
@@ -401,23 +420,33 @@ struct SystemStatsDiskCard: View {
         let barColor: Color =
             volume.usedFraction >= 0.92 ? .red : (volume.usedFraction >= 0.80 ? .orange : .blue)
         return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            HStack {
+            HStack(spacing: Theme.Spacing.sm) {
                 Text(verbatim: volume.name)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .lineLimit(1)
-                Spacer()
+                    .truncationMode(.tail)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 let freeText = SystemStatsFormatting.storageBytes(volume.availableBytes)
                 let totalText = SystemStatsFormatting.storageBytes(volume.totalBytes)
                 Text(verbatim: String(localized: "\(freeText) free · \(totalText)"))
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(Theme.Colors.textSecondary)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.Colors.controlSurface)
-                    Capsule().fill(barColor.opacity(0.85))
-                        .frame(width: geo.size.width * CGFloat(volume.usedFraction))
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [barColor, barColor.opacity(0.75)],
+                                startPoint: .leading,
+                                endPoint: .trailing)
+                        )
+                        .frame(width: max(4, geo.size.width * CGFloat(volume.usedFraction)))
                 }
             }
             .frame(height: 5)
@@ -430,11 +459,16 @@ struct SystemStatsBatteryCard: View {
 
     var body: some View {
         let snap = monitor.battery
+        let charge = snap?.chargePercent ?? 100
         let accent: Color =
             snap?.powerState == .charging
             ? .green
-            : ((snap?.chargePercent ?? 100) <= 15 ? .red : .mint)
-        SystemStatsCardContainer(module: .battery, accent: accent) {
+            : (charge < 15 ? .red : (charge <= 30 ? .orange : .mint))
+        let iconTint: IconTint =
+            snap?.powerState == .charging
+            ? .green
+            : (charge < 15 ? .red : (charge <= 30 ? .orange : .mint))
+        SystemStatsCardContainer(module: .battery, iconTint: iconTint) {
             HStack(spacing: Theme.Spacing.sm) {
                 if let snap {
                     Text(verbatim: snap.powerState.title)
@@ -443,10 +477,14 @@ struct SystemStatsBatteryCard: View {
                         .padding(.horizontal, Theme.Spacing.sm)
                         .padding(.vertical, Theme.Spacing.xxs)
                         .background(accent.opacity(0.16), in: Capsule())
+                        .overlay(
+                            Capsule().strokeBorder(accent.opacity(0.28), lineWidth: Theme.Size.hairline)
+                        )
                     if snap.hasBattery {
                         Text(verbatim: "\(snap.chargePercent)%")
                             .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
                             .foregroundStyle(Theme.Colors.textPrimary)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
             }
@@ -457,7 +495,7 @@ struct SystemStatsBatteryCard: View {
                         primary: monitor.batteryHistory.values,
                         maxValue: 100,
                         primaryColor: accent)
-                        .frame(height: 44)
+                        .frame(height: 46)
                 }
 
                 LazyVGrid(
@@ -509,6 +547,7 @@ private func metricPill(label: String, value: String, color: Color) -> some View
         Text(verbatim: "\(label) \(value)")
             .font(.caption2.monospacedDigit())
             .foregroundStyle(Theme.Colors.textSecondary)
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -525,6 +564,7 @@ private func statPair(
         Text(verbatim: value)
             .font(.caption.monospacedDigit())
             .foregroundStyle(Theme.Colors.textSecondary)
+            .lineLimit(1)
     }
 }
 
@@ -534,47 +574,108 @@ private func detailRow(label: String, value: String) -> some View {
         Text(verbatim: label)
             .font(.caption)
             .foregroundStyle(Theme.Colors.textSecondary)
-        Spacer(minLength: Theme.Spacing.xs)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         Text(verbatim: value)
             .font(.caption.monospacedDigit())
             .foregroundStyle(Theme.Colors.textPrimary)
             .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
     }
 }
 
-@MainActor
-private func processSection(
-    title: String,
-    processes: [RunningProcess],
-    mode: ProcessSort,
-    onOpenProcesses: @escaping () -> Void
-) -> some View {
-    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-        HStack {
-            Text(verbatim: title)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(Theme.Colors.textTertiary)
-            Spacer()
-            Button(action: onOpenProcesses) {
-                Text("All Processes")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Color.accentColor)
+private struct CopyableStatRow: View {
+    let label: String
+    let value: String
+    let onCopy: (String) -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.xs) {
+            Text(verbatim: label)
+                .font(.caption)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: Theme.Spacing.sm)
+            Button {
+                onCopy(value)
+            } label: {
+                HStack(spacing: Theme.Spacing.xs) {
+                    Text(verbatim: value)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    SymbolImage(name: "doc.on.doc", size: 9, monochrome: true)
+                        .foregroundStyle(hovered ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
+                }
+                .padding(.horizontal, Theme.Spacing.xs)
+                .padding(.vertical, 2)
+                .background(
+                    hovered ? Theme.Colors.rowHover : .clear,
+                    in: RoundedRectangle(cornerRadius: Theme.Radius.menu, style: .continuous))
             }
             .buttonStyle(.plain)
+            .onHover { hovered = $0 }
+            .accessibilityLabel(String(localized: "Copy \(label)"))
         }
-        .padding(.top, Theme.Spacing.xs)
+    }
+}
 
-        ForEach(processes) { process in
+private struct SystemStatsProcessSection: View {
+    let title: String
+    let processes: [RunningProcess]
+    let mode: ProcessSort
+    let accent: Color
+    let onOpenProcesses: () -> Void
+
+    @State private var hoveredLink = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            Divider()
+                .overlay(Theme.Colors.separator)
+                .padding(.bottom, Theme.Spacing.xxs)
+
             HStack(spacing: Theme.Spacing.sm) {
-                Text(verbatim: process.name)
-                    .font(.caption)
-                    .foregroundStyle(Theme.Colors.textPrimary)
+                Text(verbatim: title)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Theme.Colors.textTertiary)
                     .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer(minLength: Theme.Spacing.sm)
-                Text(verbatim: formattedProcessMetric(process, mode: mode))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(Theme.Colors.textSecondary)
+                Spacer(minLength: Theme.Spacing.xs)
+                Button(action: onOpenProcesses) {
+                    Text("All Processes")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(hoveredLink ? Color.accentColor : Color.accentColor.opacity(0.85))
+                }
+                .buttonStyle(.plain)
+                .onHover { hoveredLink = $0 }
+            }
+
+            VStack(spacing: 3) {
+                ForEach(processes) { process in
+                    HStack(spacing: Theme.Spacing.sm) {
+                        Circle()
+                            .fill(accent.opacity(0.75))
+                            .frame(width: 4, height: 4)
+                        Text(verbatim: process.name)
+                            .font(.caption)
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: formattedProcessMetric(process, mode: mode))
+                            .font(.caption.weight(.medium).monospacedDigit())
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .layoutPriority(1)
+                    }
+                    .padding(.vertical, 1)
+                }
             }
         }
     }
