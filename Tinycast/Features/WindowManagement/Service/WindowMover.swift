@@ -187,9 +187,43 @@ final class WindowMover {
         _ command: WindowCommand.ID, target: WindowTarget?, gap: CGFloat, cycle: WindowCycle,
         wrapsDisplays: Bool, keepsProportions: Bool
     ) -> Bool {
-        guard let catalogued = WindowCommandCatalog.command(id: command),
-            let focused = focusedWindow(of: target)
-        else { return false }
+        guard let focused = focusedWindow(of: target) else { return false }
+        return perform(
+            command, on: focused, gap: gap, cycle: cycle, wrapsDisplays: wrapsDisplays,
+            keepsProportions: keepsProportions)
+    }
+
+    /// Runs `command` against a resolved external window (e.g. under the cursor), reusing memory.
+    @discardableResult
+    func perform(
+        _ command: WindowCommand.ID, onExternalWindow window: AXUIElement,
+        inApplication application: AXUIElement, pid: pid_t, gap: CGFloat, cycle: WindowCycle,
+        wrapsDisplays: Bool, keepsProportions: Bool
+    ) -> Bool {
+        AXUIElementSetMessagingTimeout(window, AXWindowAccess.messagingTimeout)
+        let focused = FocusedWindow(
+            surface: .external(application: application, window: window),
+            key: .external(ExternalKey(pid: pid, element: window)))
+        return perform(
+            command, on: focused, gap: gap, cycle: cycle, wrapsDisplays: wrapsDisplays,
+            keepsProportions: keepsProportions)
+    }
+
+    /// Saved pre-action frame for an external window, if one is remembered for Restore.
+    func restoreFrame(forExternalWindow window: AXUIElement, pid: pid_t) -> CGRect? {
+        memory.record(for: .external(ExternalKey(pid: pid, element: window)))?.restoreFrame
+    }
+
+    /// Saved pre-action frame for one of Tinycast's own windows, if remembered for Restore.
+    func restoreFrame(forOwnWindow window: NSWindow) -> CGRect? {
+        memory.record(for: .own(ObjectIdentifier(window)))?.restoreFrame
+    }
+
+    private func perform(
+        _ command: WindowCommand.ID, on focused: FocusedWindow, gap: CGFloat, cycle: WindowCycle,
+        wrapsDisplays: Bool, keepsProportions: Bool
+    ) -> Bool {
+        guard let catalogued = WindowCommandCatalog.command(id: command) else { return false }
         fullScreenTransitions.removeValue(forKey: focused.key)?.cancel()
 
         if catalogued.kind == .fullscreen {
