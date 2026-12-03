@@ -1138,6 +1138,9 @@ final class AppSettings {
             if let data = try? JSONEncoder().encode(mouseScrollAppRules) {
                 defaults.set(data, forKey: Key.mouseScrollAppRules.rawValue)
             }
+        }
+    }
+
     var diskUsageEnabled: Bool {
         didSet { defaults.set(diskUsageEnabled, forKey: Key.diskUsageEnabled.rawValue) }
     }
@@ -1160,6 +1163,9 @@ final class AppSettings {
         didSet {
             defaults.set(
                 diskUsageTreatPackagesAsFiles, forKey: Key.diskUsageTreatPackagesAsFiles.rawValue)
+        }
+    }
+
     /// Consent as well as a switch: no Bluetooth listeners, timers or status items exist while off.
     var bluetoothEnabled: Bool {
         didSet { defaults.set(bluetoothEnabled, forKey: Key.bluetoothEnabled.rawValue) }
@@ -1223,6 +1229,9 @@ final class AppSettings {
         didSet {
             defaults.set(
                 bluetoothLowBatteryThreshold, forKey: Key.bluetoothLowBatteryThreshold.rawValue)
+        }
+    }
+
     /// Off by default: zero timers, status items, or system reads run while disabled.
     var systemStatsEnabled: Bool {
         didSet { defaults.set(systemStatsEnabled, forKey: Key.systemStatsEnabled.rawValue) }
@@ -1261,6 +1270,8 @@ final class AppSettings {
                 defaults.set(data, forKey: Key.systemStatsSensors.rawValue)
             }
         }
+    }
+
     var audioEnabled: Bool {
         didSet { defaults.set(audioEnabled, forKey: Key.audioEnabled.rawValue) }
     }

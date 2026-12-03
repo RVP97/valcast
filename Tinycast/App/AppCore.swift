@@ -297,6 +297,7 @@ final class AppCore {
         store: folderRulesStore, settings: settings, appIndex: appIndex,
         paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var mouseScrollCoordinator = MouseScrollCoordinator(
+        settings: settings, appIndex: appIndex, core: self)
     @ObservationIgnored private(set) lazy var diskUsageCoordinator = DiskUsageCoordinator(
         settings: settings, appIndex: appIndex, core: self)
     @ObservationIgnored private(set) lazy var bluetoothCoordinator = BluetoothCoordinator(
