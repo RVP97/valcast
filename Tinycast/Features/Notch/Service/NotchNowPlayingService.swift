@@ -24,9 +24,9 @@ final class NotchNowPlayingService {
     /// Private ephemeral session so Spotify artwork never writes a disk cache.
     @ObservationIgnored private var artworkSession: URLSession?
 
-    @ObservationIgnored private static let logger = Logger(
+    private nonisolated static let logger = Logger(
         subsystem: "com.tinycast", category: "NotchNowPlaying")
-    private static let automationDeniedError = -1743
+    private nonisolated static let automationDeniedError = -1743
 
     isolated deinit {
         stop()

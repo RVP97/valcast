@@ -285,6 +285,8 @@ final class AppCore {
         paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var contactsCoordinator = ContactsCoordinator(
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var notchCoordinator = NotchCoordinator(
+        settings: settings, appIndex: appIndex, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -404,6 +406,7 @@ final class AppCore {
             calendarCoordinator.applyEnabled()
             timerCoordinator.store.load()
             contactsCoordinator.applyEnabled()
+            notchCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -735,6 +738,7 @@ final class AppCore {
         if ProcessRole.current == .main {
             keepAwakeCoordinator.prepareForTermination()
             timerCoordinator.prepareForTermination()
+            if settings.notchEnabled { notchCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -916,6 +920,23 @@ final class AppCore {
             reproject: { $0.quickActionCoordinator.applyEnabled() })
         track({ _ = $0.calendarEnabled }, reproject: { $0.calendarCoordinator.applyEnabled() })
         track({ _ = $0.contactsEnabled }, reproject: { $0.contactsCoordinator.applyEnabled() })
+        track({ _ = $0.notchEnabled }, reproject: { $0.notchCoordinator.applyEnabled() })
+        track(
+            {
+                _ = $0.notchScreenMode
+                _ = $0.notchNonNotchStyle
+                _ = $0.notchShowInFullScreen
+                _ = $0.notchOpenOnHover
+                _ = $0.notchHoverDelay
+                _ = $0.notchHapticsEnabled
+                _ = $0.notchShowsNowPlaying
+                _ = $0.notchShowsTimers
+                _ = $0.notchShowsKeepAwake
+                _ = $0.notchShowsCharging
+                _ = $0.notchShowsVolumeHUD
+                _ = $0.notchShowsBatteryHUD
+                _ = $0.notchShowsTimerFinishedHUD
+            }, reproject: { $0.notchCoordinator.applySettings() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             { _ = $0.keepAwakeShowsInMenuBar },

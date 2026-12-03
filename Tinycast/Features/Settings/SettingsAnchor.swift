@@ -166,6 +166,13 @@ extension SettingsAnchor {
     static let browserCommands = Self(tab: .browser, title: "Commands")
     static let browserBrowsers = Self(tab: .browser, title: "Browsers")
     static let browserPermissions = Self(tab: .browser, title: "Permissions")
+
+    static let notchNotch = Self(tab: .notch, title: "Notch")
+    static let notchDisplay = Self(tab: .notch, title: "Display")
+    static let notchInteraction = Self(tab: .notch, title: "Interaction")
+    static let notchActivities = Self(tab: .notch, title: "Live Activities")
+    static let notchNotifications = Self(tab: .notch, title: "Notifications")
+    static let notchCommands = Self(tab: .notch, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

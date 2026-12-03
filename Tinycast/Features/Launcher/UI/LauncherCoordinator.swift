@@ -318,6 +318,9 @@ final class LauncherCoordinator {
             core.processesCoordinator.showFreePort()
         case .searchContacts:
             core.contactsCoordinator.show()
+        case .openNotch:
+            dismissPalette()
+            core.notchCoordinator.toggleExpanded()
         }
     }
 

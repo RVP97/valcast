@@ -110,7 +110,7 @@ enum SettingsSearchCatalog {
         + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
-        + contacts
+        + contacts + notch
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -819,5 +819,56 @@ enum SettingsSearchCatalog {
         .init(
             .browserPermissions, "Full Disk Access",
             keywords: ["permission", "privacy", "safari", "history"])
+    ]
+
+    private static let notch: [SettingsSearchEntry] = [
+        .init(
+            pane: .notch,
+            keywords: ["dynamic island", "notch", "hud", "media", "now playing", "drop tray"]),
+        .init(
+            .notchNotch, "Enable Notch",
+            keywords: ["dynamic island", "turn on", "enable"]),
+        .init(
+            .notchDisplay, "Show on",
+            keywords: ["screen", "display", "monitor", "built-in", "main", "all"]),
+        .init(
+            .notchDisplay, "Non-Notch Displays",
+            keywords: ["pill", "faux notch", "external monitor", "hide"]),
+        .init(
+            .notchDisplay, "Show in full-screen apps",
+            keywords: ["fullscreen", "video", "space"]),
+        .init(
+            .notchInteraction, "Open on hover",
+            keywords: ["mouse", "pointer", "expand"]),
+        .init(
+            .notchInteraction, "Hover Delay",
+            keywords: ["mouse", "speed", "instant", "delay"]),
+        .init(
+            .notchInteraction, "Haptic feedback",
+            keywords: ["trackpad", "vibration", "taptic"]),
+        .init(
+            .notchActivities, "Now Playing",
+            keywords: ["music", "spotify", "media", "audio", "artwork"]),
+        .init(
+            .notchActivities, "Running Timers",
+            keywords: ["countdown", "clock"]),
+        .init(
+            .notchActivities, "Keep Awake Indicator",
+            keywords: ["caffeine", "sleep", "awake"]),
+        .init(
+            .notchActivities, "Charging Status",
+            keywords: ["battery", "power", "bolt"]),
+        .init(
+            .notchNotifications, "Volume Changes",
+            keywords: ["sound", "audio", "hud", "mute"]),
+        .init(
+            .notchNotifications, "Power Connected & Disconnected",
+            keywords: ["battery", "charger", "plugged", "hud"]),
+        .init(
+            .notchNotifications, "Timer Finished",
+            keywords: ["countdown", "done", "alert", "hud"]),
+        .init(
+            group: .notchCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "toggle", "open"])
     ]
 }

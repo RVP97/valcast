@@ -54,6 +54,7 @@ final class TimerCoordinator {
     private func finished(_ timer: TimerItem) {
         let title = Self.title(timer)
         core.showMessage(String(localized: "Timer Done: \(title)"))
+        if settings.notchEnabled { core.notchCoordinator.notifyTimerFinished(title: title) }
         if settings.timersPlaySound { TimerAlertRunner.playSound() }
         TimerAlertRunner.post(title: String(localized: "Timer Done"), body: title, id: timer.id)
     }

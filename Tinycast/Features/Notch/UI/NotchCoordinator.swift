@@ -232,7 +232,7 @@ final class NotchCoordinator {
 
     func openSettings() {
         collapse(immediate: true)
-        core.settingsCoordinator.openSettings(tab: .notch)
+        core.settingsCoordinator.showSettings(tab: .notch)
     }
 
     func notifyTimerFinished(title: String) {
