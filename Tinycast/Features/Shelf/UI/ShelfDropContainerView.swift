@@ -4,7 +4,7 @@ import SwiftUI
 /// AppKit drag-in, drag-out and window-move host wrapping a shelf's SwiftUI content.
 @MainActor
 final class ShelfDropContainerView: NSView, NSDraggingSource {
-    static let instantActionsStripHeight: CGFloat = 58
+    static let instantActionsStripHeight: CGFloat = 62
 
     var enabledInstantActions: () -> [ShelfInstantActionID] = { [] }
     var onDragHoverChanged: ((Bool, ShelfInstantActionID?) -> Void)?
@@ -128,7 +128,7 @@ final class ShelfDropContainerView: NSView, NSDraggingSource {
         let actions = enabledInstantActions()
         guard !actions.isEmpty else { return nil }
         guard point.y >= 0, point.y <= Self.instantActionsStripHeight else { return nil }
-        let horizontalPadding: CGFloat = 10
+        let horizontalPadding: CGFloat = bounds.width < 220 ? 8 : 12
         let usableWidth = max(bounds.width - horizontalPadding * 2, 1)
         let localX = point.x - horizontalPadding
         guard localX >= 0, localX <= usableWidth else { return nil }
@@ -164,14 +164,17 @@ struct ShelfDragGestureOverlay: NSViewRepresentable {
     let onDoubleClick: (() -> Void)?
     let onBeginDrag: (NSEvent, NSRect, ShelfDropContainerView) -> Void
     let isWindowMoveHandle: Bool
+    let excludedTopRight: CGSize
 
     init(
         isWindowMoveHandle: Bool = false,
+        excludedTopRight: CGSize = .zero,
         onClick: @escaping (NSEvent) -> Void = { _ in },
         onDoubleClick: (() -> Void)? = nil,
         onBeginDrag: @escaping (NSEvent, NSRect, ShelfDropContainerView) -> Void = { _, _, _ in }
     ) {
         self.isWindowMoveHandle = isWindowMoveHandle
+        self.excludedTopRight = excludedTopRight
         self.onClick = onClick
         self.onDoubleClick = onDoubleClick
         self.onBeginDrag = onBeginDrag
@@ -185,6 +188,7 @@ struct ShelfDragGestureOverlay: NSViewRepresentable {
 
     func updateNSView(_ nsView: DragInterceptView, context: Context) {
         nsView.isWindowMoveHandle = isWindowMoveHandle
+        nsView.excludedTopRight = excludedTopRight
         nsView.onClick = onClick
         nsView.onDoubleClick = onDoubleClick
         nsView.onBeginDrag = onBeginDrag
@@ -192,6 +196,7 @@ struct ShelfDragGestureOverlay: NSViewRepresentable {
 
     final class DragInterceptView: NSView {
         var isWindowMoveHandle = false
+        var excludedTopRight: CGSize = .zero
         var onClick: ((NSEvent) -> Void)?
         var onDoubleClick: (() -> Void)?
         var onBeginDrag: ((NSEvent, NSRect, ShelfDropContainerView) -> Void)?
@@ -200,6 +205,17 @@ struct ShelfDragGestureOverlay: NSViewRepresentable {
         private var didStartDrag = false
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            guard excludedTopRight.width > 0, excludedTopRight.height > 0 else {
+                return super.hitTest(point)
+            }
+            let local = convert(point, from: superview)
+            guard bounds.contains(local) else { return nil }
+            let inExcludedCorner = local.x >= bounds.width - excludedTopRight.width
+                && local.y >= bounds.height - excludedTopRight.height
+            return inExcludedCorner ? nil : self
+        }
 
         override func mouseDown(with event: NSEvent) {
             mouseDownEvent = event

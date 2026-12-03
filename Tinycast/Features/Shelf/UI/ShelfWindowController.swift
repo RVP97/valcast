@@ -50,8 +50,52 @@ final class ShelfWindowState {
 /// Owns one floating shelf `ShelfPanel`, its drag bridge, size transitions and edge-snapped frame.
 @MainActor
 final class ShelfWindowController: NSObject, NSWindowDelegate {
-    private static let compactSize = CGSize(width: 236, height: 220)
-    private static let expandedSize = CGSize(width: 340, height: 430)
+    static let compactSize = CGSize(width: 178, height: 178)
+    static let expandedWidth: CGFloat = 340
+    static let expandedMinHeight: CGFloat = 240
+    static let expandedMaxHeight: CGFloat = 460
+    private static let expandedChromeHeight: CGFloat = 100
+    private static let listRowPitch: CGFloat = 52
+    private static let gridRowPitch: CGFloat = 112
+    private static let gridColumnCount = 3
+
+    static func preferredSize(
+        for shelf: ShelfRecord?,
+        showsInstantActions: Bool,
+        overlay: ShelfInlineOverlay? = nil
+    ) -> CGSize {
+        let extraHeight: CGFloat = showsInstantActions
+            ? ShelfDropContainerView.instantActionsStripHeight : 0
+        guard let shelf, shelf.isExpanded else {
+            var base = compactSize
+            if let overlay {
+                base.width = max(base.width, 280)
+                switch overlay {
+                case .rename:
+                    base.height = max(base.height, 220)
+                case .resize:
+                    base.height = max(base.height, 390)
+                }
+            }
+            return CGSize(width: base.width, height: base.height + extraHeight)
+        }
+
+        let contentHeight: CGFloat
+        if shelf.isEmpty {
+            contentHeight = 0
+        } else if shelf.layoutMode == .list {
+            contentHeight = CGFloat(shelf.items.count) * listRowPitch
+        } else {
+            let rows = (shelf.items.count + gridColumnCount - 1) / gridColumnCount
+            contentHeight = CGFloat(rows) * gridRowPitch
+        }
+
+        var height = min(max(expandedChromeHeight + contentHeight, expandedMinHeight), expandedMaxHeight)
+        if case .resize = overlay {
+            height = max(height, 390)
+        }
+        return CGSize(width: expandedWidth, height: height + extraHeight)
+    }
 
     let shelfID: UUID
     let state = ShelfWindowState()
@@ -62,13 +106,12 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
     init(
         shelfID: UUID,
         initialOrigin: NSPoint,
-        isExpanded: Bool,
+        initialSize: CGSize,
         coordinator: ShelfCoordinator,
         core: AppCore
     ) {
         self.shelfID = shelfID
         self.coordinator = coordinator
-        let initialSize = isExpanded ? Self.expandedSize : Self.compactSize
         let frame = NSRect(origin: initialOrigin, size: initialSize)
         self.containerView = ShelfDropContainerView(frame: NSRect(origin: .zero, size: initialSize))
         self.panel = ShelfPanel(contentView: containerView, frame: frame)
@@ -106,10 +149,12 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
         panel.close()
     }
 
-    func updateSize(isExpanded: Bool, showsInstantActions: Bool, animated: Bool = true) {
-        let base = isExpanded ? Self.expandedSize : Self.compactSize
-        let extraHeight: CGFloat = showsInstantActions ? ShelfDropContainerView.instantActionsStripHeight : 0
-        let targetSize = CGSize(width: base.width, height: base.height + extraHeight)
+    func updateSize(for shelf: ShelfRecord?, showsInstantActions: Bool, animated: Bool = true) {
+        let targetSize = Self.preferredSize(
+            for: shelf,
+            showsInstantActions: showsInstantActions,
+            overlay: state.overlay
+        )
         guard abs(panel.frame.width - targetSize.width) > 0.5
             || abs(panel.frame.height - targetSize.height) > 0.5
         else { return }
@@ -155,7 +200,7 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
             self.state.hoveredInstantAction = action
             let hasStrip = hovering && !self.coordinator.enabledInstantActions.isEmpty
             if hadStrip != hasStrip, let shelf = self.coordinator.store.shelf(id: self.shelfID) {
-                self.updateSize(isExpanded: shelf.isExpanded, showsInstantActions: hasStrip)
+                self.updateSize(for: shelf, showsInstantActions: hasStrip)
             }
         }
         containerView.onDrop = { [weak self] info, instantAction in

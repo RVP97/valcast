@@ -1,5 +1,53 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
+
+enum ShelfChrome {
+    static let panelRadius: CGFloat = 22
+    static let dropBorderInset: CGFloat = 3
+    static let compactThumbRadius: CGFloat = 10
+    static let rowThumbRadius: CGFloat = 8
+    static let gridCardRadius: CGFloat = 12
+    static let instantPillRadius: CGFloat = 12
+    static let compactFooterHeight: CGFloat = 26
+
+    static let rimTop = Theme.Colors.adaptive(
+        dark: .srgbInk(1, alpha: 0.28), light: .srgbInk(1, alpha: 0.78))
+    static let rimMid = Theme.Colors.adaptive(
+        dark: .srgbInk(1, alpha: 0.10), light: .srgbInk(0, alpha: 0.08))
+    static let rimBottom = Theme.Colors.adaptive(
+        dark: .srgbInk(1, alpha: 0.05), light: .srgbInk(0, alpha: 0.14))
+
+    static let thumbnailBorder = Theme.Colors.ramp(dark: 0.22, light: 0.14)
+    static let thumbnailTileTop = Theme.Colors.ramp(dark: 0.14, light: 0.05)
+    static let thumbnailTileBottom = Theme.Colors.ramp(dark: 0.07, light: 0.10)
+    static let thumbnailShadow = Theme.Colors.adaptive(
+        dark: .srgbInk(0, alpha: 0.44), light: .srgbInk(0, alpha: 0.18))
+    static let rowThumbShadow = Theme.Colors.adaptive(
+        dark: .srgbInk(0, alpha: 0.26), light: .srgbInk(0, alpha: 0.10))
+
+    static let pillFill = Theme.Colors.ramp(dark: 0.11, light: 0.065)
+    static let pillHoverFill = Theme.Colors.ramp(dark: 0.20, light: 0.13)
+    static let pillStroke = Theme.Colors.ramp(dark: 0.18, light: 0.12)
+    static let badgeFill = Theme.Colors.adaptive(
+        dark: .srgbInk(0.10, alpha: 0.62), light: .srgbInk(1, alpha: 0.76))
+    static let microHoverFill = Theme.Colors.ramp(dark: 0.16, light: 0.11)
+    static let dragGrip = Theme.Colors.ramp(dark: 0.28, light: 0.22)
+    static let overlayScrim = Theme.Colors.adaptive(
+        dark: .srgbInk(0, alpha: 0.42), light: .srgbInk(0, alpha: 0.24))
+
+    @MainActor
+    static func spring(reduceMotion: Bool) -> Animation? {
+        guard Motion.isEnabled && !reduceMotion else { return nil }
+        return .spring(response: 0.24, dampingFraction: 0.76)
+    }
+
+    @MainActor
+    static func quick(reduceMotion: Bool) -> Animation? {
+        guard Motion.isEnabled && !reduceMotion else { return nil }
+        return .easeOut(duration: 0.14)
+    }
+}
 
 extension ShelfColorTag {
     var swiftUIColor: Color? {
@@ -16,13 +64,67 @@ extension ShelfColorTag {
     }
 }
 
+extension ShelfItem {
+    var metadataLine: String {
+        switch kind {
+        case .url, .text, .richText, .folder:
+            return subtitle
+        case .image, .file:
+            let sizeText = fileSize.flatMap { $0 >= 0
+                ? ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) : nil }
+            let typeText = formattedTypeLabel
+            switch (sizeText, typeText) {
+            case let (size?, type?) where !type.isEmpty:
+                return "\(size) · \(type)"
+            case let (size?, _):
+                return size
+            case let (_, type?) where !type.isEmpty:
+                return type
+            default:
+                return subtitle
+            }
+        }
+    }
+
+    private var formattedTypeLabel: String? {
+        let ext = fileExtension
+        guard !ext.isEmpty else { return nil }
+        switch ext {
+        case "md", "markdown": return "Markdown"
+        case "pdf": return "PDF"
+        case "png": return "PNG"
+        case "jpg", "jpeg": return "JPEG"
+        case "heic", "heif": return "HEIC"
+        case "webp": return "WebP"
+        case "gif": return "GIF"
+        case "svg": return "SVG"
+        case "zip": return "ZIP"
+        case "json": return "JSON"
+        case "swift": return "Swift"
+        case "txt": return "Text"
+        case "rtf": return "RTF"
+        case "mp4", "mov": return ext.uppercased()
+        default:
+            if let type = UTType(filenameExtension: ext),
+                let desc = type.localizedDescription,
+                !desc.isEmpty
+            {
+                return desc.prefix(1).uppercased() + desc.dropFirst()
+            }
+            return ext.uppercased()
+        }
+    }
+}
+
 struct ShelfThumbnailView: View {
     let item: ShelfItem
     let size: CGFloat
+    var cornerRadius: CGFloat = Theme.Radius.thumbnail
 
     @State private var thumbnail: NSImage?
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         Group {
             if let thumbnail {
                 Image(nsImage: thumbnail)
@@ -30,15 +132,23 @@ struct ShelfThumbnailView: View {
                     .scaledToFill()
             } else {
                 ZStack {
-                    RoundedRectangle(cornerRadius: Theme.Radius.thumbnail, style: .continuous)
-                        .fill(Theme.Colors.controlSurface)
+                    shape.fill(
+                        LinearGradient(
+                            colors: [ShelfChrome.thumbnailTileTop, ShelfChrome.thumbnailTileBottom],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
                     SymbolImage(name: item.symbolName, size: max(size * 0.42, 13))
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.thumbnail, style: .continuous))
+        .clipShape(shape)
+        .overlay(
+            shape.strokeBorder(ShelfChrome.thumbnailBorder, lineWidth: 0.5)
+        )
         .task(id: "\(item.id.uuidString)-\(item.url?.path ?? "")-\(Int(size))") {
             guard item.isFileBacked, let url = item.url else {
                 thumbnail = nil
@@ -58,56 +168,55 @@ struct ShelfStackPreviewView: View {
     let stagingDirectory: URL
     let onExpand: () -> Void
 
+    @State private var isHovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct FanPose {
+        let angle: Double
+        let offsetX: CGFloat
+        let offsetY: CGFloat
+        let scale: CGFloat
+    }
+
     var body: some View {
-        VStack(spacing: Theme.Spacing.md) {
+        let previewItems = Array(shelf.items.prefix(4).reversed())
+        let poses = fanPoses(for: previewItems.count)
+        let thumbSize: CGFloat = previewItems.count == 1 ? 70 : 60
+
+        VStack(spacing: Theme.Spacing.xs) {
             ZStack {
-                let previewItems = Array(shelf.items.prefix(3).reversed())
                 ForEach(Array(previewItems.enumerated()), id: \.element.id) { index, item in
-                    let offsetFromTop = previewItems.count - 1 - index
-                    let angle = Double(offsetFromTop) * (offsetFromTop % 2 == 1 ? -7 : 7)
-                    let shiftX = CGFloat(offsetFromTop) * (offsetFromTop % 2 == 1 ? -6 : 6)
-                    let shiftY = CGFloat(offsetFromTop) * -3
-                    ShelfThumbnailView(item: item, size: 78)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Theme.Radius.thumbnail, style: .continuous)
-                                .stroke(Theme.Colors.border, lineWidth: Theme.Size.hairline)
-                        )
-                        .shadow(color: Color.black.opacity(0.24), radius: 6, y: 3)
-                        .rotationEffect(.degrees(angle))
-                        .offset(x: shiftX, y: shiftY)
-                }
-
-                if shelf.items.count > 1 {
-                    Text(verbatim: "\(shelf.items.count)")
-                        .font(.caption.weight(.bold).monospacedDigit())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Theme.Colors.brand, in: Capsule())
-                        .offset(x: 34, y: -34)
+                    let pose = poses[index]
+                    let spread: CGFloat = isHovering ? 1.15 : 1.0
+                    let liftY: CGFloat = isHovering ? -2 : 0
+                    ShelfThumbnailView(
+                        item: item,
+                        size: thumbSize,
+                        cornerRadius: ShelfChrome.compactThumbRadius
+                    )
+                    .shadow(color: ShelfChrome.thumbnailShadow, radius: 7, y: 4)
+                    .scaleEffect(pose.scale * (isHovering && index == previewItems.count - 1 ? 1.03 : 1.0))
+                    .rotationEffect(.degrees(pose.angle * Double(spread)))
+                    .offset(x: pose.offsetX * spread, y: pose.offsetY + liftY)
                 }
             }
-            .frame(width: 112, height: 96)
+            .frame(width: 146, height: 82)
+            .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: isHovering)
 
-            VStack(spacing: 2) {
-                Text(shelf.displayTitle)
-                    .font(Theme.Typography.rowTitle)
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if let totalSize = shelf.totalFileSize {
-                    Text(ByteCountFormatter.string(fromByteCount: totalSize, countStyle: .file))
-                        .font(Theme.Typography.rowTrailing)
-                        .foregroundStyle(Theme.Colors.textTertiary)
-                } else {
-                    Text("Drag out or click to inspect")
-                        .font(Theme.Typography.rowTrailing)
-                        .foregroundStyle(Theme.Colors.textTertiary)
-                }
-            }
+            Text(shelf.displayTitle)
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .background(ShelfChrome.badgeFill, in: Capsule())
+                .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+                .frame(maxWidth: 150)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
         .overlay {
             ShelfDragGestureOverlay(
                 onClick: { _ in onExpand() },
@@ -126,6 +235,31 @@ struct ShelfStackPreviewView: View {
         .accessibilityLabel(shelf.displayTitle)
         .accessibilityAddTraits(.isButton)
     }
+
+    private func fanPoses(for count: Int) -> [FanPose] {
+        switch count {
+        case 1:
+            return [FanPose(angle: 0, offsetX: 0, offsetY: 0, scale: 1.0)]
+        case 2:
+            return [
+                FanPose(angle: -7, offsetX: -10, offsetY: 2, scale: 0.96),
+                FanPose(angle: 7, offsetX: 10, offsetY: -1, scale: 1.0)
+            ]
+        case 3:
+            return [
+                FanPose(angle: -9, offsetX: -15, offsetY: 3, scale: 0.94),
+                FanPose(angle: 0, offsetX: 0, offsetY: -2, scale: 0.98),
+                FanPose(angle: 9, offsetX: 15, offsetY: 3, scale: 1.0)
+            ]
+        default:
+            return [
+                FanPose(angle: -9, offsetX: -18, offsetY: 4, scale: 0.93),
+                FanPose(angle: -3, offsetX: -6, offsetY: 0.5, scale: 0.96),
+                FanPose(angle: 4, offsetX: 6, offsetY: 0, scale: 0.99),
+                FanPose(angle: 10, offsetX: 18, offsetY: 3, scale: 1.0)
+            ]
+        }
+    }
 }
 
 struct ShelfListRowView: View {
@@ -135,52 +269,102 @@ struct ShelfListRowView: View {
     let stagingDirectory: URL
     let onClick: (NSEvent) -> Void
     let onDoubleClick: () -> Void
+    let onQuickLook: () -> Void
+    let onReveal: () -> Void
+    let onRemove: () -> Void
 
     @State private var isHovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.md) {
-            ShelfThumbnailView(item: item, size: 32)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.title)
-                    .font(Theme.Typography.rowTitle)
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                HStack(spacing: Theme.Spacing.xs) {
-                    Text(item.subtitle)
-                        .font(Theme.Typography.rowTrailing)
-                        .foregroundStyle(Theme.Colors.textTertiary)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
+        HStack(spacing: Theme.Spacing.xs) {
+            HStack(spacing: Theme.Spacing.md) {
+                ShelfThumbnailView(item: item, size: 36, cornerRadius: ShelfChrome.rowThumbRadius)
+                    .shadow(color: ShelfChrome.rowThumbShadow, radius: 2, y: 1)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title)
+                        .font(Theme.Typography.rowTitle)
+                        .foregroundStyle(Theme.Colors.textPrimary)
                         .lineLimit(1)
-                    if item.wasDraggedOut {
-                        SymbolImage(name: "checkmark.circle.fill", size: 11)
-                            .foregroundStyle(Theme.Colors.success)
+                        .truncationMode(.middle)
+                    HStack(spacing: Theme.Spacing.xs) {
+                        Text(item.metadataLine)
+                            .font(Theme.Typography.rowTrailing)
+                            .foregroundStyle(Theme.Colors.textTertiary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        if item.wasDraggedOut {
+                            SymbolImage(name: "checkmark.circle.fill", size: 11)
+                                .foregroundStyle(Theme.Colors.success)
+                        }
                     }
                 }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, Theme.Spacing.md)
-        .padding(.vertical, Theme.Spacing.sm)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
-                .fill(isSelected ? Theme.Colors.selection : (isHovering ? Theme.Colors.rowHover : .clear))
-        )
-        .contentShape(Rectangle())
-        .onHover { isHovering = $0 }
-        .overlay {
-            ShelfDragGestureOverlay(
-                onClick: onClick,
-                onDoubleClick: onDoubleClick,
-                onBeginDrag: { event, rect, container in
-                    container.beginItemDrag(
-                        items: dragItems(),
-                        stagingDirectory: stagingDirectory,
-                        event: event,
-                        sourceRect: rect
+            .contentShape(Rectangle())
+            .overlay {
+                ShelfDragGestureOverlay(
+                    onClick: onClick,
+                    onDoubleClick: onDoubleClick,
+                    onBeginDrag: { event, rect, container in
+                        container.beginItemDrag(
+                            items: dragItems(),
+                            stagingDirectory: stagingDirectory,
+                            event: event,
+                            sourceRect: rect
+                        )
+                    }
+                )
+            }
+
+            if isHovering {
+                HStack(spacing: 2) {
+                    if item.canQuickLook {
+                        ShelfMicroIconButton(
+                            symbol: "eye",
+                            label: String(localized: "Quick Look"),
+                            size: 22,
+                            glyphSize: 11,
+                            action: onQuickLook
+                        )
+                    }
+                    if item.isFileBacked {
+                        ShelfMicroIconButton(
+                            symbol: "folder",
+                            label: String(localized: "Reveal in Finder"),
+                            size: 22,
+                            glyphSize: 11,
+                            action: onReveal
+                        )
+                    }
+                    ShelfMicroIconButton(
+                        symbol: "xmark",
+                        label: String(localized: "Remove from Shelf"),
+                        size: 22,
+                        glyphSize: 10,
+                        tooltipAlignment: .trailing,
+                        action: onRemove
                     )
                 }
-            )
+                .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, Theme.Spacing.md)
+        .padding(.vertical, 7)
+        .frame(height: 50)
+        .background(
+            shape.fill(isSelected ? Theme.Colors.selection : (isHovering ? Theme.Colors.rowHover : .clear))
+        )
+        .overlay(
+            shape.strokeBorder(isSelected ? ShelfChrome.pillStroke : .clear, lineWidth: 0.5)
+        )
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            withAnimation(ShelfChrome.quick(reduceMotion: reduceMotion)) {
+                isHovering = hovering
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.title)
@@ -194,17 +378,27 @@ struct ShelfGridCellView: View {
     let stagingDirectory: URL
     let onClick: (NSEvent) -> Void
     let onDoubleClick: () -> Void
+    let onQuickLook: () -> Void
+    let onRemove: () -> Void
 
     @State private var isHovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: ShelfChrome.gridCardRadius, style: .continuous)
+        let excludedSize: CGSize = isHovering
+            ? CGSize(width: item.canQuickLook ? 48 : 26, height: 24)
+            : .zero
+
         VStack(spacing: Theme.Spacing.xs) {
-            ZStack(alignment: .topTrailing) {
-                ShelfThumbnailView(item: item, size: 58)
+            ZStack(alignment: .bottomTrailing) {
+                ShelfThumbnailView(item: item, size: 60, cornerRadius: ShelfChrome.compactThumbRadius)
+                    .shadow(color: ShelfChrome.rowThumbShadow, radius: 4, y: 2)
                 if item.wasDraggedOut {
-                    SymbolImage(name: "checkmark.circle.fill", size: 11)
+                    SymbolImage(name: "checkmark.circle.fill", size: 12)
                         .foregroundStyle(Theme.Colors.success)
-                        .padding(3)
+                        .background(Circle().fill(ShelfChrome.badgeFill))
+                        .offset(x: 3, y: 3)
                 }
             }
             Text(item.title)
@@ -215,16 +409,27 @@ struct ShelfGridCellView: View {
                 .truncationMode(.middle)
                 .frame(height: 28, alignment: .top)
         }
-        .padding(Theme.Spacing.sm)
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Theme.Spacing.sm)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 104, maxHeight: 104)
         .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
-                .fill(isSelected ? Theme.Colors.selection : (isHovering ? Theme.Colors.rowHover : .clear))
+            shape.fill(isSelected ? Theme.Colors.selection : (isHovering ? Theme.Colors.rowHover : .clear))
+        )
+        .overlay(
+            shape.strokeBorder(
+                isSelected ? ShelfChrome.pillStroke : (isHovering ? Theme.Colors.cardStroke : .clear),
+                lineWidth: 0.5
+            )
         )
         .contentShape(Rectangle())
-        .onHover { isHovering = $0 }
+        .onHover { hovering in
+            withAnimation(ShelfChrome.quick(reduceMotion: reduceMotion)) {
+                isHovering = hovering
+            }
+        }
         .overlay {
             ShelfDragGestureOverlay(
+                excludedTopRight: excludedSize,
                 onClick: onClick,
                 onDoubleClick: onDoubleClick,
                 onBeginDrag: { event, rect, container in
@@ -237,21 +442,180 @@ struct ShelfGridCellView: View {
                 }
             )
         }
+        .overlay(alignment: .topTrailing) {
+            if isHovering {
+                HStack(spacing: 2) {
+                    if item.canQuickLook {
+                        ShelfMicroIconButton(
+                            symbol: "eye",
+                            label: String(localized: "Quick Look"),
+                            size: 18,
+                            glyphSize: 9,
+                            tooltipAlignment: .trailing,
+                            action: onQuickLook
+                        )
+                    }
+                    ShelfMicroIconButton(
+                        symbol: "xmark",
+                        label: String(localized: "Remove from Shelf"),
+                        size: 18,
+                        glyphSize: 9,
+                        tooltipAlignment: .trailing,
+                        action: onRemove
+                    )
+                }
+                .padding(2)
+                .background(ShelfChrome.badgeFill, in: Capsule())
+                .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+                .padding(4)
+                .transition(.opacity)
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.title)
+    }
+}
+
+struct ShelfMicroIconButton: View {
+    let symbol: String
+    let label: String
+    var size: CGFloat = 22
+    var glyphSize: CGFloat = 11
+    var isActive = false
+    var tooltipEdge: VerticalEdge = .top
+    var tooltipAlignment: HorizontalAlignment = .center
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            SymbolImage(name: symbol, size: glyphSize)
+                .foregroundStyle(
+                    isActive
+                        ? Theme.Colors.brand
+                        : (isHovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                )
+                .frame(width: size, height: size)
+                .background(
+                    Circle().fill(
+                        isActive
+                            ? Theme.Colors.selection
+                            : (isHovered ? ShelfChrome.microHoverFill : .clear)
+                    )
+                )
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .tooltip(label, alignment: tooltipAlignment, edge: tooltipEdge)
+        .accessibilityLabel(label)
+    }
+}
+
+struct ShelfMicroMenuButton<MenuContent: View>: View {
+    let symbol: String
+    let label: String
+    var size: CGFloat = 24
+    var glyphSize: CGFloat = 11
+    @ViewBuilder let menuContent: MenuContent
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Menu {
+            menuContent
+        } label: {
+            SymbolImage(name: symbol, size: glyphSize)
+                .foregroundStyle(isHovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                .frame(width: size, height: size)
+                .background(Circle().fill(isHovered ? ShelfChrome.microHoverFill : .clear))
+                .contentShape(Circle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(label)
+    }
+}
+
+struct ShelfGlassCapsuleButton: View {
+    let symbol: String
+    let label: String
+    var isDisabled = false
+    var tooltipAlignment: HorizontalAlignment = .center
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            SymbolImage(name: symbol, size: 12)
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .frame(width: 34, height: Theme.Size.barButtonHeight)
+                .background {
+                    Capsule().fill(isHovered && !isDisabled ? ShelfChrome.pillHoverFill : ShelfChrome.pillFill)
+                }
+                .frosted(in: Capsule())
+                .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .opacity(isDisabled ? 0.38 : 1)
+        .onHover { isHovered = $0 }
+        .tooltip(label, alignment: tooltipAlignment, edge: .top)
+        .accessibilityLabel(label)
+    }
+}
+
+struct ShelfGlassCapsuleMenu<MenuContent: View>: View {
+    let title: String
+    @ViewBuilder let menuContent: MenuContent
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Menu {
+            menuContent
+        } label: {
+            HStack(spacing: Theme.Spacing.xs) {
+                Text(title)
+                    .font(.caption.weight(.medium))
+                SymbolImage(name: "chevron.up.chevron.down", size: 9)
+            }
+            .foregroundStyle(Theme.Colors.textPrimary)
+            .padding(.horizontal, 11)
+            .frame(height: Theme.Size.barButtonHeight)
+            .background {
+                Capsule().fill(isHovered ? ShelfChrome.pillHoverFill : ShelfChrome.pillFill)
+            }
+            .frosted(in: Capsule())
+            .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onHover { isHovered = $0 }
     }
 }
 
 struct ShelfInstantActionsBar: View {
     let actions: [ShelfInstantActionID]
     let hoveredAction: ShelfInstantActionID?
+    var isCompact = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.sm) {
+        let shape = RoundedRectangle(cornerRadius: ShelfChrome.instantPillRadius, style: .continuous)
+        HStack(spacing: isCompact ? 5 : Theme.Spacing.sm) {
             ForEach(actions) { action in
                 let active = hoveredAction == action
+                let accent = action.isDestructive ? Theme.Colors.destructive : Theme.Colors.dropGuideArmed
                 VStack(spacing: 3) {
-                    SymbolImage(name: action.systemImage, size: 13)
+                    SymbolImage(name: action.systemImage, size: isCompact ? 12 : 13)
                         .foregroundStyle(
                             active
                                 ? .white
@@ -261,27 +625,41 @@ struct ShelfInstantActionsBar: View {
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(active ? .white : Theme.Colors.textSecondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
-                .frame(maxWidth: .infinity, minHeight: 42)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
-                        .fill(
-                            active
-                                ? (action.isDestructive ? Theme.Colors.destructive : Theme.Colors.dropGuideArmed)
-                                : Theme.Colors.controlSurface
-                        )
-                )
+                .padding(.horizontal, isCompact ? 3 : 6)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background {
+                    if active {
+                        shape.fill(accent)
+                            .overlay(
+                                shape.fill(
+                                    LinearGradient(
+                                        colors: [Color.white.opacity(0.22), .clear],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                            )
+                    } else {
+                        shape.fill(ShelfChrome.pillFill)
+                    }
+                }
+                .frosted(in: shape)
                 .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
-                        .stroke(
-                            active ? Theme.Colors.border : Theme.Colors.cardStroke,
-                            lineWidth: Theme.Size.hairline
-                        )
+                    shape.strokeBorder(
+                        active ? Color.white.opacity(0.42) : ShelfChrome.pillStroke,
+                        lineWidth: active ? 1 : 0.5
+                    )
                 )
+                .shadow(color: active ? accent.opacity(0.42) : .clear, radius: 7, y: 2)
+                .scaleEffect(active ? 1.04 : 1.0)
+                .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: active)
             }
         }
-        .padding(.horizontal, Theme.Spacing.lg)
-        .padding(.vertical, Theme.Spacing.md)
+        .padding(.horizontal, isCompact ? 8 : 12)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
         .frame(height: ShelfDropContainerView.instantActionsStripHeight)
     }
 }
@@ -302,6 +680,7 @@ struct ShelfRenameOverlay: View {
     }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             Text("Rename Item")
                 .font(Theme.Typography.sectionHeader)
@@ -327,15 +706,9 @@ struct ShelfRenameOverlay: View {
             }
         }
         .padding(Theme.Spacing.xl)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)
-                .fill(Theme.Colors.panelScrim)
-                .background(GlassEffectView().clipShape(RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)
-                .stroke(Theme.Colors.border, lineWidth: Theme.Size.hairline)
-        )
+        .background(shape.fill(Theme.Colors.panelScrim))
+        .background(GlassEffectView().clipShape(shape))
+        .overlay(shape.strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
         .padding(Theme.Spacing.xl)
         .onAppear { isFocused = true }
     }
@@ -358,6 +731,7 @@ struct ShelfResizeOverlay: View {
     @State private var keepAspect = true
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             Text("Resize Images")
                 .font(Theme.Typography.sectionHeader)
@@ -432,15 +806,9 @@ struct ShelfResizeOverlay: View {
             }
         }
         .padding(Theme.Spacing.xl)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)
-                .fill(Theme.Colors.panelScrim)
-                .background(GlassEffectView().clipShape(RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)
-                .stroke(Theme.Colors.border, lineWidth: Theme.Size.hairline)
-        )
+        .background(shape.fill(Theme.Colors.panelScrim))
+        .background(GlassEffectView().clipShape(shape))
+        .overlay(shape.strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
         .padding(Theme.Spacing.md)
     }
 }

@@ -240,15 +240,20 @@ final class ShelfCoordinator {
 
     func toggleExpanded(shelfID: UUID) {
         store.updateShelf(id: shelfID) { $0.isExpanded.toggle() }
-        guard let shelf = store.shelf(id: shelfID), let controller = controllers[shelfID] else { return }
-        let showsStrip = controller.state.isDragHovering && !enabledInstantActions.isEmpty
-        controller.updateSize(isExpanded: shelf.isExpanded, showsInstantActions: showsStrip)
+        syncWindowSize(for: shelfID)
     }
 
     func toggleLayout(shelfID: UUID) {
         store.updateShelf(id: shelfID) { shelf in
             shelf.layoutMode = shelf.layoutMode == .list ? .grid : .list
         }
+        syncWindowSize(for: shelfID)
+    }
+
+    func syncWindowSize(for shelfID: UUID, animated: Bool = true) {
+        guard let shelf = store.shelf(id: shelfID), let controller = controllers[shelfID] else { return }
+        let showsStrip = controller.state.isDragHovering && !enabledInstantActions.isEmpty
+        controller.updateSize(for: shelf, showsInstantActions: showsStrip, animated: animated)
     }
 
     func togglePinned(shelfID: UUID) {
@@ -837,7 +842,8 @@ final class ShelfCoordinator {
         let cursor = cursorPoint ?? NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(cursor) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = shelf.isExpanded ? (width: 340.0, height: 430.0) : (width: 236.0, height: 220.0)
+        let preferred = ShelfWindowController.preferredSize(for: shelf, showsInstantActions: false)
+        let size = (width: Double(preferred.width), height: Double(preferred.height))
         let origin: NSPoint
         if let saved = shelf.origin {
             let snapped = ShelfEdgeSnap.snappedOrigin(
@@ -865,7 +871,7 @@ final class ShelfCoordinator {
         let controller = ShelfWindowController(
             shelfID: shelf.id,
             initialOrigin: origin,
-            isExpanded: shelf.isExpanded,
+            initialSize: preferred,
             coordinator: self,
             core: core
         )
