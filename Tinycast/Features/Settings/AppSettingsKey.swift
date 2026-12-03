@@ -146,4 +146,6 @@ enum AppSettingsKey: String, CaseIterable {
     case timersPlaySound = "timersPlaySound"
     case contactsEnabled = "contactsEnabled"
     case contactsShowInLauncher = "contactsShowInLauncher"
+    case folderRulesEnabled = "folderRulesEnabled"
+    case folderRulesPaused = "folderRulesPaused"
 }

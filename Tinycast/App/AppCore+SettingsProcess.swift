@@ -45,6 +45,20 @@ extension AppCore {
             .init(
                 observe: { [calcHistory] in _ = calcHistory.entries },
                 reload: { [calcHistory] in calcHistory.reload() })
+        case .folderRules:
+            .init(
+                observe: { [folderRulesStore] in _ = folderRulesStore.rulesRevision },
+                reload: { [weak self] in
+                    guard let self else { return }
+                    self.folderRulesStore.loadRules()
+                    if ProcessRole.current == .main {
+                        self.folderRulesCoordinator.reconfigureMonitor()
+                    }
+                })
+        case .folderRulesActivity:
+            .init(
+                observe: { [folderRulesStore] in _ = folderRulesStore.activityRevision },
+                reload: { [folderRulesStore] in folderRulesStore.reloadActivity() })
         }
     }
 

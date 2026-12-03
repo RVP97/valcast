@@ -798,6 +798,15 @@ final class AppSettings {
         didSet { defaults.set(contactsShowInLauncher, forKey: Key.contactsShowInLauncher.rawValue) }
     }
 
+    /// Consent as well as a switch: no folder is watched or modified while it is off.
+    var folderRulesEnabled: Bool {
+        didSet { defaults.set(folderRulesEnabled, forKey: Key.folderRulesEnabled.rawValue) }
+    }
+
+    var folderRulesPaused: Bool {
+        didSet { defaults.set(folderRulesPaused, forKey: Key.folderRulesPaused.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -933,6 +942,8 @@ final class AppSettings {
         case .timersPlaySound: adopt(\.timersPlaySound, from: stored)
         case .contactsEnabled: adopt(\.contactsEnabled, from: stored)
         case .contactsShowInLauncher: adopt(\.contactsShowInLauncher, from: stored)
+        case .folderRulesEnabled: adopt(\.folderRulesEnabled, from: stored)
+        case .folderRulesPaused: adopt(\.folderRulesPaused, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1235,5 +1246,7 @@ final class AppSettings {
         timersPlaySound = defaults.object(forKey: Key.timersPlaySound.rawValue) as? Bool ?? true
         contactsEnabled = defaults.bool(forKey: Key.contactsEnabled.rawValue)
         contactsShowInLauncher = defaults.bool(forKey: Key.contactsShowInLauncher.rawValue)
+        folderRulesEnabled = defaults.bool(forKey: Key.folderRulesEnabled.rawValue)
+        folderRulesPaused = defaults.bool(forKey: Key.folderRulesPaused.rawValue)
     }
 }

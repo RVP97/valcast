@@ -419,6 +419,7 @@ extension View {
             .environment(core.aiChatCoordinator)
             .environment(core.chatGPTSubscription)
             .environment(core.installedAI)
+            .environment(core.folderRulesStore)
             .scrollContentBackground(.hidden)
             .motionScope()
     }

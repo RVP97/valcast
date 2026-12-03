@@ -153,6 +153,12 @@ struct RootPaletteView: View {
             return FreePortScreen(coordinator: core.processesCoordinator, query: vm.query)
         case .contacts:
             return ContactsScreen(coordinator: core.contactsCoordinator, query: vm.query)
+        case .folderRulesActivity:
+            return FolderRulesActivityScreen(
+                coordinator: core.folderRulesCoordinator, query: vm.query)
+        case .folderRulesDedupe:
+            return FolderRulesDedupeScreen(
+                coordinator: core.folderRulesCoordinator, query: vm.query)
         }
     }
 

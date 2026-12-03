@@ -37,6 +37,7 @@ struct SettingsDetailView: View {
             case .screenCapture: ScreenCaptureSettingsView()
             case .utilities: UtilitiesSettingsView()
             case .contacts: ContactsSettingsView()
+            case .folderRules: FolderRulesSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

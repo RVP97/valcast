@@ -166,6 +166,12 @@ extension SettingsAnchor {
     static let browserCommands = Self(tab: .browser, title: "Commands")
     static let browserBrowsers = Self(tab: .browser, title: "Browsers")
     static let browserPermissions = Self(tab: .browser, title: "Permissions")
+
+    static let folderRulesEnable = Self(tab: .folderRules, title: "Folder Rules")
+    static let folderRulesFolders = Self(tab: .folderRules, title: "Watched Folders")
+    static let folderRulesTrash = Self(tab: .folderRules, title: "Trash Management & Safety")
+    static let folderRulesActivity = Self(tab: .folderRules, title: "Recent Activity")
+    static let folderRulesCommands = Self(tab: .folderRules, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

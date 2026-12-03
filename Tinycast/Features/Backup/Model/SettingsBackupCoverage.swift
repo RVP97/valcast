@@ -140,6 +140,10 @@ enum SettingsBackupCoverage {
             "Doubles as consent to read your calendar; an import must not grant calendar access.",
         AppSettingsKey.contactsEnabled.rawValue:
             "Doubles as consent to read your contacts; an import must not grant contacts access.",
+        AppSettingsKey.folderRulesEnabled.rawValue:
+            "Doubles as consent to watch and modify local folders; an import must not arm it.",
+        AppSettingsKey.folderRulesPaused.rawValue:
+            "Pause state applies only to the active watchers on this Mac.",
         AppSettingsKey.browserTabsShowInLauncher.rawValue:
             "Launcher switches added with Browser and Contacts stay local until backup supports them.",
         AppSettingsKey.contactsShowInLauncher.rawValue:

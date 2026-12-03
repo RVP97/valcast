@@ -318,6 +318,14 @@ final class LauncherCoordinator {
             core.processesCoordinator.showFreePort()
         case .searchContacts:
             core.contactsCoordinator.show()
+        case .runFolderRulesNow:
+            core.folderRulesCoordinator.runAllNow()
+        case .pauseFolderRules:
+            core.folderRulesCoordinator.togglePaused()
+        case .deduplicateFolder:
+            core.folderRulesCoordinator.showDeduplicate()
+        case .folderRulesActivity:
+            core.folderRulesCoordinator.showActivity()
         }
     }
 

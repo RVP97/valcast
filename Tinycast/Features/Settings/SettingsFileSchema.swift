@@ -188,6 +188,7 @@ enum SettingsFileSchema {
         case .utilitiesCommands: return launcher.commandsBinding(for: key, owner: .utilities)
         case .contactsShowInLauncher: return bind(settings, \.contactsShowInLauncher)
         case .contactsCommands: return launcher.commandsBinding(for: key, owner: .contacts)
+        case .folderRulesCommands: return launcher.commandsBinding(for: key, owner: .folderRules)
         }
     }
 

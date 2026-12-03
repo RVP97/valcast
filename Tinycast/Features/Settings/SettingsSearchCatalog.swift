@@ -110,7 +110,7 @@ enum SettingsSearchCatalog {
         + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
-        + contacts
+        + contacts + folderRules
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -614,6 +614,27 @@ enum SettingsSearchCatalog {
         .init(
             group: .contactsCommands, "Commands",
             keywords: ["shortcut", "hotkey", "launcher"])
+    ]
+
+    private static let folderRules: [SettingsSearchEntry] = [
+        .init(
+            pane: .folderRules,
+            keywords: ["hazel", "organize", "downloads", "sort", "deduplicate", "empty folders", "hygiene"]),
+        .init(
+            .folderRulesEnable, "Enable Folder Rules",
+            keywords: ["automation", "watch", "fsevents", "organize"]),
+        .init(
+            group: .folderRulesFolders, "Watched Folders",
+            keywords: ["downloads", "desktop", "template", "hygiene", "empty", "deduplicate", "categorize"]),
+        .init(
+            group: .folderRulesTrash, "Trash Management & Safety",
+            keywords: ["trash", "delete", "retention", "size cap"]),
+        .init(
+            group: .folderRulesActivity, "Recent Activity",
+            keywords: ["log", "history", "undo"]),
+        .init(
+            group: .folderRulesCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher", "pause", "run"])
     ]
 
     private static let colorPicker: [SettingsSearchEntry] = [

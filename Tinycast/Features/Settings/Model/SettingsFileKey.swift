@@ -141,6 +141,7 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case utilitiesCommands = "utilities.commands"
     case contactsShowInLauncher = "contacts.showInLauncher"
     case contactsCommands = "contacts.commands"
+    case folderRulesCommands = "folderRules.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

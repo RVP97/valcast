@@ -79,6 +79,8 @@ extension SettingsTab {
                 .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses, .freePort
             ]
         case .contacts: [.searchContacts]
+        case .folderRules:
+            [.runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity]
         default: []
         }
     }

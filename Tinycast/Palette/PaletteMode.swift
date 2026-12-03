@@ -35,6 +35,8 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case processes
     case freePort
     case contacts
+    case folderRulesActivity
+    case folderRulesDedupe
 
     var id: String { rawValue }
 
@@ -74,6 +76,8 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .processes: return "cpu.fill"
         case .freePort: return "network"
         case .contacts: return "person.crop.circle.fill"
+        case .folderRulesActivity: return "clock.arrow.circlepath"
+        case .folderRulesDedupe: return "doc.on.doc.fill"
         }
     }
     var placeholder: String {
@@ -112,6 +116,8 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .processes: return String(localized: "Search processes…")
         case .freePort: return String(localized: "Type a port number…")
         case .contacts: return String(localized: "Search contacts…")
+        case .folderRulesActivity: return String(localized: "Search folder rules activity…")
+        case .folderRulesDedupe: return String(localized: "Choose a folder or filter duplicates…")
         }
     }
 }
