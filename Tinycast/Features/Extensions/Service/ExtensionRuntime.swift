@@ -369,7 +369,7 @@ final class ExtensionRuntime: @unchecked Sendable {
             guard let data = try? Data(contentsOf: url),
                 let decoded = try? (data as NSData).decompressed(using: .lzma) as Data
             else { return nil }
-            return String(decoding: decoded, as: UTF8.self)
+            return String(bytes: decoded, encoding: .utf8)
         }
         return try? String(contentsOf: url, encoding: .utf8)
     }

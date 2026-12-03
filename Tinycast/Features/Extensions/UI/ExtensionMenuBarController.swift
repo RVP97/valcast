@@ -374,7 +374,7 @@ final class ExtensionMenuBarController: NSObject, NSMenuDelegate {
             let data = try? JSONSerialization.data(
                 withJSONObject: [value.jsonValue], options: [.sortedKeys])
         else { return "" }
-        return String(decoding: data, as: UTF8.self)
+        return String(bytes: data, encoding: .utf8) ?? ""
     }
 
     func remove() {
