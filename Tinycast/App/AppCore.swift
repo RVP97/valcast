@@ -1153,6 +1153,7 @@ final class AppCore {
                 _ = $0.windowGesturesMappings
                 _ = $0.windowGesturesExcludedBundleIDs
             }, reproject: { $0.windowGesturesCoordinator.applyConfiguration() })
+        track(
             { _ = $0.scratchpadCalcEnabled },
             reproject: { $0.scratchpadCalcCoordinator.applyEnabled() })
         track(
@@ -1171,6 +1172,7 @@ final class AppCore {
         track(
             { [currencyRates] _ in _ = currencyRates.rates },
             reproject: { $0.scratchpadCalcCoordinator.applySettings() })
+        track(
             { _ = $0.filePreviewEnabled },
             reproject: { $0.filePreviewCoordinator.applyEnabled() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })

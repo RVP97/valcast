@@ -1604,6 +1604,9 @@ final class AppSettings {
             defaults.set(
                 windowGesturesExcludedBundleIDs,
                 forKey: Key.windowGesturesExcludedBundleIDs.rawValue)
+        }
+    }
+
     var scratchpadCalcEnabled: Bool {
         didSet {
             defaults.set(scratchpadCalcEnabled, forKey: Key.scratchpadCalcEnabled.rawValue)
@@ -1659,6 +1662,9 @@ final class AppSettings {
     var scratchpadCalcScreenPPI: Double {
         didSet {
             defaults.set(scratchpadCalcScreenPPI, forKey: Key.scratchpadCalcScreenPPI.rawValue)
+        }
+    }
+
     var filePreviewEnabled: Bool {
         didSet { defaults.set(filePreviewEnabled, forKey: Key.filePreviewEnabled.rawValue) }
     }
