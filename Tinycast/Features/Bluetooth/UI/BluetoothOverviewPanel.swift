@@ -4,8 +4,8 @@ import SwiftUI
 /// Borderless Liquid Glass dropdown panel anchored beneath the Bluetooth menu bar status item.
 @MainActor
 final class BluetoothOverviewPanel: NSObject, NSWindowDelegate {
-    private static let panelWidth: CGFloat = 324
-    private static let maxHeight: CGFloat = 520
+    private static let panelWidth: CGFloat = 340
+    private static let maxHeight: CGFloat = 540
     private static let screenMargin: CGFloat = 8
 
     private var panel: OverviewPanel?
@@ -45,6 +45,7 @@ final class BluetoothOverviewPanel: NSObject, NSWindowDelegate {
         window.delegate = self
         window.contentView = host
         position(window, relativeTo: button, size: size)
+        window.invalidateShadow()
 
         self.panel = window
         NSApp.activate()
@@ -122,7 +123,7 @@ private final class OverviewPanel: NSPanel {
         level = .popUpMenu
         hidesOnDeactivate = false
         isFloatingPanel = true
-        animationBehavior = .utilityWindow
+        animationBehavior = Motion.isEnabled ? .utilityWindow : .none
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         isReleasedWhenClosed = false
     }
