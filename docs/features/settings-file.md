@@ -141,6 +141,9 @@ Where a number has a special case, the case is a word:
 | `browser.browsers`                      | a list of `"safari"`, `"chrome"`, `"arc"`, `"brave"`, `"edge"`, `"vivaldi"`, `"orion"` |
 | `snippets.folder`, `notes.folder`       | an absolute or `~/` path, or `null` for Application Support                 |
 | `screenCapture.folder`                  | an absolute or `~/` path, or `null` for the Desktop                         |
+| `menuBar.displayMode`                   | `"inPlace"`, `"panel"`                                                      |
+| `menuBar.toggleIcon`                    | `"chevron"`, `"ellipsis"`, `"line"`, `"dot"`                                |
+| `menuBar.rehideDelay`                   | 2, 5, 10, 15, 30                                                            |
 
 On first launch, `general.language` is set to the primary system language if supported, otherwise
 `"en"`. That explicit choice is saved; later system-language changes do not change it.
