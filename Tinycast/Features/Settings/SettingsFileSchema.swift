@@ -319,6 +319,18 @@ enum SettingsFileSchema {
         case .audioAutoSwitchOutput: return bind(settings, \.audioAutoSwitchOutput)
         case .audioAutoSwitchInput: return bind(settings, \.audioAutoSwitchInput)
         case .audioCommands: return launcher.commandsBinding(for: key, owner: .audio)
+        case .keyboardCleanAutoUnlockSeconds:
+            return bind(settings, \.keyboardCleanAutoUnlockSeconds) {
+                KeyboardCleanSafetyPolicy.clampedConfiguredDuration($0)
+            }
+        case .keyboardCleanUnlockShortcut: return bind(settings, \.keyboardCleanUnlockShortcut)
+        case .keyboardCleanLockPointerByDefault:
+            return bind(settings, \.keyboardCleanLockPointerByDefault)
+        case .keyboardCleanOverlayPlacement: return bind(settings, \.keyboardCleanOverlayPlacement)
+        case .keyboardCleanPlaysSound: return bind(settings, \.keyboardCleanPlaysSound)
+        case .keyboardCleanShowInMenuBar: return bind(settings, \.keyboardCleanShowInMenuBar)
+        case .keyboardCleanCommands:
+            return launcher.commandsBinding(for: key, owner: .keyboardClean)
         }
     }
 
@@ -372,6 +384,8 @@ extension BluetoothSoundMode: SettingsFileRawValue {}
 extension AudioMenuBarStyle: SettingsFileRawValue {}
 extension AudioMicMuteMode: SettingsFileRawValue {}
 extension AudioBadgeCorner: SettingsFileRawValue {}
+extension KeyboardCleanUnlockShortcut: SettingsFileRawValue {}
+extension KeyboardCleanOverlayPlacement: SettingsFileRawValue {}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

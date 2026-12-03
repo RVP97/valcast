@@ -105,6 +105,8 @@ extension SettingsTab {
                 .audioDevices, .switchAudioOutput, .switchAudioInput,
                 .toggleAudioMicMute, .toggleAudioOutputMute, .cycleAudioOutput
             ]
+        case .keyboardClean:
+            [.cleanKeyboard, .cleanKeyboardAndTrackpad]
         default: []
         }
     }

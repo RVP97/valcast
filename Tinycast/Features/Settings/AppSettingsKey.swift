@@ -249,4 +249,11 @@ enum AppSettingsKey: String, CaseIterable {
     case audioInputPriorityUIDs = "audioInputPriorityUIDs"
     case audioFavoriteOutputUIDs = "audioFavoriteOutputUIDs"
     case audioHiddenDeviceUIDs = "audioHiddenDeviceUIDs"
+    case keyboardCleanEnabled = "keyboardCleanEnabled"
+    case keyboardCleanAutoUnlockSeconds = "keyboardCleanAutoUnlockSeconds"
+    case keyboardCleanUnlockShortcut = "keyboardCleanUnlockShortcut"
+    case keyboardCleanLockPointerByDefault = "keyboardCleanLockPointerByDefault"
+    case keyboardCleanOverlayPlacement = "keyboardCleanOverlayPlacement"
+    case keyboardCleanPlaysSound = "keyboardCleanPlaysSound"
+    case keyboardCleanShowInMenuBar = "keyboardCleanShowInMenuBar"
 }

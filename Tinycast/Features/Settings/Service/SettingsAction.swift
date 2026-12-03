@@ -52,6 +52,7 @@ enum SettingsAction: Codable, Sendable {
     case clearFolderRuleActivity
     case trashFolderDuplicates(folderID: UUID?, folderPath: String, filePaths: [String])
     case openDiskUsage
+    case startKeyboardClean(lockPointer: Bool)
 
     var presentsWindow: Bool {
         switch self {

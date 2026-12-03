@@ -1342,6 +1342,55 @@ final class AppSettings {
         didSet { defaults.set(audioHiddenDeviceUIDs, forKey: Key.audioHiddenDeviceUIDs.rawValue) }
     }
 
+    var keyboardCleanEnabled: Bool {
+        didSet { defaults.set(keyboardCleanEnabled, forKey: Key.keyboardCleanEnabled.rawValue) }
+    }
+
+    var keyboardCleanAutoUnlockSeconds: Int {
+        didSet {
+            defaults.set(
+                keyboardCleanAutoUnlockSeconds,
+                forKey: Key.keyboardCleanAutoUnlockSeconds.rawValue)
+        }
+    }
+
+    var keyboardCleanUnlockShortcut: KeyboardCleanUnlockShortcut {
+        didSet {
+            defaults.set(
+                keyboardCleanUnlockShortcut.rawValue,
+                forKey: Key.keyboardCleanUnlockShortcut.rawValue)
+        }
+    }
+
+    var keyboardCleanLockPointerByDefault: Bool {
+        didSet {
+            defaults.set(
+                keyboardCleanLockPointerByDefault,
+                forKey: Key.keyboardCleanLockPointerByDefault.rawValue)
+        }
+    }
+
+    var keyboardCleanOverlayPlacement: KeyboardCleanOverlayPlacement {
+        didSet {
+            defaults.set(
+                keyboardCleanOverlayPlacement.rawValue,
+                forKey: Key.keyboardCleanOverlayPlacement.rawValue)
+        }
+    }
+
+    var keyboardCleanPlaysSound: Bool {
+        didSet {
+            defaults.set(keyboardCleanPlaysSound, forKey: Key.keyboardCleanPlaysSound.rawValue)
+        }
+    }
+
+    var keyboardCleanShowInMenuBar: Bool {
+        didSet {
+            defaults.set(
+                keyboardCleanShowInMenuBar, forKey: Key.keyboardCleanShowInMenuBar.rawValue)
+        }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -1582,6 +1631,14 @@ final class AppSettings {
         case .audioInputPriorityUIDs: adopt(\.audioInputPriorityUIDs, from: stored)
         case .audioFavoriteOutputUIDs: adopt(\.audioFavoriteOutputUIDs, from: stored)
         case .audioHiddenDeviceUIDs: adopt(\.audioHiddenDeviceUIDs, from: stored)
+        case .keyboardCleanEnabled: adopt(\.keyboardCleanEnabled, from: stored)
+        case .keyboardCleanAutoUnlockSeconds: adopt(\.keyboardCleanAutoUnlockSeconds, from: stored)
+        case .keyboardCleanUnlockShortcut: adopt(\.keyboardCleanUnlockShortcut, from: stored)
+        case .keyboardCleanLockPointerByDefault:
+            adopt(\.keyboardCleanLockPointerByDefault, from: stored)
+        case .keyboardCleanOverlayPlacement: adopt(\.keyboardCleanOverlayPlacement, from: stored)
+        case .keyboardCleanPlaysSound: adopt(\.keyboardCleanPlaysSound, from: stored)
+        case .keyboardCleanShowInMenuBar: adopt(\.keyboardCleanShowInMenuBar, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2127,5 +2184,26 @@ final class AppSettings {
             defaults.stringArray(forKey: Key.audioFavoriteOutputUIDs.rawValue) ?? []
         audioHiddenDeviceUIDs =
             defaults.stringArray(forKey: Key.audioHiddenDeviceUIDs.rawValue) ?? []
+        keyboardCleanEnabled = defaults.bool(forKey: Key.keyboardCleanEnabled.rawValue)
+        if let savedDuration = defaults.object(
+            forKey: Key.keyboardCleanAutoUnlockSeconds.rawValue) as? Int
+        {
+            keyboardCleanAutoUnlockSeconds = KeyboardCleanSafetyPolicy.clampedConfiguredDuration(
+                savedDuration)
+        } else {
+            keyboardCleanAutoUnlockSeconds = KeyboardCleanSafetyPolicy.defaultDurationSeconds
+        }
+        keyboardCleanUnlockShortcut =
+            defaults.string(forKey: Key.keyboardCleanUnlockShortcut.rawValue)
+            .flatMap(KeyboardCleanUnlockShortcut.init(rawValue:)) ?? .commandOptionControlEscape
+        keyboardCleanLockPointerByDefault = defaults.bool(
+            forKey: Key.keyboardCleanLockPointerByDefault.rawValue)
+        keyboardCleanOverlayPlacement =
+            defaults.string(forKey: Key.keyboardCleanOverlayPlacement.rawValue)
+            .flatMap(KeyboardCleanOverlayPlacement.init(rawValue:)) ?? .primaryDisplay
+        keyboardCleanPlaysSound =
+            defaults.object(forKey: Key.keyboardCleanPlaysSound.rawValue) as? Bool ?? true
+        keyboardCleanShowInMenuBar = defaults.bool(
+            forKey: Key.keyboardCleanShowInMenuBar.rawValue)
     }
 }

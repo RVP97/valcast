@@ -404,6 +404,12 @@ final class LauncherCoordinator {
             core.audioCoordinator.toggleOutputMute(showHUD: true)
         case .cycleAudioOutput:
             core.audioCoordinator.cycleFavoriteOutput()
+        case .cleanKeyboard:
+            dismissPalette()
+            core.keyboardCleanCoordinator.startCleaning()
+        case .cleanKeyboardAndTrackpad:
+            dismissPalette()
+            core.keyboardCleanCoordinator.startCleaning(lockPointer: true)
         }
     }
 

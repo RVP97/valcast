@@ -307,6 +307,8 @@ final class AppCore {
         settings: settings, appIndex: appIndex, core: self)
     @ObservationIgnored private(set) lazy var audioCoordinator = AudioCoordinator(
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var keyboardCleanCoordinator = KeyboardCleanCoordinator(
+        settings: settings, appIndex: appIndex, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -438,6 +440,7 @@ final class AppCore {
             bluetoothCoordinator.applyEnabled()
             systemStatsCoordinator.applyEnabled()
             audioCoordinator.applyEnabled()
+            keyboardCleanCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -790,6 +793,7 @@ final class AppCore {
             if settings.bluetoothEnabled { bluetoothCoordinator.prepareForTermination() }
             if settings.systemStatsEnabled { systemStatsCoordinator.prepareForTermination() }
             if settings.audioEnabled { audioCoordinator.prepareForTermination() }
+            if settings.keyboardCleanEnabled { keyboardCleanCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1073,6 +1077,12 @@ final class AppCore {
                 _ = $0.audioMicBadgeCorner
                 _ = $0.interfaceSize
             }, reproject: { $0.audioCoordinator.applySettings() })
+        track(
+            { _ = $0.keyboardCleanEnabled },
+            reproject: { $0.keyboardCleanCoordinator.applyEnabled() })
+        track(
+            { _ = $0.keyboardCleanShowInMenuBar },
+            reproject: { $0.keyboardCleanCoordinator.applyMenuBarItem() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

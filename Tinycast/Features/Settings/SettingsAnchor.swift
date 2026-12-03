@@ -224,6 +224,10 @@ extension SettingsAnchor {
     static let audioMicrophone = Self(tab: .audio, title: "Microphone & Mute")
     static let audioPriority = Self(tab: .audio, title: "Priority & Auto-Switch")
     static let audioDevices = Self(tab: .audio, title: "Devices & Favorites")
+    static let keyboardCleanEnable = Self(tab: .keyboardClean, title: "Keyboard Clean")
+    static let keyboardCleanCommands = Self(tab: .keyboardClean, title: "Commands")
+    static let keyboardCleanSafety = Self(tab: .keyboardClean, title: "Safety & Unlock")
+    static let keyboardCleanFeedback = Self(tab: .keyboardClean, title: "Overlay & Feedback")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

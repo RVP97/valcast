@@ -283,6 +283,8 @@ final class SettingsProcessController {
             core.onboardingCoordinator.showOnboarding()
         case .openDiskUsage:
             core.diskUsageCoordinator.showHome()
+        case .startKeyboardClean(let lockPointer):
+            core.keyboardCleanCoordinator.startCleaning(lockPointer: lockPointer)
         case .resetMenuBarDividers:
             core.menuBarCoordinator.resetDividerPositions()
         case .runFolderRulesAll:
