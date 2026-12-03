@@ -236,6 +236,34 @@ enum SettingsBackupCoverage {
         AppSettingsKey.screenCaptureEnabled.rawValue:
             "Reading the screen is an opt-in capability on this Mac; a backup must not enable it.",
         AppSettingsKey.screenCaptureFolder.rawValue:
-            "Names a folder on this Mac; the one a backup lands on may not have it."
+            "Names a folder on this Mac; the one a backup lands on may not have it.",
+        AppSettingsKey.notchEnabled.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchScreenMode.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchNonNotchStyle.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowInFullScreen.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchOpenOnHover.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchHoverDelay.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchHapticsEnabled.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsNowPlaying.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsTimers.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsKeepAwake.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsCharging.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsVolumeHUD.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsBatteryHUD.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsTimerFinishedHUD.rawValue:
+            "Notch preferences stay local until backup supports them."
     ]
 }

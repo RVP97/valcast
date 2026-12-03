@@ -70,6 +70,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case searchProcesses = "command:search-processes"
     case freePort = "command:free-port"
     case searchContacts = "command:search-contacts"
+    case openNotch = "command:open-notch"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -167,6 +168,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchProcesses: return "Search Processes"
         case .freePort: return "Free Port"
         case .searchContacts: return "Search Contacts"
+        case .openNotch: return "Toggle Notch"
         }
     }
 
@@ -235,6 +237,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchProcesses: return "cpu.fill"
         case .freePort: return "network"
         case .searchContacts: return "person.crop.circle.fill"
+        case .openNotch: return "macbook"
         }
     }
 
@@ -270,6 +273,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .orange
         case .searchProcesses, .freePort: return .graphite
         case .searchContacts: return .gray
+        case .openNotch: return .graphite
         }
     }
 

@@ -37,6 +37,7 @@ struct SettingsDetailView: View {
             case .screenCapture: ScreenCaptureSettingsView()
             case .utilities: UtilitiesSettingsView()
             case .contacts: ContactsSettingsView()
+            case .notch: NotchSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -142,6 +142,21 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case utilitiesCommands = "utilities.commands"
     case contactsShowInLauncher = "contacts.showInLauncher"
     case contactsCommands = "contacts.commands"
+    case notchEnabled = "notch.enabled"
+    case notchScreenMode = "notch.screenMode"
+    case notchNonNotchStyle = "notch.nonNotchStyle"
+    case notchShowInFullScreen = "notch.showInFullScreen"
+    case notchOpenOnHover = "notch.openOnHover"
+    case notchHoverDelay = "notch.hoverDelay"
+    case notchHapticsEnabled = "notch.hapticsEnabled"
+    case notchShowsNowPlaying = "notch.showsNowPlaying"
+    case notchShowsTimers = "notch.showsTimers"
+    case notchShowsKeepAwake = "notch.showsKeepAwake"
+    case notchShowsCharging = "notch.showsCharging"
+    case notchShowsVolumeHUD = "notch.showsVolumeHUD"
+    case notchShowsBatteryHUD = "notch.showsBatteryHUD"
+    case notchShowsTimerFinishedHUD = "notch.showsTimerFinishedHUD"
+    case notchCommands = "notch.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

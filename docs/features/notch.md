@@ -1,0 +1,50 @@
+# Notch
+
+A native macOS Dynamic Island anchored to the display notch (or a floating pill / faux notch on
+non-notch displays), bringing Now Playing controls, Calendar, Timers, Keep Awake, Battery status,
+live activities, transient system HUDs, and a file Drop Tray to the top centre of the screen.
+
+## Invariants
+
+- **Off by default, zero idle overhead when disabled.** `AppSettings.notchEnabled` defaults to
+  `false`. While disabled, `NotchCoordinator` creates zero panels, zero timers, zero CoreAudio
+  listeners, zero IOKit run-loop sources, zero distributed-notification observers, and zero global
+  event monitors. Toggling it off tears down every resource and releases all artwork memory.
+- **Zero idle wakeups when closed and idle.** Every monitor (`NotchBatteryMonitor`,
+  `NotchVolumeMonitor`, `NotchScreenMonitor`, `NotchNowPlayingService` distributed notifications) is
+  event-driven. `NotchNowPlayingService` runs its 2-second progress resync loop only while a track is
+  actively playing or the island is expanded; transient HUD expiration sleeps until a single exact
+  deadline and stops once drained.
+- **Never steals focus or blocks menu-bar clicks.** Every `NotchPanel` is borderless and
+  `.nonactivatingPanel` with `canBecomeKey == false` and `canBecomeMain == false`. While closed, the
+  panel's frame is tightened to the exact notch plus active live-activity wings, and
+  `NotchHostingView.hitTest(_:)` rejects points outside the active silhouette.
+- **Public APIs only.** Media playback reads and controls Music and Spotify via AppleScript with
+  Automation consent (`AEDeterminePermissionToAutomateTarget`), never launching a stopped player and
+  never loading MediaRemote. Spotify artwork fetches on a private `.ephemeral`, `urlCache = nil`
+  `URLSession`. Volume monitoring uses CoreAudio `AudioObjectAddPropertyListenerBlock`; battery
+  monitoring uses `IOKit.ps`.
+- **Full-screen isolation by default.** When `notchShowInFullScreen` is `false`, panels omit
+  `.fullScreenAuxiliary` and hide on displays occupied by a full-screen window.
+- **Pure `Model/` layer.** Everything under `Tinycast/Features/Notch/Model/` imports only
+  `Foundation` (and `CoreGraphics` for geometry) and is verified by `Tests/NotchTests.swift`.
+
+## Architecture
+
+- **`Model/`**: `NotchDisplayMode` (screen, non-notch style, hover delay settings), `NotchGeometry`
+  (physical notch measurement from `NSScreen.safeAreaInsets` and auxiliary menu-bar widths, closed,
+  wing, expanded, host, drag-activation, and hover-keep-open rects), `NotchActivity` (live activity
+  priority and transient HUD coalescing queue), `NotchNowPlaying` (Music and Spotify AppleScript
+  builders, locale-safe parser, progress interpolation), `NotchBattery` (IOKit snapshot parsing and
+  AC plug/unplug transition detection), and `NotchModuleID` / `NotchDropItem`.
+- **`Service/`**: `NotchNowPlayingService`, `NotchBatteryMonitor`, `NotchVolumeMonitor`,
+  `NotchScreenMonitor`, and `NotchDragMonitor`. Optional monitors start only when enabled by the
+  user's live-activity/notification switches or when the expanded island needs them.
+- **`UI/`**: `NotchModule` and `NotchDropTarget` protocols so other features can contribute pages,
+  live activities, or replace the built-in `NotchDropTrayStore` (e.g. with `ShelfCoordinator`).
+  `NotchWindowController` manages one `NotchPanel` per selected display; `NotchShape` draws the
+  concave-ear black bezel silhouette or floating pill; `NotchIslandView` and `NotchClosedWingsView`
+  render the expanded pages and closed-state wings.
+- **`Settings/`**: `NotchSettingsView` under Settings › Notch, with master enable switch, display
+  targeting, non-notch style, full-screen behavior, hover delay, haptics, per-activity toggles,
+  per-notification toggles, and the `Toggle Notch` command shortcut.

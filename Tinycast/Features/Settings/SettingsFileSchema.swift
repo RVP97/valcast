@@ -189,6 +189,21 @@ enum SettingsFileSchema {
         case .utilitiesCommands: return launcher.commandsBinding(for: key, owner: .utilities)
         case .contactsShowInLauncher: return bind(settings, \.contactsShowInLauncher)
         case .contactsCommands: return launcher.commandsBinding(for: key, owner: .contacts)
+        case .notchEnabled: return bind(settings, \.notchEnabled)
+        case .notchScreenMode: return bind(settings, \.notchScreenMode)
+        case .notchNonNotchStyle: return bind(settings, \.notchNonNotchStyle)
+        case .notchShowInFullScreen: return bind(settings, \.notchShowInFullScreen)
+        case .notchOpenOnHover: return bind(settings, \.notchOpenOnHover)
+        case .notchHoverDelay: return bind(settings, \.notchHoverDelay)
+        case .notchHapticsEnabled: return bind(settings, \.notchHapticsEnabled)
+        case .notchShowsNowPlaying: return bind(settings, \.notchShowsNowPlaying)
+        case .notchShowsTimers: return bind(settings, \.notchShowsTimers)
+        case .notchShowsKeepAwake: return bind(settings, \.notchShowsKeepAwake)
+        case .notchShowsCharging: return bind(settings, \.notchShowsCharging)
+        case .notchShowsVolumeHUD: return bind(settings, \.notchShowsVolumeHUD)
+        case .notchShowsBatteryHUD: return bind(settings, \.notchShowsBatteryHUD)
+        case .notchShowsTimerFinishedHUD: return bind(settings, \.notchShowsTimerFinishedHUD)
+        case .notchCommands: return launcher.commandsBinding(for: key, owner: .notch)
         }
     }
 
@@ -203,6 +218,9 @@ extension PopToRootTimeout: SettingsFileRawValue {}
 extension EscapeKeyBehavior: SettingsFileRawValue {}
 extension CommandID: SettingsFileRawValue {}
 extension KeepAwakeMode: SettingsFileRawValue {}
+extension NotchScreenMode: SettingsFileRawValue {}
+extension NotchNonNotchStyle: SettingsFileRawValue {}
+extension NotchHoverDelay: SettingsFileRawValue {}
 extension AppAppearance: SettingsFileRawValue {}
 extension IconStyle: SettingsFileRawValue {}
 extension AppLanguage: SettingsFileRawValue {}

@@ -802,6 +802,67 @@ final class AppSettings {
         didSet { defaults.set(contactsShowInLauncher, forKey: Key.contactsShowInLauncher.rawValue) }
     }
 
+    var notchEnabled: Bool {
+        didSet { defaults.set(notchEnabled, forKey: Key.notchEnabled.rawValue) }
+    }
+
+    var notchScreenMode: NotchScreenMode {
+        didSet { defaults.set(notchScreenMode.rawValue, forKey: Key.notchScreenMode.rawValue) }
+    }
+
+    var notchNonNotchStyle: NotchNonNotchStyle {
+        didSet {
+            defaults.set(notchNonNotchStyle.rawValue, forKey: Key.notchNonNotchStyle.rawValue)
+        }
+    }
+
+    var notchShowInFullScreen: Bool {
+        didSet { defaults.set(notchShowInFullScreen, forKey: Key.notchShowInFullScreen.rawValue) }
+    }
+
+    var notchOpenOnHover: Bool {
+        didSet { defaults.set(notchOpenOnHover, forKey: Key.notchOpenOnHover.rawValue) }
+    }
+
+    var notchHoverDelay: NotchHoverDelay {
+        didSet { defaults.set(notchHoverDelay.rawValue, forKey: Key.notchHoverDelay.rawValue) }
+    }
+
+    var notchHapticsEnabled: Bool {
+        didSet { defaults.set(notchHapticsEnabled, forKey: Key.notchHapticsEnabled.rawValue) }
+    }
+
+    var notchShowsNowPlaying: Bool {
+        didSet { defaults.set(notchShowsNowPlaying, forKey: Key.notchShowsNowPlaying.rawValue) }
+    }
+
+    var notchShowsTimers: Bool {
+        didSet { defaults.set(notchShowsTimers, forKey: Key.notchShowsTimers.rawValue) }
+    }
+
+    var notchShowsKeepAwake: Bool {
+        didSet { defaults.set(notchShowsKeepAwake, forKey: Key.notchShowsKeepAwake.rawValue) }
+    }
+
+    var notchShowsCharging: Bool {
+        didSet { defaults.set(notchShowsCharging, forKey: Key.notchShowsCharging.rawValue) }
+    }
+
+    var notchShowsVolumeHUD: Bool {
+        didSet { defaults.set(notchShowsVolumeHUD, forKey: Key.notchShowsVolumeHUD.rawValue) }
+    }
+
+    var notchShowsBatteryHUD: Bool {
+        didSet { defaults.set(notchShowsBatteryHUD, forKey: Key.notchShowsBatteryHUD.rawValue) }
+    }
+
+    var notchShowsTimerFinishedHUD: Bool {
+        didSet {
+            defaults.set(
+                notchShowsTimerFinishedHUD, forKey: Key.notchShowsTimerFinishedHUD.rawValue)
+        }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -938,6 +999,20 @@ final class AppSettings {
         case .timersPlaySound: adopt(\.timersPlaySound, from: stored)
         case .contactsEnabled: adopt(\.contactsEnabled, from: stored)
         case .contactsShowInLauncher: adopt(\.contactsShowInLauncher, from: stored)
+        case .notchEnabled: adopt(\.notchEnabled, from: stored)
+        case .notchScreenMode: adopt(\.notchScreenMode, from: stored)
+        case .notchNonNotchStyle: adopt(\.notchNonNotchStyle, from: stored)
+        case .notchShowInFullScreen: adopt(\.notchShowInFullScreen, from: stored)
+        case .notchOpenOnHover: adopt(\.notchOpenOnHover, from: stored)
+        case .notchHoverDelay: adopt(\.notchHoverDelay, from: stored)
+        case .notchHapticsEnabled: adopt(\.notchHapticsEnabled, from: stored)
+        case .notchShowsNowPlaying: adopt(\.notchShowsNowPlaying, from: stored)
+        case .notchShowsTimers: adopt(\.notchShowsTimers, from: stored)
+        case .notchShowsKeepAwake: adopt(\.notchShowsKeepAwake, from: stored)
+        case .notchShowsCharging: adopt(\.notchShowsCharging, from: stored)
+        case .notchShowsVolumeHUD: adopt(\.notchShowsVolumeHUD, from: stored)
+        case .notchShowsBatteryHUD: adopt(\.notchShowsBatteryHUD, from: stored)
+        case .notchShowsTimerFinishedHUD: adopt(\.notchShowsTimerFinishedHUD, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1241,5 +1316,34 @@ final class AppSettings {
         timersPlaySound = defaults.object(forKey: Key.timersPlaySound.rawValue) as? Bool ?? true
         contactsEnabled = defaults.bool(forKey: Key.contactsEnabled.rawValue)
         contactsShowInLauncher = defaults.bool(forKey: Key.contactsShowInLauncher.rawValue)
+        notchEnabled = defaults.bool(forKey: Key.notchEnabled.rawValue)
+        notchScreenMode =
+            defaults.string(forKey: Key.notchScreenMode.rawValue)
+            .flatMap(NotchScreenMode.init(rawValue:)) ?? .builtIn
+        notchNonNotchStyle =
+            defaults.string(forKey: Key.notchNonNotchStyle.rawValue)
+            .flatMap(NotchNonNotchStyle.init(rawValue:)) ?? .pill
+        notchShowInFullScreen = defaults.bool(forKey: Key.notchShowInFullScreen.rawValue)
+        notchOpenOnHover =
+            defaults.object(forKey: Key.notchOpenOnHover.rawValue) as? Bool ?? true
+        notchHoverDelay =
+            defaults.string(forKey: Key.notchHoverDelay.rawValue)
+            .flatMap(NotchHoverDelay.init(rawValue:)) ?? .short
+        notchHapticsEnabled =
+            defaults.object(forKey: Key.notchHapticsEnabled.rawValue) as? Bool ?? true
+        notchShowsNowPlaying =
+            defaults.object(forKey: Key.notchShowsNowPlaying.rawValue) as? Bool ?? true
+        notchShowsTimers =
+            defaults.object(forKey: Key.notchShowsTimers.rawValue) as? Bool ?? true
+        notchShowsKeepAwake =
+            defaults.object(forKey: Key.notchShowsKeepAwake.rawValue) as? Bool ?? true
+        notchShowsCharging =
+            defaults.object(forKey: Key.notchShowsCharging.rawValue) as? Bool ?? true
+        notchShowsVolumeHUD =
+            defaults.object(forKey: Key.notchShowsVolumeHUD.rawValue) as? Bool ?? true
+        notchShowsBatteryHUD =
+            defaults.object(forKey: Key.notchShowsBatteryHUD.rawValue) as? Bool ?? true
+        notchShowsTimerFinishedHUD =
+            defaults.object(forKey: Key.notchShowsTimerFinishedHUD.rawValue) as? Bool ?? true
     }
 }

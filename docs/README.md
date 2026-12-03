@@ -52,6 +52,7 @@ open with an `## Invariants` section; read it before changing anything in that a
 [timers](features/timers.md) ·
 [processes and ports](features/processes.md) ·
 [contacts](features/contacts.md) ·
+[notch](features/notch.md) ·
 [uninstall](features/uninstall.md) ·
 [backup](features/backup.md) ·
 [settings file](features/settings-file.md) ·
