@@ -798,6 +798,46 @@ final class AppSettings {
         didSet { defaults.set(contactsShowInLauncher, forKey: Key.contactsShowInLauncher.rawValue) }
     }
 
+    /// Off by default: zero status items, event monitors, or scans run while disabled.
+    var menuBarEnabled: Bool {
+        didSet { defaults.set(menuBarEnabled, forKey: Key.menuBarEnabled.rawValue) }
+    }
+
+    var menuBarDisplayMode: MenuBarDisplayMode {
+        didSet { defaults.set(menuBarDisplayMode.rawValue, forKey: Key.menuBarDisplayMode.rawValue) }
+    }
+
+    var menuBarAlwaysHiddenEnabled: Bool {
+        didSet {
+            defaults.set(
+                menuBarAlwaysHiddenEnabled, forKey: Key.menuBarAlwaysHiddenEnabled.rawValue)
+        }
+    }
+
+    var menuBarToggleIcon: MenuBarToggleIcon {
+        didSet { defaults.set(menuBarToggleIcon.rawValue, forKey: Key.menuBarToggleIcon.rawValue) }
+    }
+
+    var menuBarShowOnHover: Bool {
+        didSet { defaults.set(menuBarShowOnHover, forKey: Key.menuBarShowOnHover.rawValue) }
+    }
+
+    var menuBarShowOnClick: Bool {
+        didSet { defaults.set(menuBarShowOnClick, forKey: Key.menuBarShowOnClick.rawValue) }
+    }
+
+    var menuBarShowOnScroll: Bool {
+        didSet { defaults.set(menuBarShowOnScroll, forKey: Key.menuBarShowOnScroll.rawValue) }
+    }
+
+    var menuBarAutoRehide: Bool {
+        didSet { defaults.set(menuBarAutoRehide, forKey: Key.menuBarAutoRehide.rawValue) }
+    }
+
+    var menuBarRehideDelay: MenuBarRehideDelay {
+        didSet { defaults.set(menuBarRehideDelay.rawValue, forKey: Key.menuBarRehideDelay.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -933,6 +973,15 @@ final class AppSettings {
         case .timersPlaySound: adopt(\.timersPlaySound, from: stored)
         case .contactsEnabled: adopt(\.contactsEnabled, from: stored)
         case .contactsShowInLauncher: adopt(\.contactsShowInLauncher, from: stored)
+        case .menuBarEnabled: adopt(\.menuBarEnabled, from: stored)
+        case .menuBarDisplayMode: adopt(\.menuBarDisplayMode, from: stored)
+        case .menuBarAlwaysHiddenEnabled: adopt(\.menuBarAlwaysHiddenEnabled, from: stored)
+        case .menuBarToggleIcon: adopt(\.menuBarToggleIcon, from: stored)
+        case .menuBarShowOnHover: adopt(\.menuBarShowOnHover, from: stored)
+        case .menuBarShowOnClick: adopt(\.menuBarShowOnClick, from: stored)
+        case .menuBarShowOnScroll: adopt(\.menuBarShowOnScroll, from: stored)
+        case .menuBarAutoRehide: adopt(\.menuBarAutoRehide, from: stored)
+        case .menuBarRehideDelay: adopt(\.menuBarRehideDelay, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1235,5 +1284,22 @@ final class AppSettings {
         timersPlaySound = defaults.object(forKey: Key.timersPlaySound.rawValue) as? Bool ?? true
         contactsEnabled = defaults.bool(forKey: Key.contactsEnabled.rawValue)
         contactsShowInLauncher = defaults.bool(forKey: Key.contactsShowInLauncher.rawValue)
+        menuBarEnabled = defaults.bool(forKey: Key.menuBarEnabled.rawValue)
+        menuBarDisplayMode =
+            defaults.string(forKey: Key.menuBarDisplayMode.rawValue)
+            .flatMap(MenuBarDisplayMode.init(rawValue:)) ?? .inPlace
+        menuBarAlwaysHiddenEnabled =
+            defaults.object(forKey: Key.menuBarAlwaysHiddenEnabled.rawValue) as? Bool ?? true
+        menuBarToggleIcon =
+            defaults.string(forKey: Key.menuBarToggleIcon.rawValue)
+            .flatMap(MenuBarToggleIcon.init(rawValue:)) ?? .chevron
+        menuBarShowOnHover = defaults.bool(forKey: Key.menuBarShowOnHover.rawValue)
+        menuBarShowOnClick = defaults.bool(forKey: Key.menuBarShowOnClick.rawValue)
+        menuBarShowOnScroll = defaults.bool(forKey: Key.menuBarShowOnScroll.rawValue)
+        menuBarAutoRehide =
+            defaults.object(forKey: Key.menuBarAutoRehide.rawValue) as? Bool ?? true
+        menuBarRehideDelay =
+            MenuBarRehideDelay(rawValue: defaults.integer(forKey: Key.menuBarRehideDelay.rawValue))
+            ?? .fiveSeconds
     }
 }

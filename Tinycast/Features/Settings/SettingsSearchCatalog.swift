@@ -110,7 +110,7 @@ enum SettingsSearchCatalog {
         + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
-        + contacts
+        + contacts + menuBar
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -747,7 +747,10 @@ enum SettingsSearchCatalog {
             keywords: ["events", "privacy", "grant", "eventkit"]),
         .init(
             .permissionsMicrophone, "Microphone",
-            keywords: ["dictation", "recording", "privacy", "grant"])
+            keywords: ["dictation", "recording", "privacy", "grant"]),
+        .init(
+            .permissionsScreenRecording, "Screen Recording",
+            keywords: ["capture", "screenshot", "menu bar", "panel", "privacy", "grant"])
     ]
 
     private static let iCloudSync: [SettingsSearchEntry] = [
@@ -819,5 +822,53 @@ enum SettingsSearchCatalog {
         .init(
             .browserPermissions, "Full Disk Access",
             keywords: ["permission", "privacy", "safari", "history"])
+    ]
+
+    private static let menuBar: [SettingsSearchEntry] = [
+        .init(
+            pane: .menuBar,
+            keywords: ["bartender", "ice", "hidden bar", "status", "icons", "notch", "divider"]),
+        .init(
+            .menuBarMenuBar, "Enable Menu Bar Manager",
+            keywords: ["hide", "organize", "status bar", "turn on"]),
+        .init(
+            .menuBarMenuBar, "Arranging icons",
+            keywords: ["drag", "command", "order", "divider"]),
+        .init(
+            .menuBarMenuBar, "Reset divider positions",
+            keywords: ["restore", "order", "fix", "toggle"]),
+        .init(
+            .menuBarDisplay, "Show hidden items",
+            keywords: ["panel", "ice bar", "notch", "expand", "in place"]),
+        .init(
+            .menuBarDisplay, "Always-hidden section",
+            keywords: ["option", "second divider", "always hidden"]),
+        .init(
+            .menuBarDisplay, "Toggle icon",
+            keywords: ["chevron", "dots", "symbol", "icon"]),
+        .init(
+            .menuBarTriggers, "Show on hover",
+            keywords: ["mouse", "pointer", "reveal"]),
+        .init(
+            .menuBarTriggers, "Show on clicking empty space",
+            keywords: ["click", "blank", "reveal"]),
+        .init(
+            .menuBarTriggers, "Show on scrolling",
+            keywords: ["scroll", "swipe", "gesture", "reveal"]),
+        .init(
+            .menuBarTriggers, "Automatically rehide",
+            keywords: ["auto hide", "collapse", "timeout"]),
+        .init(
+            .menuBarTriggers, "Rehide after",
+            keywords: ["delay", "seconds", "timer"]),
+        .init(
+            .menuBarSpacing, "Item spacing",
+            keywords: ["gap", "padding", "compact", "density", "NSStatusItemSpacing"]),
+        .init(
+            .menuBarSpacing, "Selection padding",
+            keywords: ["highlight", "padding", "NSStatusItemSelectionPadding"]),
+        .init(
+            group: .menuBarCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "search", "toggle"])
     ]
 }

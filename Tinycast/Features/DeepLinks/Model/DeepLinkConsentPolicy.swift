@@ -62,6 +62,8 @@ enum DeepLinkConsentPolicy {
             false
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory:
             false
+        case .toggleHiddenMenuBarItems, .showAlwaysHiddenMenuBarItems, .searchMenuBarIcons:
+            false
         }
     }
 }

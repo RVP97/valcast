@@ -316,6 +316,7 @@ final class DeepLinkCoordinator {
         case .searchBrowserTabs: core.browserCoordinator.show(.tabs, query: text)
         case .searchBrowserBookmarks: core.browserCoordinator.show(.bookmarks, query: text)
         case .searchBrowserHistory: core.browserCoordinator.show(.history, query: text)
+        case .searchMenuBarIcons: core.menuBarCoordinator.showSearch(query: text)
         default: return false
         }
         return true

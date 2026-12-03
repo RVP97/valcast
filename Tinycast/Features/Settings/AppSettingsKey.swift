@@ -146,4 +146,13 @@ enum AppSettingsKey: String, CaseIterable {
     case timersPlaySound = "timersPlaySound"
     case contactsEnabled = "contactsEnabled"
     case contactsShowInLauncher = "contactsShowInLauncher"
+    case menuBarEnabled = "menuBarEnabled"
+    case menuBarDisplayMode = "menuBarDisplayMode"
+    case menuBarAlwaysHiddenEnabled = "menuBarAlwaysHiddenEnabled"
+    case menuBarToggleIcon = "menuBarToggleIcon"
+    case menuBarShowOnHover = "menuBarShowOnHover"
+    case menuBarShowOnClick = "menuBarShowOnClick"
+    case menuBarShowOnScroll = "menuBarShowOnScroll"
+    case menuBarAutoRehide = "menuBarAutoRehide"
+    case menuBarRehideDelay = "menuBarRehideDelay"
 }

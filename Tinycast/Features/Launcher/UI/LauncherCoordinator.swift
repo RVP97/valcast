@@ -318,6 +318,12 @@ final class LauncherCoordinator {
             core.processesCoordinator.showFreePort()
         case .searchContacts:
             core.contactsCoordinator.show()
+        case .toggleHiddenMenuBarItems:
+            core.menuBarCoordinator.toggleHidden()
+        case .showAlwaysHiddenMenuBarItems:
+            core.menuBarCoordinator.showAlwaysHidden()
+        case .searchMenuBarIcons:
+            core.menuBarCoordinator.showSearch()
         }
     }
 

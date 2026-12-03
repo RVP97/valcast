@@ -5,7 +5,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes, calendar, emoji,
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
         browser, screenCapture
-    case utilities, contacts
+    case utilities, contacts, menuBar
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -47,6 +47,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .screenCapture: "screen-capture"
         case .utilities: "utilities"
         case .contacts: "contacts"
+        case .menuBar: "menu-bar"
         }
     }
 
@@ -82,6 +83,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .screenCapture: return String(localized: "Screen Capture")
         case .utilities: return String(localized: "Utilities")
         case .contacts: return String(localized: "Contacts")
+        case .menuBar: return String(localized: "Menu Bar")
         }
     }
 
@@ -117,6 +119,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .screenCapture: return "text.viewfinder"
         case .utilities: return "wrench.and.screwdriver.fill"
         case .contacts: return "person.crop.circle.fill"
+        case .menuBar: return "menubar.arrow.up.rectangle"
         }
     }
 
@@ -140,6 +143,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .scriptCommands: return .green
         case .utilities: return .orange
         case .contacts: return .gray
+        case .menuBar: return .indigo
         }
     }
 }
@@ -172,7 +176,7 @@ enum SettingsSection: CaseIterable, Identifiable {
             return [
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
-                .extensions, .browser, .utilities, .contacts
+                .extensions, .browser, .utilities, .contacts, .menuBar
             ]
         case .advanced: return [.backup, .about]
         }

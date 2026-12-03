@@ -144,6 +144,7 @@ extension SettingsAnchor {
     static let permissionsFullDiskAccess = Self(tab: .permissions, title: "Full Disk Access")
     static let permissionsCalendars = Self(tab: .permissions, title: "Calendars")
     static let permissionsMicrophone = Self(tab: .permissions, title: "Microphone")
+    static let permissionsScreenRecording = Self(tab: .permissions, title: "Screen Recording")
 
     static let iCloudSyncSwitch = Self(tab: .iCloudSync, title: "iCloud Sync")
     static let iCloudSyncContent = Self(tab: .iCloudSync, title: "Content")
@@ -166,6 +167,12 @@ extension SettingsAnchor {
     static let browserCommands = Self(tab: .browser, title: "Commands")
     static let browserBrowsers = Self(tab: .browser, title: "Browsers")
     static let browserPermissions = Self(tab: .browser, title: "Permissions")
+
+    static let menuBarMenuBar = Self(tab: .menuBar, title: "Menu Bar")
+    static let menuBarDisplay = Self(tab: .menuBar, title: "Display & Panel")
+    static let menuBarTriggers = Self(tab: .menuBar, title: "Triggers & Auto-Hide")
+    static let menuBarSpacing = Self(tab: .menuBar, title: "Spacing")
+    static let menuBarCommands = Self(tab: .menuBar, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

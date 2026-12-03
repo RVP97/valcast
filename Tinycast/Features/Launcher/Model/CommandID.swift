@@ -70,6 +70,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case searchProcesses = "command:search-processes"
     case freePort = "command:free-port"
     case searchContacts = "command:search-contacts"
+    case toggleHiddenMenuBarItems = "command:toggle-hidden-menu-bar-items"
+    case showAlwaysHiddenMenuBarItems = "command:show-always-hidden-menu-bar-items"
+    case searchMenuBarIcons = "command:search-menu-bar-icons"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -167,6 +170,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchProcesses: return "Search Processes"
         case .freePort: return "Free Port"
         case .searchContacts: return "Search Contacts"
+        case .toggleHiddenMenuBarItems: return "Toggle Hidden Menu Bar Items"
+        case .showAlwaysHiddenMenuBarItems: return "Show Always-Hidden Items"
+        case .searchMenuBarIcons: return "Search Menu Bar Icons"
         }
     }
 
@@ -235,6 +241,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchProcesses: return "cpu.fill"
         case .freePort: return "network"
         case .searchContacts: return "person.crop.circle.fill"
+        case .toggleHiddenMenuBarItems: return "menubar.arrow.up.rectangle"
+        case .showAlwaysHiddenMenuBarItems: return "menubar.dock.rectangle"
+        case .searchMenuBarIcons: return "magnifyingglass.circle.fill"
         }
     }
 
@@ -270,6 +279,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .orange
         case .searchProcesses, .freePort: return .graphite
         case .searchContacts: return .gray
+        case .toggleHiddenMenuBarItems, .showAlwaysHiddenMenuBarItems, .searchMenuBarIcons:
+            return .indigo
         }
     }
 

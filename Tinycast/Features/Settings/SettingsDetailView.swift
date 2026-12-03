@@ -37,6 +37,7 @@ struct SettingsDetailView: View {
             case .screenCapture: ScreenCaptureSettingsView()
             case .utilities: UtilitiesSettingsView()
             case .contacts: ContactsSettingsView()
+            case .menuBar: MenuBarSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

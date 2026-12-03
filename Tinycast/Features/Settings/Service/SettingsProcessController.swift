@@ -258,6 +258,8 @@ final class SettingsProcessController {
             core.supportCoordinator.showSupport()
         case .showOnboarding:
             core.onboardingCoordinator.showOnboarding()
+        case .resetMenuBarDividers:
+            core.menuBarCoordinator.resetDividerPositions()
         }
     }
 

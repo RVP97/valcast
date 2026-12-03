@@ -82,7 +82,15 @@ extension SettingsBackup {
             hideCurrentEvent: s.hideCurrentEvent.rawValue,
             supportReminders: s.supportRemindersEnabled,
             screenCaptureDetectsCodes: s.screenCaptureDetectsCodes,
-            screenCaptureSavesScreenshots: s.screenCaptureSavesScreenshots)
+            screenCaptureSavesScreenshots: s.screenCaptureSavesScreenshots,
+            menuBarDisplayMode: s.menuBarDisplayMode.rawValue,
+            menuBarAlwaysHiddenEnabled: s.menuBarAlwaysHiddenEnabled,
+            menuBarToggleIcon: s.menuBarToggleIcon.rawValue,
+            menuBarShowOnHover: s.menuBarShowOnHover,
+            menuBarShowOnClick: s.menuBarShowOnClick,
+            menuBarShowOnScroll: s.menuBarShowOnScroll,
+            menuBarAutoRehide: s.menuBarAutoRehide,
+            menuBarRehideDelay: s.menuBarRehideDelay.rawValue)
 
         let hk = core.hotKeys
         var hotkeys = HotkeyBackup()
@@ -499,6 +507,38 @@ extension SettingsBackup {
         }
         if let flag = s.screenCaptureSavesScreenshots {
             settings.screenCaptureSavesScreenshots = flag
+            count += 1
+        }
+        if let raw = s.menuBarDisplayMode, let mode = MenuBarDisplayMode(rawValue: raw) {
+            settings.menuBarDisplayMode = mode
+            count += 1
+        }
+        if let flag = s.menuBarAlwaysHiddenEnabled {
+            settings.menuBarAlwaysHiddenEnabled = flag
+            count += 1
+        }
+        if let raw = s.menuBarToggleIcon, let icon = MenuBarToggleIcon(rawValue: raw) {
+            settings.menuBarToggleIcon = icon
+            count += 1
+        }
+        if let flag = s.menuBarShowOnHover {
+            settings.menuBarShowOnHover = flag
+            count += 1
+        }
+        if let flag = s.menuBarShowOnClick {
+            settings.menuBarShowOnClick = flag
+            count += 1
+        }
+        if let flag = s.menuBarShowOnScroll {
+            settings.menuBarShowOnScroll = flag
+            count += 1
+        }
+        if let flag = s.menuBarAutoRehide {
+            settings.menuBarAutoRehide = flag
+            count += 1
+        }
+        if let raw = s.menuBarRehideDelay, let delay = MenuBarRehideDelay(rawValue: raw) {
+            settings.menuBarRehideDelay = delay
             count += 1
         }
         return count
