@@ -55,7 +55,8 @@ enum DeepLinkConsentPolicy {
             .toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp,
             .connectFavoriteBluetooth1, .connectFavoriteBluetooth2, .connectFavoriteBluetooth3,
             .disconnectAllBluetooth,
-            .toggleAudioMicMute, .toggleAudioOutputMute, .cycleAudioOutput:
+            .toggleAudioMicMute, .toggleAudioOutputMute, .cycleAudioOutput,
+            .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,
@@ -67,7 +68,8 @@ enum DeepLinkConsentPolicy {
             .support, .showPerformance, .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses,
             .freePort, .searchContacts, .openNotch, .newShelf, .showShelves, .deduplicateFolder,
             .folderRulesActivity, .diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage,
-            .bluetoothDevices, .audioDevices, .switchAudioOutput, .switchAudioInput:
+            .bluetoothDevices, .audioDevices, .switchAudioOutput, .switchAudioInput,
+            .idleAppRules:
             false
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory:
             false

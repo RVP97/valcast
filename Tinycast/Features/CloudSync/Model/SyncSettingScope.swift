@@ -46,7 +46,7 @@ enum SyncSettingScope {
             .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
             .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
-            .audioCommands:
+            .audioCommands, .idleAppsCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -97,7 +97,9 @@ enum SyncSettingScope {
             .systemStatsDisplayStyle, .systemStatsSensors,
             .audioMenuBarStyle, .audioMicMuteMode, .audioPlayMuteSound, .audioShowMicMutedBadge,
             .audioMicBadgeCorner, .audioUnmuteMicOnQuit, .audioPreventBluetoothMicHijack,
-            .audioPinSystemAlertsToBuiltIn, .audioAutoSwitchOutput, .audioAutoSwitchInput:
+            .audioPinSystemAlertsToBuiltIn, .audioAutoSwitchOutput, .audioAutoSwitchInput,
+            .idleAppsRules, .idleAppsSkipAudioApps, .idleAppsSkipFullscreenApps,
+            .idleAppsNotifyHUD:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

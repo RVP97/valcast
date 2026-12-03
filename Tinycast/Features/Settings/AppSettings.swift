@@ -1342,6 +1342,37 @@ final class AppSettings {
         didSet { defaults.set(audioHiddenDeviceUIDs, forKey: Key.audioHiddenDeviceUIDs.rawValue) }
     }
 
+    /// Consent as well as a switch: no workspace observers or timers exist while it is off.
+    var idleAppsEnabled: Bool {
+        didSet { defaults.set(idleAppsEnabled, forKey: Key.idleAppsEnabled.rawValue) }
+    }
+
+    var idleAppsPaused: Bool {
+        didSet { defaults.set(idleAppsPaused, forKey: Key.idleAppsPaused.rawValue) }
+    }
+
+    var idleAppsRules: [IdleAppRule] {
+        didSet {
+            if let data = try? JSONEncoder().encode(idleAppsRules) {
+                defaults.set(data, forKey: Key.idleAppsRules.rawValue)
+            }
+        }
+    }
+
+    var idleAppsSkipAudioApps: Bool {
+        didSet { defaults.set(idleAppsSkipAudioApps, forKey: Key.idleAppsSkipAudioApps.rawValue) }
+    }
+
+    var idleAppsSkipFullscreenApps: Bool {
+        didSet {
+            defaults.set(idleAppsSkipFullscreenApps, forKey: Key.idleAppsSkipFullscreenApps.rawValue)
+        }
+    }
+
+    var idleAppsNotifyHUD: Bool {
+        didSet { defaults.set(idleAppsNotifyHUD, forKey: Key.idleAppsNotifyHUD.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -1582,6 +1613,12 @@ final class AppSettings {
         case .audioInputPriorityUIDs: adopt(\.audioInputPriorityUIDs, from: stored)
         case .audioFavoriteOutputUIDs: adopt(\.audioFavoriteOutputUIDs, from: stored)
         case .audioHiddenDeviceUIDs: adopt(\.audioHiddenDeviceUIDs, from: stored)
+        case .idleAppsEnabled: adopt(\.idleAppsEnabled, from: stored)
+        case .idleAppsPaused: adopt(\.idleAppsPaused, from: stored)
+        case .idleAppsRules: adopt(\.idleAppsRules, from: stored)
+        case .idleAppsSkipAudioApps: adopt(\.idleAppsSkipAudioApps, from: stored)
+        case .idleAppsSkipFullscreenApps: adopt(\.idleAppsSkipFullscreenApps, from: stored)
+        case .idleAppsNotifyHUD: adopt(\.idleAppsNotifyHUD, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2127,5 +2164,21 @@ final class AppSettings {
             defaults.stringArray(forKey: Key.audioFavoriteOutputUIDs.rawValue) ?? []
         audioHiddenDeviceUIDs =
             defaults.stringArray(forKey: Key.audioHiddenDeviceUIDs.rawValue) ?? []
+        idleAppsEnabled = defaults.bool(forKey: Key.idleAppsEnabled.rawValue)
+        idleAppsPaused = defaults.bool(forKey: Key.idleAppsPaused.rawValue)
+        if let ruleData = defaults.data(forKey: Key.idleAppsRules.rawValue),
+            let decoded = try? JSONDecoder().decode([IdleAppRule].self, from: ruleData)
+        {
+            idleAppsRules = IdleAppsBounds.sanitizedRules(
+                decoded, excludingBundleID: Bundle.main.bundleIdentifier)
+        } else {
+            idleAppsRules = []
+        }
+        idleAppsSkipAudioApps =
+            defaults.object(forKey: Key.idleAppsSkipAudioApps.rawValue) as? Bool ?? true
+        idleAppsSkipFullscreenApps =
+            defaults.object(forKey: Key.idleAppsSkipFullscreenApps.rawValue) as? Bool ?? true
+        idleAppsNotifyHUD =
+            defaults.object(forKey: Key.idleAppsNotifyHUD.rawValue) as? Bool ?? true
     }
 }

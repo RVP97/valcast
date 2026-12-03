@@ -106,6 +106,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case toggleAudioMicMute = "command:toggle-audio-mic-mute"
     case toggleAudioOutputMute = "command:toggle-audio-output-mute"
     case cycleAudioOutput = "command:cycle-audio-output"
+    case idleAppRules = "command:idle-app-rules"
+    case toggleIdleAppsPause = "command:toggle-idle-apps-pause"
+    case hideIdleAppsNow = "command:hide-idle-apps-now"
+    case reopenLastAutoQuitApp = "command:reopen-last-auto-quit-app"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -239,6 +243,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleAudioMicMute: return "Toggle Microphone Mute"
         case .toggleAudioOutputMute: return "Toggle Output Mute"
         case .cycleAudioOutput: return "Cycle Audio Output"
+        case .idleAppRules: return "Idle App Rules"
+        case .toggleIdleAppsPause: return "Toggle Idle App Manager Pause"
+        case .hideIdleAppsNow: return "Hide Idle Apps Now"
+        case .reopenLastAutoQuitApp: return "Reopen Last Auto-Quit App"
         }
     }
 
@@ -342,6 +350,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleAudioMicMute: return "mic.slash.fill"
         case .toggleAudioOutputMute: return "speaker.slash.fill"
         case .cycleAudioOutput: return "arrow.triangle.2.circlepath"
+        case .idleAppRules: return "app.badge.clock.fill"
+        case .toggleIdleAppsPause: return "pause.circle.fill"
+        case .hideIdleAppsNow: return "eye.slash.fill"
+        case .reopenLastAutoQuitApp: return "arrow.uturn.backward.circle.fill"
         }
     }
 
@@ -397,6 +409,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .audioDevices, .switchAudioOutput, .switchAudioInput, .toggleAudioMicMute,
             .toggleAudioOutputMute, .cycleAudioOutput:
             return .pink
+        case .idleAppRules, .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp:
+            return .indigo
         }
     }
 

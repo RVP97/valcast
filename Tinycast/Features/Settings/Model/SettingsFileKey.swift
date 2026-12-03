@@ -236,6 +236,11 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case audioAutoSwitchOutput = "audio.autoSwitchOutput"
     case audioAutoSwitchInput = "audio.autoSwitchInput"
     case audioCommands = "audio.commands"
+    case idleAppsRules = "idleApps.rules"
+    case idleAppsSkipAudioApps = "idleApps.skipAudioApps"
+    case idleAppsSkipFullscreenApps = "idleApps.skipFullscreenApps"
+    case idleAppsNotifyHUD = "idleApps.notifyHUD"
+    case idleAppsCommands = "idleApps.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

@@ -296,6 +296,10 @@ final class SettingsProcessController {
         case .trashFolderDuplicates(let folderID, let folderPath, let filePaths):
             core.folderRulesCoordinator.trashDuplicates(
                 folderID: folderID, folderPath: folderPath, filePaths: filePaths)
+        case .runIdleAppsCheckNow:
+            core.idleAppsCoordinator.runCheckNow()
+        case .reopenLastAutoQuitApp:
+            core.idleAppsCoordinator.reopenLastAutoQuitApp()
         }
     }
 
@@ -491,7 +495,8 @@ final class SettingsProcessController {
             updates: MainAppStatus.Updates(
                 updatesItself: updates.updatesItself, isChecking: updates.isChecking,
                 lastCheckedAt: updates.lastCheckedAt, availableVersion: updates.availableVersion?.description),
-            extensions: extensionsStatus())
+            extensions: extensionsStatus(),
+            idleApps: core.settings.idleAppsEnabled ? core.idleAppsCoordinator.mainAppStatus() : .init())
     }
 
     private func extensionsStatus() -> MainAppStatus.Extensions {

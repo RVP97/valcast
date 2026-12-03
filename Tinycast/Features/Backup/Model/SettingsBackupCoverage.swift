@@ -434,6 +434,18 @@ enum SettingsBackupCoverage {
         AppSettingsKey.audioFavoriteOutputUIDs.rawValue:
             "Names audio output devices attached to this Mac.",
         AppSettingsKey.audioHiddenDeviceUIDs.rawValue:
-            "Names audio devices attached to this Mac."
+            "Names audio devices attached to this Mac.",
+        AppSettingsKey.idleAppsEnabled.rawValue:
+            "Doubles as consent to monitor and automatically hide or quit local apps; an import must not switch it on.",
+        AppSettingsKey.idleAppsPaused.rawValue:
+            "Pause state applies only to the active idle timers on this Mac.",
+        AppSettingsKey.idleAppsRules.rawValue:
+            "Idle Apps rules reference apps installed on this Mac.",
+        AppSettingsKey.idleAppsSkipAudioApps.rawValue:
+            "Idle Apps preferences stay local until backup supports them.",
+        AppSettingsKey.idleAppsSkipFullscreenApps.rawValue:
+            "Idle Apps preferences stay local until backup supports them.",
+        AppSettingsKey.idleAppsNotifyHUD.rawValue:
+            "Idle Apps preferences stay local until backup supports them."
     ]
 }

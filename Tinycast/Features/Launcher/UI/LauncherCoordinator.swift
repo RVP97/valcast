@@ -404,6 +404,17 @@ final class LauncherCoordinator {
             core.audioCoordinator.toggleOutputMute(showHUD: true)
         case .cycleAudioOutput:
             core.audioCoordinator.cycleFavoriteOutput()
+        case .idleAppRules:
+            core.idleAppsCoordinator.showScreen()
+        case .toggleIdleAppsPause:
+            dismissPalette()
+            core.idleAppsCoordinator.togglePause()
+        case .hideIdleAppsNow:
+            dismissPalette()
+            core.idleAppsCoordinator.hideIdleAppsNow()
+        case .reopenLastAutoQuitApp:
+            dismissPalette()
+            core.idleAppsCoordinator.reopenLastAutoQuitApp()
         }
     }
 

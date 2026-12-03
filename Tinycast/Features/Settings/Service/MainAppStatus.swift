@@ -52,6 +52,12 @@ struct MainAppStatus: Codable, Equatable, Sendable {
         var availableVersion: String?
     }
 
+    struct IdleApps: Codable, Equatable, Sendable {
+        var snapshots: [String: IdleAppRuntimeSnapshot] = [:]
+        var pausedAt: Date?
+        var lastAutoQuitApp: IdleAppReopenRecord?
+    }
+
     var hiddenCommands: Set<CommandID> = []
     var unlistedCommands: Set<CommandID> = []
     var launcherRankingIsEmpty = true
@@ -65,4 +71,5 @@ struct MainAppStatus: Codable, Equatable, Sendable {
     var mcpAuthentication: [UUID: MCPOAuthManager.Status] = [:]
     var updates = Updates()
     var extensions = Extensions()
+    var idleApps = IdleApps()
 }

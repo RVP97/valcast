@@ -224,6 +224,11 @@ extension SettingsAnchor {
     static let audioMicrophone = Self(tab: .audio, title: "Microphone & Mute")
     static let audioPriority = Self(tab: .audio, title: "Priority & Auto-Switch")
     static let audioDevices = Self(tab: .audio, title: "Devices & Favorites")
+    static let idleAppsEnable = Self(tab: .idleApps, title: "Idle Apps")
+    static let idleAppsCommands = Self(tab: .idleApps, title: "Commands")
+    static let idleAppsRules = Self(tab: .idleApps, title: "App Rules")
+    static let idleAppsPresets = Self(tab: .idleApps, title: "Quick Presets")
+    static let idleAppsSafety = Self(tab: .idleApps, title: "Safety & Notifications")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

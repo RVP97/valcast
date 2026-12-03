@@ -319,6 +319,14 @@ enum SettingsFileSchema {
         case .audioAutoSwitchOutput: return bind(settings, \.audioAutoSwitchOutput)
         case .audioAutoSwitchInput: return bind(settings, \.audioAutoSwitchInput)
         case .audioCommands: return launcher.commandsBinding(for: key, owner: .audio)
+        case .idleAppsRules:
+            return bind(settings, \.idleAppsRules) {
+                IdleAppsBounds.sanitizedRules($0, excludingBundleID: Bundle.main.bundleIdentifier)
+            }
+        case .idleAppsSkipAudioApps: return bind(settings, \.idleAppsSkipAudioApps)
+        case .idleAppsSkipFullscreenApps: return bind(settings, \.idleAppsSkipFullscreenApps)
+        case .idleAppsNotifyHUD: return bind(settings, \.idleAppsNotifyHUD)
+        case .idleAppsCommands: return launcher.commandsBinding(for: key, owner: .idleApps)
         }
     }
 
@@ -372,6 +380,38 @@ extension BluetoothSoundMode: SettingsFileRawValue {}
 extension AudioMenuBarStyle: SettingsFileRawValue {}
 extension AudioMicMuteMode: SettingsFileRawValue {}
 extension AudioBadgeCorner: SettingsFileRawValue {}
+extension IdleAppAction: SettingsFileRawValue {}
+
+extension IdleAppRule: SettingsFileValue {
+    init?(settingsJSON: SettingsFileJSON) {
+        guard let bundleID = settingsJSON["bundleID"]?.string, !bundleID.isEmpty else { return nil }
+        let action: IdleAppAction
+        if let rawAction = settingsJSON["action"] {
+            guard let parsed = IdleAppAction(settingsJSON: rawAction) else { return nil }
+            action = parsed
+        } else {
+            action = .hide
+        }
+        let idleMinutes: Int
+        if let rawMinutes = settingsJSON["idleMinutes"] {
+            guard let parsed = rawMinutes.int else { return nil }
+            idleMinutes = parsed
+        } else {
+            idleMinutes = 15
+        }
+        let isEnabled = settingsJSON["enabled"]?.bool ?? true
+        self.init(bundleID: bundleID, action: action, idleMinutes: idleMinutes, isEnabled: isEnabled)
+    }
+
+    var settingsJSON: SettingsFileJSON {
+        .object([
+            "bundleID": .string(bundleID),
+            "action": action.settingsJSON,
+            "idleMinutes": idleMinutes.settingsJSON,
+            "enabled": .bool(isEnabled)
+        ])
+    }
+}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {
