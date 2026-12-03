@@ -110,7 +110,8 @@ enum SettingsSearchCatalog {
         + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
-        + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage + bluetooth
+        + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
+        + bluetooth + audio
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1182,5 +1183,50 @@ enum SettingsSearchCatalog {
         .init(
             group: .bluetoothCommands, "Commands",
             keywords: ["shortcut", "hotkey", "connect", "disconnect"])
+    ]
+
+    private static let audio: [SettingsSearchEntry] = [
+        .init(
+            pane: .audio,
+            keywords: [
+                "soundsource", "micdrop", "speaker", "microphone", "headphones", "airpods", "volume",
+                "mute", "output", "input"
+            ]),
+        .init(
+            .audioEnable, "Enable Audio",
+            keywords: ["sound", "coreaudio", "device", "switcher", "mic", "turn on"]),
+        .init(
+            group: .audioCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "mute", "cycle", "output", "input"]),
+        .init(
+            .audioMenuBar, "Show in menu bar",
+            keywords: ["controls", "slider", "mic", "indicator", "status", "red"]),
+        .init(
+            .audioMicrophone, "Microphone shortcut mode",
+            keywords: ["push to talk", "push to mute", "ptt", "toggle", "hold"]),
+        .init(
+            .audioMicrophone, "Play confirmation sound",
+            keywords: ["tone", "cue", "beep", "mute", "unmute"]),
+        .init(
+            .audioMicrophone, "Floating Mic Muted badge",
+            keywords: ["pill", "overlay", "indicator", "corner", "on air"]),
+        .init(
+            .audioMicrophone, "Unmute microphone on quit",
+            keywords: ["restore", "safety", "exit", "unmute"]),
+        .init(
+            .audioPriority, "Prevent Bluetooth mic hijack",
+            keywords: ["airpods", "sco", "hands-free", "headset", "quality", "mic"]),
+        .init(
+            .audioPriority, "Pin system alerts to Built-in Speakers",
+            keywords: ["sound effects", "alert", "notification", "speakers"]),
+        .init(
+            .audioPriority, "Auto-switch output by priority",
+            keywords: ["rank", "preferred", "fallback", "dac", "headphones"]),
+        .init(
+            .audioPriority, "Auto-switch input by priority",
+            keywords: ["rank", "preferred", "microphone", "studio"]),
+        .init(
+            group: .audioDevices, "Devices & Favorites",
+            keywords: ["favorite", "cycle", "hidden", "star", "output", "input"])
     ]
 }

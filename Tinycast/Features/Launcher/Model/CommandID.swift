@@ -100,6 +100,12 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case disconnectAllBluetooth = "command:disconnect-all-bluetooth"
     case showSystemStats = "command:show-system-stats"
     case toggleSystemStatsMenuBar = "command:toggle-system-stats-menu-bar"
+    case audioDevices = "command:audio-devices"
+    case switchAudioOutput = "command:switch-audio-output"
+    case switchAudioInput = "command:switch-audio-input"
+    case toggleAudioMicMute = "command:toggle-audio-mic-mute"
+    case toggleAudioOutputMute = "command:toggle-audio-output-mute"
+    case cycleAudioOutput = "command:cycle-audio-output"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -227,6 +233,12 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .disconnectAllBluetooth: return "Disconnect All Bluetooth Devices"
         case .showSystemStats: return "Show System Stats"
         case .toggleSystemStatsMenuBar: return "Toggle System Stats Menu Bar"
+        case .audioDevices: return "Audio Devices"
+        case .switchAudioOutput: return "Switch Audio Output"
+        case .switchAudioInput: return "Switch Audio Input"
+        case .toggleAudioMicMute: return "Toggle Microphone Mute"
+        case .toggleAudioOutputMute: return "Toggle Output Mute"
+        case .cycleAudioOutput: return "Cycle Audio Output"
         }
     }
 
@@ -324,6 +336,12 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .disconnectAllBluetooth: return "bolt.slash.fill"
         case .showSystemStats: return "waveform.path.ecg"
         case .toggleSystemStatsMenuBar: return "menubar.rectangle"
+        case .audioDevices: return "speaker.wave.2.fill"
+        case .switchAudioOutput: return "hifispeaker.fill"
+        case .switchAudioInput: return "mic.fill"
+        case .toggleAudioMicMute: return "mic.slash.fill"
+        case .toggleAudioOutputMute: return "speaker.slash.fill"
+        case .cycleAudioOutput: return "arrow.triangle.2.circlepath"
         }
     }
 
@@ -376,6 +394,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .blue
         case .showSystemStats, .toggleSystemStatsMenuBar:
             return .mint
+        case .audioDevices, .switchAudioOutput, .switchAudioInput, .toggleAudioMicMute,
+            .toggleAudioOutputMute, .cycleAudioOutput:
+            return .pink
         }
     }
 

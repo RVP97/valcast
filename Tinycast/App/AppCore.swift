@@ -304,6 +304,8 @@ final class AppCore {
         paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var systemStatsCoordinator = SystemStatsCoordinator(
         settings: settings, appIndex: appIndex, core: self)
+    @ObservationIgnored private(set) lazy var audioCoordinator = AudioCoordinator(
+        settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -434,6 +436,7 @@ final class AppCore {
             diskUsageCoordinator.applyEnabled()
             bluetoothCoordinator.applyEnabled()
             systemStatsCoordinator.applyEnabled()
+            audioCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -448,6 +451,11 @@ final class AppCore {
             hotKeys.onDictationReleased = { [weak self] in self?.dictationCoordinator.released() }
             hotKeys.onDictationCancelled = { [weak self] in self?.dictationCoordinator.cancel() }
             hotKeys.onRunCommand = { [weak self] id in self?.launcherCoordinator.runCommand(id) }
+            hotKeys.onRunCommandReleased = { [weak self] id in
+                if id == .toggleAudioMicMute {
+                    self?.audioCoordinator.handleMicHotKeyReleased()
+                }
+            }
             hotKeys.onRunCustomCommand = { [weak self] id in
                 self?.customCommandCoordinator.runCustomCommand(id: id)
             }
@@ -780,6 +788,7 @@ final class AppCore {
             diskUsageCoordinator.prepareForTermination()
             if settings.bluetoothEnabled { bluetoothCoordinator.prepareForTermination() }
             if settings.systemStatsEnabled { systemStatsCoordinator.prepareForTermination() }
+            if settings.audioEnabled { audioCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1055,6 +1064,14 @@ final class AppCore {
                 _ = $0.systemStatsDisplayStyle
                 _ = $0.systemStatsSensors
             }, reproject: { $0.systemStatsCoordinator.applyConfiguration() })
+        track({ _ = $0.audioEnabled }, reproject: { $0.audioCoordinator.applyEnabled() })
+        track(
+            {
+                _ = $0.audioMenuBarStyle
+                _ = $0.audioShowMicMutedBadge
+                _ = $0.audioMicBadgeCorner
+                _ = $0.interfaceSize
+            }, reproject: { $0.audioCoordinator.applySettings() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

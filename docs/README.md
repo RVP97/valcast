@@ -60,6 +60,7 @@ open with an `## Invariants` section; read it before changing anything in that a
 [disk usage](features/disk-usage.md) ·
 [bluetooth](features/bluetooth.md) ·
 [system stats](features/system-stats.md) ·
+[audio](features/audio.md) ·
 [uninstall](features/uninstall.md) ·
 [backup](features/backup.md) ·
 [settings file](features/settings-file.md) ·

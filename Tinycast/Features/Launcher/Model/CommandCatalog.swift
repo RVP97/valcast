@@ -100,6 +100,11 @@ extension SettingsTab {
             ]
         case .systemStats:
             [.showSystemStats, .toggleSystemStatsMenuBar]
+        case .audio:
+            [
+                .audioDevices, .switchAudioOutput, .switchAudioInput,
+                .toggleAudioMicMute, .toggleAudioOutputMute, .cycleAudioOutput
+            ]
         default: []
         }
     }

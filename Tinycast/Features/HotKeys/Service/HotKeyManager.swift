@@ -24,6 +24,7 @@ final class HotKeyManager {
     }
     /// The launcher's own command funnel, so a shortcut and a palette row run the same thing.
     var onRunCommand: ((CommandID) -> Void)?
+    var onRunCommandReleased: ((CommandID) -> Void)?
     var onRunCustomCommand: ((UUID) -> Void)?
     var onRunSystemAction: ((SystemAction.ID) -> Void)?
     var onRunWindowCommand: ((WindowCommand.ID) -> Void)?
@@ -374,8 +375,10 @@ final class HotKeyManager {
                 },
                 onKeyUp: { [weak self] in
                     isPressed = false
-                    if self?.secureInputPressedActions.removeValue(forKey: id) == .dictation {
-                        self?.onDictationReleased?()
+                    switch self?.secureInputPressedActions.removeValue(forKey: id) {
+                    case .dictation: self?.onDictationReleased?()
+                    case .command(let cmd): self?.onRunCommandReleased?(cmd)
+                    default: break
                     }
                 })
             secureInputEquivalentIDs.append(id)
@@ -491,10 +494,19 @@ final class HotKeyManager {
             return
         }
         suppressedActions.remove(action)
+        let releaseHandler: (() -> Void)?
+        switch action {
+        case .dictation:
+            releaseHandler = { [weak self] in self?.onDictationReleased?() }
+        case .command(let id):
+            releaseHandler = { [weak self] in self?.onRunCommandReleased?(id) }
+        default:
+            releaseHandler = nil
+        }
         center.register(
             id: action.defaultsKey, shortcut: shortcut,
             onKeyDown: { [weak self] _ in self?.perform(action) },
-            onKeyUp: action == .dictation ? { [weak self] in self?.onDictationReleased?() } : nil)
+            onKeyUp: releaseHandler)
     }
 
     /// Rebuilt wholesale, so the map can't drift from what is on disk.

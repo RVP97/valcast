@@ -1055,6 +1055,8 @@ run MouseScrollTests       Tinycast/Features/MouseScroll/Model/*.swift
 run DiskUsageTests         Tinycast/Features/DiskUsage/Model/*.swift Tinycast/Features/DiskUsage/Service/DiskBulkScanner.swift
 run BluetoothTests         $L/SearchRelevance.swift Tinycast/Features/Bluetooth/Model/*.swift
 run SystemStatsTests       Tinycast/Features/SystemStats/Model/*.swift
+run AudioTests             $L/SearchRelevance.swift \
+                           Tinycast/Features/Audio/Model/*.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"

@@ -218,6 +218,12 @@ extension SettingsAnchor {
     static let systemStatsDisplay = Self(tab: .systemStats, title: "Menu Bar & Refresh")
     static let systemStatsSensors = Self(tab: .systemStats, title: "Sensors")
     static let systemStatsCommands = Self(tab: .systemStats, title: "Commands")
+    static let audioEnable = Self(tab: .audio, title: "Audio")
+    static let audioCommands = Self(tab: .audio, title: "Commands")
+    static let audioMenuBar = Self(tab: .audio, title: "Menu Bar")
+    static let audioMicrophone = Self(tab: .audio, title: "Microphone & Mute")
+    static let audioPriority = Self(tab: .audio, title: "Priority & Auto-Switch")
+    static let audioDevices = Self(tab: .audio, title: "Devices & Favorites")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

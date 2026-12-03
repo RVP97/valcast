@@ -392,6 +392,18 @@ final class LauncherCoordinator {
         case .toggleSystemStatsMenuBar:
             dismissPalette()
             core.systemStatsCoordinator.toggleMenuBar()
+        case .audioDevices:
+            core.audioCoordinator.showAudioDevices(filter: .all)
+        case .switchAudioOutput:
+            core.audioCoordinator.showAudioDevices(filter: .outputs)
+        case .switchAudioInput:
+            core.audioCoordinator.showAudioDevices(filter: .inputs)
+        case .toggleAudioMicMute:
+            core.audioCoordinator.handleMicHotKeyPressed()
+        case .toggleAudioOutputMute:
+            core.audioCoordinator.toggleOutputMute(showHUD: true)
+        case .cycleAudioOutput:
+            core.audioCoordinator.cycleFavoriteOutput()
         }
     }
 

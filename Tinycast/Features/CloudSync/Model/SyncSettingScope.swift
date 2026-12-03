@@ -45,7 +45,8 @@ enum SyncSettingScope {
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
             .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
-            .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands:
+            .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
+            .audioCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -93,7 +94,10 @@ enum SyncSettingScope {
             .bluetoothConnectionHUDEnabled, .bluetoothSoundMode,
             .bluetoothLowBatteryAlertEnabled, .bluetoothLowBatteryThreshold,
             .systemStatsShowInMenuBar, .systemStatsCombinedMenuBar, .systemStatsUpdateInterval,
-            .systemStatsDisplayStyle, .systemStatsSensors:
+            .systemStatsDisplayStyle, .systemStatsSensors,
+            .audioMenuBarStyle, .audioMicMuteMode, .audioPlayMuteSound, .audioShowMicMutedBadge,
+            .audioMicBadgeCorner, .audioUnmuteMicOnQuit, .audioPreventBluetoothMicHijack,
+            .audioPinSystemAlertsToBuiltIn, .audioAutoSwitchOutput, .audioAutoSwitchInput:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

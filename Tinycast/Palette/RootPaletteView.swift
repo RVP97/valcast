@@ -165,6 +165,9 @@ struct RootPaletteView: View {
                 coordinator: core.folderRulesCoordinator, query: vm.query)
         case .bluetooth:
             return BluetoothDevicesScreen(coordinator: core.bluetoothCoordinator, query: vm.query)
+        case .audioDevices:
+            return AudioDevicesScreen(
+                coordinator: core.audioCoordinator, query: vm.query, select: { vm.selection = $0 })
         }
     }
 

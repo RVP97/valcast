@@ -225,6 +225,17 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case systemStatsDisplayStyle = "systemStats.displayStyle"
     case systemStatsSensors = "systemStats.sensors"
     case systemStatsCommands = "systemStats.commands"
+    case audioMenuBarStyle = "audio.menuBarStyle"
+    case audioMicMuteMode = "audio.micMuteMode"
+    case audioPlayMuteSound = "audio.playMuteSound"
+    case audioShowMicMutedBadge = "audio.showMicMutedBadge"
+    case audioMicBadgeCorner = "audio.micBadgeCorner"
+    case audioUnmuteMicOnQuit = "audio.unmuteMicOnQuit"
+    case audioPreventBluetoothMicHijack = "audio.preventBluetoothMicHijack"
+    case audioPinSystemAlertsToBuiltIn = "audio.pinSystemAlertsToBuiltIn"
+    case audioAutoSwitchOutput = "audio.autoSwitchOutput"
+    case audioAutoSwitchInput = "audio.autoSwitchInput"
+    case audioCommands = "audio.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 
