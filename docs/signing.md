@@ -198,3 +198,14 @@ Accessibility and every other grant, while a new team asks for each one again.
 A release is notarized and its DMG stapled, so Gatekeeper opens a downloaded copy without a warning.
 A local `build-dmg.sh` DMG is self-signed and never notarized, so it is for testing on the Mac that
 built it, not for sharing.
+
+## Privileged Keep Awake helper
+
+`Contents/Helpers/KeepAwakeHelper` is an embedded launch daemon registered via
+`SMAppService.daemon(plistName:)` (plist in `Contents/Library/LaunchDaemons/<bundle-id>.keepawake.plist`).
+`SMAppService` requires both the app and helper to be signed with the same Apple Developer Team ID
+(Apple Development or Developer ID Application) and approved once in **System Settings › General ›
+Login Items & Extensions**. `KeepAwakeHelper` verifies incoming XPC callers against its own Team ID
+and the app's bundle identifier using `NSXPCConnection.setCodeSigningRequirement(_:)`. In self-signed
+or unsigned local builds, registration is unavailable and closed-lid mode falls back to an
+administrator `NSAppleScript` prompt each time.

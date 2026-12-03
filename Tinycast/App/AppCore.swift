@@ -276,8 +276,8 @@ final class AppCore {
         paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
         core: self)
     @ObservationIgnored private(set) lazy var keepAwakeCoordinator = KeepAwakeCoordinator(
-        session: KeepAwakeSession(), settings: settings, paletteCoordinator: paletteCoordinator,
-        core: self)
+        session: KeepAwakeSession(), settings: settings, appIndex: appIndex,
+        paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var timerCoordinator = TimerCoordinator(
         store: TimerStore(fileURL: AppPaths.applicationSupport().appendingPathComponent("timers.json")),
         settings: settings, paletteCoordinator: paletteCoordinator, core: self)
@@ -412,6 +412,7 @@ final class AppCore {
             contactsCoordinator.applyEnabled()
             notchCoordinator.applyEnabled()
             menuBarCoordinator.applyEnabled()
+            keepAwakeCoordinator.start()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -692,6 +693,11 @@ final class AppCore {
         await dictationModels.stop()
     }
 
+    func stopKeepAwakeForTermination() async {
+        guard ProcessRole.current == .main else { return }
+        await keepAwakeCoordinator.stopForTermination()
+    }
+
     /// Idempotent: both switches are tracked, and either one flipping re-runs the whole decision.
     func applyClipboardTextSearch() {
         guard settings.clipboardEnabled, settings.clipboardTextSearchEnabled else {
@@ -970,10 +976,25 @@ final class AppCore {
                     $0.menuBarCoordinator.clearSearchItems()
                 }
             })
+        track({ _ = $0.keepAwakeEnabled }, reproject: { $0.keepAwakeCoordinator.applyEnabled() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
-            { _ = $0.keepAwakeShowsInMenuBar },
-            reproject: { $0.keepAwakeCoordinator.applyMenuBarItem() })
+            {
+                _ = $0.keepAwakeMenuBarVisibility
+                _ = $0.keepAwakeShowsCountdown
+                _ = $0.keepAwakeClickAction
+            }, reproject: { $0.keepAwakeCoordinator.applyMenuBarItem() })
+        track(
+            {
+                _ = $0.keepAwakeNudgeUserActivity
+                _ = $0.keepAwakeEndingWarningMinutes
+                _ = $0.keepAwakeEndOnLowBattery
+                _ = $0.keepAwakeLowBatteryThreshold
+                _ = $0.keepAwakeEndOnPowerDisconnect
+                _ = $0.keepAwakeEndClosedLidOnLowBattery
+                _ = $0.keepAwakeClosedLidBatteryThreshold
+            }, reproject: { $0.keepAwakeCoordinator.applySessionOptions() })
+        track({ _ = $0.keepAwakeTriggers }, reproject: { $0.keepAwakeCoordinator.applyTriggers() })
         track(
             {
                 _ = $0.calendarShowInLauncher

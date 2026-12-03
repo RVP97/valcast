@@ -781,12 +781,111 @@ final class AppSettings {
         }
     }
 
+    var keepAwakeEnabled: Bool {
+        didSet { defaults.set(keepAwakeEnabled, forKey: Key.keepAwakeEnabled.rawValue) }
+    }
+
     var keepAwakeMode: KeepAwakeMode {
         didSet { defaults.set(keepAwakeMode.rawValue, forKey: Key.keepAwakeMode.rawValue) }
     }
 
-    var keepAwakeShowsInMenuBar: Bool {
-        didSet { defaults.set(keepAwakeShowsInMenuBar, forKey: Key.keepAwakeShowsInMenuBar.rawValue) }
+    var keepAwakeMenuBarVisibility: KeepAwakeMenuBarVisibility {
+        didSet {
+            defaults.set(
+                keepAwakeMenuBarVisibility.rawValue, forKey: Key.keepAwakeMenuBarVisibility.rawValue)
+        }
+    }
+
+    var keepAwakeShowsCountdown: Bool {
+        didSet {
+            defaults.set(keepAwakeShowsCountdown, forKey: Key.keepAwakeShowsCountdown.rawValue)
+        }
+    }
+
+    var keepAwakeClickAction: KeepAwakeClickAction {
+        didSet {
+            defaults.set(keepAwakeClickAction.rawValue, forKey: Key.keepAwakeClickAction.rawValue)
+        }
+    }
+
+    var keepAwakeDefaultDuration: Int {
+        didSet {
+            defaults.set(keepAwakeDefaultDuration, forKey: Key.keepAwakeDefaultDuration.rawValue)
+        }
+    }
+
+    var keepAwakePresets: [Int] {
+        didSet { defaults.set(keepAwakePresets, forKey: Key.keepAwakePresets.rawValue) }
+    }
+
+    var keepAwakeStartAtLaunch: Bool {
+        didSet {
+            defaults.set(keepAwakeStartAtLaunch, forKey: Key.keepAwakeStartAtLaunch.rawValue)
+        }
+    }
+
+    var keepAwakeNudgeUserActivity: Bool {
+        didSet {
+            defaults.set(
+                keepAwakeNudgeUserActivity, forKey: Key.keepAwakeNudgeUserActivity.rawValue)
+        }
+    }
+
+    var keepAwakeEndingWarningMinutes: Int {
+        didSet {
+            defaults.set(
+                keepAwakeEndingWarningMinutes, forKey: Key.keepAwakeEndingWarningMinutes.rawValue)
+        }
+    }
+
+    var keepAwakeEndOnLowBattery: Bool {
+        didSet {
+            defaults.set(keepAwakeEndOnLowBattery, forKey: Key.keepAwakeEndOnLowBattery.rawValue)
+        }
+    }
+
+    var keepAwakeLowBatteryThreshold: Int {
+        didSet {
+            defaults.set(
+                keepAwakeLowBatteryThreshold, forKey: Key.keepAwakeLowBatteryThreshold.rawValue)
+        }
+    }
+
+    var keepAwakeEndOnPowerDisconnect: Bool {
+        didSet {
+            defaults.set(
+                keepAwakeEndOnPowerDisconnect, forKey: Key.keepAwakeEndOnPowerDisconnect.rawValue)
+        }
+    }
+
+    var keepAwakeClosedLidDefault: Bool {
+        didSet {
+            defaults.set(keepAwakeClosedLidDefault, forKey: Key.keepAwakeClosedLidDefault.rawValue)
+        }
+    }
+
+    var keepAwakeEndClosedLidOnLowBattery: Bool {
+        didSet {
+            defaults.set(
+                keepAwakeEndClosedLidOnLowBattery,
+                forKey: Key.keepAwakeEndClosedLidOnLowBattery.rawValue)
+        }
+    }
+
+    var keepAwakeClosedLidBatteryThreshold: Int {
+        didSet {
+            defaults.set(
+                keepAwakeClosedLidBatteryThreshold,
+                forKey: Key.keepAwakeClosedLidBatteryThreshold.rawValue)
+        }
+    }
+
+    var keepAwakeTriggers: [KeepAwakeTrigger] {
+        didSet {
+            if let data = try? JSONEncoder().encode(keepAwakeTriggers) {
+                defaults.set(data, forKey: Key.keepAwakeTriggers.rawValue)
+            }
+        }
     }
 
     var timersPlaySound: Bool {
@@ -1034,8 +1133,25 @@ final class AppSettings {
         case .screenCaptureFolder: adopt(\.screenCaptureFolder, from: stored)
         case .scriptCommandsEnabled: adopt(\.scriptCommandsEnabled, from: stored)
         case .scriptCommandDirectories: adopt(\.scriptCommandDirectories, from: stored)
+        case .keepAwakeEnabled: adopt(\.keepAwakeEnabled, from: stored)
         case .keepAwakeMode: adopt(\.keepAwakeMode, from: stored)
-        case .keepAwakeShowsInMenuBar: adopt(\.keepAwakeShowsInMenuBar, from: stored)
+        case .keepAwakeMenuBarVisibility: adopt(\.keepAwakeMenuBarVisibility, from: stored)
+        case .keepAwakeShowsCountdown: adopt(\.keepAwakeShowsCountdown, from: stored)
+        case .keepAwakeClickAction: adopt(\.keepAwakeClickAction, from: stored)
+        case .keepAwakeDefaultDuration: adopt(\.keepAwakeDefaultDuration, from: stored)
+        case .keepAwakePresets: adopt(\.keepAwakePresets, from: stored)
+        case .keepAwakeStartAtLaunch: adopt(\.keepAwakeStartAtLaunch, from: stored)
+        case .keepAwakeNudgeUserActivity: adopt(\.keepAwakeNudgeUserActivity, from: stored)
+        case .keepAwakeEndingWarningMinutes: adopt(\.keepAwakeEndingWarningMinutes, from: stored)
+        case .keepAwakeEndOnLowBattery: adopt(\.keepAwakeEndOnLowBattery, from: stored)
+        case .keepAwakeLowBatteryThreshold: adopt(\.keepAwakeLowBatteryThreshold, from: stored)
+        case .keepAwakeEndOnPowerDisconnect: adopt(\.keepAwakeEndOnPowerDisconnect, from: stored)
+        case .keepAwakeClosedLidDefault: adopt(\.keepAwakeClosedLidDefault, from: stored)
+        case .keepAwakeEndClosedLidOnLowBattery:
+            adopt(\.keepAwakeEndClosedLidOnLowBattery, from: stored)
+        case .keepAwakeClosedLidBatteryThreshold:
+            adopt(\.keepAwakeClosedLidBatteryThreshold, from: stored)
+        case .keepAwakeTriggers: adopt(\.keepAwakeTriggers, from: stored)
         case .timersPlaySound: adopt(\.timersPlaySound, from: stored)
         case .contactsEnabled: adopt(\.contactsEnabled, from: stored)
         case .contactsShowInLauncher: adopt(\.contactsShowInLauncher, from: stored)
@@ -1357,11 +1473,56 @@ final class AppSettings {
         scriptCommandsEnabled = defaults.bool(forKey: Key.scriptCommandsEnabled.rawValue)
         scriptCommandDirectories =
             defaults.stringArray(forKey: Key.scriptCommandDirectories.rawValue) ?? []
+        keepAwakeEnabled =
+            defaults.object(forKey: Key.keepAwakeEnabled.rawValue) as? Bool ?? true
         keepAwakeMode =
             defaults.string(forKey: Key.keepAwakeMode.rawValue).flatMap(KeepAwakeMode.init(rawValue:))
             ?? .display
-        keepAwakeShowsInMenuBar =
-            defaults.object(forKey: Key.keepAwakeShowsInMenuBar.rawValue) as? Bool ?? true
+        if let rawVisibility = defaults.string(forKey: Key.keepAwakeMenuBarVisibility.rawValue),
+            let visibility = KeepAwakeMenuBarVisibility(rawValue: rawVisibility)
+        {
+            keepAwakeMenuBarVisibility = visibility
+        } else if let legacy = defaults.object(forKey: "keepAwakeShowsInMenuBar") as? Bool, !legacy
+        {
+            keepAwakeMenuBarVisibility = .never
+        } else {
+            keepAwakeMenuBarVisibility = .whenActive
+        }
+        keepAwakeShowsCountdown =
+            defaults.object(forKey: Key.keepAwakeShowsCountdown.rawValue) as? Bool ?? true
+        keepAwakeClickAction =
+            defaults.string(forKey: Key.keepAwakeClickAction.rawValue)
+            .flatMap(KeepAwakeClickAction.init(rawValue:)) ?? .toggle
+        let rawDefaultDuration = defaults.integer(forKey: Key.keepAwakeDefaultDuration.rawValue)
+        keepAwakeDefaultDuration = rawDefaultDuration >= 60 ? rawDefaultDuration : 0
+        if let savedPresets = defaults.array(forKey: Key.keepAwakePresets.rawValue) as? [Int] {
+            keepAwakePresets = KeepAwakePresets.sanitized(savedPresets)
+        } else {
+            keepAwakePresets = KeepAwakePresets.defaults
+        }
+        keepAwakeStartAtLaunch = defaults.bool(forKey: Key.keepAwakeStartAtLaunch.rawValue)
+        keepAwakeNudgeUserActivity = defaults.bool(forKey: Key.keepAwakeNudgeUserActivity.rawValue)
+        keepAwakeEndingWarningMinutes = KeepAwakePresets.clampedWarningMinutes(
+            defaults.integer(forKey: Key.keepAwakeEndingWarningMinutes.rawValue))
+        keepAwakeEndOnLowBattery = defaults.bool(forKey: Key.keepAwakeEndOnLowBattery.rawValue)
+        let savedBattery = defaults.object(forKey: Key.keepAwakeLowBatteryThreshold.rawValue) as? Int
+        keepAwakeLowBatteryThreshold = KeepAwakePresets.clampedBatteryThreshold(savedBattery ?? 20)
+        keepAwakeEndOnPowerDisconnect = defaults.bool(
+            forKey: Key.keepAwakeEndOnPowerDisconnect.rawValue)
+        keepAwakeClosedLidDefault = defaults.bool(forKey: Key.keepAwakeClosedLidDefault.rawValue)
+        keepAwakeEndClosedLidOnLowBattery =
+            defaults.object(forKey: Key.keepAwakeEndClosedLidOnLowBattery.rawValue) as? Bool ?? true
+        let savedClosedLidBattery =
+            defaults.object(forKey: Key.keepAwakeClosedLidBatteryThreshold.rawValue) as? Int
+        keepAwakeClosedLidBatteryThreshold = KeepAwakePresets.clampedBatteryThreshold(
+            savedClosedLidBattery ?? 25)
+        if let triggerData = defaults.data(forKey: Key.keepAwakeTriggers.rawValue),
+            let decoded = try? JSONDecoder().decode([KeepAwakeTrigger].self, from: triggerData)
+        {
+            keepAwakeTriggers = decoded
+        } else {
+            keepAwakeTriggers = []
+        }
         timersPlaySound = defaults.object(forKey: Key.timersPlaySound.rawValue) as? Bool ?? true
         contactsEnabled = defaults.bool(forKey: Key.contactsEnabled.rawValue)
         contactsShowInLauncher = defaults.bool(forKey: Key.contactsShowInLauncher.rawValue)

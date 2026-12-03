@@ -55,6 +55,7 @@ targets:
           - Features/ScreenCapture/Helper
           - Features/Dictation/Helper
           - Features/FileSearch/Helper
+          - Features/KeepAwake/Helper
           - Resources/EmojiKeywords
       # A folder reference keeps the packs in their own directory, which `EmojiIndex` lists.
       - path: Tinycast/Resources/EmojiKeywords
@@ -91,6 +92,38 @@ targets:
         copy:
           destination: wrapper
           subpath: Contents/Helpers
+      # Privileged launch daemon registered via SMAppService for closed-lid disablesleep.
+      - target: KeepAwakeHelper
+        link: false
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+    postCompileScripts:
+      - name: Embed KeepAwake LaunchDaemon Plist
+        basedOnDependencyAnalysis: false
+        script: |
+          DIR="${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons"
+          mkdir -p "$DIR"
+          SERVICE="${TINYCAST_BUNDLE_IDENTIFIER}.keepawake"
+          cat > "${DIR}/${SERVICE}.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+          	<key>Label</key>
+          	<string>${SERVICE}</string>
+          	<key>BundleProgram</key>
+          	<string>Contents/Helpers/KeepAwakeHelper</string>
+          	<key>MachServices</key>
+          	<dict>
+          		<key>${SERVICE}</key>
+          		<true/>
+          	</dict>
+          </dict>
+          </plist>
+          EOF
     settings:
       base:
         PRODUCT_NAME: Valcast
@@ -174,5 +207,25 @@ targets:
         WRAPPER_NAME: "$(DICTATION_EXECUTABLE_NAME).app"
         PRODUCT_MODULE_NAME: DictationHelper
         PRODUCT_BUNDLE_IDENTIFIER: "$(TINYCAST_BUNDLE_IDENTIFIER).dictation"
+        SKIP_INSTALL: YES
+        SWIFT_OPTIMIZATION_LEVEL: -O
+
+  KeepAwakeHelper:
+    type: tool
+    platform: macOS
+    sources:
+      - Tinycast/Features/KeepAwake/Helper/KeepAwakeHelper.swift
+      - Tinycast/Features/KeepAwake/Service/KeepAwakeDaemonProtocol.swift
+      - Tinycast/Features/KeepAwake/Model/PmsetParser.swift
+      - Tinycast/Platform/ProcessExit.swift
+    configFiles:
+      Debug: Config/Tinycast.xcconfig
+    settings:
+      base:
+        EXECUTABLE_NAME: KeepAwakeHelper
+        PRODUCT_MODULE_NAME: KeepAwakeHelper
+        PRODUCT_BUNDLE_IDENTIFIER: "$(TINYCAST_BUNDLE_IDENTIFIER).keepawake"
+        INFOPLIST_FILE: Tinycast/Features/KeepAwake/Helper/Info.plist
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         SKIP_INSTALL: YES
         SWIFT_OPTIMIZATION_LEVEL: -O

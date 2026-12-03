@@ -134,8 +134,15 @@ extension SettingsAnchor {
     static let extensionsStorage = Self(tab: .extensions, title: "Storage")
 
     static let utilitiesCommands = Self(tab: .utilities, title: "Commands")
-    static let utilitiesKeepAwake = Self(tab: .utilities, title: "Keep Awake")
     static let utilitiesTimers = Self(tab: .utilities, title: "Timers")
+
+    static let keepAwakeKeepAwake = Self(tab: .keepAwake, title: "Keep Awake")
+    static let keepAwakeCommands = Self(tab: .keepAwake, title: "Commands")
+    static let keepAwakeMenuBar = Self(tab: .keepAwake, title: "Menu Bar")
+    static let keepAwakeSession = Self(tab: .keepAwake, title: "Session")
+    static let keepAwakePower = Self(tab: .keepAwake, title: "Battery & Power")
+    static let keepAwakeClosedLid = Self(tab: .keepAwake, title: "Closed-Lid Mode")
+    static let keepAwakeTriggers = Self(tab: .keepAwake, title: "Triggers")
 
     static let contactsContacts = Self(tab: .contacts, title: "Contacts")
     static let contactsCommands = Self(tab: .contacts, title: "Commands")

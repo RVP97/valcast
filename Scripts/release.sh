@@ -139,7 +139,7 @@ xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
 
 APP="$DERIVED/Build/Products/Release/${DISPLAY_NAME}.app"
 
-for BIN in "$APP/Contents/MacOS/${DISPLAY_NAME}" "$APP/Contents/Helpers/ClipboardTextHelper" "$APP/Contents/Helpers/FileIndexHelper" "$APP/Contents/Helpers/Tinycast Dictation.app/Contents/MacOS/Tinycast Dictation"; do
+for BIN in "$APP/Contents/MacOS/${DISPLAY_NAME}" "$APP/Contents/Helpers/ClipboardTextHelper" "$APP/Contents/Helpers/FileIndexHelper" "$APP/Contents/Helpers/KeepAwakeHelper" "$APP/Contents/Helpers/Tinycast Dictation.app/Contents/MacOS/Tinycast Dictation"; do
     SLICES="$(lipo -archs "$BIN")"
     if [ "$SLICES" != "arm64" ]; then
         echo "✗ ${BIN##*/}: expected arm64 alone, got '$SLICES'" >&2

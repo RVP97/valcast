@@ -110,7 +110,7 @@ enum SettingsSearchCatalog {
         + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
-        + contacts + notch + menuBar
+        + contacts + notch + menuBar + keepAwake
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -594,19 +594,70 @@ enum SettingsSearchCatalog {
     private static let utilities: [SettingsSearchEntry] = [
         .init(
             pane: .utilities,
-            keywords: ["caffeinate", "sleep", "timer", "countdown", "process", "kill", "port"]),
+            keywords: ["timer", "countdown", "process", "kill", "port"]),
         .init(
             group: .utilitiesCommands, "Commands",
             keywords: ["shortcut", "hotkey", "launcher"]),
         .init(
-            .utilitiesKeepAwake, "Prevent",
-            keywords: ["display", "screen", "system", "sleep", "caffeinate"]),
-        .init(
-            .utilitiesKeepAwake, "Show in menu bar",
-            keywords: ["indicator", "status", "icon"]),
-        .init(
             .utilitiesTimers, "Play a sound when a timer ends",
             keywords: ["alert", "chime", "notification"])
+    ]
+
+    private static let keepAwake: [SettingsSearchEntry] = [
+        .init(
+            pane: .keepAwake,
+            keywords: ["caffeinate", "amphetamine", "caffeine", "sleep", "awake", "clamshell", "lid"]),
+        .init(
+            .keepAwakeKeepAwake, "Enable Keep Awake",
+            keywords: ["caffeinate", "sleep", "awake"]),
+        .init(
+            group: .keepAwakeCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher"]),
+        .init(
+            .keepAwakeMenuBar, "Show in menu bar",
+            keywords: ["indicator", "status", "icon", "cup"]),
+        .init(
+            .keepAwakeMenuBar, "Show remaining time",
+            keywords: ["countdown", "timer", "menu bar"]),
+        .init(
+            .keepAwakeMenuBar, "Left-click action",
+            keywords: ["toggle", "menu", "click", "caffeine"]),
+        .init(
+            .keepAwakeSession, "Prevent",
+            keywords: ["display", "screen", "system", "sleep"]),
+        .init(
+            .keepAwakeSession, "Default duration",
+            keywords: ["indefinitely", "toggle", "preset"]),
+        .init(
+            .keepAwakeSession, "Start session at launch",
+            keywords: ["startup", "open", "auto"]),
+        .init(
+            .keepAwakeSession, "Keep status active",
+            keywords: ["away", "idle", "slack", "teams", "activity", "nudge"]),
+        .init(
+            .keepAwakeSession, "Warn before ending",
+            keywords: ["notification", "alert", "reminder"]),
+        .init(
+            .keepAwakeSession, "Preset durations",
+            keywords: ["duration", "minutes", "hours", "custom"]),
+        .init(
+            .keepAwakePower, "End on low battery",
+            keywords: ["battery", "percent", "threshold", "charge"]),
+        .init(
+            .keepAwakePower, "End when power adapter disconnects",
+            keywords: ["charger", "ac", "unplug", "power"]),
+        .init(
+            .keepAwakeClosedLid, "Keep awake with lid closed by default",
+            keywords: ["clamshell", "closed display", "pmset", "disablesleep"]),
+        .init(
+            .keepAwakeClosedLid, "End closed-lid mode on low battery",
+            keywords: ["clamshell", "battery", "heat", "limit"]),
+        .init(
+            .keepAwakeClosedLid, "Privileged helper",
+            keywords: ["daemon", "login items", "admin", "password", "pmset"]),
+        .init(
+            group: .keepAwakeTriggers, "Triggers",
+            keywords: ["automatic", "schedule", "app", "power", "display", "rules"])
     ]
 
     private static let contacts: [SettingsSearchEntry] = [

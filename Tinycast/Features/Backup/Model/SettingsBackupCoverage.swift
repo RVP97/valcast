@@ -152,9 +152,40 @@ enum SettingsBackupCoverage {
             "Launcher switches added with Browser and Contacts stay local until backup supports them.",
         AppSettingsKey.contactsShowInLauncher.rawValue:
             "Launcher switches added with Browser and Contacts stay local until backup supports them.",
-        AppSettingsKey.keepAwakeMode.rawValue: "Utilities preferences stay local until backup supports them.",
-        AppSettingsKey.keepAwakeShowsInMenuBar.rawValue:
-            "Utilities preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeEnabled.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeMode.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeMenuBarVisibility.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeShowsCountdown.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeClickAction.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeDefaultDuration.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakePresets.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeStartAtLaunch.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeNudgeUserActivity.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeEndingWarningMinutes.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeEndOnLowBattery.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeLowBatteryThreshold.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeEndOnPowerDisconnect.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeClosedLidDefault.rawValue:
+            "Closed-lid mode alters system sleep power policy on this Mac; an import must not enable it.",
+        AppSettingsKey.keepAwakeEndClosedLidOnLowBattery.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeClosedLidBatteryThreshold.rawValue:
+            "Keep Awake preferences stay local until backup supports them.",
+        AppSettingsKey.keepAwakeTriggers.rawValue:
+            "Triggers reference apps, displays and power habits specific to this Mac.",
         AppSettingsKey.timersPlaySound.rawValue: "Utilities preferences stay local until backup supports them.",
         AppSettingsKey.autoJoinMeetings.rawValue:
             "Arms the app to open meeting links unattended; an import must not switch that on.",

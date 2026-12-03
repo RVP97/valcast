@@ -61,10 +61,14 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case captureScreenshot = "command:capture-screenshot"
     case askAIAboutScreen = "command:ask-ai-about-screen"
     case toggleKeepAwake = "command:toggle-keep-awake"
+    case keepAwakeIndefinitely = "command:keep-awake-indefinitely"
     case keepAwakeFor15Minutes = "command:keep-awake-15-minutes"
     case keepAwakeFor1Hour = "command:keep-awake-1-hour"
     case keepAwakeFor2Hours = "command:keep-awake-2-hours"
     case keepAwakeUntil = "command:keep-awake-until"
+    case keepAwakeWhileDownloading = "command:keep-awake-while-downloading"
+    case toggleKeepAwakeClosedLid = "command:toggle-keep-awake-closed-lid"
+    case turnOffKeepAwake = "command:turn-off-keep-awake"
     case startTimer = "command:start-timer"
     case showTimers = "command:show-timers"
     case searchProcesses = "command:search-processes"
@@ -162,10 +166,14 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .captureScreenshot: return "Capture Screenshot to Clipboard"
         case .askAIAboutScreen: return "Ask AI About Screen"
         case .toggleKeepAwake: return "Toggle Keep Awake"
+        case .keepAwakeIndefinitely: return "Keep Awake Indefinitely"
         case .keepAwakeFor15Minutes: return "Keep Awake for 15 Minutes"
         case .keepAwakeFor1Hour: return "Keep Awake for 1 Hour"
         case .keepAwakeFor2Hours: return "Keep Awake for 2 Hours"
         case .keepAwakeUntil: return "Keep Awake Until…"
+        case .keepAwakeWhileDownloading: return "Keep Awake While Downloading"
+        case .toggleKeepAwakeClosedLid: return "Toggle Keep Awake Closed-Lid Mode"
+        case .turnOffKeepAwake: return "Turn Off Keep Awake"
         case .startTimer: return "Start Timer"
         case .showTimers: return "Show Timers"
         case .searchProcesses: return "Search Processes"
@@ -235,9 +243,13 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .captureText: return "text.viewfinder"
         case .captureScreenshot: return "camera.viewfinder"
         case .askAIAboutScreen: return "sparkle.magnifyingglass"
-        case .toggleKeepAwake, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours:
+        case .toggleKeepAwake, .keepAwakeIndefinitely, .keepAwakeFor15Minutes, .keepAwakeFor1Hour,
+            .keepAwakeFor2Hours:
             return "cup.and.heat.waves.fill"
         case .keepAwakeUntil: return "alarm.fill"
+        case .keepAwakeWhileDownloading: return "arrow.down.circle.fill"
+        case .toggleKeepAwakeClosedLid: return "laptopcomputer.slash"
+        case .turnOffKeepAwake: return "moon.zzz.fill"
         case .startTimer: return "timer"
         case .showTimers: return "hourglass"
         case .searchProcesses: return "cpu.fill"
@@ -277,8 +289,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory: return .blue
         case .captureText, .captureScreenshot, .askAIAboutScreen: return .cyan
         case .createScriptCommand: return .green
-        case .toggleKeepAwake, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours,
-            .keepAwakeUntil, .startTimer, .showTimers:
+        case .toggleKeepAwake, .keepAwakeIndefinitely, .keepAwakeFor15Minutes, .keepAwakeFor1Hour,
+            .keepAwakeFor2Hours, .keepAwakeUntil, .keepAwakeWhileDownloading,
+            .toggleKeepAwakeClosedLid, .turnOffKeepAwake, .startTimer, .showTimers:
             return .orange
         case .searchProcesses, .freePort: return .graphite
         case .searchContacts: return .gray

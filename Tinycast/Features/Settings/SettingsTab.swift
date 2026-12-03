@@ -5,7 +5,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes, calendar, emoji,
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
         browser, screenCapture
-    case utilities, contacts, notch, menuBar
+    case utilities, contacts, notch, menuBar, keepAwake
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -49,6 +49,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .contacts: "contacts"
         case .notch: "notch"
         case .menuBar: "menu-bar"
+        case .keepAwake: "keep-awake"
         }
     }
 
@@ -86,6 +87,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .contacts: return String(localized: "Contacts")
         case .notch: return String(localized: "Notch")
         case .menuBar: return String(localized: "Menu Bar")
+        case .keepAwake: return String(localized: "Keep Awake")
         }
     }
 
@@ -123,6 +125,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .contacts: return "person.crop.circle.fill"
         case .notch: return "macbook"
         case .menuBar: return "menubar.arrow.up.rectangle"
+        case .keepAwake: return "cup.and.heat.waves.fill"
         }
     }
 
@@ -148,6 +151,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .contacts: return .gray
         case .notch: return .graphite
         case .menuBar: return .indigo
+        case .keepAwake: return .orange
         }
     }
 }
@@ -180,7 +184,7 @@ enum SettingsSection: CaseIterable, Identifiable {
             return [
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
-                .extensions, .browser, .utilities, .contacts, .notch, .menuBar
+                .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake
             ]
         case .advanced: return [.backup, .about]
         }

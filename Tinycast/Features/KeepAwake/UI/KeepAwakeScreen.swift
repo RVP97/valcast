@@ -7,6 +7,7 @@ struct KeepAwakeScreen: PaletteScreen {
         case until(Date)
         case indefinitely
         case duration(Int)
+        case whileDownloading
 
         var id: String {
             switch self {
@@ -14,6 +15,7 @@ struct KeepAwakeScreen: PaletteScreen {
             case .until: "until"
             case .indefinitely: "indefinitely"
             case .duration(let seconds): "duration-\(seconds)"
+            case .whileDownloading: "while-downloading"
             }
         }
     }
@@ -30,7 +32,8 @@ struct KeepAwakeScreen: PaletteScreen {
             return options
         }
         options.append(.indefinitely)
-        options += KeepAwakeCoordinator.presets.map(Option.duration)
+        options += coordinator.presets.map(Option.duration)
+        options.append(.whileDownloading)
         return options
     }
 
@@ -45,6 +48,7 @@ struct KeepAwakeScreen: PaletteScreen {
         case .until(let end): coordinator.keepAwake(until: end)
         case .indefinitely: coordinator.keepAwake(until: nil)
         case .duration(let seconds): coordinator.keepAwake(for: seconds)
+        case .whileDownloading: coordinator.keepAwakeWhileDownloading()
         }
     }
 
@@ -78,6 +82,8 @@ struct KeepAwakeScreen: PaletteScreen {
         case .indefinitely: String(localized: "Keep Awake Indefinitely")
         case .duration(let seconds):
             String(localized: "Keep Awake for \(TimerFormatting.duration(seconds, locale: .current))")
+        case .whileDownloading:
+            String(localized: "Keep Awake While Downloading")
         }
     }
 
@@ -86,7 +92,7 @@ struct KeepAwakeScreen: PaletteScreen {
         case .turnOff: coordinator.statusLine
         case .duration(let seconds):
             KeepAwakeCoordinator.endTime(Date.now.addingTimeInterval(TimeInterval(seconds)))
-        case .until, .indefinitely: nil
+        case .until, .indefinitely, .whileDownloading: nil
         }
     }
 
@@ -96,6 +102,7 @@ struct KeepAwakeScreen: PaletteScreen {
         case .until: "clock.fill"
         case .indefinitely: "infinity"
         case .duration: "timer"
+        case .whileDownloading: "arrow.down.circle.fill"
         }
     }
 }

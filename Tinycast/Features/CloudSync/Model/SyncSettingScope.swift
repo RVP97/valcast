@@ -22,7 +22,8 @@ enum SyncSettingScope {
             .quicklinksEnabled, .appleShortcutsEnabled, .aiEnabled, .dictationModel,
             .dictationMicrophone, .fileSearchEnabled, .fileSearchScopes, .notesEnabled,
             .notesFolder, .snippetsFolder, .navigationEnabled, .windowManagementEnabled,
-            .clipboardEnabled, .screenCaptureFolder, .notchEnabled:
+            .clipboardEnabled, .screenCaptureFolder, .notchEnabled,
+            .keepAwakeEnabled, .keepAwakeClosedLidDefault, .keepAwakeTriggers:
             nil
         case .showInMenuBar: .showInMenuBar
         case .showInDock: .otherSettings
@@ -43,7 +44,7 @@ enum SyncSettingScope {
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
             .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
-            .menuBarCommands:
+            .menuBarCommands, .keepAwakeCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -64,7 +65,12 @@ enum SyncSettingScope {
             .calendarMenuBarDisplay, .menuBarEvents, .menuBarLinkedEventsOnly,
             .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent, .extensionsShowInLauncher,
             .screenCaptureDetectsCodes, .screenCaptureSavesScreenshots, .keepAwakeMode,
-            .keepAwakeShowsInMenuBar, .timersPlaySound, .browserTabsShowInLauncher,
+            .keepAwakeMenuBarVisibility, .keepAwakeShowsCountdown, .keepAwakeClickAction,
+            .keepAwakeDefaultDuration, .keepAwakePresets, .keepAwakeStartAtLaunch,
+            .keepAwakeNudgeUserActivity, .keepAwakeEndingWarningMinutes,
+            .keepAwakeEndOnLowBattery, .keepAwakeLowBatteryThreshold,
+            .keepAwakeEndOnPowerDisconnect, .keepAwakeEndClosedLidOnLowBattery,
+            .keepAwakeClosedLidBatteryThreshold, .timersPlaySound, .browserTabsShowInLauncher,
             .contactsShowInLauncher, .notchScreenMode, .notchNonNotchStyle, .notchShowInFullScreen,
             .notchOpenOnHover, .notchHoverDelay, .notchHapticsEnabled, .notchShowsNowPlaying,
             .notchShowsTimers, .notchShowsKeepAwake, .notchShowsCharging, .notchShowsVolumeHUD,

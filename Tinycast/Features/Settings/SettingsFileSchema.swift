@@ -183,8 +183,6 @@ enum SettingsFileSchema {
         case .screenCaptureSavesScreenshots: return bind(settings, \.screenCaptureSavesScreenshots)
         case .screenCaptureFolder: return bind(settings, \.screenCaptureFolder, accept: folder)
         case .screenCaptureCommands: return launcher.commandsBinding(for: key, owner: .screenCapture)
-        case .keepAwakeMode: return bind(settings, \.keepAwakeMode)
-        case .keepAwakeShowsInMenuBar: return bind(settings, \.keepAwakeShowsInMenuBar)
         case .timersPlaySound: return bind(settings, \.timersPlaySound)
         case .utilitiesCommands: return launcher.commandsBinding(for: key, owner: .utilities)
         case .contactsShowInLauncher: return bind(settings, \.contactsShowInLauncher)
@@ -213,6 +211,39 @@ enum SettingsFileSchema {
         case .menuBarAutoRehide: return bind(settings, \.menuBarAutoRehide)
         case .menuBarRehideDelay: return bind(settings, \.menuBarRehideDelay)
         case .menuBarCommands: return launcher.commandsBinding(for: key, owner: .menuBar)
+        case .keepAwakeEnabled: return bind(settings, \.keepAwakeEnabled)
+        case .keepAwakeMode: return bind(settings, \.keepAwakeMode)
+        case .keepAwakeMenuBarVisibility: return bind(settings, \.keepAwakeMenuBarVisibility)
+        case .keepAwakeShowsCountdown: return bind(settings, \.keepAwakeShowsCountdown)
+        case .keepAwakeClickAction: return bind(settings, \.keepAwakeClickAction)
+        case .keepAwakeDefaultDuration:
+            return bind(settings, \.keepAwakeDefaultDuration) { $0 == 0 || (60...(24 * 3600)).contains($0) ? $0 : nil }
+        case .keepAwakePresets:
+            return bind(settings, \.keepAwakePresets) { values in
+                guard !values.isEmpty, values.allSatisfy({ (60...(24 * 3600)).contains($0) }) else {
+                    return nil
+                }
+                return KeepAwakePresets.sanitized(values)
+            }
+        case .keepAwakeStartAtLaunch: return bind(settings, \.keepAwakeStartAtLaunch)
+        case .keepAwakeNudgeUserActivity: return bind(settings, \.keepAwakeNudgeUserActivity)
+        case .keepAwakeEndingWarningMinutes:
+            return bind(settings, \.keepAwakeEndingWarningMinutes) { (0...60).contains($0) ? $0 : nil }
+        case .keepAwakeEndOnLowBattery: return bind(settings, \.keepAwakeEndOnLowBattery)
+        case .keepAwakeLowBatteryThreshold:
+            return bind(settings, \.keepAwakeLowBatteryThreshold) {
+                KeepAwakePresets.batteryThresholdRange.contains($0) ? $0 : nil
+            }
+        case .keepAwakeEndOnPowerDisconnect: return bind(settings, \.keepAwakeEndOnPowerDisconnect)
+        case .keepAwakeClosedLidDefault: return bind(settings, \.keepAwakeClosedLidDefault)
+        case .keepAwakeEndClosedLidOnLowBattery:
+            return bind(settings, \.keepAwakeEndClosedLidOnLowBattery)
+        case .keepAwakeClosedLidBatteryThreshold:
+            return bind(settings, \.keepAwakeClosedLidBatteryThreshold) {
+                KeepAwakePresets.batteryThresholdRange.contains($0) ? $0 : nil
+            }
+        case .keepAwakeTriggers: return bind(settings, \.keepAwakeTriggers)
+        case .keepAwakeCommands: return launcher.commandsBinding(for: key, owner: .keepAwake)
         }
     }
 
@@ -230,6 +261,76 @@ extension KeepAwakeMode: SettingsFileRawValue {}
 extension NotchScreenMode: SettingsFileRawValue {}
 extension NotchNonNotchStyle: SettingsFileRawValue {}
 extension NotchHoverDelay: SettingsFileRawValue {}
+extension KeepAwakeMenuBarVisibility: SettingsFileRawValue {}
+extension KeepAwakeClickAction: SettingsFileRawValue {}
+
+extension KeepAwakeTrigger: SettingsFileValue {
+    init?(settingsJSON: SettingsFileJSON) {
+        guard let idString = settingsJSON["id"]?.string,
+            let id = UUID(uuidString: idString),
+            let isEnabled = settingsJSON["enabled"]?.bool,
+            let kindName = settingsJSON["kind"]?.string
+        else { return nil }
+        let allowClosedLid = settingsJSON["allowClosedLid"]?.bool ?? false
+        let kind: KeepAwakeTriggerKind
+        switch kindName {
+        case "app":
+            guard let bundleID = settingsJSON["bundleID"]?.string, !bundleID.isEmpty else {
+                return nil
+            }
+            let frontmost = settingsJSON["onlyWhenFrontmost"]?.bool ?? false
+            kind = .app(bundleID: bundleID, onlyWhenFrontmost: frontmost)
+        case "powerAdapter":
+            kind = .powerAdapter
+        case "externalDisplay":
+            kind = .externalDisplay
+        case "schedule":
+            guard let rawDays = settingsJSON["weekdays"]?.items,
+                let startMinutes = settingsJSON["startMinutes"]?.int,
+                let endMinutes = settingsJSON["endMinutes"]?.int,
+                (0..<KeepAwakeSchedule.minutesPerDay).contains(startMinutes),
+                (0..<KeepAwakeSchedule.minutesPerDay).contains(endMinutes)
+            else { return nil }
+            let days = rawDays.compactMap(\.int)
+            guard days.count == rawDays.count, !days.isEmpty,
+                days.allSatisfy({ (1...7).contains($0) })
+            else { return nil }
+            kind = .schedule(
+                KeepAwakeSchedule(
+                    weekdays: Set(days), startMinutes: startMinutes, endMinutes: endMinutes))
+        default:
+            return nil
+        }
+        self.init(id: id, isEnabled: isEnabled, kind: kind, allowClosedLid: allowClosedLid)
+    }
+
+    var settingsJSON: SettingsFileJSON {
+        var members: [SettingsFileJSON.Member] = [
+            .init(key: "id", value: .string(id.uuidString)),
+            .init(key: "enabled", value: .bool(isEnabled)),
+            .init(key: "allowClosedLid", value: .bool(allowClosedLid))
+        ]
+        switch kind {
+        case .app(let bundleID, let onlyWhenFrontmost):
+            members.append(.init(key: "kind", value: .string("app")))
+            members.append(.init(key: "bundleID", value: .string(bundleID)))
+            members.append(.init(key: "onlyWhenFrontmost", value: .bool(onlyWhenFrontmost)))
+        case .powerAdapter:
+            members.append(.init(key: "kind", value: .string("powerAdapter")))
+        case .externalDisplay:
+            members.append(.init(key: "kind", value: .string("externalDisplay")))
+        case .schedule(let schedule):
+            members.append(.init(key: "kind", value: .string("schedule")))
+            members.append(
+                .init(
+                    key: "weekdays",
+                    value: .array(schedule.weekdays.sorted().map { .number(Double($0)) })))
+            members.append(.init(key: "startMinutes", value: .number(Double(schedule.startMinutes))))
+            members.append(.init(key: "endMinutes", value: .number(Double(schedule.endMinutes))))
+        }
+        return .object(members)
+    }
+}
 extension AppAppearance: SettingsFileRawValue {}
 extension IconStyle: SettingsFileRawValue {}
 extension AppLanguage: SettingsFileRawValue {}
