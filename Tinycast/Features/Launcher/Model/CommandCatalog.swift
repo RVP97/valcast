@@ -89,6 +89,11 @@ extension SettingsTab {
             [.newShelf, .newShelfFromClipboard, .newShelfFromFinder, .showShelves, .closeAllShelves]
         case .folderRules:
             [.runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity]
+        case .bluetooth:
+            [
+                .bluetoothDevices, .connectFavoriteBluetooth1, .connectFavoriteBluetooth2,
+                .connectFavoriteBluetooth3, .disconnectAllBluetooth
+            ]
         default: []
         }
     }

@@ -192,6 +192,13 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case shelfDefaultResizePreset = "shelf.defaultResizePreset"
     case shelfCommands = "shelf.commands"
     case folderRulesCommands = "folderRules.commands"
+    case bluetoothShowsMenuBarOverview = "bluetooth.showsMenuBarOverview"
+    case bluetoothOverviewStyle = "bluetooth.overviewStyle"
+    case bluetoothConnectionHUDEnabled = "bluetooth.connectionHUD"
+    case bluetoothSoundMode = "bluetooth.soundMode"
+    case bluetoothLowBatteryAlertEnabled = "bluetooth.lowBatteryAlerts"
+    case bluetoothLowBatteryThreshold = "bluetooth.lowBatteryThreshold"
+    case bluetoothCommands = "bluetooth.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

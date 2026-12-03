@@ -80,7 +80,7 @@ struct BluetoothHUDView: View {
         .clipShape(Capsule())
         .overlay { rim }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title), \(subtitle)")
+        .accessibilityLabel(Text(verbatim: "\(title), \(subtitle)"))
     }
 
     private var glow: some View {

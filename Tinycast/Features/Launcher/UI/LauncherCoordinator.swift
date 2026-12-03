@@ -354,6 +354,20 @@ final class LauncherCoordinator {
             core.folderRulesCoordinator.showDeduplicate()
         case .folderRulesActivity:
             core.folderRulesCoordinator.showActivity()
+        case .bluetoothDevices:
+            core.bluetoothCoordinator.showDevicesScreen()
+        case .connectFavoriteBluetooth1:
+            dismissPalette()
+            core.bluetoothCoordinator.toggleFavorite(slot: 1)
+        case .connectFavoriteBluetooth2:
+            dismissPalette()
+            core.bluetoothCoordinator.toggleFavorite(slot: 2)
+        case .connectFavoriteBluetooth3:
+            dismissPalette()
+            core.bluetoothCoordinator.toggleFavorite(slot: 3)
+        case .disconnectAllBluetooth:
+            dismissPalette()
+            core.bluetoothCoordinator.disconnectAll()
         }
     }
 

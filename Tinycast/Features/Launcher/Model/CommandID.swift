@@ -87,6 +87,11 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case pauseFolderRules = "command:pause-folder-rules"
     case deduplicateFolder = "command:deduplicate-folder"
     case folderRulesActivity = "command:folder-rules-activity"
+    case bluetoothDevices = "command:bluetooth-devices"
+    case connectFavoriteBluetooth1 = "command:connect-favorite-bluetooth-1"
+    case connectFavoriteBluetooth2 = "command:connect-favorite-bluetooth-2"
+    case connectFavoriteBluetooth3 = "command:connect-favorite-bluetooth-3"
+    case disconnectAllBluetooth = "command:disconnect-all-bluetooth"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -201,6 +206,11 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "Pause Folder Rules"
         case .deduplicateFolder: return "De-duplicate Folder…"
         case .folderRulesActivity: return "Folder Rules Activity"
+        case .bluetoothDevices: return "Bluetooth Devices"
+        case .connectFavoriteBluetooth1: return "Connect Favorite Bluetooth 1"
+        case .connectFavoriteBluetooth2: return "Connect Favorite Bluetooth 2"
+        case .connectFavoriteBluetooth3: return "Connect Favorite Bluetooth 3"
+        case .disconnectAllBluetooth: return "Disconnect All Bluetooth Devices"
         }
     }
 
@@ -286,6 +296,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseFolderRules: return "pause.circle.fill"
         case .deduplicateFolder: return "doc.on.doc.fill"
         case .folderRulesActivity: return "clock.arrow.circlepath"
+        case .bluetoothDevices: return "bluetooth"
+        case .connectFavoriteBluetooth1, .connectFavoriteBluetooth2, .connectFavoriteBluetooth3:
+            return "airpodspro"
+        case .disconnectAllBluetooth: return "bolt.slash.fill"
         }
     }
 
@@ -328,6 +342,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .newShelf, .newShelfFromClipboard, .newShelfFromFinder, .showShelves, .closeAllShelves:
             return .blue
         case .runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity:
+            return .blue
+        case .bluetoothDevices, .connectFavoriteBluetooth1, .connectFavoriteBluetooth2,
+            .connectFavoriteBluetooth3, .disconnectAllBluetooth:
             return .blue
         }
     }

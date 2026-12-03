@@ -188,7 +188,7 @@ final class BluetoothCoordinator {
     }
 
     private func reconcileBatteryPoll() {
-        let hasConnected = devices.contains(\.isConnected)
+        let hasConnected = devices.contains(where: \.isConnected)
         let needsMonitoring =
             settings.bluetoothShowsMenuBarOverview
             || !pinnedDevices.isEmpty
@@ -209,7 +209,7 @@ final class BluetoothCoordinator {
                 let snapshot = await BluetoothDeviceScanner.captureSnapshot(includeRSSI: false)
                 guard !Task.isCancelled, self.settings.bluetoothEnabled else { break }
                 self.applySnapshot(snapshot)
-                if !self.devices.contains(\.isConnected) { break }
+                if !self.devices.contains(where: \.isConnected) { break }
             }
             self?.batteryPollTask = nil
         }
@@ -331,12 +331,12 @@ final class BluetoothCoordinator {
                     self.notifyConnectionChange(device: device, connected: true)
                 }
             case .notFound:
-                self.core.showMessage(String(localized: "Bluetooth device not found"), tone: .error)
+                self.core.showMessage(String(localized: "Bluetooth device not found"), tone: .danger)
             case .failed:
                 let name = device?.name ?? normalized
                 self.core.showMessage(
                     String(localized: "Could not connect to \(name)"),
-                    tone: .error
+                    tone: .danger
                 )
             }
         }
@@ -369,12 +369,12 @@ final class BluetoothCoordinator {
                     self.notifyConnectionChange(device: device, connected: false)
                 }
             case .notFound:
-                self.core.showMessage(String(localized: "Bluetooth device not found"), tone: .error)
+                self.core.showMessage(String(localized: "Bluetooth device not found"), tone: .danger)
             case .failed:
                 let name = device?.name ?? normalized
                 self.core.showMessage(
                     String(localized: "Could not disconnect \(name)"),
-                    tone: .error
+                    tone: .danger
                 )
             }
         }
@@ -391,7 +391,7 @@ final class BluetoothCoordinator {
         guard !address.isEmpty else {
             core.showMessage(
                 String(localized: "Assign Favorite Bluetooth \(slot) in Settings first"),
-                tone: .info
+                tone: .neutral
             )
             return
         }
@@ -404,7 +404,7 @@ final class BluetoothCoordinator {
         guard settings.bluetoothEnabled else { return }
         let connected = devices.filter(\.isConnected)
         guard !connected.isEmpty else {
-            core.showMessage(String(localized: "No Bluetooth devices connected"), tone: .info)
+            core.showMessage(String(localized: "No Bluetooth devices connected"), tone: .neutral)
             return
         }
         for device in connected {
@@ -413,7 +413,7 @@ final class BluetoothCoordinator {
     }
 
     func toggleBluetoothPower() {
-        core.systemActionCoordinator.run(.toggleBluetooth)
+        core.systemActionCoordinator.runSystemAction(id: .toggleBluetooth)
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(800))
             guard let self, self.settings.bluetoothEnabled else { return }
@@ -478,7 +478,7 @@ final class BluetoothCoordinator {
     }
 
     func openSettings() {
-        core.settingsCoordinator.show(tab: .bluetooth)
+        core.settingsCoordinator.showSettings(tab: .bluetooth)
     }
 
     // MARK: - HUD & Helpers

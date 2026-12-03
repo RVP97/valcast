@@ -56,6 +56,7 @@ open with an `## Invariants` section; read it before changing anything in that a
 [notch](features/notch.md) ·
 [shelf](features/shelf.md) ·
 [folder rules](features/folder-rules.md) ·
+[bluetooth](features/bluetooth.md) ·
 [uninstall](features/uninstall.md) ·
 [backup](features/backup.md) ·
 [settings file](features/settings-file.md) ·

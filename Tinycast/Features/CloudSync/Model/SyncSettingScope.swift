@@ -44,7 +44,8 @@ enum SyncSettingScope {
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
             .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
-            .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands:
+            .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
+            .bluetoothCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -80,7 +81,10 @@ enum SyncSettingScope {
             .menuBarAutoRehide, .menuBarRehideDelay,
             .shelfShakeToSummon, .shelfShakeSensitivity,
             .shelfShakeModifier, .shelfShowsInMenuBar, .shelfAutoCloseWhenEmpty,
-            .shelfDefaultLayout, .shelfInstantActions, .shelfDefaultResizePreset:
+            .shelfDefaultLayout, .shelfInstantActions, .shelfDefaultResizePreset,
+            .bluetoothShowsMenuBarOverview, .bluetoothOverviewStyle,
+            .bluetoothConnectionHUDEnabled, .bluetoothSoundMode,
+            .bluetoothLowBatteryAlertEnabled, .bluetoothLowBatteryThreshold:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

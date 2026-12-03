@@ -34,11 +34,11 @@ enum BluetoothDeviceQuery {
         guard !trimmed.isEmpty else { return sorted }
 
         let parsed = FuzzyMatch.Query(trimmed)
-        let scored: [(device: BluetoothDevice, score: Int, order: Int)] = sorted.enumerated().compactMap {
-            index, device in
-            guard let score = matchScore(parsed, device: device) else { return nil }
-            return (device, score, index)
-        }
+        let scored: [(device: BluetoothDevice, score: Int, order: Int)] =
+            sorted.enumerated().compactMap { index, device in
+                guard let score = matchScore(parsed, device: device) else { return nil }
+                return (device, score, index)
+            }
         return scored.sorted { lhs, rhs in
             if lhs.score != rhs.score { return lhs.score > rhs.score }
             return lhs.order < rhs.order

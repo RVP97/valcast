@@ -109,12 +109,13 @@ struct BluetoothOverviewPopoverView: View {
             .accessibilityLabel(String(localized: "Refresh Devices & Batteries"))
 
             Toggle(
-                "",
                 isOn: Binding(
                     get: { coordinator.isPoweredOn },
                     set: { _ in coordinator.toggleBluetoothPower() }
                 )
-            )
+            ) {
+                EmptyView()
+            }
             .toggleStyle(.switch)
             .controlSize(.small)
             .labelsHidden()
@@ -230,7 +231,7 @@ private struct MacBatteryCard: View {
                             .font(.caption2)
                             .foregroundStyle(.green)
                     }
-                    Text("\(battery.percentage)%")
+                    Text(verbatim: "\(battery.percentage)%")
                         .font(.subheadline.weight(.semibold).monospacedDigit())
                 }
             }
@@ -274,7 +275,7 @@ private struct ConnectedDeviceCard: View {
                             .font(.caption)
                             .foregroundStyle(Theme.Colors.textSecondary)
                         if let quality = device.signalQuality {
-                            Text("· \(quality.localizedTitle)")
+                            Text(verbatim: "· \(quality.localizedTitle)")
                                 .font(.caption)
                                 .foregroundStyle(Theme.Colors.textTertiary)
                         }
@@ -333,7 +334,7 @@ private struct ConnectedDeviceCard: View {
                 } else if let level = battery.primaryLevel {
                     HStack(spacing: Theme.Spacing.md) {
                         BatteryGaugeBar(level: level, tint: batteryColor(level))
-                        Text("\(level)%")
+                        Text(verbatim: "\(level)%")
                             .font(.caption.weight(.semibold).monospacedDigit())
                             .foregroundStyle(Theme.Colors.textSecondary)
                             .frame(width: 34, alignment: .trailing)
@@ -375,7 +376,7 @@ private struct SplitBatteryChip: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Theme.Colors.textSecondary)
                 Spacer(minLength: 2)
-                Text("\(level)%")
+                Text(verbatim: "\(level)%")
                     .font(.caption2.weight(.semibold).monospacedDigit())
                     .foregroundStyle(Color.primary)
             }

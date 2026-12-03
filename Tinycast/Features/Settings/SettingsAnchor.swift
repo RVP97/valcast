@@ -197,6 +197,12 @@ extension SettingsAnchor {
     static let folderRulesTrash = Self(tab: .folderRules, title: "Trash Management & Safety")
     static let folderRulesActivity = Self(tab: .folderRules, title: "Recent Activity")
     static let folderRulesCommands = Self(tab: .folderRules, title: "Commands")
+    static let bluetoothEnable = Self(tab: .bluetooth, title: "Bluetooth")
+    static let bluetoothMenuBar = Self(tab: .bluetooth, title: "Menu Bar")
+    static let bluetoothPinned = Self(tab: .bluetooth, title: "Pinned Menu Bar Devices")
+    static let bluetoothFavorites = Self(tab: .bluetooth, title: "Favorite Device Shortcuts")
+    static let bluetoothAlerts = Self(tab: .bluetooth, title: "Alerts & Feedback")
+    static let bluetoothCommands = Self(tab: .bluetooth, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

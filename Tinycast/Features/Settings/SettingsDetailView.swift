@@ -42,6 +42,7 @@ struct SettingsDetailView: View {
             case .keepAwake: KeepAwakeSettingsView()
             case .shelf: ShelfSettingsView()
             case .folderRules: FolderRulesSettingsView()
+            case .bluetooth: BluetoothSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

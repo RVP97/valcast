@@ -145,7 +145,7 @@ struct BluetoothSettingsView: View {
 
                 Picker(selection: $settings.bluetoothLowBatteryThreshold) {
                     ForEach(BluetoothBatteryAlertPolicy.thresholdChoices, id: \.self) { level in
-                        Text("\(level)%").tag(level)
+                        Text(verbatim: "\(level)%").tag(level)
                     }
                 } label: {
                     SettingsRowTitle(.bluetoothAlerts, "Low-Battery Threshold")
@@ -249,7 +249,7 @@ private struct PinnedDeviceSettingsRow: View {
                             .font(.caption)
                             .foregroundStyle(device.isConnected ? Color.accentColor : Color.secondary)
                         if let battery = device.battery?.compactLabel {
-                            Text("· \(battery)")
+                            Text(verbatim: "· \(battery)")
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
