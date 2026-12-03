@@ -120,8 +120,7 @@ final class NotchNowPlayingService {
             Notification.Name("com.spotify.client.PlaybackStateChanged")
         ]
         var tokens: [NotificationToken] = mediaNames.map { name in
-            let token = distributed.addObserver(forName: name, object: nil, queue: .main) {
-                [weak self] _ in
+            let token = distributed.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in
                     self?.refreshRunningPlayers()
                     self?.scheduleRefresh(allowPrompt: false)
@@ -134,8 +133,7 @@ final class NotchNowPlayingService {
             NSWorkspace.didTerminateApplicationNotification
         ]
         for name in appNames {
-            let token = workspace.addObserver(forName: name, object: nil, queue: .main) {
-                [weak self] note in
+            let token = workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 let bundleID =
                     (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
                     .bundleIdentifier

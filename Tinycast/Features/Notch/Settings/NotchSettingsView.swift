@@ -11,7 +11,10 @@ struct NotchSettingsView: View {
                     SettingsFeatureToggleLabel(
                         anchor: .notchNotch,
                         title: "Enable Notch",
-                        subtitle: "Turn the top edge of your screen into a Dynamic Island for media, timers, calendar, battery, and file staging.")
+                        subtitle: """
+                            Turn the top edge of your screen into a Dynamic Island for media, \
+                            timers, calendar, battery, and file staging.
+                            """)
                 }
             }
             .settingsAnchor(.notchNotch)
