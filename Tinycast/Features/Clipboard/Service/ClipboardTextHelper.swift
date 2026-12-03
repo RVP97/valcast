@@ -11,6 +11,9 @@ nonisolated enum ClipboardTextHelper {
         if CommandLine.arguments.count == 4, CommandLine.arguments[1] == ScreenCaptureReading.helperCommand {
             exit(await ScreenCaptureRecognizer.run(Array(CommandLine.arguments.dropFirst(2))) ? 0 : 1)
         }
+        if CommandLine.arguments.count == 4, CommandLine.arguments[1] == ShelfBackgroundRemover.helperCommand {
+            exit(ShelfBackgroundRemover.run(Array(CommandLine.arguments.dropFirst(2))) ? 0 : 1)
+        }
         guard CommandLine.arguments.count == 3,
             ["image", "pdf"].contains(CommandLine.arguments[1])
         else { exit(2) }
