@@ -1,0 +1,278 @@
+import CoreGraphics
+import Foundation
+
+@main
+@MainActor
+struct NotchTests {
+    static var failures = 0
+
+    static func main() {
+        testGeometryHardwareNotch()
+        testGeometryNonNotchDisplays()
+        testScreenSelection()
+        testActivityPriorityAndQueueing()
+        testNowPlayingParsingAndInterpolation()
+        testBatteryParsingAndTransitions()
+
+        print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
+        exit(failures == 0 ? 0 : 1)
+    }
+
+    // MARK: - Geometry
+
+    private static func testGeometryHardwareNotch() {
+        let macBook = NotchScreenMetrics(
+            displayID: 1,
+            frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+            safeAreaTop: 32,
+            auxiliaryTopLeftWidth: 660,
+            auxiliaryTopRightWidth: 660,
+            menuBarHeight: 37,
+            isBuiltIn: true,
+            isMain: true)
+
+        check("hardware notch uses attached silhouette",
+            NotchGeometry.silhouette(for: macBook, nonNotchStyle: .hidden) == .attachedNotch)
+
+        let size = NotchGeometry.hardwareNotchSize(for: macBook)
+        // 1512 - 660 - 660 = 192, plus 4pt bevel cushion = 196.
+        check("hardware notch width derived from auxiliary areas", size.width == 196)
+        check("hardware notch height matches safeAreaTop", size.height == 32)
+
+        let closed = NotchGeometry.closedFrame(on: macBook, nonNotchStyle: .pill)
+        check("closed notch sits flush against top of display", closed.maxY == macBook.frame.maxY)
+        check("closed notch is horizontally centred", abs(closed.midX - macBook.frame.midX) <= 1)
+
+        let peeking = NotchGeometry.closedFrame(
+            on: macBook, nonNotchStyle: .pill, leadingWing: 50, trailingWing: 60)
+        check("peeking wings widen closed frame symmetrically", peeking.width == size.width + 120)
+        check("peeking frame stays centred", abs(peeking.midX - macBook.frame.midX) <= 1)
+        check("peeking frame stays flush at top", peeking.maxY == macBook.frame.maxY)
+
+        let expanded = NotchGeometry.expandedFrame(on: macBook, nonNotchStyle: .pill)
+        check("expanded frame clears physical notch height",
+            expanded.height == NotchGeometry.expandedHeight + (32 - 12))
+        check("expanded frame sits flush at top on notch display", expanded.maxY == macBook.frame.maxY)
+
+        let host = NotchGeometry.expandedHostFrame(on: macBook, nonNotchStyle: .pill)
+        check("host frame encloses expanded frame", host.contains(expanded))
+
+        let dragZone = NotchGeometry.dragActivationRect(on: macBook, nonNotchStyle: .pill)
+        check("drag zone encloses closed frame", dragZone.contains(closed))
+        check("drag zone extends below closed notch", dragZone.minY < closed.minY)
+
+        let keepOpen = NotchGeometry.hoverKeepOpenRect(on: macBook, nonNotchStyle: .pill)
+        check("hover keep-open rect pads expanded frame", keepOpen.contains(expanded))
+    }
+
+    private static func testGeometryNonNotchDisplays() {
+        let external = NotchScreenMetrics(
+            displayID: 2,
+            frame: CGRect(x: 1512, y: 0, width: 2560, height: 1440),
+            safeAreaTop: 0,
+            auxiliaryTopLeftWidth: 0,
+            auxiliaryTopRightWidth: 0,
+            menuBarHeight: 24,
+            isBuiltIn: false,
+            isMain: false)
+
+        check("non-notch pill silhouette",
+            NotchGeometry.silhouette(for: external, nonNotchStyle: .pill) == .floatingPill)
+        check("non-notch faux notch silhouette",
+            NotchGeometry.silhouette(for: external, nonNotchStyle: .fauxNotch) == .attachedNotch)
+        check("non-notch hidden silhouette returns nil",
+            NotchGeometry.silhouette(for: external, nonNotchStyle: .hidden) == nil)
+
+        let pillClosed = NotchGeometry.closedFrame(on: external, nonNotchStyle: .pill)
+        check("pill sits inset below top edge",
+            pillClosed.maxY == external.frame.maxY - NotchGeometry.pillTopInset)
+        check("pill uses pill dimensions",
+            pillClosed.width == NotchGeometry.pillWidth && pillClosed.height == NotchGeometry.pillHeight)
+
+        let fauxClosed = NotchGeometry.closedFrame(on: external, nonNotchStyle: .fauxNotch)
+        check("faux notch sits flush at top edge", fauxClosed.maxY == external.frame.maxY)
+        check("faux notch adapts height to menu bar", fauxClosed.height == 24)
+    }
+
+    private static func testScreenSelection() {
+        let builtIn = NotchScreenMetrics(
+            displayID: 1, frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+            safeAreaTop: 32, auxiliaryTopLeftWidth: 660, auxiliaryTopRightWidth: 660,
+            menuBarHeight: 37, isBuiltIn: true, isMain: false)
+        let external = NotchScreenMetrics(
+            displayID: 2, frame: CGRect(x: 1512, y: 0, width: 2560, height: 1440),
+            safeAreaTop: 0, auxiliaryTopLeftWidth: 0, auxiliaryTopRightWidth: 0,
+            menuBarHeight: 24, isBuiltIn: false, isMain: true)
+        let screens = [builtIn, external]
+
+        let builtInOnly = NotchGeometry.selectScreens(
+            from: screens, mode: .builtIn, nonNotchStyle: .pill)
+        check("built-in mode picks built-in screen", builtInOnly.map(\.displayID) == [1])
+
+        let mainHidden = NotchGeometry.selectScreens(
+            from: screens, mode: .main, nonNotchStyle: .hidden)
+        check("main mode respects hidden on non-notch screen", mainHidden.isEmpty)
+
+        let mainPill = NotchGeometry.selectScreens(
+            from: screens, mode: .main, nonNotchStyle: .pill)
+        check("main mode includes non-notch when pill enabled", mainPill.map(\.displayID) == [2])
+
+        let allPill = NotchGeometry.selectScreens(
+            from: screens, mode: .all, nonNotchStyle: .pill)
+        check("all mode selects every eligible screen", allPill.map(\.displayID) == [1, 2])
+
+        let allHidden = NotchGeometry.selectScreens(
+            from: screens, mode: .all, nonNotchStyle: .hidden)
+        check("all mode filters out non-notch when hidden", allHidden.map(\.displayID) == [1])
+    }
+
+    // MARK: - Activity Priority & Queueing
+
+    private static func testActivityPriorityAndQueueing() {
+        var queue = NotchActivityQueue()
+        let filter = NotchActivityFilter()
+        let t0 = Date(timeIntervalSinceReferenceDate: 1000)
+
+        let playing = NotchLiveActivity.nowPlaying(title: "Track", artist: "Artist", isPlaying: true)
+        let timer = NotchLiveActivity.timer(
+            id: UUID(), label: "Tea", endDate: t0.addingTimeInterval(120), duration: 120)
+        let awake = NotchLiveActivity.keepAwake(end: nil)
+        let charging = NotchLiveActivity.charging(percentage: 82, isCharged: false)
+
+        check("idle when no activities",
+            queue.presentation(liveActivities: [], isDraggingFiles: false, filter: filter, now: t0) == .idle)
+
+        check("timer outranks now playing and keep awake",
+            queue.presentation(
+                liveActivities: [charging, awake, playing, timer],
+                isDraggingFiles: false, filter: filter, now: t0) == .live(timer))
+
+        var noTimers = filter
+        noTimers.showsTimers = false
+        check("disabling timer toggle promotes now playing",
+            queue.presentation(
+                liveActivities: [charging, awake, playing, timer],
+                isDraggingFiles: false, filter: noTimers, now: t0) == .live(playing))
+
+        check("file drag overrides live activities",
+            queue.presentation(
+                liveActivities: [timer], isDraggingFiles: true, filter: filter, now: t0) == .dragHint)
+
+        // Volume HUD takes precedence over live activities, and rapid updates coalesce.
+        let vol1 = NotchTransientHUD.volume(level: 0.4, isMuted: false)
+        let vol2 = NotchTransientHUD.volume(level: 0.6, isMuted: false)
+        queue.enqueue(vol1, now: t0, filter: filter)
+        check("volume HUD appears",
+            queue.presentation(liveActivities: [playing], isDraggingFiles: false, filter: filter, now: t0)
+                == .transient(vol1))
+
+        let tHalf = t0.addingTimeInterval(0.5)
+        queue.enqueue(vol2, now: tHalf, filter: filter)
+        check("rapid volume update replaces active volume HUD", queue.currentHUD?.hud == vol2)
+        check("coalesced volume does not queue duplicate", queue.pendingHUDs.isEmpty)
+
+        // Higher-priority timerFinished preempts volume; lower-priority volume queues behind timerFinished.
+        let done = NotchTransientHUD.timerFinished(title: "Tea")
+        queue.enqueue(done, now: tHalf, filter: filter)
+        check("timer finished preempts volume", queue.currentHUD?.hud == done)
+
+        queue.enqueue(vol1, now: tHalf.addingTimeInterval(0.5), filter: filter)
+        check("volume queues while timer finished is active", queue.currentHUD?.hud == done)
+        check("volume sits in pending queue", queue.pendingHUDs == [vol1])
+
+        let afterDone = tHalf.addingTimeInterval(done.defaultDuration + 0.1)
+        queue.expire(at: afterDone)
+        check("pending volume promotes when timer finished expires", queue.currentHUD?.hud == vol1)
+
+        var muteHUDFilter = filter
+        muteHUDFilter.showsVolumeHUD = false
+        queue.clear()
+        queue.enqueue(vol1, now: t0, filter: muteHUDFilter)
+        check("disabled HUD toggle drops notification", queue.currentHUD == nil)
+    }
+
+    // MARK: - Now Playing
+
+    private static func testNowPlayingParsingAndInterpolation() {
+        let sep = NotchNowPlayingScript.fieldSeparator
+        let t0 = Date(timeIntervalSinceReferenceDate: 5000)
+
+        let musicRaw = ["playing", "Nights", "Frank Ocean", "Blonde", "307.12", "42.5", ""].joined(separator: sep)
+        let music = NotchNowPlayingScript.parseStatus(musicRaw, player: .music, capturedAt: t0)
+        check("music track parsed", music != nil)
+        check("music duration stays in seconds", music?.duration == 307.12)
+        check("music position parsed", music?.position == 42.5)
+        check("music playing flag parsed", music?.isPlaying == true)
+        check("music artworkURL nil when empty", music?.artworkURL == nil)
+
+        // Spotify reports duration in milliseconds and may use comma decimals in some locales.
+        let spotifyRaw = [
+            "paused", "Reckoner", "Radiohead", "In Rainbows", "290213", "100,5",
+            "https://i.scdn.co/image/abc"
+        ].joined(separator: sep)
+        let spotify = NotchNowPlayingScript.parseStatus(spotifyRaw, player: .spotify, capturedAt: t0)
+        check("spotify track parsed", spotify != nil)
+        check("spotify duration converted from ms to seconds",
+            abs((spotify?.duration ?? 0) - 290.213) < 0.001)
+        check("spotify locale comma position parsed", spotify?.position == 100.5)
+        check("spotify artwork URL preserved", spotify?.artworkURL == "https://i.scdn.co/image/abc")
+
+        if let music, let spotify {
+            check("playing advances interpolated position",
+                abs(music.interpolatedPosition(at: t0.addingTimeInterval(10)) - 52.5) < 0.001)
+            check("paused holds interpolated position",
+                spotify.interpolatedPosition(at: t0.addingTimeInterval(60)) == 100.5)
+            check("preferred track chooses playing over paused",
+                NotchNowPlayingScript.preferredTrack(from: [spotify, music]) == music)
+        }
+
+        check("empty response returns nil",
+            NotchNowPlayingScript.parseStatus("", player: .music, capturedAt: t0) == nil)
+        check("stopped state returns nil",
+            NotchNowPlayingScript.parseStatus(["stopped", "A", "B", "C", "10", "0"].joined(separator: sep),
+                player: .music, capturedAt: t0) == nil)
+        check("formatTime under hour", NotchNowPlayingTrack.formatTime(125) == "2:05")
+        check("formatTime over hour", NotchNowPlayingTrack.formatTime(3661) == "1:01:01")
+        check("seek script uses POSIX decimal",
+            NotchNowPlayingScript.seekScript(for: .spotify, seconds: 12.5)
+                == "tell application \"Spotify\" to set player position to 12.50")
+    }
+
+    // MARK: - Battery
+
+    private static func testBatteryParsingAndTransitions() {
+        let desktop = NotchBatteryParser.parse(nil)
+        check("desktop nil source reports AC without battery", !desktop.hasBattery && desktop.isPluggedIn)
+
+        let discharging = NotchBatteryParser.parse(.init(
+            currentCapacity: 68, maxCapacity: 100, isCharging: false, isCharged: false,
+            powerSourceState: "Battery Power", timeToEmpty: 195, timeToFullCharge: -1))
+        check("discharging battery percentage", discharging.percentage == 68)
+        check("discharging is not plugged in", !discharging.isPluggedIn && !discharging.isCharging)
+        check("discharging reads timeToEmpty", discharging.timeRemainingMinutes == 195)
+
+        let charging = NotchBatteryParser.parse(.init(
+            currentCapacity: 68, maxCapacity: 100, isCharging: true, isCharged: false,
+            powerSourceState: "AC Power", timeToEmpty: -1, timeToFullCharge: 45))
+        check("charging reads timeToFullCharge", charging.timeRemainingMinutes == 45)
+        check("charging symbol includes bolt", charging.symbolName == "battery.100percent.bolt")
+
+        check("initial snapshot is not a connection transition",
+            !NotchBatteryParser.didPowerConnectionChange(from: nil, to: charging))
+        check("unplugged to plugged is a connection transition",
+            NotchBatteryParser.didPowerConnectionChange(from: discharging, to: charging))
+        check("plugged to unplugged is a connection transition",
+            NotchBatteryParser.didPowerConnectionChange(from: charging, to: discharging))
+        check("percentage tick while charging is not a connection transition",
+            !NotchBatteryParser.didPowerConnectionChange(from: charging, to: charging))
+    }
+
+    private static func check(_ name: String, _ condition: Bool) {
+        if condition {
+            print("  ok   \(name)")
+        } else {
+            print("  FAIL \(name)")
+            failures += 1
+        }
+    }
+}
