@@ -244,6 +244,19 @@ enum SettingsFileSchema {
             }
         case .keepAwakeTriggers: return bind(settings, \.keepAwakeTriggers)
         case .keepAwakeCommands: return launcher.commandsBinding(for: key, owner: .keepAwake)
+        case .shelfShakeToSummon: return bind(settings, \.shelfShakeToSummon)
+        case .shelfShakeSensitivity: return bind(settings, \.shelfShakeSensitivity)
+        case .shelfShakeModifier: return bind(settings, \.shelfShakeModifier)
+        case .shelfShowsInMenuBar: return bind(settings, \.shelfShowsInMenuBar)
+        case .shelfAutoCloseWhenEmpty: return bind(settings, \.shelfAutoCloseWhenEmpty)
+        case .shelfDefaultLayout: return bind(settings, \.shelfDefaultLayout)
+        case .shelfInstantActions:
+            return bind(settings, \.shelfInstantActions) { chosen in
+                chosen.allSatisfy { ShelfInstantActionID(rawValue: $0) != nil }
+                    ? ShelfInstantActionID.sanitize(chosen).map(\.rawValue) : nil
+            }
+        case .shelfDefaultResizePreset: return bind(settings, \.shelfDefaultResizePreset)
+        case .shelfCommands: return launcher.commandsBinding(for: key, owner: .shelf)
         }
     }
 
@@ -331,6 +344,10 @@ extension KeepAwakeTrigger: SettingsFileValue {
         return .object(members)
     }
 }
+extension ShelfShakeSensitivity: SettingsFileRawValue {}
+extension ShelfShakeModifier: SettingsFileRawValue {}
+extension ShelfLayoutMode: SettingsFileRawValue {}
+extension ShelfImageResizePreset: SettingsFileRawValue {}
 extension AppAppearance: SettingsFileRawValue {}
 extension IconStyle: SettingsFileRawValue {}
 extension AppLanguage: SettingsFileRawValue {}

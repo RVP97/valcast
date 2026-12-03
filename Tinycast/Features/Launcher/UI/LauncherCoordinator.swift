@@ -335,6 +335,17 @@ final class LauncherCoordinator {
             core.menuBarCoordinator.showAlwaysHidden()
         case .searchMenuBarIcons:
             core.menuBarCoordinator.showSearch()
+        case .newShelf:
+            core.shelfCoordinator.newShelfFromPalette()
+        case .newShelfFromClipboard:
+            core.shelfCoordinator.newShelfFromClipboard()
+        case .newShelfFromFinder:
+            core.shelfCoordinator.newShelfFromFinderSelection()
+        case .showShelves:
+            core.shelfCoordinator.showShelvesScreen()
+        case .closeAllShelves:
+            dismissPalette()
+            core.shelfCoordinator.closeAllShelves()
         }
     }
 

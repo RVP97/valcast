@@ -85,6 +85,8 @@ extension SettingsTab {
                 .keepAwakeFor1Hour, .keepAwakeFor2Hours, .keepAwakeUntil,
                 .keepAwakeWhileDownloading, .toggleKeepAwakeClosedLid, .turnOffKeepAwake
             ]
+        case .shelf:
+            [.newShelf, .newShelfFromClipboard, .newShelfFromFinder, .showShelves, .closeAllShelves]
         default: []
         }
     }

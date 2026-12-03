@@ -289,6 +289,9 @@ final class AppCore {
         settings: settings, appIndex: appIndex, core: self)
     @ObservationIgnored private(set) lazy var menuBarCoordinator = MenuBarCoordinator(
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var shelfCoordinator = ShelfCoordinator(
+        store: ShelfStore(), settings: settings, appIndex: appIndex,
+        paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -413,6 +416,7 @@ final class AppCore {
             notchCoordinator.applyEnabled()
             menuBarCoordinator.applyEnabled()
             keepAwakeCoordinator.start()
+            shelfCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -977,6 +981,14 @@ final class AppCore {
                 }
             })
         track({ _ = $0.keepAwakeEnabled }, reproject: { $0.keepAwakeCoordinator.applyEnabled() })
+        track({ _ = $0.shelfEnabled }, reproject: { $0.shelfCoordinator.applyEnabled() })
+        track({ _ = $0.shelfShowsInMenuBar }, reproject: { $0.shelfCoordinator.applyMenuBarItem() })
+        track(
+            {
+                _ = $0.shelfShakeToSummon
+                _ = $0.shelfShakeSensitivity
+                _ = $0.shelfShakeModifier
+            }, reproject: { $0.shelfCoordinator.applyShakeMonitor() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

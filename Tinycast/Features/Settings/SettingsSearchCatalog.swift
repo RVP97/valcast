@@ -110,7 +110,7 @@ enum SettingsSearchCatalog {
         + appleShortcuts + scriptCommands + fallbacks + clipboard + snippets + fileSearch
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
-        + contacts + notch + menuBar + keepAwake
+        + contacts + notch + menuBar + keepAwake + shelf
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -668,6 +668,42 @@ enum SettingsSearchCatalog {
         .init(
             group: .contactsCommands, "Commands",
             keywords: ["shortcut", "hotkey", "launcher"])
+    ]
+
+    private static let shelf: [SettingsSearchEntry] = [
+        .init(
+            pane: .shelf,
+            keywords: ["dropover", "drag", "drop", "floating", "shake", "airdrop", "zip"]),
+        .init(
+            .shelfShelf, "Enable Shelf",
+            keywords: ["dropover", "floating", "drag", "drop"]),
+        .init(
+            .shelfActivation, "Shake Cursor to Summon",
+            keywords: ["shake", "mouse", "gesture", "drag"]),
+        .init(
+            .shelfActivation, "Shake Sensitivity",
+            keywords: ["shake", "low", "medium", "high"]),
+        .init(
+            .shelfActivation, "Required Modifier",
+            keywords: ["shift", "option", "control", "command", "key"]),
+        .init(
+            .shelfActivation, "Show in Menu Bar",
+            keywords: ["menubar", "status", "icon"]),
+        .init(
+            .shelfBehavior, "Auto-Close When Emptied",
+            keywords: ["close", "empty", "drag out"]),
+        .init(
+            .shelfBehavior, "Default View",
+            keywords: ["list", "grid", "layout"]),
+        .init(
+            .shelfBehavior, "Default Resize Preset",
+            keywords: ["resize", "image", "pixels", "scale"]),
+        .init(
+            group: .shelfInstantActions, "Instant Actions",
+            keywords: ["airdrop", "zip", "copy", "move", "resize", "convert", "ocr", "pdf", "icloud"]),
+        .init(
+            group: .shelfCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "launcher", "clipboard", "finder"])
     ]
 
     private static let colorPicker: [SettingsSearchEntry] = [

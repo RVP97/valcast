@@ -44,7 +44,7 @@ enum SyncSettingScope {
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
             .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
-            .menuBarCommands, .keepAwakeCommands:
+            .menuBarCommands, .keepAwakeCommands, .shelfCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -77,7 +77,10 @@ enum SyncSettingScope {
             .notchShowsBatteryHUD, .notchShowsTimerFinishedHUD,
             .menuBarDisplayMode, .menuBarAlwaysHiddenEnabled,
             .menuBarToggleIcon, .menuBarShowOnHover, .menuBarShowOnClick, .menuBarShowOnScroll,
-            .menuBarAutoRehide, .menuBarRehideDelay:
+            .menuBarAutoRehide, .menuBarRehideDelay,
+            .shelfShakeToSummon, .shelfShakeSensitivity,
+            .shelfShakeModifier, .shelfShowsInMenuBar, .shelfAutoCloseWhenEmpty,
+            .shelfDefaultLayout, .shelfInstantActions, .shelfDefaultResizePreset:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

@@ -155,6 +155,8 @@ struct RootPaletteView: View {
             return ContactsScreen(coordinator: core.contactsCoordinator, query: vm.query)
         case .menuBarItems:
             return MenuBarSearchScreen(coordinator: core.menuBarCoordinator, query: vm.query)
+        case .shelves:
+            return ShelvesScreen(coordinator: core.shelfCoordinator, query: vm.query)
         }
     }
 

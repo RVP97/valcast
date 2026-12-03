@@ -185,4 +185,13 @@ enum AppSettingsKey: String, CaseIterable {
     case menuBarShowOnScroll = "menuBarShowOnScroll"
     case menuBarAutoRehide = "menuBarAutoRehide"
     case menuBarRehideDelay = "menuBarRehideDelay"
+    case shelfEnabled = "shelfEnabled"
+    case shelfShakeToSummon = "shelfShakeToSummon"
+    case shelfShakeSensitivity = "shelfShakeSensitivity"
+    case shelfShakeModifier = "shelfShakeModifier"
+    case shelfShowsInMenuBar = "shelfShowsInMenuBar"
+    case shelfAutoCloseWhenEmpty = "shelfAutoCloseWhenEmpty"
+    case shelfDefaultLayout = "shelfDefaultLayout"
+    case shelfInstantActions = "shelfInstantActions"
+    case shelfDefaultResizePreset = "shelfDefaultResizePreset"
 }

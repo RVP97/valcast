@@ -40,6 +40,7 @@ struct SettingsDetailView: View {
             case .notch: NotchSettingsView()
             case .menuBar: MenuBarSettingsView()
             case .keepAwake: KeepAwakeSettingsView()
+            case .shelf: ShelfSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

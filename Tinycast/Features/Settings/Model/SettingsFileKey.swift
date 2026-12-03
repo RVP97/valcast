@@ -182,6 +182,15 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case keepAwakeClosedLidBatteryThreshold = "keepAwake.closedLidBatteryThreshold"
     case keepAwakeTriggers = "keepAwake.triggers"
     case keepAwakeCommands = "keepAwake.commands"
+    case shelfShakeToSummon = "shelf.shakeToSummon"
+    case shelfShakeSensitivity = "shelf.shakeSensitivity"
+    case shelfShakeModifier = "shelf.shakeModifier"
+    case shelfShowsInMenuBar = "shelf.showsInMenuBar"
+    case shelfAutoCloseWhenEmpty = "shelf.autoCloseWhenEmpty"
+    case shelfDefaultLayout = "shelf.defaultLayout"
+    case shelfInstantActions = "shelf.instantActions"
+    case shelfDefaultResizePreset = "shelf.defaultResizePreset"
+    case shelfCommands = "shelf.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

@@ -49,7 +49,9 @@ enum DeepLinkConsentPolicy {
             .runShellCommand, .switchToPreviousRoom, .tidyCurrentRoom, .quit, .captureText,
             .captureScreenshot, .askAIAboutScreen, .createScriptCommand, .toggleKeepAwake,
             .keepAwakeIndefinitely, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours,
-            .keepAwakeWhileDownloading, .toggleKeepAwakeClosedLid, .turnOffKeepAwake:
+            .keepAwakeWhileDownloading, .toggleKeepAwakeClosedLid, .turnOffKeepAwake,
+            .newShelfFromClipboard, .newShelfFromFinder,
+            .closeAllShelves:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,
@@ -59,7 +61,7 @@ enum DeepLinkConsentPolicy {
             .searchQuicklinks, .importQuicklinks, .exportQuicklinks, .searchSnippets, .createSnippet,
             .exportSettings, .importSettings, .importFromRaycast, .checkForUpdates, .settings, .about,
             .support, .showPerformance, .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses,
-            .freePort, .searchContacts, .openNotch:
+            .freePort, .searchContacts, .openNotch, .newShelf, .showShelves:
             false
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory:
             false

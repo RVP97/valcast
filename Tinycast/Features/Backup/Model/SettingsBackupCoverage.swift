@@ -187,6 +187,24 @@ enum SettingsBackupCoverage {
         AppSettingsKey.keepAwakeTriggers.rawValue:
             "Triggers reference apps, displays and power habits specific to this Mac.",
         AppSettingsKey.timersPlaySound.rawValue: "Utilities preferences stay local until backup supports them.",
+        AppSettingsKey.shelfEnabled.rawValue:
+            "Doubles as consent to monitor global drag gestures; an import must not switch it on.",
+        AppSettingsKey.shelfShakeToSummon.rawValue:
+            "Shelf preferences stay local until backup supports them.",
+        AppSettingsKey.shelfShakeSensitivity.rawValue:
+            "Shelf preferences stay local until backup supports them.",
+        AppSettingsKey.shelfShakeModifier.rawValue:
+            "Shelf preferences stay local until backup supports them.",
+        AppSettingsKey.shelfShowsInMenuBar.rawValue:
+            "Shelf preferences stay local until backup supports them.",
+        AppSettingsKey.shelfAutoCloseWhenEmpty.rawValue:
+            "Shelf preferences stay local until backup supports them.",
+        AppSettingsKey.shelfDefaultLayout.rawValue:
+            "Shelf preferences stay local until backup supports them.",
+        AppSettingsKey.shelfInstantActions.rawValue:
+            "Shelf preferences stay local until backup supports them.",
+        AppSettingsKey.shelfDefaultResizePreset.rawValue:
+            "Shelf preferences stay local until backup supports them.",
         AppSettingsKey.autoJoinMeetings.rawValue:
             "Arms the app to open meeting links unattended; an import must not switch that on.",
         AppSettingsKey.cameraPreview.rawValue:

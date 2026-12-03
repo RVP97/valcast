@@ -114,6 +114,7 @@ every screen but two: the clipboard lands past its pins
 | `.processes`           | `ProcessesScreen`           | `PaletteRowList` (see [processes.md](processes.md))                                                      |
 | `.freePort`            | `FreePortScreen`            | `PaletteRowList` (see [processes.md](processes.md))                                                      |
 | `.contacts`            | `ContactsScreen`            | `PaletteRowList` (see [contacts.md](contacts.md))                                                        |
+| `.shelves`             | `ShelvesScreen`             | `PaletteRowList` (see [shelf.md](shelf.md))                                                              |
 
 **Tab rings the three surfaces a reader opens directly: launcher → AI chat → clipboard → launcher**,
 unless the screen claims it through `tab(at:backwards:)` (native editors and extension forms walk

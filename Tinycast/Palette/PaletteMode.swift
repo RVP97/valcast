@@ -36,6 +36,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case freePort
     case contacts
     case menuBarItems
+    case shelves
 
     var id: String { rawValue }
 
@@ -76,6 +77,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .freePort: return "network"
         case .contacts: return "person.crop.circle.fill"
         case .menuBarItems: return "menubar.arrow.up.rectangle"
+        case .shelves: return "tray.2.fill"
         }
     }
     var placeholder: String {
@@ -115,6 +117,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .freePort: return String(localized: "Type a port number…")
         case .contacts: return String(localized: "Search contacts…")
         case .menuBarItems: return String(localized: "Search menu bar icons…")
+        case .shelves: return String(localized: "Search shelves…")
         }
     }
 }

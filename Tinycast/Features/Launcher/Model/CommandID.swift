@@ -78,6 +78,11 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case toggleHiddenMenuBarItems = "command:toggle-hidden-menu-bar-items"
     case showAlwaysHiddenMenuBarItems = "command:show-always-hidden-menu-bar-items"
     case searchMenuBarIcons = "command:search-menu-bar-icons"
+    case newShelf = "command:new-shelf"
+    case newShelfFromClipboard = "command:new-shelf-from-clipboard"
+    case newShelfFromFinder = "command:new-shelf-from-finder"
+    case showShelves = "command:show-shelves"
+    case closeAllShelves = "command:close-all-shelves"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -183,6 +188,11 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleHiddenMenuBarItems: return "Toggle Hidden Menu Bar Items"
         case .showAlwaysHiddenMenuBarItems: return "Show Always-Hidden Items"
         case .searchMenuBarIcons: return "Search Menu Bar Icons"
+        case .newShelf: return "New Shelf"
+        case .newShelfFromClipboard: return "New Shelf from Clipboard"
+        case .newShelfFromFinder: return "New Shelf from Finder Selection"
+        case .showShelves: return "Shelves"
+        case .closeAllShelves: return "Close All Shelves"
         }
     }
 
@@ -259,6 +269,11 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleHiddenMenuBarItems: return "menubar.arrow.up.rectangle"
         case .showAlwaysHiddenMenuBarItems: return "menubar.dock.rectangle"
         case .searchMenuBarIcons: return "magnifyingglass.circle.fill"
+        case .newShelf: return "tray.and.arrow.down.fill"
+        case .newShelfFromClipboard: return "doc.on.clipboard.fill"
+        case .newShelfFromFinder: return "folder.badge.plus"
+        case .showShelves: return "tray.2.fill"
+        case .closeAllShelves: return "xmark.rectangle.portrait.fill"
         }
     }
 
@@ -298,6 +313,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .openNotch: return .graphite
         case .toggleHiddenMenuBarItems, .showAlwaysHiddenMenuBarItems, .searchMenuBarIcons:
             return .indigo
+        case .newShelf, .newShelfFromClipboard, .newShelfFromFinder, .showShelves, .closeAllShelves:
+            return .blue
         }
     }
 

@@ -53,6 +53,7 @@ targets:
           - Features/Clipboard/Service/ClipboardTextExtractor.swift
           - Features/Clipboard/Service/ClipboardTextHelper.swift
           - Features/ScreenCapture/Helper
+          - Features/Shelf/Helper
           - Features/Dictation/Helper
           - Features/FileSearch/Helper
           - Features/KeepAwake/Helper
@@ -151,6 +152,7 @@ targets:
       - Tinycast/Features/Clipboard/Service/ClipboardTextHelper.swift
       - Tinycast/Features/ScreenCapture/Helper/ScreenCaptureRecognizer.swift
       - Tinycast/Features/ScreenCapture/Model/ScreenCaptureReading.swift
+      - Tinycast/Features/Shelf/Helper/ShelfBackgroundRemover.swift
     configFiles:
       Debug: Config/Tinycast.xcconfig
     settings:
