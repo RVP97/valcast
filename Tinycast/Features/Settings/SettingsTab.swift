@@ -7,7 +7,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         browser, screenCapture
     case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules, mouseScroll, diskUsage,
     bluetooth, systemStats, audio, keystrokeOverlay, idleApps, defaultApps, keyboardClean,
-    windowGestures
+    windowGestures, scratchpadCalc
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -64,6 +64,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .defaultApps: "default-apps"
         case .keyboardClean: "keyboard-clean"
         case .windowGestures: "window-gestures"
+        case .scratchpadCalc: "scratchpad-calc"
         }
     }
 
@@ -114,6 +115,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .defaultApps: return String(localized: "Default Apps")
         case .keyboardClean: return String(localized: "Keyboard Clean")
         case .windowGestures: return String(localized: "Window Gestures")
+        case .scratchpadCalc: return String(localized: "Scratchpad Calc")
         }
     }
 
@@ -164,6 +166,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .defaultApps: return "app.badge.checkmark.fill"
         case .keyboardClean: return "keyboard.fill"
         case .windowGestures: return "hand.draw.fill"
+        case .scratchpadCalc: return "plus.forwardslash.minus"
         }
     }
 
@@ -202,6 +205,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .defaultApps: return .blue
         case .keyboardClean: return .cyan
         case .windowGestures: return .mint
+        case .scratchpadCalc: return .orange
         }
     }
 }
@@ -236,7 +240,8 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
                 .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf,
                 .folderRules, .mouseScroll, .diskUsage, .bluetooth, .systemStats, .audio,
-                .keystrokeOverlay, .idleApps, .defaultApps, .keyboardClean, .windowGestures
+                .keystrokeOverlay, .idleApps, .defaultApps, .keyboardClean, .windowGestures,
+                .scratchpadCalc
             ]
         case .advanced: return [.backup, .about]
         }

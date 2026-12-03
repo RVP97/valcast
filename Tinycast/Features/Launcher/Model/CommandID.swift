@@ -118,6 +118,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case cleanKeyboardAndTrackpad = "command:clean-keyboard-and-trackpad"
     case toggleWindowGestures = "command:toggle-window-gestures"
     case pauseWindowGesturesForFrontmostApp = "command:pause-window-gestures-for-frontmost-app"
+    case scratchpadCalc = "command:scratchpad-calc"
+    case newCalculationSheet = "command:new-calculation-sheet"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -263,6 +265,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .cleanKeyboardAndTrackpad: return "Clean Keyboard & Trackpad"
         case .toggleWindowGestures: return "Toggle Window Gestures"
         case .pauseWindowGesturesForFrontmostApp: return "Pause Window Gestures for Frontmost App"
+        case .scratchpadCalc: return "Calculator Scratchpad"
+        case .newCalculationSheet: return "New Calculation Sheet"
         }
     }
 
@@ -378,6 +382,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .cleanKeyboardAndTrackpad: return "lock.shield.fill"
         case .toggleWindowGestures: return "hand.draw.fill"
         case .pauseWindowGesturesForFrontmostApp: return "pause.circle.fill"
+        case .scratchpadCalc: return "plus.forwardslash.minus"
+        case .newCalculationSheet: return "doc.badge.plus"
         }
     }
 
@@ -443,6 +449,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .cyan
         case .toggleWindowGestures, .pauseWindowGesturesForFrontmostApp:
             return .mint
+        case .scratchpadCalc, .newCalculationSheet:
+            return .orange
         }
     }
 

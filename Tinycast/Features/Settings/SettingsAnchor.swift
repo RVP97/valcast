@@ -252,6 +252,10 @@ extension SettingsAnchor {
     static let windowGesturesFeedback = Self(tab: .windowGestures, title: "Feel & Feedback")
     static let windowGesturesActions = Self(tab: .windowGestures, title: "Gesture Actions")
     static let windowGesturesExceptions = Self(tab: .windowGestures, title: "Excluded Applications")
+    static let scratchpadCalcEnable = Self(tab: .scratchpadCalc, title: "Scratchpad Calc")
+    static let scratchpadCalcCommands = Self(tab: .scratchpadCalc, title: "Commands")
+    static let scratchpadCalcWindow = Self(tab: .scratchpadCalc, title: "Window & Menu Bar")
+    static let scratchpadCalcFormatting = Self(tab: .scratchpadCalc, title: "Calculation & Formatting")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

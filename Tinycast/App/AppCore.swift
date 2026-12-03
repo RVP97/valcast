@@ -318,6 +318,8 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var windowGesturesCoordinator = WindowGesturesCoordinator(
         settings: settings, appIndex: appIndex, windowMover: windowMover,
         spaceSwitcher: spaceSwitcher, core: self)
+    @ObservationIgnored private(set) lazy var scratchpadCalcCoordinator = ScratchpadCalcCoordinator(
+        settings: settings, appIndex: appIndex, currencyRates: currencyRates, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -454,6 +456,7 @@ final class AppCore {
             defaultAppsCoordinator.applyEnabled()
             keyboardCleanCoordinator.applyEnabled()
             windowGesturesCoordinator.applyEnabled()
+            scratchpadCalcCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -811,6 +814,7 @@ final class AppCore {
             if settings.defaultAppsEnabled { defaultAppsCoordinator.prepareForTermination() }
             if settings.keyboardCleanEnabled { keyboardCleanCoordinator.prepareForTermination() }
             if settings.windowGesturesEnabled { windowGesturesCoordinator.prepareForTermination() }
+            if settings.scratchpadCalcEnabled { scratchpadCalcCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1145,6 +1149,24 @@ final class AppCore {
                 _ = $0.windowGesturesMappings
                 _ = $0.windowGesturesExcludedBundleIDs
             }, reproject: { $0.windowGesturesCoordinator.applyConfiguration() })
+            { _ = $0.scratchpadCalcEnabled },
+            reproject: { $0.scratchpadCalcCoordinator.applyEnabled() })
+        track(
+            { _ = $0.scratchpadCalcShowInMenuBar },
+            reproject: { $0.scratchpadCalcCoordinator.applyMenuBarItem() })
+        track(
+            {
+                _ = $0.scratchpadCalcFloatOnTop
+                _ = $0.scratchpadCalcFontSize
+                _ = $0.scratchpadCalcDefaultCurrency
+                _ = $0.scratchpadCalcPrecision
+                _ = $0.scratchpadCalcGroupThousands
+                _ = $0.scratchpadCalcCSSBaseFontSize
+                _ = $0.scratchpadCalcScreenPPI
+            }, reproject: { $0.scratchpadCalcCoordinator.applySettings() })
+        track(
+            { [currencyRates] _ in _ = currencyRates.rates },
+            reproject: { $0.scratchpadCalcCoordinator.applySettings() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

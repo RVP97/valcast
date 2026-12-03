@@ -512,6 +512,24 @@ enum SettingsBackupCoverage {
         AppSettingsKey.windowGesturesMappings.rawValue:
             "Window Gestures preferences stay local until backup supports them.",
         AppSettingsKey.windowGesturesExcludedBundleIDs.rawValue:
-            "Window Gestures preferences stay local until backup supports them."
+            "Window Gestures preferences stay local until backup supports them.",
+        AppSettingsKey.scratchpadCalcEnabled.rawValue:
+            "Calculator Scratchpad is a local opt-in utility on this Mac; a backup must not enable it.",
+        AppSettingsKey.scratchpadCalcShowInMenuBar.rawValue:
+            "Calculator Scratchpad preferences stay local until backup supports them.",
+        AppSettingsKey.scratchpadCalcFloatOnTop.rawValue:
+            "Calculator Scratchpad preferences stay local until backup supports them.",
+        AppSettingsKey.scratchpadCalcFontSize.rawValue:
+            "Calculator Scratchpad preferences stay local until backup supports them.",
+        AppSettingsKey.scratchpadCalcDefaultCurrency.rawValue:
+            "Calculator Scratchpad preferences stay local until backup supports them.",
+        AppSettingsKey.scratchpadCalcPrecision.rawValue:
+            "Calculator Scratchpad preferences stay local until backup supports them.",
+        AppSettingsKey.scratchpadCalcGroupThousands.rawValue:
+            "Calculator Scratchpad preferences stay local until backup supports them.",
+        AppSettingsKey.scratchpadCalcCSSBaseFontSize.rawValue:
+            "Calculator Scratchpad preferences stay local until backup supports them.",
+        AppSettingsKey.scratchpadCalcScreenPPI.rawValue:
+            "Calculator Scratchpad preferences stay local until backup supports them."
     ]
 }

@@ -1604,6 +1604,61 @@ final class AppSettings {
             defaults.set(
                 windowGesturesExcludedBundleIDs,
                 forKey: Key.windowGesturesExcludedBundleIDs.rawValue)
+    var scratchpadCalcEnabled: Bool {
+        didSet {
+            defaults.set(scratchpadCalcEnabled, forKey: Key.scratchpadCalcEnabled.rawValue)
+        }
+    }
+
+    var scratchpadCalcShowInMenuBar: Bool {
+        didSet {
+            defaults.set(
+                scratchpadCalcShowInMenuBar, forKey: Key.scratchpadCalcShowInMenuBar.rawValue)
+        }
+    }
+
+    var scratchpadCalcFloatOnTop: Bool {
+        didSet {
+            defaults.set(scratchpadCalcFloatOnTop, forKey: Key.scratchpadCalcFloatOnTop.rawValue)
+        }
+    }
+
+    var scratchpadCalcFontSize: Double {
+        didSet {
+            defaults.set(scratchpadCalcFontSize, forKey: Key.scratchpadCalcFontSize.rawValue)
+        }
+    }
+
+    var scratchpadCalcDefaultCurrency: String {
+        didSet {
+            defaults.set(
+                scratchpadCalcDefaultCurrency, forKey: Key.scratchpadCalcDefaultCurrency.rawValue)
+        }
+    }
+
+    var scratchpadCalcPrecision: Int {
+        didSet {
+            defaults.set(scratchpadCalcPrecision, forKey: Key.scratchpadCalcPrecision.rawValue)
+        }
+    }
+
+    var scratchpadCalcGroupThousands: Bool {
+        didSet {
+            defaults.set(
+                scratchpadCalcGroupThousands, forKey: Key.scratchpadCalcGroupThousands.rawValue)
+        }
+    }
+
+    var scratchpadCalcCSSBaseFontSize: Double {
+        didSet {
+            defaults.set(
+                scratchpadCalcCSSBaseFontSize, forKey: Key.scratchpadCalcCSSBaseFontSize.rawValue)
+        }
+    }
+
+    var scratchpadCalcScreenPPI: Double {
+        didSet {
+            defaults.set(scratchpadCalcScreenPPI, forKey: Key.scratchpadCalcScreenPPI.rawValue)
         }
     }
 
@@ -1890,6 +1945,15 @@ final class AppSettings {
         case .windowGesturesMappings: adopt(\.windowGesturesMappings, from: stored)
         case .windowGesturesExcludedBundleIDs:
             adopt(\.windowGesturesExcludedBundleIDs, from: stored)
+        case .scratchpadCalcEnabled: adopt(\.scratchpadCalcEnabled, from: stored)
+        case .scratchpadCalcShowInMenuBar: adopt(\.scratchpadCalcShowInMenuBar, from: stored)
+        case .scratchpadCalcFloatOnTop: adopt(\.scratchpadCalcFloatOnTop, from: stored)
+        case .scratchpadCalcFontSize: adopt(\.scratchpadCalcFontSize, from: stored)
+        case .scratchpadCalcDefaultCurrency: adopt(\.scratchpadCalcDefaultCurrency, from: stored)
+        case .scratchpadCalcPrecision: adopt(\.scratchpadCalcPrecision, from: stored)
+        case .scratchpadCalcGroupThousands: adopt(\.scratchpadCalcGroupThousands, from: stored)
+        case .scratchpadCalcCSSBaseFontSize: adopt(\.scratchpadCalcCSSBaseFontSize, from: stored)
+        case .scratchpadCalcScreenPPI: adopt(\.scratchpadCalcScreenPPI, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2536,5 +2600,38 @@ final class AppSettings {
         }
         windowGesturesExcludedBundleIDs = WindowGestureExclusionPolicy.sanitizedBundleIDs(
             defaults.stringArray(forKey: Key.windowGesturesExcludedBundleIDs.rawValue) ?? [])
+        scratchpadCalcEnabled = defaults.bool(forKey: Key.scratchpadCalcEnabled.rawValue)
+        scratchpadCalcShowInMenuBar = defaults.bool(
+            forKey: Key.scratchpadCalcShowInMenuBar.rawValue)
+        scratchpadCalcFloatOnTop =
+            defaults.object(forKey: Key.scratchpadCalcFloatOnTop.rawValue) as? Bool ?? true
+        if let savedFont = defaults.object(forKey: Key.scratchpadCalcFontSize.rawValue) as? Double {
+            scratchpadCalcFontSize = min(max(savedFont, 12), 24)
+        } else {
+            scratchpadCalcFontSize = 15
+        }
+        scratchpadCalcDefaultCurrency =
+            defaults.string(forKey: Key.scratchpadCalcDefaultCurrency.rawValue) ?? "USD"
+        if let savedPrecision = defaults.object(
+            forKey: Key.scratchpadCalcPrecision.rawValue) as? Int
+        {
+            scratchpadCalcPrecision = min(max(savedPrecision, 0), 8)
+        } else {
+            scratchpadCalcPrecision = 4
+        }
+        scratchpadCalcGroupThousands =
+            defaults.object(forKey: Key.scratchpadCalcGroupThousands.rawValue) as? Bool ?? true
+        if let savedBase = defaults.object(
+            forKey: Key.scratchpadCalcCSSBaseFontSize.rawValue) as? Double
+        {
+            scratchpadCalcCSSBaseFontSize = min(max(savedBase, 8), 32)
+        } else {
+            scratchpadCalcCSSBaseFontSize = 16
+        }
+        if let savedPPI = defaults.object(forKey: Key.scratchpadCalcScreenPPI.rawValue) as? Double {
+            scratchpadCalcScreenPPI = min(max(savedPPI, 36), 600)
+        } else {
+            scratchpadCalcScreenPPI = 96
+        }
     }
 }

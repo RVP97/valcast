@@ -437,6 +437,12 @@ final class LauncherCoordinator {
         case .pauseWindowGesturesForFrontmostApp:
             dismissPalette()
             core.windowGesturesCoordinator.toggleFrontmostAppPause()
+        case .scratchpadCalc:
+            dismissPalette()
+            core.scratchpadCalcCoordinator.toggleWindow()
+        case .newCalculationSheet:
+            dismissPalette()
+            core.scratchpadCalcCoordinator.createNewSheet(openWindow: true)
         }
     }
 

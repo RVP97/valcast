@@ -285,6 +285,10 @@ final class SettingsProcessController {
             core.diskUsageCoordinator.showHome()
         case .startKeyboardClean(let lockPointer):
             core.keyboardCleanCoordinator.startCleaning(lockPointer: lockPointer)
+        case .openScratchpadCalc:
+            core.scratchpadCalcCoordinator.showWindow()
+        case .newScratchpadCalcSheet:
+            core.scratchpadCalcCoordinator.createNewSheet(openWindow: true)
         case .resetMenuBarDividers:
             core.menuBarCoordinator.resetDividerPositions()
         case .runFolderRulesAll:

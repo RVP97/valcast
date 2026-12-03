@@ -47,7 +47,7 @@ enum SyncSettingScope {
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
             .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
             .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands, .defaultAppsCommands,
-            .keyboardCleanCommands, .windowGesturesCommands:
+            .keyboardCleanCommands, .windowGesturesCommands, .scratchpadCalcCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -113,7 +113,11 @@ enum SyncSettingScope {
             .windowGesturesDisplaySwipeModifier, .windowGesturesSensitivity,
             .windowGesturesDiagonalsEnabled, .windowGesturesHapticsEnabled,
             .windowGesturesPreviewEnabled, .windowGesturesMappings,
-            .windowGesturesExcludedBundleIDs:
+            .windowGesturesExcludedBundleIDs,
+            .scratchpadCalcShowInMenuBar, .scratchpadCalcFloatOnTop,
+            .scratchpadCalcFontSize, .scratchpadCalcDefaultCurrency,
+            .scratchpadCalcPrecision, .scratchpadCalcGroupThousands,
+            .scratchpadCalcCSSBaseFontSize, .scratchpadCalcScreenPPI:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

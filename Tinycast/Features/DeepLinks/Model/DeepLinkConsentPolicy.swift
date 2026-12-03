@@ -72,7 +72,7 @@ enum DeepLinkConsentPolicy {
             .freePort, .searchContacts, .openNotch, .newShelf, .showShelves, .deduplicateFolder,
             .folderRulesActivity, .diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage,
             .bluetoothDevices, .audioDevices, .switchAudioOutput, .switchAudioInput,
-            .idleAppRules:
+            .idleAppRules, .scratchpadCalc, .newCalculationSheet:
             false
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory:
             false

@@ -52,6 +52,7 @@ struct SettingsDetailView: View {
             case .defaultApps: DefaultAppsSettingsView()
             case .keyboardClean: KeyboardCleanSettingsView()
             case .windowGestures: WindowGesturesSettingsView()
+            case .scratchpadCalc: ScratchpadCalcSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

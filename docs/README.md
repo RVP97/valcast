@@ -66,6 +66,7 @@ open with an `## Invariants` section; read it before changing anything in that a
 [default apps](features/default-apps.md) ·
 [keyboard clean](features/keyboard-clean.md) ·
 [window gestures](features/window-gestures.md) ·
+[scratchpad calc](features/scratchpad-calc.md) ·
 [uninstall](features/uninstall.md) ·
 [backup](features/backup.md) ·
 [settings file](features/settings-file.md) ·

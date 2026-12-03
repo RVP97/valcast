@@ -115,6 +115,8 @@ extension SettingsTab {
             [.cleanKeyboard, .cleanKeyboardAndTrackpad]
         case .windowGestures:
             [.toggleWindowGestures, .pauseWindowGesturesForFrontmostApp]
+        case .scratchpadCalc:
+            [.scratchpadCalc, .newCalculationSheet]
         default: []
         }
     }

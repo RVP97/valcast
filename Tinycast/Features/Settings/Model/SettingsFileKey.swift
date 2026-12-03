@@ -273,6 +273,15 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case windowGesturesMappings = "windowGestures.mappings"
     case windowGesturesExcludedBundleIDs = "windowGestures.excludedApps"
     case windowGesturesCommands = "windowGestures.commands"
+    case scratchpadCalcShowInMenuBar = "scratchpadCalc.showInMenuBar"
+    case scratchpadCalcFloatOnTop = "scratchpadCalc.floatOnTop"
+    case scratchpadCalcFontSize = "scratchpadCalc.fontSize"
+    case scratchpadCalcDefaultCurrency = "scratchpadCalc.defaultCurrency"
+    case scratchpadCalcPrecision = "scratchpadCalc.precision"
+    case scratchpadCalcGroupThousands = "scratchpadCalc.groupThousands"
+    case scratchpadCalcCSSBaseFontSize = "scratchpadCalc.cssBaseFontSize"
+    case scratchpadCalcScreenPPI = "scratchpadCalc.screenPPI"
+    case scratchpadCalcCommands = "scratchpadCalc.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 
