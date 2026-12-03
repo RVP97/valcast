@@ -302,6 +302,8 @@ final class LauncherCoordinator {
             core.performanceCoordinator.show()
         case .toggleKeepAwake:
             core.keepAwakeCoordinator.toggle()
+        case .keepAwakeIndefinitely:
+            core.keepAwakeCoordinator.keepAwake(until: nil)
         case .keepAwakeFor15Minutes:
             core.keepAwakeCoordinator.keepAwake(for: 15 * 60)
         case .keepAwakeFor1Hour:
@@ -310,6 +312,12 @@ final class LauncherCoordinator {
             core.keepAwakeCoordinator.keepAwake(for: 2 * 60 * 60)
         case .keepAwakeUntil:
             core.keepAwakeCoordinator.showOptions()
+        case .keepAwakeWhileDownloading:
+            core.keepAwakeCoordinator.keepAwakeWhileDownloading()
+        case .toggleKeepAwakeClosedLid:
+            core.keepAwakeCoordinator.toggleClosedLidMode()
+        case .turnOffKeepAwake:
+            core.keepAwakeCoordinator.turnOff()
         case .startTimer, .showTimers:
             core.timerCoordinator.show()
         case .searchProcesses:

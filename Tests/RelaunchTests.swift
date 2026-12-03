@@ -170,6 +170,8 @@ final class AppCore {
         record("cleanup-end")
     }
 
+    func stopKeepAwakeForTermination() async {}
+
     func flushNotesForTermination() async {
         record("flush-start")
         try? await Task.sleep(for: .milliseconds(50))

@@ -37,6 +37,7 @@ struct SettingsDetailView: View {
             case .screenCapture: ScreenCaptureSettingsView()
             case .utilities: UtilitiesSettingsView()
             case .contacts: ContactsSettingsView()
+            case .keepAwake: KeepAwakeSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

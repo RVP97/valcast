@@ -74,11 +74,14 @@ extension SettingsTab {
         case .calendar:
             [.joinNextMeeting, .mySchedule, .createEvent, .copyMeetingLink, .openInCalendar]
         case .utilities:
-            [
-                .toggleKeepAwake, .keepAwakeFor15Minutes, .keepAwakeFor1Hour, .keepAwakeFor2Hours,
-                .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses, .freePort
-            ]
+            [.startTimer, .showTimers, .searchProcesses, .freePort]
         case .contacts: [.searchContacts]
+        case .keepAwake:
+            [
+                .toggleKeepAwake, .keepAwakeIndefinitely, .keepAwakeFor15Minutes,
+                .keepAwakeFor1Hour, .keepAwakeFor2Hours, .keepAwakeUntil,
+                .keepAwakeWhileDownloading, .toggleKeepAwakeClosedLid, .turnOffKeepAwake
+            ]
         default: []
         }
     }

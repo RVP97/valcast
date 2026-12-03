@@ -22,7 +22,8 @@ enum SyncSettingScope {
             .quicklinksEnabled, .appleShortcutsEnabled, .aiEnabled, .dictationModel,
             .dictationMicrophone, .fileSearchEnabled, .fileSearchScopes, .notesEnabled,
             .notesFolder, .snippetsFolder, .navigationEnabled, .windowManagementEnabled,
-            .clipboardEnabled, .screenCaptureFolder:
+            .clipboardEnabled, .screenCaptureFolder, .keepAwakeEnabled, .keepAwakeClosedLidDefault,
+            .keepAwakeTriggers:
             nil
         case .showInMenuBar: .showInMenuBar
         case .appearance, .animationsEnabled, .iconStyle: .appearance
@@ -41,7 +42,7 @@ enum SyncSettingScope {
             .dictationShortcut, .fileSearchCommands, .notesCommands, .snippetsCommands,
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
-            .scriptCommandsCommands, .utilitiesCommands, .contactsCommands:
+            .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .keepAwakeCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -62,7 +63,12 @@ enum SyncSettingScope {
             .calendarMenuBarDisplay, .menuBarEvents, .menuBarLinkedEventsOnly,
             .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent, .extensionsShowInLauncher,
             .screenCaptureDetectsCodes, .screenCaptureSavesScreenshots, .keepAwakeMode,
-            .keepAwakeShowsInMenuBar, .timersPlaySound, .browserTabsShowInLauncher,
+            .keepAwakeMenuBarVisibility, .keepAwakeShowsCountdown, .keepAwakeClickAction,
+            .keepAwakeDefaultDuration, .keepAwakePresets, .keepAwakeStartAtLaunch,
+            .keepAwakeNudgeUserActivity, .keepAwakeEndingWarningMinutes,
+            .keepAwakeEndOnLowBattery, .keepAwakeLowBatteryThreshold,
+            .keepAwakeEndOnPowerDisconnect, .keepAwakeEndClosedLidOnLowBattery,
+            .keepAwakeClosedLidBatteryThreshold, .timersPlaySound, .browserTabsShowInLauncher,
             .contactsShowInLauncher:
             .otherSettings
         case .browserApps: nil
