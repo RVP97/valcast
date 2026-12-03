@@ -146,4 +146,13 @@ enum AppSettingsKey: String, CaseIterable {
     case timersPlaySound = "timersPlaySound"
     case contactsEnabled = "contactsEnabled"
     case contactsShowInLauncher = "contactsShowInLauncher"
+    case shelfEnabled = "shelfEnabled"
+    case shelfShakeToSummon = "shelfShakeToSummon"
+    case shelfShakeSensitivity = "shelfShakeSensitivity"
+    case shelfShakeModifier = "shelfShakeModifier"
+    case shelfShowsInMenuBar = "shelfShowsInMenuBar"
+    case shelfAutoCloseWhenEmpty = "shelfAutoCloseWhenEmpty"
+    case shelfDefaultLayout = "shelfDefaultLayout"
+    case shelfInstantActions = "shelfInstantActions"
+    case shelfDefaultResizePreset = "shelfDefaultResizePreset"
 }

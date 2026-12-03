@@ -118,8 +118,7 @@ struct ShelfPanelView: View {
                             .fill(tint)
                             .frame(width: Theme.Size.colorDot, height: Theme.Size.colorDot)
                     } else {
-                        SymbolImage("tray.2.fill")
-                            .font(.caption.weight(.semibold))
+                        SymbolImage(name: "tray.2.fill", size: 12)
                             .foregroundStyle(Theme.Colors.textSecondary)
                     }
                     Text(shelf.displayTitle)
@@ -173,8 +172,7 @@ struct ShelfPanelView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            SymbolImage(symbol)
-                .font(.system(size: 11, weight: .semibold))
+            SymbolImage(name: symbol, size: 11)
                 .foregroundStyle(isActive ? Theme.Colors.brand : Theme.Colors.textSecondary)
                 .frame(width: 22, height: 22)
                 .background(
@@ -229,8 +227,7 @@ struct ShelfPanelView: View {
                 coordinator.openSettings()
             }
         } label: {
-            SymbolImage("ellipsis")
-                .font(.system(size: 11, weight: .semibold))
+            SymbolImage(name: "ellipsis", size: 11)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .frame(width: 22, height: 22)
         }
@@ -269,8 +266,7 @@ struct ShelfPanelView: View {
                             style: StrokeStyle(lineWidth: Theme.Size.dropHintStroke, dash: [Theme.Size.dropHintDash])
                         )
                         .frame(width: 56, height: 56)
-                    SymbolImage("arrow.down.doc")
-                        .font(.system(size: 22, weight: .medium))
+                    SymbolImage(name: "arrow.down.doc", size: 22)
                         .foregroundStyle(
                             windowState.isDragHovering ? Theme.Colors.dropGuideArmed : Theme.Colors.textSecondary
                         )
@@ -374,8 +370,7 @@ struct ShelfPanelView: View {
                 HStack(spacing: Theme.Spacing.xs) {
                     Text("Actions")
                         .font(.caption.weight(.medium))
-                    SymbolImage("chevron.up.chevron.down")
-                        .font(.caption2)
+                    SymbolImage(name: "chevron.up.chevron.down", size: 10)
                 }
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .padding(.horizontal, Theme.Spacing.md)
@@ -396,8 +391,7 @@ struct ShelfPanelView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            SymbolImage(symbol)
-                .font(.system(size: 12, weight: .medium))
+            SymbolImage(name: symbol, size: 12)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .frame(width: Theme.Size.barButtonHeight, height: Theme.Size.barButtonHeight)
                 .background(Theme.Colors.controlSurface, in: Circle())

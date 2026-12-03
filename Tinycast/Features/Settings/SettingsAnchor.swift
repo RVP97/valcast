@@ -140,6 +140,12 @@ extension SettingsAnchor {
     static let contactsContacts = Self(tab: .contacts, title: "Contacts")
     static let contactsCommands = Self(tab: .contacts, title: "Commands")
 
+    static let shelfShelf = Self(tab: .shelf, title: "Shelf")
+    static let shelfActivation = Self(tab: .shelf, title: "Activation")
+    static let shelfBehavior = Self(tab: .shelf, title: "Behavior")
+    static let shelfInstantActions = Self(tab: .shelf, title: "Instant Actions")
+    static let shelfCommands = Self(tab: .shelf, title: "Commands")
+
     static let permissionsAccessibility = Self(tab: .permissions, title: "Accessibility")
     static let permissionsFullDiskAccess = Self(tab: .permissions, title: "Full Disk Access")
     static let permissionsCalendars = Self(tab: .permissions, title: "Calendars")

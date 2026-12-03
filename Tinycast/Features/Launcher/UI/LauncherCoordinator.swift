@@ -318,6 +318,17 @@ final class LauncherCoordinator {
             core.processesCoordinator.showFreePort()
         case .searchContacts:
             core.contactsCoordinator.show()
+        case .newShelf:
+            core.shelfCoordinator.newShelfFromPalette()
+        case .newShelfFromClipboard:
+            core.shelfCoordinator.newShelfFromClipboard()
+        case .newShelfFromFinder:
+            core.shelfCoordinator.newShelfFromFinderSelection()
+        case .showShelves:
+            core.shelfCoordinator.showShelvesScreen()
+        case .closeAllShelves:
+            dismissPalette()
+            core.shelfCoordinator.closeAllShelves()
         }
     }
 

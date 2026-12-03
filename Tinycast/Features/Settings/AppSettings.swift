@@ -798,6 +798,44 @@ final class AppSettings {
         didSet { defaults.set(contactsShowInLauncher, forKey: Key.contactsShowInLauncher.rawValue) }
     }
 
+    var shelfEnabled: Bool {
+        didSet { defaults.set(shelfEnabled, forKey: Key.shelfEnabled.rawValue) }
+    }
+
+    var shelfShakeToSummon: Bool {
+        didSet { defaults.set(shelfShakeToSummon, forKey: Key.shelfShakeToSummon.rawValue) }
+    }
+
+    var shelfShakeSensitivity: ShelfShakeSensitivity {
+        didSet { defaults.set(shelfShakeSensitivity.rawValue, forKey: Key.shelfShakeSensitivity.rawValue) }
+    }
+
+    var shelfShakeModifier: ShelfShakeModifier {
+        didSet { defaults.set(shelfShakeModifier.rawValue, forKey: Key.shelfShakeModifier.rawValue) }
+    }
+
+    var shelfShowsInMenuBar: Bool {
+        didSet { defaults.set(shelfShowsInMenuBar, forKey: Key.shelfShowsInMenuBar.rawValue) }
+    }
+
+    var shelfAutoCloseWhenEmpty: Bool {
+        didSet { defaults.set(shelfAutoCloseWhenEmpty, forKey: Key.shelfAutoCloseWhenEmpty.rawValue) }
+    }
+
+    var shelfDefaultLayout: ShelfLayoutMode {
+        didSet { defaults.set(shelfDefaultLayout.rawValue, forKey: Key.shelfDefaultLayout.rawValue) }
+    }
+
+    var shelfInstantActions: [String] {
+        didSet { defaults.set(shelfInstantActions, forKey: Key.shelfInstantActions.rawValue) }
+    }
+
+    var shelfDefaultResizePreset: ShelfImageResizePreset {
+        didSet {
+            defaults.set(shelfDefaultResizePreset.rawValue, forKey: Key.shelfDefaultResizePreset.rawValue)
+        }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -933,6 +971,15 @@ final class AppSettings {
         case .timersPlaySound: adopt(\.timersPlaySound, from: stored)
         case .contactsEnabled: adopt(\.contactsEnabled, from: stored)
         case .contactsShowInLauncher: adopt(\.contactsShowInLauncher, from: stored)
+        case .shelfEnabled: adopt(\.shelfEnabled, from: stored)
+        case .shelfShakeToSummon: adopt(\.shelfShakeToSummon, from: stored)
+        case .shelfShakeSensitivity: adopt(\.shelfShakeSensitivity, from: stored)
+        case .shelfShakeModifier: adopt(\.shelfShakeModifier, from: stored)
+        case .shelfShowsInMenuBar: adopt(\.shelfShowsInMenuBar, from: stored)
+        case .shelfAutoCloseWhenEmpty: adopt(\.shelfAutoCloseWhenEmpty, from: stored)
+        case .shelfDefaultLayout: adopt(\.shelfDefaultLayout, from: stored)
+        case .shelfInstantActions: adopt(\.shelfInstantActions, from: stored)
+        case .shelfDefaultResizePreset: adopt(\.shelfDefaultResizePreset, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1235,5 +1282,26 @@ final class AppSettings {
         timersPlaySound = defaults.object(forKey: Key.timersPlaySound.rawValue) as? Bool ?? true
         contactsEnabled = defaults.bool(forKey: Key.contactsEnabled.rawValue)
         contactsShowInLauncher = defaults.bool(forKey: Key.contactsShowInLauncher.rawValue)
+        shelfEnabled = defaults.bool(forKey: Key.shelfEnabled.rawValue)
+        shelfShakeToSummon =
+            defaults.object(forKey: Key.shelfShakeToSummon.rawValue) as? Bool ?? true
+        shelfShakeSensitivity =
+            defaults.string(forKey: Key.shelfShakeSensitivity.rawValue)
+            .flatMap(ShelfShakeSensitivity.init(rawValue:)) ?? .medium
+        shelfShakeModifier =
+            defaults.string(forKey: Key.shelfShakeModifier.rawValue)
+            .flatMap(ShelfShakeModifier.init(rawValue:)) ?? .none
+        shelfShowsInMenuBar = defaults.bool(forKey: Key.shelfShowsInMenuBar.rawValue)
+        shelfAutoCloseWhenEmpty =
+            defaults.object(forKey: Key.shelfAutoCloseWhenEmpty.rawValue) as? Bool ?? true
+        shelfDefaultLayout =
+            defaults.string(forKey: Key.shelfDefaultLayout.rawValue)
+            .flatMap(ShelfLayoutMode.init(rawValue:)) ?? .list
+        shelfInstantActions = ShelfInstantActionID.decode(
+            from: defaults.stringArray(forKey: Key.shelfInstantActions.rawValue)
+        ).map(\.rawValue)
+        shelfDefaultResizePreset =
+            defaults.string(forKey: Key.shelfDefaultResizePreset.rawValue)
+            .flatMap(ShelfImageResizePreset.init(rawValue:)) ?? .width1280
     }
 }

@@ -48,7 +48,8 @@ enum DeepLinkConsentPolicy {
             .joinNextMeeting, .copyMeetingLink, .openInCalendar, .captureWindowLayout, .openInBrowser,
             .runShellCommand, .switchToPreviousRoom, .tidyCurrentRoom, .quit, .captureText,
             .captureScreenshot, .askAIAboutScreen, .createScriptCommand, .toggleKeepAwake, .keepAwakeFor15Minutes,
-            .keepAwakeFor1Hour, .keepAwakeFor2Hours:
+            .keepAwakeFor1Hour, .keepAwakeFor2Hours, .newShelfFromClipboard, .newShelfFromFinder,
+            .closeAllShelves:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,
@@ -58,7 +59,7 @@ enum DeepLinkConsentPolicy {
             .searchQuicklinks, .importQuicklinks, .exportQuicklinks, .searchSnippets, .createSnippet,
             .exportSettings, .importSettings, .importFromRaycast, .checkForUpdates, .settings, .about,
             .support, .showPerformance, .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses,
-            .freePort, .searchContacts:
+            .freePort, .searchContacts, .newShelf, .showShelves:
             false
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory:
             false

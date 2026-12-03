@@ -70,6 +70,11 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case searchProcesses = "command:search-processes"
     case freePort = "command:free-port"
     case searchContacts = "command:search-contacts"
+    case newShelf = "command:new-shelf"
+    case newShelfFromClipboard = "command:new-shelf-from-clipboard"
+    case newShelfFromFinder = "command:new-shelf-from-finder"
+    case showShelves = "command:show-shelves"
+    case closeAllShelves = "command:close-all-shelves"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -167,6 +172,11 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchProcesses: return "Search Processes"
         case .freePort: return "Free Port"
         case .searchContacts: return "Search Contacts"
+        case .newShelf: return "New Shelf"
+        case .newShelfFromClipboard: return "New Shelf from Clipboard"
+        case .newShelfFromFinder: return "New Shelf from Finder Selection"
+        case .showShelves: return "Shelves"
+        case .closeAllShelves: return "Close All Shelves"
         }
     }
 
@@ -235,6 +245,11 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchProcesses: return "cpu.fill"
         case .freePort: return "network"
         case .searchContacts: return "person.crop.circle.fill"
+        case .newShelf: return "tray.and.arrow.down.fill"
+        case .newShelfFromClipboard: return "doc.on.clipboard.fill"
+        case .newShelfFromFinder: return "folder.badge.plus"
+        case .showShelves: return "tray.2.fill"
+        case .closeAllShelves: return "xmark.rectangle.portrait.fill"
         }
     }
 
@@ -270,6 +285,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .orange
         case .searchProcesses, .freePort: return .graphite
         case .searchContacts: return .gray
+        case .newShelf, .newShelfFromClipboard, .newShelfFromFinder, .showShelves, .closeAllShelves:
+            return .blue
         }
     }
 

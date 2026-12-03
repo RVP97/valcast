@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 @Observable
 final class ShelfCoordinator {
-    static let commands: [CommandID] = [
+    static let commands: Set<CommandID> = [
         .newShelf,
         .newShelfFromClipboard,
         .newShelfFromFinder,
@@ -312,7 +312,8 @@ final class ShelfCoordinator {
                         localized: "This shelf still holds items that haven’t been dragged out. You can reopen it anytime from Recently Closed."),
                     symbol: "tray.2.fill",
                     confirmTitle: String(localized: "Close Shelf"),
-                    role: .standard
+                    tone: .neutral,
+                    confirmRole: .standard
                 )
                 guard confirmed else { return }
                 self.closeShelf(id: id, force: true)

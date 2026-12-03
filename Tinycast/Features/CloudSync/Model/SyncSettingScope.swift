@@ -22,7 +22,7 @@ enum SyncSettingScope {
             .quicklinksEnabled, .appleShortcutsEnabled, .aiEnabled, .dictationModel,
             .dictationMicrophone, .fileSearchEnabled, .fileSearchScopes, .notesEnabled,
             .notesFolder, .snippetsFolder, .navigationEnabled, .windowManagementEnabled,
-            .clipboardEnabled, .screenCaptureFolder:
+            .clipboardEnabled, .screenCaptureFolder, .shelfEnabled:
             nil
         case .showInMenuBar: .showInMenuBar
         case .appearance, .animationsEnabled, .iconStyle: .appearance
@@ -41,7 +41,7 @@ enum SyncSettingScope {
             .dictationShortcut, .fileSearchCommands, .notesCommands, .snippetsCommands,
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
-            .scriptCommandsCommands, .utilitiesCommands, .contactsCommands:
+            .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .shelfCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -63,7 +63,9 @@ enum SyncSettingScope {
             .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent, .extensionsShowInLauncher,
             .screenCaptureDetectsCodes, .screenCaptureSavesScreenshots, .keepAwakeMode,
             .keepAwakeShowsInMenuBar, .timersPlaySound, .browserTabsShowInLauncher,
-            .contactsShowInLauncher:
+            .contactsShowInLauncher, .shelfShakeToSummon, .shelfShakeSensitivity,
+            .shelfShakeModifier, .shelfShowsInMenuBar, .shelfAutoCloseWhenEmpty,
+            .shelfDefaultLayout, .shelfInstantActions, .shelfDefaultResizePreset:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

@@ -153,6 +153,8 @@ struct RootPaletteView: View {
             return FreePortScreen(coordinator: core.processesCoordinator, query: vm.query)
         case .contacts:
             return ContactsScreen(coordinator: core.contactsCoordinator, query: vm.query)
+        case .shelves:
+            return ShelvesScreen(coordinator: core.shelfCoordinator, query: vm.query)
         }
     }
 

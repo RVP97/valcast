@@ -32,8 +32,7 @@ struct ShelfThumbnailView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: Theme.Radius.thumbnail, style: .continuous)
                         .fill(Theme.Colors.controlSurface)
-                    SymbolImage(item.symbolName)
-                        .font(.system(size: max(size * 0.42, 13), weight: .medium))
+                    SymbolImage(name: item.symbolName, size: max(size * 0.42, 13))
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
             }
@@ -154,8 +153,7 @@ struct ShelfListRowView: View {
                         .foregroundStyle(Theme.Colors.textTertiary)
                         .lineLimit(1)
                     if item.wasDraggedOut {
-                        SymbolImage("checkmark.circle.fill")
-                            .font(.caption2)
+                        SymbolImage(name: "checkmark.circle.fill", size: 11)
                             .foregroundStyle(Theme.Colors.success)
                     }
                 }
@@ -204,8 +202,7 @@ struct ShelfGridCellView: View {
             ZStack(alignment: .topTrailing) {
                 ShelfThumbnailView(item: item, size: 58)
                 if item.wasDraggedOut {
-                    SymbolImage("checkmark.circle.fill")
-                        .font(.caption2)
+                    SymbolImage(name: "checkmark.circle.fill", size: 11)
                         .foregroundStyle(Theme.Colors.success)
                         .padding(3)
                 }
@@ -254,8 +251,7 @@ struct ShelfInstantActionsBar: View {
             ForEach(actions) { action in
                 let active = hoveredAction == action
                 VStack(spacing: 3) {
-                    SymbolImage(action.systemImage)
-                        .font(.system(size: 13, weight: .semibold))
+                    SymbolImage(name: action.systemImage, size: 13)
                         .foregroundStyle(
                             active
                                 ? .white
@@ -376,8 +372,7 @@ struct ShelfResizeOverlay: View {
                             Text(preset.title)
                                 .foregroundStyle(Theme.Colors.textPrimary)
                             Spacer()
-                            SymbolImage("chevron.right")
-                                .font(.caption)
+                            SymbolImage(name: "chevron.right", size: 11)
                                 .foregroundStyle(Theme.Colors.textTertiary)
                         }
                         .padding(.horizontal, Theme.Spacing.md)

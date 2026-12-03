@@ -499,8 +499,8 @@ nonisolated enum ShelfItemActions {
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         let exit = try process.runObservingExit()
-        try await withTaskCancellationHandler {
-            try await Task.detached(priority: .userInitiated) {
+        await withTaskCancellationHandler {
+            await Task.detached(priority: .userInitiated) {
                 exit.wait()
             }.value
         } onCancel: {

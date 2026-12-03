@@ -57,11 +57,12 @@ final class ShelfQuickLookController: NSObject, QLPreviewPanelDataSource, QLPrev
         }
 
         previewItems.withLock { $0 = previewable }
-        closeObserver = NotificationToken(
-            name: NSWindow.willCloseNotification, object: panel
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: panel, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in self?.previewItems.withLock { $0.removeAll() } }
         }
+        closeObserver = NotificationToken(observer, center: .default)
         panel.hidesOnDeactivate = false
         panel.isFloatingPanel = true
         panel.level = NSWindow.Level(rawValue: max(panel.level.rawValue, NSWindow.Level.floating.rawValue + 1))
