@@ -39,10 +39,20 @@ final class EmojiIndex {
     /// Parallel to `entries`.
     private var foldedEntries: [FoldedEntry] = []
     @ObservationIgnored private var searchMemo = Memo<SearchKey, [EmojiEntry]>()
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
     /// Bumped on each load, so the key above names the catalog it scored.
     private var revision = 0
 
     var isLoaded: Bool { !entries.isEmpty }
+
+    /// Single-flight load so opening the picker parses the catalog on demand instead of at launch.
+    func loadIfNeeded(languages: [String] = [], bundle: Bundle = .main) {
+        guard !isLoaded, loadTask == nil else { return }
+        loadTask = Task {
+            await load(languages: languages, bundle: bundle)
+            loadTask = nil
+        }
+    }
 
     /// `languages` pick which of the bundle's keyword packs join the catalog's English keywords.
     func load(_ raw: String = EmojiData.raw, languages: [String] = [], bundle: Bundle = .main) async {

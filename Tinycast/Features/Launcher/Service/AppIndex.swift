@@ -383,18 +383,22 @@ final class AppIndex {
     @ObservationIgnored private var resultsMemo = Memo<ResultsKey, Results>()
     private var entriesRevision = 0
 
-    private static let systemActionEntries: [AppEntry] = SystemActionCatalog.all
-        .map { command in
-            AppEntry(
-                id: command.entryID, name: command.name,
-                url: URL(string: "tinycast://system-action/" + command.id.rawValue)!,
-                bundleID: nil, kind: .systemAction, alternateTitles: [command.englishName])
-        }
-        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    private static let systemActionEntries: [AppEntry] = AppIndex.named(
+        SystemActionCatalog.all
+            .map { command in
+                AppEntry(
+                    id: command.entryID, name: command.name,
+                    url: URL(string: "tinycast://system-action/" + command.id.rawValue)!,
+                    bundleID: nil, kind: .systemAction, alternateTitles: [command.englishName])
+            }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
 
-    private static let allWindowCommandEntries: [AppEntry] = WindowCommandCatalog.all
-        .map(AppEntry.init)
-        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    private static let allWindowCommandEntries: [AppEntry] = AppIndex.named(
+        WindowCommandCatalog.all
+            .map(AppEntry.init)
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
+
+    private static let catalogCommandEntries: [AppEntry] = AppIndex.named(CommandCatalog.all)
 
     private var discoveredEntries: [AppEntry] = []
     private var customCommandEntries: [AppEntry] = []
@@ -415,6 +419,8 @@ final class AppIndex {
     private var nameCache = BundleNameCache()
     private var paneCache: SettingsPaneScanner.Cache?
     @ObservationIgnored private var activeRefresh: Task<Void, Never>?
+    @ObservationIgnored private var batchDepth = 0
+    @ObservationIgnored private var needsPublish = false
     /// Set when a refresh lands mid-scan, so a scope edit or uninstall is never silently dropped.
     private var refreshPending = false
     private let ranking: LauncherRankingStore
@@ -437,10 +443,23 @@ final class AppIndex {
     }
 
     private var visibleCatalogEntries: [AppEntry] {
-        CommandCatalog.all.filter {
+        Self.catalogCommandEntries.filter {
             guard let command = CommandCatalog.command(for: $0) else { return true }
             return !hiddenCommands.contains(command) && !unlistedCommands.contains(command)
         }
+    }
+
+    /// Collapses a startup or sync burst into one combined index publication.
+    func batchUpdates(_ body: () -> Void) {
+        batchDepth += 1
+        defer {
+            batchDepth -= 1
+            if batchDepth == 0, needsPublish {
+                needsPublish = false
+                publishEntries()
+            }
+        }
+        body()
     }
 
     func isCommandEnabled(_ command: CommandID) -> Bool {
@@ -472,8 +491,9 @@ final class AppIndex {
 
     /// Replaces the command slice without rescanning, so Settings edits land at once.
     func setCustomCommands(_ commands: [CustomCommand]) {
-        let entries = commands.filter { $0.isEnabled && $0.showsInRootSearch }.map(AppEntry.init)
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        let entries = Self.named(
+            commands.filter { $0.isEnabled && $0.showsInRootSearch }.map(AppEntry.init)
+                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
         guard entries != customCommandEntries else { return }
         customCommandEntries = entries
         publishEntries()
@@ -481,7 +501,7 @@ final class AppIndex {
 
     /// Replaces the custom Quick Action slice, which shares its section with the shipped four.
     func setCustomQuickActions(_ actions: [CustomQuickAction]) {
-        let entries = actions.sorted(by: CustomQuickAction.precedes).map(AppEntry.init)
+        let entries = Self.named(actions.sorted(by: CustomQuickAction.precedes).map(AppEntry.init))
         guard entries != customQuickActionEntries else { return }
         customQuickActionEntries = entries
         publishEntries()
@@ -489,11 +509,11 @@ final class AppIndex {
 
     /// Replaces the quicklink slice; a toggle can't split its entries from their section.
     func setQuicklinks(_ quicklinks: [Quicklink]) {
-        let entries =
+        let entries = Self.named(
             quicklinks
-            .filter { $0.isEnabled && $0.showsInRootSearch }
-            .sorted(by: Quicklink.precedes)
-            .map(AppEntry.init)
+                .filter { $0.isEnabled && $0.showsInRootSearch }
+                .sorted(by: Quicklink.precedes)
+                .map(AppEntry.init))
         guard entries != quicklinkEntries else { return }
         quicklinkEntries = entries
         publishEntries()
@@ -501,6 +521,7 @@ final class AppIndex {
 
     /// Discovered from the Shortcuts app, so it arrives already built and sorted.
     func setAppleShortcuts(_ entries: [AppEntry]) {
+        let entries = Self.named(entries)
         guard entries != appleShortcutEntries else { return }
         appleShortcutEntries = entries
         publishEntries()
@@ -508,6 +529,7 @@ final class AppIndex {
 
     /// Events move on their own, so this comes from the store's change hook, not an edit.
     func setMeetings(_ entries: [AppEntry]) {
+        let entries = Self.named(entries)
         guard entries != meetingEntries else { return }
         meetingEntries = entries
         publishEntries()
@@ -515,12 +537,14 @@ final class AppIndex {
 
     /// Read from the user's script folders, so it arrives already built and sorted.
     func setScriptCommands(_ entries: [AppEntry]) {
+        let entries = Self.named(entries)
         guard entries != scriptCommandEntries else { return }
         scriptCommandEntries = entries
         publishEntries()
     }
 
     func setExtensionCommands(_ entries: [AppEntry]) {
+        let entries = Self.named(entries)
         guard entries != extensionEntries else { return }
         extensionEntries = entries
         publishEntries()
@@ -535,7 +559,7 @@ final class AppIndex {
 
     /// Replaces the custom-size slice, which shares its section with the window commands.
     func setCustomWindowSizes(_ sizes: [CustomWindowSize]) {
-        let entries = sizes.sorted(by: CustomWindowSize.precedes).map(AppEntry.init)
+        let entries = Self.named(sizes.sorted(by: CustomWindowSize.precedes).map(AppEntry.init))
         guard entries != customWindowSizeEntries else { return }
         customWindowSizeEntries = entries
         publishEntries()
@@ -543,7 +567,7 @@ final class AppIndex {
 
     /// Replaces the layout slice; a toggle can't split its entries from their section.
     func setWindowLayouts(_ layouts: [WindowLayout]) {
-        let entries = layouts.sorted(by: WindowLayout.precedes).map(AppEntry.init)
+        let entries = Self.named(layouts.sorted(by: WindowLayout.precedes).map(AppEntry.init))
         guard entries != windowLayoutEntries else { return }
         windowLayoutEntries = entries
         publishEntries()
@@ -551,26 +575,26 @@ final class AppIndex {
 
     /// Replaces the room slice, which publishes between the layouts and the window commands.
     func setWindowRooms(_ rooms: [Room]) {
-        let entries = rooms.sorted(by: Room.precedes).map(AppEntry.init)
+        let entries = Self.named(rooms.sorted(by: Room.precedes).map(AppEntry.init))
         guard entries != windowRoomEntries else { return }
         windowRoomEntries = entries
         publishEntries()
     }
 
     func updateSnippets(_ records: [StoredSnippet]) {
-        let entries =
+        let entries = Self.named(
             records
-            .filter { $0.snippet.isEnabled }
-            .map { record in
-                AppEntry(
-                    id: record.entryID,
-                    name: record.snippet.name,
-                    url: record.fileURL,
-                    bundleID: nil,
-                    kind: .snippet,
-                    alternateTitles: [record.snippet.keyword].compactMap { $0 })
-            }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                .filter { $0.snippet.isEnabled }
+                .map { record in
+                    AppEntry(
+                        id: record.entryID,
+                        name: record.snippet.name,
+                        url: record.fileURL,
+                        bundleID: nil,
+                        kind: .snippet,
+                        alternateTitles: [record.snippet.keyword].compactMap { $0 })
+                }
+                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
         guard entries != snippetEntries else { return }
         snippetEntries = entries
         publishEntries()
@@ -657,19 +681,20 @@ final class AppIndex {
             for url in SearchScopes.appBundles(in: scopes) {
                 let path = url.resolvingSymlinksInPath().standardizedFileURL.path
                 guard paths.insert(path).inserted else { continue }
-                let bundle = Bundle(url: url)
-                let bundleID = bundle?.bundleIdentifier
+                let info = Self.readInfoPlist(at: url)
+                let bundleID = info?["CFBundleIdentifier"] as? String
                 let fileName = EntryNaming.strippingAppExtension(url.lastPathComponent)
                 // Finder's rule: LaunchServices ignores a display name the file name contradicts.
                 let names = cache.names(
-                    for: url, base: fileName, developmentRegion: bundle?.developmentLocalization)
+                    for: url, base: fileName,
+                    developmentRegion: info?["CFBundleDevelopmentRegion"] as? String)
                 // Raw: a localized strings file can swap this array for a plain name.
-                let alternates = bundle?.infoDictionary?["CFBundleAlternateNames"] as? [String] ?? []
-                let declared = (bundle?.infoDictionary).flatMap(AppDisplayName.inInfo)
+                let alternates = info?["CFBundleAlternateNames"] as? [String] ?? []
+                let declared = info.flatMap(AppDisplayName.inInfo)
                 var entry = AppEntry(
                     id: path, name: names.first ?? fileName, url: url, bundleID: bundleID,
                     kind: .application,
-                    subtitle: AppDisplayName.named(bundle?.infoDictionary?["CFBundleShortVersionString"]),
+                    subtitle: AppDisplayName.named(info?["CFBundleShortVersionString"]),
                     alternateTitles: Array(names.dropFirst()) + alternates,
                     keywords: declared.map { [$0] } ?? [], iconStamp: FileIconStamp.value(for: url),
                     installedAt: try? url.resourceValues(forKeys: [.addedToDirectoryDateKey])
@@ -716,6 +741,19 @@ final class AppIndex {
         }
     }
 
+    /// Reads Info.plist directly so scanning never pins bundles in CoreFoundation's immortal cache.
+    nonisolated private static func readInfoPlist(at bundleURL: URL) -> [String: Any]? {
+        for relative in ["Contents/Info.plist", "Info.plist"] {
+            let url = bundleURL.appendingPathComponent(relative)
+            guard let data = try? Data(contentsOf: url),
+                let plist = try? PropertyListSerialization.propertyList(from: data, format: nil)
+                    as? [String: Any]
+            else { continue }
+            return plist
+        }
+        return nil
+    }
+
     nonisolated private static func named(_ entries: [AppEntry]) -> [AppEntry] {
         entries.map { entry in
             var entry = entry
@@ -725,16 +763,20 @@ final class AppIndex {
     }
 
     private func publishEntries() {
-        // Each slice arrives in its own display order; the slice order is the section order.
-        let updated =
-            Self.named(meetingEntries) + discoveredEntries
-            + Self.named(
-                extensionEntries + quicklinkEntries + appleShortcutEntries + snippetEntries
-                    + Self.systemActionEntries + windowLayoutEntries + windowRoomEntries
-                    + windowCommandEntries
-                    + customWindowSizeEntries + customCommandEntries + scriptCommandEntries
-                    + quickActionEntries
-                    + commandEntries)
+        if batchDepth > 0 {
+            needsPublish = true
+            return
+        }
+        // Each slice arrives pre-named in its own display order; the slice order is the section order.
+        let slices: [[AppEntry]] = [
+            meetingEntries, discoveredEntries, extensionEntries, quicklinkEntries,
+            appleShortcutEntries, snippetEntries, Self.systemActionEntries, windowLayoutEntries,
+            windowRoomEntries, windowCommandEntries, customWindowSizeEntries, customCommandEntries,
+            scriptCommandEntries, quickActionEntries, commandEntries
+        ]
+        var updated: [AppEntry] = []
+        updated.reserveCapacity(slices.reduce(0) { $0 + $1.count })
+        for slice in slices { updated.append(contentsOf: slice) }
         guard updated != searchEntries else { return }
         searchEntries = updated
         apps = updated.filter(\.isPrimaryInstallation)

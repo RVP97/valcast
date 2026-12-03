@@ -380,87 +380,217 @@ final class AppCore {
                 self?.showMessage(String(localized: "Couldn't save Emoji & Symbols pins"), tone: .danger)
             }
 
-            clipboardCoordinator.applyEnabled()
-            extensions.start(appIndex: appIndex, coordinator: extensionCoordinator)
-            extensionCoordinator.applyEnabled()
-            fileSearchCoordinator.applyEnabled()
-            colorPickerCoordinator.applyEnabled()
-            screenCaptureCoordinator.applyEnabled()
-            windowSwitchCoordinator.applyEnabled()
-            menuSearchCoordinator.applyEnabled()
-            browserCoordinator.applyEnabled()
-            fileSearchCoordinator.applyPolicy()
-            notesCoordinator.applyEnabled()
-            aiChatCoordinator.applyEnabled()
-            planUsageCoordinator.applyEnabled()
-            mcpCoordinator.applyEnabled()
-            customQuickActions.onChange = { [weak self] _ in
-                self?.quickActionCoordinator.applyCustomQuickActionsPresence()
-            }
-            quickActionCoordinator.applyEnabled()
-            customCommands.onChange = { [weak self] _ in
-                self?.customCommandCoordinator.applyCustomCommandsPresence()
-            }
-            customCommandCoordinator.applyCustomCommandsPresence()
-            applyWindowCommandsPresence()
-            customWindowSizes.onChange = { [weak self] _ in
-                self?.customWindowSizeCoordinator.applyCustomWindowSizesPresence()
-            }
-            customWindowSizeCoordinator.applyCustomWindowSizesPresence()
-            windowLayouts.onChange = { [weak self] _ in
-                self?.windowLayoutCoordinator.applyWindowLayoutsPresence()
-            }
-            windowLayoutCoordinator.applyWindowLayoutsPresence()
-            rooms.onChange = { [weak self] _ in self?.roomCoordinator.applyRoomsPresence() }
-            roomCoordinator.applyRoomsPresence()
-            // A crash can leave windows parked off-screen; they come home before anything else.
-            roomCoordinator.recoverParkedWindows()
-            quicklinks.onChange = { [weak self] _ in
-                self?.quicklinkCoordinator.applyQuicklinksPresence()
-            }
-            quicklinkCoordinator.applyQuicklinksPresence()
-            appleShortcutCoordinator.applyPresence()
-            scriptCommandCoordinator.applyPresence()
-            paletteCoordinator.onLauncherShown = { [weak self] in
-                self?.appleShortcutCoordinator.refresh()
-                self?.scriptCommandCoordinator.launcherShown()
-                self?.contactsCoordinator.launcherShown()
-                self?.browserCoordinator.launcherShown()
-            }
-            paletteCoordinator.onScreenOpening = { [weak self] mode in
-                switch mode {
-                case .menuSearch: self?.menuSearchCoordinator.load()
-                case .switchWindows: self?.windowSwitchCoordinator.load()
-                case .rooms, .roomWindows: self?.roomCoordinator.load()
-                case .browserTabs, .browserBookmarks, .browserHistory:
-                    self?.browserCoordinator.load(mode)
-                case .menuBarItems:
-                    self?.menuBarCoordinator.loadSearchItems()
-                default: break
+            appIndex.batchUpdates {
+                var hiddenAtLaunch: Set<CommandID> = []
+                if settings.clipboardEnabled {
+                    clipboardCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.clipboard.ownedCommands)
+                    clipboardStore.close()
+                }
+                extensions.start(appIndex: appIndex, coordinator: extensionCoordinator)
+                extensionCoordinator.applyEnabled()
+                if settings.fileSearchEnabled {
+                    fileSearchCoordinator.applyEnabled()
+                    fileSearchCoordinator.applyPolicy()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.fileSearch.ownedCommands)
+                }
+                if settings.colorPickerEnabled {
+                    colorPickerCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.colorPicker.ownedCommands)
+                }
+                if settings.screenCaptureEnabled {
+                    screenCaptureCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.screenCapture.ownedCommands)
+                }
+                if settings.navigationEnabled {
+                    windowSwitchCoordinator.applyEnabled()
+                    menuSearchCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.navigation.ownedCommands)
+                }
+                if settings.browserEnabled {
+                    browserCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.browser.ownedCommands)
+                }
+                if settings.notesEnabled {
+                    notesCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.notes.ownedCommands)
+                }
+                if settings.aiEnabled {
+                    aiChatCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.ai.ownedCommands)
+                }
+                if settings.aiEnabled, aiSettings.usageMenuBarEnabled {
+                    planUsageCoordinator.applyEnabled()
+                }
+                if settings.aiEnabled, settings.mcpEnabled {
+                    mcpCoordinator.applyEnabled()
+                }
+                customQuickActions.onChange = { [weak self] _ in
+                    self?.quickActionCoordinator.applyCustomQuickActionsPresence()
+                }
+                quickActionCoordinator.applyEnabled()
+                customCommands.onChange = { [weak self] _ in
+                    self?.customCommandCoordinator.applyCustomCommandsPresence()
+                }
+                customCommandCoordinator.applyCustomCommandsPresence()
+                applyWindowCommandsPresence()
+                customWindowSizes.onChange = { [weak self] _ in
+                    self?.customWindowSizeCoordinator.applyCustomWindowSizesPresence()
+                }
+                customWindowSizeCoordinator.applyCustomWindowSizesPresence()
+                windowLayouts.onChange = { [weak self] _ in
+                    self?.windowLayoutCoordinator.applyWindowLayoutsPresence()
+                }
+                windowLayoutCoordinator.applyWindowLayoutsPresence()
+                rooms.onChange = { [weak self] _ in self?.roomCoordinator.applyRoomsPresence() }
+                roomCoordinator.applyRoomsPresence()
+                // A crash can leave windows parked off-screen; they come home before anything else.
+                roomCoordinator.recoverParkedWindows()
+                quicklinks.onChange = { [weak self] _ in
+                    self?.quicklinkCoordinator.applyQuicklinksPresence()
+                }
+                quicklinkCoordinator.applyQuicklinksPresence()
+                if settings.appleShortcutsEnabled { appleShortcutCoordinator.applyPresence() }
+                if settings.scriptCommandsEnabled {
+                    scriptCommandCoordinator.applyPresence()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.scriptCommands.ownedCommands)
+                }
+                paletteCoordinator.onLauncherShown = { [weak self] in
+                    guard let self else { return }
+                    if settings.appleShortcutsEnabled { appleShortcutCoordinator.refresh() }
+                    if settings.scriptCommandsEnabled { scriptCommandCoordinator.launcherShown() }
+                    if settings.contactsEnabled { contactsCoordinator.launcherShown() }
+                    if settings.browserEnabled { browserCoordinator.launcherShown() }
+                }
+                paletteCoordinator.onScreenOpening = { [weak self] mode in
+                    switch mode {
+                    case .emoji:
+                        self?.emojiIndex.loadIfNeeded(languages: SystemLanguages.preferred)
+                    case .menuSearch: self?.menuSearchCoordinator.load()
+                    case .switchWindows: self?.windowSwitchCoordinator.load()
+                    case .rooms, .roomWindows: self?.roomCoordinator.load()
+                    case .browserTabs, .browserBookmarks, .browserHistory:
+                        self?.browserCoordinator.load(mode)
+                    case .menuBarItems:
+                        self?.menuBarCoordinator.loadSearchItems()
+                    default: break
+                    }
+                }
+                updateCoordinator.applyEnabled()
+                if settings.calendarEnabled {
+                    calendarCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.calendar.ownedCommands)
+                }
+                let timersURL = AppPaths.applicationSupport().appendingPathComponent("timers.json")
+                if FileManager.default.fileExists(atPath: timersURL.path) {
+                    timerCoordinator.store.load()
+                }
+                if settings.contactsEnabled {
+                    contactsCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.contacts.ownedCommands)
+                }
+                if settings.notchEnabled {
+                    notchCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.notch.ownedCommands)
+                }
+                if settings.menuBarEnabled {
+                    menuBarCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.menuBar.ownedCommands)
+                }
+                if settings.keepAwakeEnabled
+                    || UserDefaults.standard.bool(forKey: "keepAwake.closedLidOwned")
+                {
+                    keepAwakeCoordinator.start()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.keepAwake.ownedCommands)
+                }
+                if settings.shelfEnabled {
+                    shelfCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.shelf.ownedCommands)
+                }
+                if settings.folderRulesEnabled {
+                    folderRulesCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.folderRules.ownedCommands)
+                }
+                if settings.mouseScrollEnabled {
+                    mouseScrollCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.mouseScroll.ownedCommands)
+                }
+                if settings.diskUsageEnabled {
+                    diskUsageCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.diskUsage.ownedCommands)
+                }
+                if settings.bluetoothEnabled {
+                    bluetoothCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.bluetooth.ownedCommands)
+                }
+                if settings.systemStatsEnabled {
+                    systemStatsCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.systemStats.ownedCommands)
+                }
+                if settings.audioEnabled {
+                    audioCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.audio.ownedCommands)
+                }
+                if settings.keystrokeOverlayEnabled {
+                    keystrokeOverlayCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.keystrokeOverlay.ownedCommands)
+                }
+                if settings.idleAppsEnabled {
+                    idleAppsCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.idleApps.ownedCommands)
+                }
+                if settings.defaultAppsEnabled {
+                    defaultAppsCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.defaultApps.ownedCommands)
+                }
+                if settings.keyboardCleanEnabled {
+                    keyboardCleanCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.keyboardClean.ownedCommands)
+                }
+                if settings.windowGesturesEnabled {
+                    windowGesturesCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.windowGestures.ownedCommands)
+                }
+                if settings.scratchpadCalcEnabled {
+                    scratchpadCalcCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.scratchpadCalc.ownedCommands)
+                }
+                if settings.filePreviewEnabled {
+                    filePreviewCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.filePreview.ownedCommands)
+                }
+                if !hiddenAtLaunch.isEmpty {
+                    appIndex.setCommandsVisible(hiddenAtLaunch, false)
                 }
             }
-            updateCoordinator.applyEnabled()
-            calendarCoordinator.applyEnabled()
-            timerCoordinator.store.load()
-            contactsCoordinator.applyEnabled()
-            notchCoordinator.applyEnabled()
-            menuBarCoordinator.applyEnabled()
-            keepAwakeCoordinator.start()
-            shelfCoordinator.applyEnabled()
-            folderRulesCoordinator.applyEnabled()
-            mouseScrollCoordinator.applyEnabled()
-            diskUsageCoordinator.applyEnabled()
-            bluetoothCoordinator.applyEnabled()
-            systemStatsCoordinator.applyEnabled()
-            audioCoordinator.applyEnabled()
-            keystrokeOverlayCoordinator.applyEnabled()
-            idleAppsCoordinator.applyEnabled()
-            defaultAppsCoordinator.applyEnabled()
-            keyboardCleanCoordinator.applyEnabled()
-            windowGesturesCoordinator.applyEnabled()
-            scratchpadCalcCoordinator.applyEnabled()
-            filePreviewCoordinator.applyEnabled()
-            Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
             updateCoordinator.applyAutomaticChecking()
@@ -802,13 +932,17 @@ final class AppCore {
         windowLayoutCoordinator.prepareForTermination()
         roomCoordinator.prepareForTermination()
         if ProcessRole.current == .main {
-            keepAwakeCoordinator.prepareForTermination()
+            if settings.keepAwakeEnabled
+                || UserDefaults.standard.bool(forKey: "keepAwake.closedLidOwned")
+            {
+                keepAwakeCoordinator.prepareForTermination()
+            }
             timerCoordinator.prepareForTermination()
             if settings.notchEnabled { notchCoordinator.prepareForTermination() }
             if settings.menuBarEnabled { menuBarCoordinator.prepareForTermination() }
-            folderRulesCoordinator.prepareForTermination()
-            mouseScrollCoordinator.prepareForTermination()
-            diskUsageCoordinator.prepareForTermination()
+            if settings.folderRulesEnabled { folderRulesCoordinator.prepareForTermination() }
+            if settings.mouseScrollEnabled { mouseScrollCoordinator.prepareForTermination() }
+            if settings.diskUsageEnabled { diskUsageCoordinator.prepareForTermination() }
             if settings.bluetoothEnabled { bluetoothCoordinator.prepareForTermination() }
             if settings.systemStatsEnabled { systemStatsCoordinator.prepareForTermination() }
             if settings.audioEnabled { audioCoordinator.prepareForTermination() }
@@ -949,7 +1083,12 @@ final class AppCore {
             { _ = $0.clipboardEnabled }, reproject: { $0.clipboardCoordinator.applyEnabled() })
         track(
             { _ = $0.clipboardTextSearchEnabled }, reproject: { $0.applyClipboardTextSearch() })
-        track({ _ = $0.fileSearchEnabled }, reproject: { $0.fileSearchCoordinator.applyEnabled() })
+        track(
+            { _ = $0.fileSearchEnabled },
+            reproject: {
+                $0.fileSearchCoordinator.applyEnabled()
+                if $0.settings.fileSearchEnabled { $0.fileSearchCoordinator.applyPolicy() }
+            })
         track({ _ = $0.colorPickerEnabled }, reproject: { $0.colorPickerCoordinator.applyEnabled() })
         track({ _ = $0.browserEnabled }, reproject: { $0.browserCoordinator.applyEnabled() })
         track(
@@ -1111,7 +1250,7 @@ final class AppCore {
                 _ = $0.audioShowMicMutedBadge
                 _ = $0.audioMicBadgeCorner
                 _ = $0.interfaceSize
-            }, reproject: { $0.audioCoordinator.applySettings() })
+            }, reproject: { if $0.settings.audioEnabled { $0.audioCoordinator.applySettings() } })
         track(
             { _ = $0.keystrokeOverlayEnabled },
             reproject: { $0.keystrokeOverlayCoordinator.applyEnabled() })
@@ -1171,7 +1310,9 @@ final class AppCore {
             }, reproject: { $0.scratchpadCalcCoordinator.applySettings() })
         track(
             { [currencyRates] _ in _ = currencyRates.rates },
-            reproject: { $0.scratchpadCalcCoordinator.applySettings() })
+            reproject: {
+                if $0.settings.scratchpadCalcEnabled { $0.scratchpadCalcCoordinator.applySettings() }
+            })
         track(
             { _ = $0.filePreviewEnabled },
             reproject: { $0.filePreviewCoordinator.applyEnabled() })
