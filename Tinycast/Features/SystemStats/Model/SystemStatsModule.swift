@@ -21,11 +21,11 @@ enum SystemStatsModule: String, CaseIterable, Codable, Hashable, Identifiable, S
 
     var shortLabel: String {
         switch self {
-        case .cpu: String(localized: "CPU")
-        case .memory: String(localized: "RAM")
-        case .network: String(localized: "NET")
-        case .disk: String(localized: "DSK")
-        case .battery: String(localized: "BAT")
+        case .cpu: "CPU"
+        case .memory: "RAM"
+        case .network: "NET"
+        case .disk: "DSK"
+        case .battery: "BAT"
         }
     }
 

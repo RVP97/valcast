@@ -316,7 +316,10 @@ struct SystemStatsTests {
         check("formats menu bar compact rate", SystemStatsFormatting.menuBarRate(12.4 * 1024 * 1024) == "12.4M")
         check("formats uptime with days", SystemStatsFormatting.uptime(90_060) == "1d 1h 1m")
         check("formats time remaining", SystemStatsFormatting.timeRemaining(135) == "2h 15m")
-        check("formats positive and negative watts", SystemStatsFormatting.watts(74.2) == "+74.2 W" && SystemStatsFormatting.watts(-13.8) == "−13.8 W")
+        check(
+            "formats positive and negative watts",
+            SystemStatsFormatting.watts(74.2) == "+74.2 W"
+                && SystemStatsFormatting.watts(-13.8) == "−13.8 W")
 
         print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
