@@ -8,6 +8,7 @@ struct ScratchpadCalcView: View {
 
     @State private var renamingSheetID: UUID?
     @State private var renameDraft = ""
+    @State private var isRatesHovered = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -303,26 +304,33 @@ struct ScratchpadCalcView: View {
         let calculatedCount = coordinator.sheetResult.lines.reduce(0) {
             $0 + ($1.formatted != nil ? 1 : 0)
         }
-        return HStack(spacing: Theme.Spacing.md) {
+        let statusColor: Color = coordinator.hasLiveRates ? Theme.Colors.success : Theme.Colors.warning
+        return HStack(spacing: Theme.Spacing.sm) {
             Text("\(calculatedCount) results")
-                .font(.system(size: 11))
-                .foregroundStyle(Theme.Colors.textTertiary)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(Theme.Colors.textSecondary)
 
             if coordinator.sheetResult.variableCount > 0 {
-                Text("\(coordinator.sheetResult.variableCount) vars")
-                    .font(.system(size: 11))
+                Text(verbatim: "·")
+                    .font(.caption)
                     .foregroundStyle(Theme.Colors.textTertiary)
+                Text("\(coordinator.sheetResult.variableCount) vars")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Theme.Colors.textSecondary)
             }
 
             Spacer()
 
-            Button {
-                coordinator.refreshCurrencyRates()
-            } label: {
-                HStack(spacing: 4) {
-                    Circle()
-                        .fill(coordinator.hasLiveRates ? Color.green : Color.orange)
-                        .frame(width: 6, height: 6)
+            HStack(spacing: Theme.Spacing.sm) {
+                HStack(spacing: 5) {
+                    ZStack {
+                        Circle()
+                            .fill(statusColor.opacity(0.28))
+                            .frame(width: 11, height: 11)
+                        Circle()
+                            .fill(statusColor)
+                            .frame(width: 6.5, height: 6.5)
+                    }
                     Text(
                         coordinator.isRefreshingRates
                             ? String(localized: "Updating rates…")
@@ -330,15 +338,32 @@ struct ScratchpadCalcView: View {
                                 ? String(localized: "Live rates")
                                 : String(localized: "Offline rates"))
                     )
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.Colors.textTertiary)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.Colors.textSecondary)
                 }
+
+                Button {
+                    coordinator.refreshCurrencyRates()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(isRatesHovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                        .symbolEffect(.rotate, options: .repeating, isActive: coordinator.isRefreshingRates)
+                        .frame(width: 20, height: 20)
+                        .background(
+                            isRatesHovered ? Theme.Colors.controlSurface : Color.clear,
+                            in: Circle()
+                        )
+                }
+                .buttonStyle(.plain)
+                .disabled(coordinator.isRefreshingRates)
+                .onHover { isRatesHovered = $0 }
+                .help("Refresh Currency Exchange Rates")
+                .accessibilityLabel(String(localized: "Refresh Currency Exchange Rates"))
             }
-            .buttonStyle(.plain)
-            .help("Refresh Currency Exchange Rates")
         }
-        .padding(.horizontal, Theme.Spacing.md)
-        .frame(height: 28)
+        .padding(.horizontal, Theme.Spacing.xl)
+        .frame(height: 30)
     }
 }
 

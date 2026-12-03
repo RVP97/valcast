@@ -98,39 +98,13 @@ struct DiskUsageHomeView: View {
                 .font(.headline)
                 .foregroundStyle(Theme.Colors.textPrimary)
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 220, maximum: 320), spacing: Theme.Spacing.xl)],
+                columns: [GridItem(.adaptive(minimum: 215, maximum: 320), spacing: Theme.Spacing.xl)],
                 spacing: Theme.Spacing.xl
             ) {
                 ForEach(session.quickLocations) { location in
-                    Button {
+                    DiskQuickLocationCard(location: location) {
                         coordinator.startScan(path: location.path)
-                    } label: {
-                        HStack(spacing: Theme.Spacing.xl) {
-                            IconTile(symbol: location.symbol, tint: location.tint)
-                                .frame(width: 34, height: 34)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(location.title)
-                                    .font(.callout.weight(.semibold))
-                                    .foregroundStyle(Theme.Colors.textPrimary)
-                                Text(location.subtitle)
-                                    .font(.caption)
-                                    .foregroundStyle(Theme.Colors.textSecondary)
-                                    .lineLimit(1)
-                            }
-                            Spacer()
-                            SymbolImage(name: "chevron.right", size: 11)
-                                .foregroundStyle(Theme.Colors.textTertiary)
-                        }
-                        .padding(Theme.Spacing.xl)
-                        .background(
-                            Theme.Colors.cardFill,
-                            in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                                .strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline)
-                        }
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -154,59 +128,128 @@ struct DiskUsageHomeView: View {
     }
 }
 
+private struct DiskQuickLocationCard: View {
+    let location: DiskQuickLocation
+    let onScan: () -> Void
+
+    @State private var isHovered = false
+
+    private var cardShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)
+    }
+
+    var body: some View {
+        Button(action: onScan) {
+            HStack(spacing: Theme.Spacing.xl) {
+                IconTile(symbol: location.symbol, tint: location.tint)
+                    .frame(width: 38, height: 38)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text(location.title)
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                    Text(location.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: Theme.Spacing.xs)
+                SymbolImage(name: "chevron.right", size: 11)
+                    .foregroundStyle(isHovered ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
+                    .offset(x: isHovered ? 2 : 0)
+            }
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.vertical, Theme.Spacing.lg + 2)
+            .background(isHovered ? Theme.Colors.selection : Theme.Colors.cardFill, in: cardShape)
+            .overlay {
+                cardShape.strokeBorder(
+                    isHovered ? Theme.Colors.border : Theme.Colors.cardStroke,
+                    lineWidth: Theme.Size.hairline)
+            }
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(Motion.isEnabled ? .easeOut(duration: 0.14) : nil) {
+                isHovered = hovering
+            }
+        }
+    }
+}
+
 private struct DiskVolumeCard: View {
     let volume: DiskVolumeInfo
     let onScan: () -> Void
+
+    @State private var isHovered = false
+    @State private var isScanHovered = false
+
+    private var cardShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Theme.Radius.menuPanel, style: .continuous)
+    }
+
+    private var usedTint: Color {
+        let total = volume.usedFraction + volume.purgeableFraction
+        if total >= 0.90 { return Theme.Colors.destructive }
+        if total >= 0.78 { return Theme.Colors.warning }
+        return Theme.Colors.primaryAction
+    }
 
     var body: some View {
         HStack(spacing: Theme.Spacing.xl) {
             Image(nsImage: DiskVolumeProvider.icon(forPath: volume.mountPath))
                 .resizable()
                 .scaledToFit()
-                .frame(width: 36, height: 36)
+                .frame(width: 44, height: 44)
+                .shadow(color: Theme.Colors.tooltipShadow, radius: 6, y: 2)
 
             VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
                     Text(volume.name)
-                        .font(.callout.weight(.semibold))
+                        .font(.headline)
                         .foregroundStyle(Theme.Colors.textPrimary)
+                        .lineLimit(1)
                     Text(volume.mountPath)
-                        .font(.caption)
+                        .font(.caption.monospaced())
                         .foregroundStyle(Theme.Colors.textTertiary)
+                        .lineLimit(1)
                     Spacer()
                     Text("\(DiskSizeFormat.bytes(volume.usedBytes)) used of \(DiskSizeFormat.bytes(volume.totalBytes))")
-                        .font(.caption.monospacedDigit())
+                        .font(.caption.weight(.medium).monospacedDigit())
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
 
                 GeometryReader { bar in
                     let usedW = bar.size.width * CGFloat(volume.usedFraction)
                     let purgeW = bar.size.width * CGFloat(volume.purgeableFraction)
-                    HStack(spacing: 1) {
-                        if usedW > 0 {
-                            Rectangle()
-                                .fill(Theme.Colors.primaryAction)
-                                .frame(width: usedW)
-                        }
-                        if purgeW > 0 {
-                            Rectangle()
-                                .fill(Theme.Colors.warning.opacity(0.8))
-                                .frame(width: purgeW)
-                        }
-                        Rectangle()
+                    ZStack(alignment: .leading) {
+                        Capsule()
                             .fill(Theme.Colors.controlSurface)
+                        HStack(spacing: 1.5) {
+                            if usedW > 0 {
+                                Rectangle()
+                                    .fill(usedTint.gradient)
+                                    .frame(width: usedW)
+                            }
+                            if purgeW > 0 {
+                                Rectangle()
+                                    .fill(Theme.Colors.warning.opacity(0.85).gradient)
+                                    .frame(width: purgeW)
+                            }
+                        }
+                        .clipShape(Capsule())
                     }
-                    .clipShape(Capsule())
+                    .overlay {
+                        Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5)
+                    }
                 }
-                .frame(height: 8)
+                .frame(height: 9)
 
                 HStack(spacing: Theme.Spacing.xl) {
                     legendDot(
-                        color: Theme.Colors.primaryAction,
+                        color: usedTint,
                         label: String(localized: "Used \(DiskSizeFormat.bytes(volume.nonPurgeableUsedBytes))"))
                     if volume.purgeableBytes > 0 {
                         legendDot(
-                            color: Theme.Colors.warning.opacity(0.8),
+                            color: Theme.Colors.warning.opacity(0.85),
                             label: String(localized: "Purgeable \(DiskSizeFormat.bytes(volume.purgeableBytes))"))
                     }
                     legendDot(
@@ -215,15 +258,45 @@ private struct DiskVolumeCard: View {
                 }
             }
 
-            Button("Scan") { onScan() }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
+            DiskUsageRingGauge(
+                usedFraction: volume.usedFraction,
+                purgeableFraction: volume.purgeableFraction,
+                usedTint: usedTint)
+
+            Button(action: onScan) {
+                HStack(spacing: Theme.Spacing.sm) {
+                    SymbolImage(name: "chart.pie.fill", size: 12)
+                    Text("Scan")
+                        .font(.callout.weight(.semibold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, Theme.Spacing.xl + 2)
+                .padding(.vertical, Theme.Spacing.md)
+                .background(
+                    (isScanHovered ? Color.accentColor.mix(with: .white, by: 0.12) : Color.accentColor)
+                        .gradient,
+                    in: Capsule()
+                )
+                .overlay {
+                    Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.75)
+                }
+                .shadow(color: Color.accentColor.opacity(isScanHovered ? 0.38 : 0.22), radius: 8, y: 2)
+            }
+            .buttonStyle(.plain)
+            .onHover { isScanHovered = $0 }
         }
-        .padding(Theme.Spacing.xl)
-        .background(Theme.Colors.cardFill, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+        .padding(.horizontal, Theme.Spacing.xl + 4)
+        .padding(.vertical, Theme.Spacing.xl)
+        .background(isHovered ? Theme.Colors.selection.opacity(0.65) : Theme.Colors.cardFill, in: cardShape)
         .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline)
+            cardShape.strokeBorder(
+                isHovered ? Theme.Colors.border : Theme.Colors.cardStroke,
+                lineWidth: Theme.Size.hairline)
+        }
+        .onHover { hovering in
+            withAnimation(Motion.isEnabled ? .easeOut(duration: 0.14) : nil) {
+                isHovered = hovering
+            }
         }
     }
 
@@ -232,9 +305,51 @@ private struct DiskVolumeCard: View {
             Circle()
                 .fill(color)
                 .frame(width: 7, height: 7)
+                .overlay(Circle().strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5))
             Text(label)
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(Theme.Colors.textSecondary)
         }
+    }
+}
+
+private struct DiskUsageRingGauge: View {
+    let usedFraction: Double
+    let purgeableFraction: Double
+    let usedTint: Color
+
+    var body: some View {
+        let clampedUsed = min(1, max(0, usedFraction))
+        let clampedEnd = min(1, clampedUsed + max(0, purgeableFraction))
+        let percent = Int((clampedUsed * 100).rounded())
+
+        ZStack {
+            Circle()
+                .stroke(Theme.Colors.controlSurface, lineWidth: 5.5)
+
+            if purgeableFraction > 0.002 {
+                Circle()
+                    .trim(from: clampedUsed, to: clampedEnd)
+                    .stroke(
+                        Theme.Colors.warning.opacity(0.85),
+                        style: StrokeStyle(lineWidth: 5.5, lineCap: .butt))
+                    .rotationEffect(.degrees(-90))
+            }
+
+            if clampedUsed > 0.002 {
+                Circle()
+                    .trim(from: 0, to: clampedUsed)
+                    .stroke(
+                        usedTint.gradient,
+                        style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+
+            Text(verbatim: "\(percent)%")
+                .font(.caption.weight(.bold).monospacedDigit())
+                .foregroundStyle(Theme.Colors.textPrimary)
+        }
+        .frame(width: 52, height: 52)
+        .accessibilityHidden(true)
     }
 }

@@ -67,7 +67,7 @@ struct MarkdownBlocksView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
             ForEach(blocks) { block in
                 blockView(block)
             }
@@ -78,20 +78,25 @@ struct MarkdownBlocksView: View {
     private func blockView(_ block: PreviewMarkdownBlock) -> some View {
         switch block {
         case .heading(_, let level, let content):
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                 Text(renderInlines(content))
                     .font(headingFont(for: level))
+                    .foregroundStyle(level >= 6 ? .secondary : .primary)
+                    .tracking(level == 1 ? -0.4 : (level == 2 ? -0.2 : 0))
                     .textSelection(.enabled)
                 if level <= 2 {
-                    Divider()
+                    Rectangle()
+                        .fill(Theme.Colors.separator.opacity(level == 1 ? 0.9 : 0.6))
+                        .frame(height: Theme.Size.hairline)
                 }
             }
-            .padding(.top, level == 1 ? Theme.Spacing.xs : Theme.Spacing.sm)
+            .padding(.top, headingTopPadding(for: level))
+            .padding(.bottom, level <= 2 ? Theme.Spacing.xs : 0)
 
         case .paragraph(_, let content):
             Text(renderInlines(content))
                 .font(.body)
-                .lineSpacing(4)
+                .lineSpacing(5)
                 .textSelection(.enabled)
 
         case .codeBlock(_, let language, let code):
@@ -99,46 +104,57 @@ struct MarkdownBlocksView: View {
                 languageTag: language, code: code, isDark: colorScheme == .dark, onCopy: onCopyCode)
 
         case .blockquote(_, let nested):
-            HStack(alignment: .top, spacing: Theme.Spacing.md) {
+            let isDark = colorScheme == .dark
+            HStack(alignment: .top, spacing: Theme.Spacing.xl) {
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.65))
-                    .frame(width: 3)
+                    .fill(Color.accentColor.opacity(isDark ? 0.85 : 0.78))
+                    .frame(width: 3.5)
                 MarkdownBlocksView(blocks: nested, onCopyCode: onCopyCode)
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, Theme.Spacing.xs)
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.vertical, Theme.Spacing.lg)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.barControl, style: .continuous)
+                    .fill(Color.accentColor.opacity(isDark ? 0.08 : 0.055))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.barControl, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(isDark ? 0.16 : 0.12), lineWidth: 0.75)
+            )
 
         case .bulletList(_, let items):
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                 ForEach(items) { item in
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
                         Text(verbatim: "•")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.accentColor.opacity(0.75))
                         Text(renderInlines(item.content))
-                            .lineSpacing(3)
+                            .lineSpacing(4)
                             .textSelection(.enabled)
                     }
                 }
             }
-            .padding(.leading, Theme.Spacing.sm)
+            .padding(.leading, Theme.Spacing.md)
 
         case .numberedList(_, let start, let items):
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { offset, item in
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
                         Text(verbatim: "\(start + offset).")
-                            .font(.body.monospacedDigit())
+                            .font(.body.monospacedDigit().weight(.medium))
                             .foregroundStyle(.secondary)
                         Text(renderInlines(item.content))
-                            .lineSpacing(3)
+                            .lineSpacing(4)
                             .textSelection(.enabled)
                     }
                 }
             }
-            .padding(.leading, Theme.Spacing.sm)
+            .padding(.leading, Theme.Spacing.md)
 
         case .taskList(_, let items):
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                 ForEach(items) { item in
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
                         Image(systemName: item.checked ? "checkmark.square.fill" : "square")
@@ -146,29 +162,42 @@ struct MarkdownBlocksView: View {
                         Text(renderInlines(item.content))
                             .strikethrough(item.checked)
                             .foregroundStyle(item.checked ? .secondary : .primary)
+                            .lineSpacing(4)
                             .textSelection(.enabled)
                     }
                 }
             }
-            .padding(.leading, Theme.Spacing.sm)
+            .padding(.leading, Theme.Spacing.md)
 
         case .table(_, let headers, let alignments, let rows):
             MarkdownTableCard(
-                headers: headers, alignments: alignments, rows: rows, renderInlines: renderInlines)
+                headers: headers, alignments: alignments, rows: rows,
+                isDark: colorScheme == .dark, renderInlines: renderInlines)
 
         case .thematicBreak:
-            Divider()
-                .padding(.vertical, Theme.Spacing.sm)
+            Rectangle()
+                .fill(Theme.Colors.separator)
+                .frame(height: Theme.Size.hairline)
+                .padding(.vertical, Theme.Spacing.md)
         }
     }
 
     private func headingFont(for level: Int) -> Font {
         switch level {
-        case 1: .system(size: 26, weight: .bold)
+        case 1: .system(size: 28, weight: .bold)
         case 2: .system(size: 21, weight: .semibold)
         case 3: .system(size: 17, weight: .semibold)
         case 4: .system(size: 15, weight: .semibold)
         default: .system(size: 13.5, weight: .semibold)
+        }
+    }
+
+    private func headingTopPadding(for level: Int) -> CGFloat {
+        switch level {
+        case 1: Theme.Spacing.md
+        case 2: Theme.Spacing.xl
+        case 3: Theme.Spacing.md
+        default: Theme.Spacing.sm
         }
     }
 
@@ -224,55 +253,90 @@ private struct MarkdownCodeBlockCard: View {
     let isDark: Bool
     let onCopy: (String) -> Void
 
+    @State private var didCopy = false
+    @State private var isCopyHovered = false
+    @State private var copyResetTask: Task<Void, Never>?
+
     var body: some View {
         let lang = CodeLanguage.fromFenceTag(languageTag)
         let highlighted = CodeSyntaxHighlighter.highlight(code, language: lang)
+        let label = languageTag.isEmpty ? lang.displayName : languageTag
 
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(verbatim: languageTag.isEmpty ? lang.displayName : languageTag)
-                    .font(.caption.monospaced().weight(.medium))
-                    .foregroundStyle(.secondary)
+                Text(verbatim: label)
+                    .font(.caption2.monospaced().weight(.semibold))
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .padding(.horizontal, Theme.Spacing.md)
+                    .padding(.vertical, 2.5)
+                    .background(Theme.Colors.controlSurface, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: 0.5))
                 Spacer()
                 Button {
                     onCopy(code)
+                    didCopy = true
+                    copyResetTask?.cancel()
+                    copyResetTask = Task {
+                        try? await Task.sleep(for: .milliseconds(1100))
+                        guard !Task.isCancelled else { return }
+                        didCopy = false
+                    }
                 } label: {
-                    Label("Copy", systemImage: "doc.on.doc")
-                        .font(.caption)
+                    HStack(spacing: Theme.Spacing.xs) {
+                        Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text(didCopy ? String(localized: "Copied") : String(localized: "Copy"))
+                            .font(.caption.weight(.medium))
+                    }
+                    .foregroundStyle(didCopy ? Theme.Colors.success : Theme.Colors.textSecondary)
+                    .padding(.horizontal, Theme.Spacing.md)
+                    .padding(.vertical, 3)
+                    .background(
+                        didCopy
+                            ? Theme.Colors.success.opacity(0.14)
+                            : (isCopyHovered ? Theme.Colors.controlSurface : Color.clear),
+                        in: Capsule()
+                    )
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
+                .onHover { isCopyHovered = $0 }
             }
             .padding(.horizontal, Theme.Spacing.xl)
-            .padding(.vertical, Theme.Spacing.sm)
-            .background(isDark ? Color.white.opacity(0.04) : Color.black.opacity(0.04))
+            .padding(.vertical, Theme.Spacing.md)
+            .background(isDark ? Color.white.opacity(0.045) : Color.black.opacity(0.035))
 
-            Divider()
+            Rectangle()
+                .fill(Theme.Colors.separator.opacity(0.75))
+                .frame(height: Theme.Size.hairline)
 
             ScrollView(.horizontal) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     ForEach(highlighted.lines) { line in
                         Text(
                             SyntaxTheme.attributedString(
                                 text: line.text.isEmpty ? " " : line.text,
                                 runs: line.runs,
-                                isDark: isDark)
+                                isDark: isDark,
+                                fontSize: 12.5)
                         )
                         .font(.system(size: 12.5, design: .monospaced))
                         .textSelection(.enabled)
                     }
                 }
-                .padding(Theme.Spacing.xl)
+                .padding(.horizontal, Theme.Spacing.xl + 2)
+                .padding(.vertical, Theme.Spacing.xl)
             }
         }
         .background(
             RoundedRectangle(cornerRadius: Theme.Radius.codeBlock, style: .continuous)
-                .fill(isDark ? Color.black.opacity(0.28) : Color.black.opacity(0.03))
+                .fill(isDark ? Color.black.opacity(0.32) : Color.black.opacity(0.028))
         )
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.codeBlock, style: .continuous)
                 .strokeBorder(Theme.Colors.cardStroke, lineWidth: 1)
         )
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.codeBlock, style: .continuous))
+        .onDisappear { copyResetTask?.cancel() }
     }
 }
 
@@ -280,6 +344,7 @@ private struct MarkdownTableCard: View {
     let headers: [[PreviewMarkdownInline]]
     let alignments: [PreviewMarkdownTableAlignment]
     let rows: [[[PreviewMarkdownInline]]]
+    let isDark: Bool
     let renderInlines: ([PreviewMarkdownInline]) -> AttributedString
 
     var body: some View {
@@ -289,14 +354,17 @@ private struct MarkdownTableCard: View {
                     ForEach(Array(headers.enumerated()), id: \.offset) { col, header in
                         Text(renderInlines(header))
                             .font(.callout.weight(.semibold))
-                            .padding(.horizontal, Theme.Spacing.xl)
-                            .padding(.vertical, Theme.Spacing.md)
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                            .padding(.horizontal, Theme.Spacing.xl + 2)
+                            .padding(.vertical, Theme.Spacing.lg)
                             .frame(maxWidth: .infinity, alignment: alignment(for: col))
                     }
                 }
-                .background(Theme.Colors.cardFill)
+                .background(isDark ? Color.white.opacity(0.075) : Color.black.opacity(0.055))
 
-                Divider()
+                Rectangle()
+                    .fill(Theme.Colors.separator)
+                    .frame(height: Theme.Size.hairline)
 
                 ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
                     GridRow {
@@ -304,13 +372,22 @@ private struct MarkdownTableCard: View {
                             let cell = col < row.count ? row[col] : []
                             Text(renderInlines(cell))
                                 .font(.callout)
-                                .padding(.horizontal, Theme.Spacing.xl)
-                                .padding(.vertical, Theme.Spacing.sm)
+                                .padding(.horizontal, Theme.Spacing.xl + 2)
+                                .padding(.vertical, Theme.Spacing.md)
                                 .frame(maxWidth: .infinity, alignment: alignment(for: col))
                                 .textSelection(.enabled)
                         }
                     }
-                    .background(rowIndex.isMultiple(of: 2) ? Color.clear : Theme.Colors.cardFill.opacity(0.5))
+                    .background(
+                        rowIndex.isMultiple(of: 2)
+                            ? Color.clear
+                            : (isDark ? Color.white.opacity(0.035) : Color.black.opacity(0.025))
+                    )
+                    if rowIndex + 1 < rows.count {
+                        Rectangle()
+                            .fill(Theme.Colors.separator.opacity(0.55))
+                            .frame(height: Theme.Size.hairline)
+                    }
                 }
             }
             .overlay(

@@ -93,18 +93,18 @@ enum DiskVolumeProvider {
                 path: applications, symbol: "square.grid.2x2.fill", tint: .indigo)
         ]
 
-        if fm.fileExists(atPath: derivedData) {
-            items.append(
-                DiskQuickLocation(
-                    id: "derivedData", title: String(localized: "DerivedData"),
-                    subtitle: String(localized: "Xcode build caches and intermediates"),
-                    path: derivedData, symbol: "hammer.fill", tint: .orange))
-        } else if fm.fileExists(atPath: developerRoot) {
+        if fm.fileExists(atPath: developerRoot) {
             items.append(
                 DiskQuickLocation(
                     id: "developer", title: String(localized: "Developer"),
                     subtitle: String(localized: "Xcode caches and simulators"),
                     path: developerRoot, symbol: "hammer.fill", tint: .orange))
+        } else if fm.fileExists(atPath: derivedData) {
+            items.append(
+                DiskQuickLocation(
+                    id: "derivedData", title: String(localized: "DerivedData"),
+                    subtitle: String(localized: "Xcode build caches and intermediates"),
+                    path: derivedData, symbol: "hammer.fill", tint: .orange))
         }
         return items
     }

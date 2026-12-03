@@ -140,32 +140,45 @@ private struct StructuredNodeRow: View {
     let forceExpand: Bool
     let onCopyText: (String, String) -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var isHovered = false
+    @State private var copiedTarget: CopyTarget?
+    @State private var copyResetTask: Task<Void, Never>?
+
+    private enum CopyTarget {
+        case path
+        case value
+    }
+
+    private static let indentStep: CGFloat = 18
 
     private var isExpanded: Bool {
         forceExpand || expandedIDs.contains(node.id)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Theme.Spacing.sm) {
                 if node.isContainer {
                     Button {
                         toggleExpansion()
                     } label: {
                         Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 14)
+                            .font(.system(size: 9.5, weight: .bold))
+                            .foregroundStyle(isHovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                            .frame(width: 14, height: 14)
                     }
                     .buttonStyle(.plain)
                 } else {
-                    Color.clear.frame(width: 14, height: 1)
+                    Circle()
+                        .fill(badgeColor.opacity(0.55))
+                        .frame(width: 4.5, height: 4.5)
+                        .frame(width: 14, height: 14)
                 }
 
                 Text(verbatim: node.key)
                     .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.Colors.textPrimary)
 
                 typeBadge
 
@@ -180,47 +193,50 @@ private struct StructuredNodeRow: View {
 
                 Spacer(minLength: Theme.Spacing.sm)
 
-                if isHovered {
+                if isHovered || copiedTarget != nil {
                     HStack(spacing: Theme.Spacing.xs) {
-                        Button {
-                            onCopyText(node.path, String(localized: "Copied path"))
-                        } label: {
-                            Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
-                                .font(.caption2)
+                        microCopyButton(
+                            target: .path,
+                            symbol: "point.topleft.down.curvedto.point.bottomright.up",
+                            helpText: String(localized: "Copy Path")
+                        ) {
+                            triggerCopy(.path, value: node.path, message: String(localized: "Copied path"))
                         }
-                        .buttonStyle(.borderless)
-                        .help("Copy JSON Path")
 
-                        Button {
-                            onCopyText(node.copyableValue, String(localized: "Copied value"))
-                        } label: {
-                            Image(systemName: "doc.on.doc")
-                                .font(.caption2)
+                        microCopyButton(
+                            target: .value,
+                            symbol: "doc.on.doc",
+                            helpText: String(localized: "Copy Value")
+                        ) {
+                            triggerCopy(.value, value: node.copyableValue, message: String(localized: "Copied value"))
                         }
-                        .buttonStyle(.borderless)
-                        .help("Copy Value")
                     }
-                    .foregroundStyle(.secondary)
                 }
             }
-            .padding(.leading, CGFloat(depth) * 16)
+            .padding(.leading, CGFloat(depth) * Self.indentStep)
             .padding(.horizontal, Theme.Spacing.sm)
-            .padding(.vertical, 3)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.menu, style: .continuous)
-                    .fill(isHovered ? Theme.Colors.rowHover : Color.clear)
-            )
+            .padding(.vertical, 4)
+            .background(alignment: .leading) {
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: Theme.Radius.menu, style: .continuous)
+                        .fill(isHovered ? Theme.Colors.rowHover : Color.clear)
+                    if depth > 0 {
+                        indentGuides
+                    }
+                }
+            }
             .contentShape(Rectangle())
             .onTapGesture {
                 if node.isContainer { toggleExpansion() }
             }
             .onHover { isHovered = $0 }
+            .onDisappear { copyResetTask?.cancel() }
             .contextMenu {
                 Button("Copy Value") {
-                    onCopyText(node.copyableValue, String(localized: "Copied value"))
+                    triggerCopy(.value, value: node.copyableValue, message: String(localized: "Copied value"))
                 }
                 Button("Copy Path") {
-                    onCopyText(node.path, String(localized: "Copied path"))
+                    triggerCopy(.path, value: node.path, message: String(localized: "Copied path"))
                 }
             }
 
@@ -238,6 +254,56 @@ private struct StructuredNodeRow: View {
         }
     }
 
+    private var indentGuides: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<depth, id: \.self) { _ in
+                Rectangle()
+                    .fill(Theme.Colors.separator.opacity(colorScheme == .dark ? 0.65 : 0.55))
+                    .frame(width: Theme.Size.hairline)
+                    .padding(.leading, Theme.Spacing.sm + 6)
+                    .padding(.trailing, Self.indentStep - Theme.Spacing.sm - 7)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func microCopyButton(
+        target: CopyTarget,
+        symbol: String,
+        helpText: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        let isCopied = copiedTarget == target
+        return Button(action: action) {
+            Image(systemName: isCopied ? "checkmark" : symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(isCopied ? Theme.Colors.success : Theme.Colors.textSecondary)
+                .frame(width: 22, height: 18)
+                .background(
+                    isCopied ? Theme.Colors.success.opacity(0.16) : Theme.Colors.controlSurface,
+                    in: Capsule()
+                )
+                .overlay(
+                    Capsule().strokeBorder(
+                        isCopied ? Theme.Colors.success.opacity(0.4) : Theme.Colors.cardStroke,
+                        lineWidth: 0.5)
+                )
+        }
+        .buttonStyle(.plain)
+        .help(helpText)
+    }
+
+    private func triggerCopy(_ target: CopyTarget, value: String, message: String) {
+        onCopyText(value, message)
+        copiedTarget = target
+        copyResetTask?.cancel()
+        copyResetTask = Task {
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled else { return }
+            copiedTarget = nil
+        }
+    }
+
     private func toggleExpansion() {
         if expandedIDs.contains(node.id) {
             expandedIDs.remove(node.id)
@@ -250,11 +316,15 @@ private struct StructuredNodeRow: View {
         Text(verbatim: node.value.typeBadge)
             .font(.system(size: 9.5, weight: .semibold, design: .rounded))
             .foregroundStyle(badgeColor)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1.5)
             .background(
                 Capsule(style: .continuous)
-                    .fill(badgeColor.opacity(0.14))
+                    .fill(badgeColor.opacity(colorScheme == .dark ? 0.16 : 0.12))
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .strokeBorder(badgeColor.opacity(colorScheme == .dark ? 0.32 : 0.24), lineWidth: 0.5)
             )
     }
 
@@ -272,13 +342,26 @@ private struct StructuredNodeRow: View {
     }
 
     private var valueColor: Color {
+        let isDark = colorScheme == .dark
         switch node.value {
-        case .object, .array, .null: .secondary
-        case .string: .primary
-        case .number: .orange
-        case .bool: .pink
-        case .date: .teal
-        case .data: .indigo
+        case .object, .array, .null:
+            return Theme.Colors.textSecondary
+        case .string:
+            return isDark
+                ? Color(red: 0.52, green: 0.88, blue: 0.62)
+                : Color(red: 0.10, green: 0.48, blue: 0.24)
+        case .number:
+            return isDark
+                ? Color(red: 0.94, green: 0.78, blue: 0.42)
+                : Color(red: 0.66, green: 0.42, blue: 0.02)
+        case .bool:
+            return isDark
+                ? Color(red: 0.99, green: 0.44, blue: 0.68)
+                : Color(red: 0.72, green: 0.12, blue: 0.44)
+        case .date:
+            return .teal
+        case .data:
+            return .indigo
         }
     }
 }
