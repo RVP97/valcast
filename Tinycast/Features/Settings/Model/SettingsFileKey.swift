@@ -191,6 +191,7 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case shelfInstantActions = "shelf.instantActions"
     case shelfDefaultResizePreset = "shelf.defaultResizePreset"
     case shelfCommands = "shelf.commands"
+    case folderRulesCommands = "folderRules.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

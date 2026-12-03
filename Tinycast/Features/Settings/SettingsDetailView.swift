@@ -41,6 +41,7 @@ struct SettingsDetailView: View {
             case .menuBar: MenuBarSettingsView()
             case .keepAwake: KeepAwakeSettingsView()
             case .shelf: ShelfSettingsView()
+            case .folderRules: FolderRulesSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

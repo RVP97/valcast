@@ -1038,6 +1038,13 @@ final class AppSettings {
         didSet {
             defaults.set(shelfDefaultResizePreset.rawValue, forKey: Key.shelfDefaultResizePreset.rawValue)
         }
+    /// Consent as well as a switch: no folder is watched or modified while it is off.
+    var folderRulesEnabled: Bool {
+        didSet { defaults.set(folderRulesEnabled, forKey: Key.folderRulesEnabled.rawValue) }
+    }
+
+    var folderRulesPaused: Bool {
+        didSet { defaults.set(folderRulesPaused, forKey: Key.folderRulesPaused.rawValue) }
     }
 
     /// Adopts what another process stored, through each property, so its observers run here too.
@@ -1225,6 +1232,8 @@ final class AppSettings {
         case .shelfDefaultLayout: adopt(\.shelfDefaultLayout, from: stored)
         case .shelfInstantActions: adopt(\.shelfInstantActions, from: stored)
         case .shelfDefaultResizePreset: adopt(\.shelfDefaultResizePreset, from: stored)
+        case .folderRulesEnabled: adopt(\.folderRulesEnabled, from: stored)
+        case .folderRulesPaused: adopt(\.folderRulesPaused, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1640,5 +1649,7 @@ final class AppSettings {
         shelfDefaultResizePreset =
             defaults.string(forKey: Key.shelfDefaultResizePreset.rawValue)
             .flatMap(ShelfImageResizePreset.init(rawValue:)) ?? .width1280
+        folderRulesEnabled = defaults.bool(forKey: Key.folderRulesEnabled.rawValue)
+        folderRulesPaused = defaults.bool(forKey: Key.folderRulesPaused.rawValue)
     }
 }

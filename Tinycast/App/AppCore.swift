@@ -85,6 +85,7 @@ final class AppCore {
     let chatGPTSubscription = ChatGPTSubscriptionManager()
     let installedAI = InstalledAIManager()
     let planUsage = PlanUsageMonitor()
+    let folderRulesStore = FolderRulesStore()
     @ObservationIgnored private var appliedLaunchRevisions: [InstalledAIKind: Int] = [:]
 
     /// Settings' own process only: its line to the main app, which panes read and ask through.
@@ -291,6 +292,8 @@ final class AppCore {
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var shelfCoordinator = ShelfCoordinator(
         store: ShelfStore(), settings: settings, appIndex: appIndex,
+    @ObservationIgnored private(set) lazy var folderRulesCoordinator = FolderRulesCoordinator(
+        store: folderRulesStore, settings: settings, appIndex: appIndex,
         paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
@@ -417,6 +420,7 @@ final class AppCore {
             menuBarCoordinator.applyEnabled()
             keepAwakeCoordinator.start()
             shelfCoordinator.applyEnabled()
+            folderRulesCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -555,6 +559,7 @@ final class AppCore {
         // Before `hotKeys.load` even when off: the prune reads both. docs/features/quicklinks.md
         customQuickActions.load()
         quicklinks.load()
+        folderRulesStore.loadRules()
         hotKeys.displayName = { [weak self] action in self?.hotKeyDisplayName(for: action) }
         hotKeys.dictationEnabled = settings.dictationEnabled
         hotKeys.dictationHoldToTalk = settings.dictationMode == .pushToTalk
@@ -757,6 +762,7 @@ final class AppCore {
             timerCoordinator.prepareForTermination()
             if settings.notchEnabled { notchCoordinator.prepareForTermination() }
             if settings.menuBarEnabled { menuBarCoordinator.prepareForTermination() }
+            folderRulesCoordinator.prepareForTermination()
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -989,6 +995,11 @@ final class AppCore {
                 _ = $0.shelfShakeSensitivity
                 _ = $0.shelfShakeModifier
             }, reproject: { $0.shelfCoordinator.applyShakeMonitor() })
+        track(
+            {
+                _ = $0.folderRulesEnabled
+                _ = $0.folderRulesPaused
+            }, reproject: { $0.folderRulesCoordinator.applyEnabled() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

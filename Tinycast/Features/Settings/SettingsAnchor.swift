@@ -192,6 +192,11 @@ extension SettingsAnchor {
     static let menuBarTriggers = Self(tab: .menuBar, title: "Triggers & Auto-Hide")
     static let menuBarSpacing = Self(tab: .menuBar, title: "Spacing")
     static let menuBarCommands = Self(tab: .menuBar, title: "Commands")
+    static let folderRulesEnable = Self(tab: .folderRules, title: "Folder Rules")
+    static let folderRulesFolders = Self(tab: .folderRules, title: "Watched Folders")
+    static let folderRulesTrash = Self(tab: .folderRules, title: "Trash Management & Safety")
+    static let folderRulesActivity = Self(tab: .folderRules, title: "Recent Activity")
+    static let folderRulesCommands = Self(tab: .folderRules, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

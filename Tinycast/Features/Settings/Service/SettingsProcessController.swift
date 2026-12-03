@@ -283,6 +283,17 @@ final class SettingsProcessController {
             core.onboardingCoordinator.showOnboarding()
         case .resetMenuBarDividers:
             core.menuBarCoordinator.resetDividerPositions()
+        case .runFolderRulesAll:
+            core.folderRulesCoordinator.runAllNow()
+        case .runFolderRules(let id):
+            core.folderRulesCoordinator.runFolderNow(id: id)
+        case .undoFolderRuleActivity(let id):
+            core.folderRulesCoordinator.undoActivity(id: id)
+        case .clearFolderRuleActivity:
+            core.folderRulesCoordinator.clearActivity()
+        case .trashFolderDuplicates(let folderID, let folderPath, let filePaths):
+            core.folderRulesCoordinator.trashDuplicates(
+                folderID: folderID, folderPath: folderPath, filePaths: filePaths)
         }
     }
 

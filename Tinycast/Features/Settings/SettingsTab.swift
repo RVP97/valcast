@@ -5,7 +5,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes, calendar, emoji,
         colorPicker, dictation, ai, quickActions, extensions, permissions, backup, about,
         browser, screenCapture
-    case utilities, contacts, notch, menuBar, keepAwake, shelf
+    case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -51,6 +51,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .menuBar: "menu-bar"
         case .keepAwake: "keep-awake"
         case .shelf: "shelf"
+        case .folderRules: "folder-rules"
         }
     }
 
@@ -90,6 +91,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .menuBar: return String(localized: "Menu Bar")
         case .keepAwake: return String(localized: "Keep Awake")
         case .shelf: return String(localized: "Shelf")
+        case .folderRules: return String(localized: "Folder Rules")
         }
     }
 
@@ -129,6 +131,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .menuBar: return "menubar.arrow.up.rectangle"
         case .keepAwake: return "cup.and.heat.waves.fill"
         case .shelf: return "tray.2.fill"
+        case .folderRules: return "folder.badge.gearshape"
         }
     }
 
@@ -156,6 +159,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .menuBar: return .indigo
         case .keepAwake: return .orange
         case .shelf: return .blue
+        case .folderRules: return .blue
         }
     }
 }
@@ -188,7 +192,8 @@ enum SettingsSection: CaseIterable, Identifiable {
             return [
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
                 .calendar, .emoji, .colorPicker, .screenCapture, .dictation, .ai, .quickActions,
-                .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf
+                .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf,
+                .folderRules
             ]
         case .advanced: return [.backup, .about]
         }

@@ -46,6 +46,11 @@ enum SettingsAction: Codable, Sendable {
     case showSupport
     case showOnboarding
     case resetMenuBarDividers
+    case runFolderRulesAll
+    case runFolderRules(UUID)
+    case undoFolderRuleActivity(UUID)
+    case clearFolderRuleActivity
+    case trashFolderDuplicates(folderID: UUID?, folderPath: String, filePaths: [String])
 
     var presentsWindow: Bool {
         switch self {

@@ -257,6 +257,7 @@ enum SettingsFileSchema {
             }
         case .shelfDefaultResizePreset: return bind(settings, \.shelfDefaultResizePreset)
         case .shelfCommands: return launcher.commandsBinding(for: key, owner: .shelf)
+        case .folderRulesCommands: return launcher.commandsBinding(for: key, owner: .folderRules)
         }
     }
 

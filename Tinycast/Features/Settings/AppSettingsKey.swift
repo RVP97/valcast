@@ -194,4 +194,6 @@ enum AppSettingsKey: String, CaseIterable {
     case shelfDefaultLayout = "shelfDefaultLayout"
     case shelfInstantActions = "shelfInstantActions"
     case shelfDefaultResizePreset = "shelfDefaultResizePreset"
+    case folderRulesEnabled = "folderRulesEnabled"
+    case folderRulesPaused = "folderRulesPaused"
 }

@@ -346,6 +346,14 @@ final class LauncherCoordinator {
         case .closeAllShelves:
             dismissPalette()
             core.shelfCoordinator.closeAllShelves()
+        case .runFolderRulesNow:
+            core.folderRulesCoordinator.runAllNow()
+        case .pauseFolderRules:
+            core.folderRulesCoordinator.togglePaused()
+        case .deduplicateFolder:
+            core.folderRulesCoordinator.showDeduplicate()
+        case .folderRulesActivity:
+            core.folderRulesCoordinator.showActivity()
         }
     }
 

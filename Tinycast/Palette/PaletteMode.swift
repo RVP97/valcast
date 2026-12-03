@@ -37,6 +37,8 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case contacts
     case menuBarItems
     case shelves
+    case folderRulesActivity
+    case folderRulesDedupe
 
     var id: String { rawValue }
 
@@ -78,6 +80,8 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .contacts: return "person.crop.circle.fill"
         case .menuBarItems: return "menubar.arrow.up.rectangle"
         case .shelves: return "tray.2.fill"
+        case .folderRulesActivity: return "clock.arrow.circlepath"
+        case .folderRulesDedupe: return "doc.on.doc.fill"
         }
     }
     var placeholder: String {
@@ -118,6 +122,8 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .contacts: return String(localized: "Search contacts…")
         case .menuBarItems: return String(localized: "Search menu bar icons…")
         case .shelves: return String(localized: "Search shelves…")
+        case .folderRulesActivity: return String(localized: "Search folder rules activity…")
+        case .folderRulesDedupe: return String(localized: "Choose a folder or filter duplicates…")
         }
     }
 }

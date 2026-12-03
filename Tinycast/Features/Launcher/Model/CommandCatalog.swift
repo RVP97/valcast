@@ -87,6 +87,8 @@ extension SettingsTab {
             ]
         case .shelf:
             [.newShelf, .newShelfFromClipboard, .newShelfFromFinder, .showShelves, .closeAllShelves]
+        case .folderRules:
+            [.runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity]
         default: []
         }
     }

@@ -83,6 +83,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case newShelfFromFinder = "command:new-shelf-from-finder"
     case showShelves = "command:show-shelves"
     case closeAllShelves = "command:close-all-shelves"
+    case runFolderRulesNow = "command:run-folder-rules-now"
+    case pauseFolderRules = "command:pause-folder-rules"
+    case deduplicateFolder = "command:deduplicate-folder"
+    case folderRulesActivity = "command:folder-rules-activity"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -193,6 +197,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .newShelfFromFinder: return "New Shelf from Finder Selection"
         case .showShelves: return "Shelves"
         case .closeAllShelves: return "Close All Shelves"
+        case .runFolderRulesNow: return "Run Folder Rules Now"
+        case .pauseFolderRules: return "Pause Folder Rules"
+        case .deduplicateFolder: return "De-duplicate Folder…"
+        case .folderRulesActivity: return "Folder Rules Activity"
         }
     }
 
@@ -274,6 +282,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .newShelfFromFinder: return "folder.badge.plus"
         case .showShelves: return "tray.2.fill"
         case .closeAllShelves: return "xmark.rectangle.portrait.fill"
+        case .runFolderRulesNow: return "play.circle.fill"
+        case .pauseFolderRules: return "pause.circle.fill"
+        case .deduplicateFolder: return "doc.on.doc.fill"
+        case .folderRulesActivity: return "clock.arrow.circlepath"
         }
     }
 
@@ -314,6 +326,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleHiddenMenuBarItems, .showAlwaysHiddenMenuBarItems, .searchMenuBarIcons:
             return .indigo
         case .newShelf, .newShelfFromClipboard, .newShelfFromFinder, .showShelves, .closeAllShelves:
+        case .runFolderRulesNow, .pauseFolderRules, .deduplicateFolder, .folderRulesActivity:
             return .blue
         }
     }

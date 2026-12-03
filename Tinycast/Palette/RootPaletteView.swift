@@ -157,6 +157,12 @@ struct RootPaletteView: View {
             return MenuBarSearchScreen(coordinator: core.menuBarCoordinator, query: vm.query)
         case .shelves:
             return ShelvesScreen(coordinator: core.shelfCoordinator, query: vm.query)
+        case .folderRulesActivity:
+            return FolderRulesActivityScreen(
+                coordinator: core.folderRulesCoordinator, query: vm.query)
+        case .folderRulesDedupe:
+            return FolderRulesDedupeScreen(
+                coordinator: core.folderRulesCoordinator, query: vm.query)
         }
     }
 
