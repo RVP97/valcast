@@ -3,8 +3,11 @@ import SwiftUI
 struct DiskSunburstCanvasView: View {
     @Environment(DiskUsageCoordinator.self) private var coordinator
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var hoverPoint: CGPoint?
+    @State private var zoom: SunburstZoom?
+    @State private var zoomCount = 0
 
     private var session: DiskUsageSession { coordinator.session }
 
@@ -28,72 +31,83 @@ struct DiskSunburstCanvasView: View {
             let hubDiameter = radius * CGFloat(DiskSunburstLayout.defaultInnerRadiusRatio) * 1.88
 
             ZStack(alignment: .topLeading) {
-                Canvas(opaque: false, colorMode: .linear, rendersAsynchronously: false) { context, canvasSize in
-                    let canvasCenter = CGPoint(x: canvasSize.width * 0.5, y: canvasSize.height * 0.5)
-                    let canvasRadius = max(10, min(canvasSize.width, canvasSize.height) * 0.45)
-                    let separator = DiskUsagePalette.separatorStroke(isDark: isDark)
-                    let highlightBevel = DiskUsagePalette.hoverBevelStroke(isDark: isDark)
-                    let highlightSheen = DiskUsagePalette.hoverInnerSheen(isDark: isDark)
-                    var highlightedSlices: [SunburstSlice] = []
+                KeyframeAnimator(initialValue: 1.0, trigger: zoomCount) { progress in
+                    Canvas(opaque: false, colorMode: .linear, rendersAsynchronously: false) { context, canvasSize in
+                        let canvasCenter = CGPoint(x: canvasSize.width * 0.5, y: canvasSize.height * 0.5)
+                        let canvasRadius = max(10, min(canvasSize.width, canvasSize.height) * 0.45)
+                        let separator = DiskUsagePalette.separatorStroke(isDark: isDark)
+                        let highlightBevel = DiskUsagePalette.hoverBevelStroke(isDark: isDark)
+                        let highlightSheen = DiskUsagePalette.hoverInnerSheen(isDark: isDark)
+                        var highlightedSlices: [SunburstSlice] = []
 
-                    for slice in slices {
-                        let isHighlighted = slice.nodeIndex == hoveredIndex || slice.nodeIndex == selectedIndex
-                        if isHighlighted {
-                            highlightedSlices.append(slice)
-                            continue
+                        if let zoom, progress < 1 {
+                            drawZoom(
+                                zoom, progress: progress, slices: slices, in: context,
+                                center: canvasCenter, radius: canvasRadius, isDark: isDark)
+                        } else {
+                            for slice in slices {
+                                let isHighlighted = slice.nodeIndex == hoveredIndex || slice.nodeIndex == selectedIndex
+                                if isHighlighted {
+                                    highlightedSlices.append(slice)
+                                    continue
+                                }
+                                let isDimmed = hoveredIndex != nil
+                                drawSlice(
+                                    slice, in: &context, center: canvasCenter, radius: canvasRadius,
+                                    isDark: isDark, highlighted: false, dimmed: isDimmed,
+                                    separator: separator, bevel: highlightBevel, sheen: highlightSheen)
+                            }
+
+                            // Draw highlighted slices last so their bevel strokes sit cleanly above neighbors.
+                            for slice in highlightedSlices {
+                                drawSlice(
+                                    slice, in: &context, center: canvasCenter, radius: canvasRadius,
+                                    isDark: isDark, highlighted: true, dimmed: false,
+                                    separator: separator, bevel: highlightBevel, sheen: highlightSheen)
+                            }
                         }
-                        let isDimmed = hoveredIndex != nil
-                        drawSlice(
-                            slice, in: &context, center: canvasCenter, radius: canvasRadius,
-                            isDark: isDark, highlighted: false, dimmed: isDimmed,
-                            separator: separator, bevel: highlightBevel, sheen: highlightSheen)
-                    }
 
-                    // Draw highlighted slices last so their bevel strokes sit cleanly above neighbors.
-                    for slice in highlightedSlices {
-                        drawSlice(
-                            slice, in: &context, center: canvasCenter, radius: canvasRadius,
-                            isDark: isDark, highlighted: true, dimmed: false,
-                            separator: separator, bevel: highlightBevel, sheen: highlightSheen)
-                    }
+                        let hubR = canvasRadius * CGFloat(DiskSunburstLayout.defaultInnerRadiusRatio) - 2
+                        if hubR > 4 {
+                            let haloOuterR = hubR + 10
+                            let haloColor = DiskUsagePalette.hubHaloColor(
+                                isDark: isDark, accentColor: hoveredAccent, hoveringHub: hoveringHub)
+                            let haloRect = CGRect(
+                                x: canvasCenter.x - haloOuterR, y: canvasCenter.y - haloOuterR,
+                                width: haloOuterR * 2, height: haloOuterR * 2)
+                            context.fill(
+                                Path(ellipseIn: haloRect),
+                                with: .radialGradient(
+                                    Gradient(stops: [
+                                        .init(color: haloColor, location: 0.0),
+                                        .init(color: haloColor.opacity(0.45), location: 0.55),
+                                        .init(color: .clear, location: 1.0)
+                                    ]),
+                                    center: canvasCenter,
+                                    startRadius: max(1, hubR - 1),
+                                    endRadius: haloOuterR))
 
-                    let hubR = canvasRadius * CGFloat(DiskSunburstLayout.defaultInnerRadiusRatio) - 2
-                    if hubR > 4 {
-                        let haloOuterR = hubR + 10
-                        let haloColor = DiskUsagePalette.hubHaloColor(
-                            isDark: isDark, accentColor: hoveredAccent, hoveringHub: hoveringHub)
-                        let haloRect = CGRect(
-                            x: canvasCenter.x - haloOuterR, y: canvasCenter.y - haloOuterR,
-                            width: haloOuterR * 2, height: haloOuterR * 2)
-                        context.fill(
-                            Path(ellipseIn: haloRect),
-                            with: .radialGradient(
-                                Gradient(stops: [
-                                    .init(color: haloColor, location: 0.0),
-                                    .init(color: haloColor.opacity(0.45), location: 0.55),
-                                    .init(color: .clear, location: 1.0)
-                                ]),
-                                center: canvasCenter,
-                                startRadius: max(1, hubR - 1),
-                                endRadius: haloOuterR))
-
-                        let hubRect = CGRect(
-                            x: canvasCenter.x - hubR, y: canvasCenter.y - hubR,
-                            width: hubR * 2, height: hubR * 2)
-                        let hubPath = Path(ellipseIn: hubRect)
-                        let hubColors = DiskUsagePalette.hubGradientColors(
-                            isDark: isDark, hovering: hoveringHub)
-                        context.fill(
-                            hubPath,
-                            with: .radialGradient(
-                                Gradient(colors: hubColors),
-                                center: CGPoint(x: canvasCenter.x, y: canvasCenter.y - hubR * 0.25),
-                                startRadius: 0,
-                                endRadius: hubR * 1.2))
-                        let rimColor = hoveredAccent?.opacity(isDark ? 0.65 : 0.55)
-                            ?? (hoveringHub ? Color.accentColor.opacity(0.7) : Theme.Colors.border)
-                        context.stroke(hubPath, with: .color(rimColor), lineWidth: hoveredAccent != nil ? 1.5 : 1)
+                            let hubRect = CGRect(
+                                x: canvasCenter.x - hubR, y: canvasCenter.y - hubR,
+                                width: hubR * 2, height: hubR * 2)
+                            let hubPath = Path(ellipseIn: hubRect)
+                            let hubColors = DiskUsagePalette.hubGradientColors(
+                                isDark: isDark, hovering: hoveringHub)
+                            context.fill(
+                                hubPath,
+                                with: .radialGradient(
+                                    Gradient(colors: hubColors),
+                                    center: CGPoint(x: canvasCenter.x, y: canvasCenter.y - hubR * 0.25),
+                                    startRadius: 0,
+                                    endRadius: hubR * 1.2))
+                            let rimColor = hoveredAccent?.opacity(isDark ? 0.65 : 0.55)
+                                ?? (hoveringHub ? Color.accentColor.opacity(0.7) : Theme.Colors.border)
+                            context.stroke(hubPath, with: .color(rimColor), lineWidth: hoveredAccent != nil ? 1.5 : 1)
+                        }
                     }
+                } keyframes: { _ in
+                    MoveKeyframe(0.0)
+                    SpringKeyframe(1.0, duration: Self.zoomDuration, spring: .smooth)
                 }
                 .onContinuousHover(coordinateSpace: .local) { phase in
                     switch phase {
@@ -142,8 +156,59 @@ struct DiskSunburstCanvasView: View {
                 }
             }
         }
+        .onChange(of: session.focusedNodeIndex) { previous, current in
+            beginZoom(from: previous, to: current)
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "Sunburst disk usage chart"))
+    }
+
+    private static let zoomDuration: TimeInterval = 0.38
+
+    private func beginZoom(from previous: Int, to current: Int) {
+        guard Motion.isEnabled, !reduceMotion, let tree = session.tree,
+            let last = session.lastZoom, last.from == previous, last.to == current
+        else {
+            zoom = nil
+            return
+        }
+        let kept = session.zoomSourceSlices
+        let before = kept.isEmpty
+            ? DiskSunburstLayout.compute(
+                tree: tree, rootIndex: previous, metric: session.sizeMetric,
+                treatPackagesAsFiles: session.treatPackagesAsFiles)
+            : kept
+        zoom = DiskSunburstZoomMath.zoom(
+            from: previous, to: current, previous: before, current: session.sunburstSlices())
+        if zoom != nil { zoomCount &+= 1 }
+    }
+
+    private func drawZoom(
+        _ zoom: SunburstZoom,
+        progress: Double,
+        slices: [SunburstSlice],
+        in context: GraphicsContext,
+        center: CGPoint,
+        radius: CGFloat,
+        isDark: Bool
+    ) {
+        let separator = DiskUsagePalette.separatorStroke(isDark: isDark)
+        let bevel = DiskUsagePalette.hoverBevelStroke(isDark: isDark)
+        let sheen = DiskUsagePalette.hoverInnerSheen(isDark: isDark)
+        func paint(_ frame: (slice: SunburstSlice, opacity: Double)) {
+            guard frame.opacity > 0.01, frame.slice.sweepAngle > 0 else { return }
+            var layer = context
+            layer.opacity = frame.opacity
+            drawSlice(
+                frame.slice, in: &layer, center: center, radius: radius, isDark: isDark,
+                highlighted: false, dimmed: false, separator: separator, bevel: bevel, sheen: sheen)
+        }
+        for slice in zoom.outgoing {
+            paint(DiskSunburstZoomMath.outgoing(slice, zoom: zoom, progress: progress))
+        }
+        for slice in slices {
+            paint(DiskSunburstZoomMath.incoming(slice, zoom: zoom, progress: progress))
+        }
     }
 
     private func drawSlice(

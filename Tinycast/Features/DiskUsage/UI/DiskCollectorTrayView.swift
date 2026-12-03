@@ -4,6 +4,7 @@ import SwiftUI
 struct DiskCollectorTrayView: View {
     @Environment(DiskUsageCoordinator.self) private var coordinator
     @State private var isDropTargeted = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var session: DiskUsageSession { coordinator.session }
 
@@ -22,6 +23,8 @@ struct DiskCollectorTrayView: View {
                             isDropTargeted
                                 ? Theme.Colors.dropTarget
                                 : (collector.isEmpty ? Theme.Colors.textSecondary : Theme.Colors.destructive))
+                        .contentTransition(.symbolEffect(.replace))
+                        .scaleEffect(isDropTargeted && !reduceMotion ? 1.12 : 1)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Collector")
                             .font(.callout.weight(.semibold))
@@ -43,6 +46,9 @@ struct DiskCollectorTrayView: View {
                         HStack(spacing: Theme.Spacing.sm) {
                             ForEach(collector.entries) { entry in
                                 collectorChip(entry)
+                                    .transition(
+                                        reduceMotion
+                                            ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
                             }
                         }
                     }
@@ -78,6 +84,8 @@ struct DiskCollectorTrayView: View {
             .padding(.horizontal, Theme.Spacing.xxl)
             .padding(.vertical, Theme.Spacing.lg)
             .background(isDropTargeted ? Theme.Colors.dropTarget.opacity(0.10) : Color.clear)
+            .animation(.smooth(duration: 0.28), value: collector.entries.map(\.id))
+            .animation(.easeOut(duration: Theme.Duration.hover), value: isDropTargeted)
         }
         .dropDestination(for: String.self) { items, _ in
             var stagedAny = false
@@ -109,7 +117,7 @@ struct DiskCollectorTrayView: View {
                 SymbolImage(name: "xmark.circle.fill", size: 12)
                     .foregroundStyle(Theme.Colors.textTertiary)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(String(localized: "Remove \(entry.name) from Collector"))
         }
         .padding(.horizontal, Theme.Spacing.md)

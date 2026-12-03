@@ -55,6 +55,8 @@ enum Theme {
         /// A pill holding a square thumbnail; a full capsule fights the thumbnail's own corners.
         static let attachmentChip: CGFloat = 8
         static let card: CGFloat = 10
+        /// A Quick Access card, rounder than a list card because it floats free of any panel.
+        static let screenCaptureCard: CGFloat = 14
         static let codeBlock: CGFloat = 14
         /// A window-to-be in the room preview, rounded like a real window rather than a row.
         static let roomCard: CGFloat = 16
@@ -274,6 +276,13 @@ enum Theme {
         static let hudEdgeOffset: CGFloat = 48
         /// The captured image's preview in the screen capture pill.
         static let screenCaptureThumbnail: CGFloat = 28
+        /// A Quick Access card: a fixed width, its height following the capture between these.
+        static let screenCaptureCardWidth: CGFloat = 216
+        static let screenCaptureCardMinHeight: CGFloat = 104
+        static let screenCaptureCardMaxHeight: CGFloat = 220
+        /// The selector's magnifier: its lens, and the readout's height under it.
+        static let screenCaptureLoupe: CGFloat = 120
+        static let screenCaptureLoupeLabel: CGFloat = 20
         /// Questions and notices stay compact; controls keep the room their native widgets need.
         static let dialogCompactWidth: CGFloat = 290
         /// Tinycast's own control dialog: fixed width, height measured from its SwiftUI content.
@@ -334,6 +343,8 @@ enum Theme {
         static let dropGuide: TimeInterval = 0.24
         static let tooltipDelay: TimeInterval = 0.4
         static let hover: TimeInterval = 0.12
+        /// A loading message waits this long, so a fast result lands without a placeholder flash.
+        static let loadingGrace: TimeInterval = 0.06
         static let menuChevron: TimeInterval = 0.34
         static let copyFeedback: TimeInterval = 1.2
         static let chatFooter: TimeInterval = 0.12
@@ -378,6 +389,14 @@ enum Theme {
         /// Starts promptly and eases gently into the chevron's final direction.
         static let chevronAnimation = Animation.timingCurve(
             0.16, 1, 0.3, 1, duration: Theme.Duration.menuChevron)
+    }
+
+    enum PressMotion {
+        /// Critically damped and quick: a press confirms the click and never bounces.
+        static let animation = Animation.spring(response: 0.16, dampingFraction: 0.9)
+        static let scale: CGFloat = 0.97
+        static let glyphOpacity = 0.6
+        static let darken = -0.06
     }
 
     enum SlotChordMotion {
@@ -706,6 +725,23 @@ enum Theme {
         /// Drawn over arbitrary screen content, so it stays white in both appearances.
         static let screenCaptureStroke = Color.white
         static let screenCaptureWindow = Color.accentColor.opacity(0.22)
+        /// The dark under-stroke that keeps a white guide legible over a white screen.
+        static let screenCaptureStrokeShadow = Color.black.opacity(0.45)
+        /// The magnifier's pixel grid: a whisper over the zoomed pixels.
+        static let screenCaptureLoupeGrid = Color.black.opacity(0.14)
+        static let screenCaptureLoupeLabel = Color.black.opacity(0.72)
+        /// Quick Access floats over any wallpaper, so its card keeps one look in both appearances.
+        static let screenCaptureCardBackdrop = Color(white: 0.12)
+        static let screenCaptureCardScrim = Color.black.opacity(0.38)
+        static let screenCaptureCardShadow = Color.black.opacity(0.32)
+        static let screenCaptureCardStroke = Color.white.opacity(0.16)
+        static let screenCaptureCardPill = Color.white.opacity(0.88)
+        static let screenCaptureCardPillHover = Color.white
+        static let screenCaptureCardPillPressed = Color.white.opacity(0.7)
+        static let screenCaptureCardPillInk = Color.black.opacity(0.85)
+        static let screenCaptureCardGlyph = Color.black.opacity(0.55)
+        static let screenCaptureCardGlyphHover = Color.black.opacity(0.7)
+        static let screenCaptureCardGlyphPressed = Color.black.opacity(0.82)
         /// The command output window's page: a flat surface the log sits directly on.
         static let terminalSurface = adaptive(
             dark: .srgbInk(0.07, alpha: 1), light: .srgbInk(0.99, alpha: 1))

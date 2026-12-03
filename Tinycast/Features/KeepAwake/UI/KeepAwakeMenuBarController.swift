@@ -12,6 +12,8 @@ final class KeepAwakeMenuBarController: NSObject, NSMenuDelegate {
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private var runningAppsByTag: [Int: (bundleID: String, name: String)] = [:]
+    private var shownActive: Bool?
+    private var shownTitle: String?? = .none
 
     init(coordinator: KeepAwakeCoordinator) {
         self.coordinator = coordinator
@@ -29,20 +31,26 @@ final class KeepAwakeMenuBarController: NSObject, NSMenuDelegate {
 
     func update(isActive: Bool, status line: String, countdown: String?, closedLid: Bool) {
         guard let button = status.button else { return }
-        let symbol = isActive ? Self.activeSymbol : Self.inactiveSymbol
-        let image = NSImage(
-            systemSymbolName: symbol,
-            accessibilityDescription: String(localized: "Keep Awake"))
-        image?.isTemplate = true
-        button.image = image
-        if let countdown, isActive {
-            status.length = NSStatusItem.variableLength
-            button.attributedTitle = NSAttributedString(
-                string: " " + countdown,
-                attributes: [.font: Self.countdownFont])
-        } else {
-            status.length = NSStatusItem.squareLength
-            button.title = ""
+        // The countdown ticks through here; only a real change may touch the button.
+        if shownActive != isActive {
+            shownActive = isActive
+            let image = NSImage(
+                systemSymbolName: isActive ? Self.activeSymbol : Self.inactiveSymbol,
+                accessibilityDescription: String(localized: "Keep Awake"))
+            image?.isTemplate = true
+            button.image = image
+        }
+        let title = isActive ? countdown.map { " " + $0 } : nil
+        if shownTitle != title {
+            shownTitle = title
+            if let title {
+                status.length = NSStatusItem.variableLength
+                button.attributedTitle = NSAttributedString(
+                    string: title, attributes: [.font: Self.countdownFont])
+            } else {
+                status.length = NSStatusItem.squareLength
+                button.title = ""
+            }
         }
         button.toolTip =
             closedLid

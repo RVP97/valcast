@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DiskUsageWindowView: View {
     @Environment(DiskUsageCoordinator.self) private var coordinator
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var session: DiskUsageSession { coordinator.session }
 
@@ -12,17 +13,21 @@ struct DiskUsageWindowView: View {
                 // Clearance under the transparent full-size titlebar so traffic lights never collide.
                 Color.clear.frame(height: 28)
 
-                switch session.phase {
-                case .home:
-                    DiskUsageHomeView()
-                case .scanning(let targetName, let targetPath):
-                    scanningView(targetName: targetName, targetPath: targetPath)
-                case .failed(let message):
-                    errorView(message: message)
-                case .ready:
-                    explorerView
+                Group {
+                    switch session.phase {
+                    case .home:
+                        DiskUsageHomeView()
+                    case .scanning(let targetName, let targetPath):
+                        scanningView(targetName: targetName, targetPath: targetPath)
+                    case .failed(let message):
+                        errorView(message: message)
+                    case .ready:
+                        explorerView
+                    }
                 }
+                .transition(.opacity)
             }
+            .animation(.easeOut(duration: Theme.Duration.enter), value: session.phase)
         }
         .background { keyboardShortcutBindings }
     }
@@ -138,6 +143,8 @@ struct DiskUsageWindowView: View {
                         DiskTreemapCanvasView()
                     }
                 }
+                .transition(.opacity)
+                .animation(.easeOut(duration: Theme.Duration.enter), value: session.visualizationMode)
                 .frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
 
                 DiskUsageSidebarView()
@@ -226,16 +233,9 @@ struct DiskUsageWindowView: View {
                                 .foregroundStyle(Theme.Colors.textTertiary)
                         }
                         let isCurrent = position == crumbs.count - 1
-                        Button {
+                        DiskBreadcrumbButton(title: tree.nodes[nodeIndex].name, isCurrent: isCurrent) {
                             session.focus(nodeIndex: nodeIndex)
-                        } label: {
-                            Text(tree.nodes[nodeIndex].name)
-                                .font(isCurrent ? .callout.weight(.semibold) : .callout)
-                                .foregroundStyle(
-                                    isCurrent ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
-                                .lineLimit(1)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -251,13 +251,16 @@ struct DiskUsageWindowView: View {
             let purgeableBytes = volume?.purgeableBytes ?? 0
             let showVolumeNote = volume != nil && (hiddenBytes > 0 || purgeableBytes > 0)
             let showHardLinks = tree.hardLinkDuplicateCount > 0
+            let showClones = tree.cloneSharedBytesSaved > 0
 
-            if showDenied || showVolumeNote || showHardLinks {
+            if showDenied || showVolumeNote || showHardLinks || showClones {
                 VStack(spacing: 0) {
                     HStack(spacing: Theme.Spacing.xl) {
                         if showDenied {
                             Button {
-                                session.showDeniedList.toggle()
+                                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
+                                    session.showDeniedList.toggle()
+                                }
                             } label: {
                                 HStack(spacing: Theme.Spacing.xs) {
                                     SymbolImage(name: "lock.fill", size: 11)
@@ -293,6 +296,18 @@ struct DiskUsageWindowView: View {
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(Theme.Colors.textTertiary)
                             }
+                        }
+
+                        if showClones {
+                            HStack(spacing: Theme.Spacing.xs) {
+                                SymbolImage(name: "doc.on.doc", size: 11)
+                                    .foregroundStyle(Theme.Colors.textTertiary)
+                                let shared = DiskSizeFormat.bytes(tree.cloneSharedBytesSaved)
+                                Text("\(shared) shared by file clones, counted once")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(Theme.Colors.textTertiary)
+                            }
+                            .help("APFS copies share storage until edited, so each copy counts only its own changes.")
                         }
 
                         Spacer()
@@ -408,3 +423,29 @@ struct DiskUsageWindowView: View {
         .accessibilityHidden(true)
     }
 }
+
+private struct DiskBreadcrumbButton: View {
+    let title: String
+    let isCurrent: Bool
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(isCurrent ? .callout.weight(.semibold) : .callout)
+                .foregroundStyle(
+                    isCurrent || hovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                .lineLimit(1)
+                .padding(.horizontal, Theme.Spacing.xs)
+                .padding(.vertical, Theme.Spacing.xxs)
+                .background(
+                    hovered && !isCurrent ? Theme.Colors.rowHover : .clear,
+                    in: RoundedRectangle(cornerRadius: Theme.Radius.menuRow, style: .continuous))
+                .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { hovered = $0 }
+    }
+}
+

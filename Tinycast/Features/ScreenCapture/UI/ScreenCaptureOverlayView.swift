@@ -5,6 +5,7 @@ struct ScreenCaptureOverlayView: View {
     let session: ScreenCaptureSelectionSession
     let screenFrame: CGRect
     @Environment(\.metrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -23,24 +24,34 @@ struct ScreenCaptureOverlayView: View {
                 ScreenCaptureReadout(text: readout)
                     .offset(x: highlight.minX, y: readoutY(below: highlight))
             }
-            if showsHint {
-                ScreenCaptureHint(allowsWindows: session.allowsWindows, mode: session.mode)
-                    .padding(.top, metrics.spacing.xxl)
-                    .frame(maxWidth: .infinity)
-            }
+            ScreenCaptureHint(session: session, screenFrame: screenFrame)
+                .padding(.top, metrics.spacing.xxl)
+                .frame(maxWidth: .infinity)
         }
+        // Keyed on the window alone, so a region drag tracks the pointer with no lag.
+        .animation(windowGlide, value: session.hoveredWindow?.id)
         .frame(width: screenFrame.width, height: screenFrame.height, alignment: .topLeading)
         .ignoresSafeArea()
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Screen capture selection"))
     }
 
+    private var windowGlide: Animation? {
+        reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 1)
+    }
+
+    /// Two branches, so the cut-out glides between windows but never grows out of a corner.
+    @ViewBuilder
     private var dim: some View {
-        Path { path in
-            path.addRect(CGRect(origin: .zero, size: screenFrame.size))
-            if let highlight { path.addRect(highlight) }
+        if let highlight {
+            ScreenCaptureCutout(hole: highlight)
+                .fill(Theme.Colors.screenCaptureDim, style: FillStyle(eoFill: true))
+                .transition(.identity)
+        } else {
+            Rectangle()
+                .fill(Theme.Colors.screenCaptureDim)
+                .transition(.identity)
         }
-        .fill(Theme.Colors.screenCaptureDim, style: FillStyle(eoFill: true))
     }
 
     /// The selection or the hovered window, in this screen's own top-left space.
@@ -61,10 +72,6 @@ struct ScreenCaptureOverlayView: View {
     private func readoutY(below highlight: CGRect) -> CGFloat {
         min(highlight.maxY + metrics.spacing.md, screenFrame.height - Theme.Size.headerHeight)
     }
-
-    private var showsHint: Bool {
-        !session.isDragging && session.selection == nil && screenFrame.contains(session.pointer)
-    }
 }
 
 private struct ScreenCaptureReadout: View {
@@ -84,28 +91,56 @@ private struct ScreenCaptureReadout: View {
     }
 }
 
+/// Reads the pointer on its own, so a mouse move re-renders the hint and not the whole overlay.
 private struct ScreenCaptureHint: View {
-    let allowsWindows: Bool
-    let mode: ScreenCaptureSelectionSession.Mode
+    let session: ScreenCaptureSelectionSession
+    let screenFrame: CGRect
     @Environment(\.metrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Text(message)
             .font(metrics.typography.bar)
             .foregroundStyle(Theme.Colors.textPrimary)
+            .contentTransition(.opacity)
             .padding(.horizontal, metrics.spacing.xl)
             .padding(.vertical, metrics.spacing.md)
             .background(Theme.Colors.panelScrim)
             .background(GlassEffectView())
             .clipShape(Capsule())
             .fixedSize()
+            .animation(reduceMotion ? .easeOut(duration: Theme.Duration.hover) : .smooth(duration: 0.22),
+                value: session.mode)
+            .opacity(isVisible ? 1 : 0)
+            .animation(.easeOut(duration: isVisible ? Theme.Duration.enter : Theme.Duration.exit),
+                value: isVisible)
+    }
+
+    private var isVisible: Bool {
+        !session.isDragging && session.selection == nil && screenFrame.contains(session.pointer)
     }
 
     private var message: LocalizedStringKey {
-        switch (allowsWindows, mode) {
+        switch (session.allowsWindows, session.mode) {
         case (false, _): "Drag to select an area · Esc to cancel"
         case (true, .region): "Drag to select an area · Space for a window · Esc to cancel"
         case (true, .window): "Click a window · Space for an area · Esc to cancel"
         }
+    }
+}
+
+/// The dim with the selection cut out; animatable, so the hole can glide from window to window.
+private struct ScreenCaptureCutout: Shape {
+    var hole: CGRect
+
+    var animatableData: CGRect.AnimatableData {
+        get { hole.animatableData }
+        set { hole.animatableData = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect)
+        path.addRect(hole)
+        return path
     }
 }

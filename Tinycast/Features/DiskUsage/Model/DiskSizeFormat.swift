@@ -42,6 +42,26 @@ struct DiskFileIdentity: Hashable, Sendable {
     let inode: UInt64
 }
 
+/// APFS clones share blocks: a clone group's data counts once, each later copy only its own edits.
+struct DiskCloneAccounting: Sendable {
+    private var seen: Set<DiskFileIdentity> = []
+    private(set) var bytesSaved: UInt64 = 0
+
+    /// `privateSize` is what only this file holds; nil when the volume does not track clones.
+    mutating func countedSize(
+        deviceID: UInt64, cloneID: UInt64, cloneRefCount: UInt32, allocatedSize: UInt64,
+        privateSize: UInt64?
+    ) -> UInt64 {
+        guard cloneRefCount > 1, cloneID != 0, let privateSize else { return allocatedSize }
+        if seen.insert(DiskFileIdentity(deviceID: deviceID, inode: cloneID)).inserted {
+            return allocatedSize
+        }
+        let counted = min(privateSize, allocatedSize)
+        bytesSaved &+= allocatedSize - counted
+        return counted
+    }
+}
+
 /// Tracks multi-link files by `(dev, ino)` so hard links are only counted once per scan.
 struct DiskHardLinkAccounting: Sendable {
     private var seen: Set<DiskFileIdentity> = []

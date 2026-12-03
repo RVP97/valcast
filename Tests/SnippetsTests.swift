@@ -1171,6 +1171,12 @@ struct SnippetsTests {
     }
 
     private static func testTemplateExpansion() {
+        let highlighted = "Hi {argument name=\"who\"}, {nope} {date | uppercase} {"
+        check(
+            "preview highlights exactly the tokens expansion substitutes",
+            SnippetTemplateEngine.placeholderRanges(in: highlighted).map { String(highlighted[$0]) }
+                == ["{argument name=\"who\"}", "{date | uppercase}"])
+
         var calendar = Calendar(identifier: .gregorian)
         let timeZone = TimeZone(secondsFromGMT: 0)!
         calendar.timeZone = timeZone

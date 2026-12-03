@@ -191,7 +191,7 @@ final class NotchWindowController {
         }
 
         let targetFrame = closedPanelFrame(for: entry.metrics, nonNotchStyle: nonNotchStyle)
-        let localClosed = NSRect(origin: .zero, size: targetFrame.size)
+        let localClosed = closedInteractiveRect(in: targetFrame, hovered: isHovered(entry))
 
         if immediate || entry.panel.frame.height <= targetFrame.height + 2 {
             entry.shrinkTask?.cancel()
@@ -205,9 +205,10 @@ final class NotchWindowController {
 
         // Keep the host frame during the collapse spring, then tighten to free the menu bar.
         let currentFrame = entry.panel.frame
-        entry.host.interactiveRect = localRect(targetFrame, inside: currentFrame)
+        entry.host.interactiveRect = localRect(
+            localClosed.offsetBy(dx: targetFrame.minX, dy: targetFrame.minY), inside: currentFrame)
         entry.shrinkTask?.cancel()
-        let settleSeconds = Motion.duration(0.38)
+        let settleSeconds = Motion.duration(0.45)
         entry.shrinkTask = Task { [weak self, weak entry] in
             if settleSeconds > 0 {
                 try? await Task.sleep(for: .seconds(settleSeconds))
@@ -217,7 +218,8 @@ final class NotchWindowController {
             let settled = self.closedPanelFrame(
                 for: entry.metrics, nonNotchStyle: nonNotchStyle)
             entry.panel.setFrame(settled, display: false)
-            entry.host.interactiveRect = NSRect(origin: .zero, size: settled.size)
+            entry.host.interactiveRect = self.closedInteractiveRect(
+                in: settled, hovered: self.isHovered(entry))
             entry.shrinkTask = nil
         }
     }
@@ -237,11 +239,29 @@ final class NotchWindowController {
             leadingWing: wing + earPad,
             trailingWing: wing + earPad)
         let shadowPad: CGFloat = silhouette == .floatingPill ? 8 : 0
+        let hover = coordinator.state.isHovered(on: metrics.displayID)
+        let padX = shadowPad + (hover ? NotchHoverLift.padX : 0)
+        let padBottom = shadowPad + (hover ? NotchHoverLift.padBottom : 0)
         return CGRect(
-            x: base.minX - shadowPad,
-            y: base.minY - shadowPad,
-            width: base.width + shadowPad * 2,
-            height: base.height + shadowPad * 2)
+            x: base.minX - padX,
+            y: base.minY - padBottom,
+            width: base.width + padX * 2,
+            height: base.height + shadowPad + padBottom)
+    }
+
+    private func isHovered(_ entry: Entry) -> Bool {
+        coordinator.state.isHovered(on: entry.metrics.displayID)
+    }
+
+    /// The hover lift's room stays outside the hit rect so the swell never widens what it catches.
+    private func closedInteractiveRect(in frame: CGRect, hovered: Bool) -> NSRect {
+        let padX: CGFloat = hovered ? NotchHoverLift.padX : 0
+        let padBottom: CGFloat = hovered ? NotchHoverLift.padBottom : 0
+        return NSRect(
+            x: padX,
+            y: padBottom,
+            width: frame.width - padX * 2,
+            height: frame.height - padBottom)
     }
 
     private func localRect(_ screenRect: CGRect, inside hostFrame: CGRect) -> NSRect {

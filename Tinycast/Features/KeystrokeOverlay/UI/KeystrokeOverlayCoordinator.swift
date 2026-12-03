@@ -258,7 +258,7 @@ final class KeystrokeOverlayCoordinator {
     private func renderOverlay() {
         let displayedLines = engine.lines.isEmpty ? previewLines : engine.lines
         guard !displayedLines.isEmpty || isPositionUnlocked else {
-            overlayController?.hide()
+            overlayController?.fadeOut(thenTeardown: false)
             return
         }
         let controller = ensureOverlayController()
@@ -312,11 +312,7 @@ final class KeystrokeOverlayCoordinator {
 
         if engineChanged || previewChanged {
             if engine.lines.isEmpty && previewLines.isEmpty && !isPositionUnlocked {
-                overlayController?.hide()
-                if !isCasting {
-                    overlayController?.teardown()
-                    overlayController = nil
-                }
+                overlayController?.fadeOut(thenTeardown: !isCasting)
             } else {
                 renderOverlay()
             }

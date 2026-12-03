@@ -85,6 +85,8 @@ private struct UninstallRow: View {
             // Smaller glyph, same result-row slot, so titles line up at one x across modes.
             SymbolImage(name: glyph, size: metrics.size.checkbox)
                 .foregroundStyle(candidate.isLocked ? Theme.Colors.textTertiary : .primary)
+                .contentTransition(.symbolEffect(.replace.downUp))
+                .animation(.snappy(duration: 0.2), value: checked)
                 .frame(width: metrics.size.resultRowIcon, height: metrics.size.resultRowIcon)
                 .contentShape(Rectangle())
                 // Only the checkbox toggles; the rest of the row selects.
@@ -108,7 +110,10 @@ private struct UninstallRow: View {
             Spacer(minLength: metrics.spacing.md)
             Text(candidate.size?.formatted ?? "")
                 .font(metrics.typography.rowTrailing)
+                .monospacedDigit()
                 .foregroundStyle(.secondary)
+                .contentTransition(.opacity)
+                .animation(.easeOut(duration: Theme.Duration.hover), value: candidate.size?.formatted)
             FileIconView(path: candidate.path)
                 .frame(width: metrics.size.resultRowIcon, height: metrics.size.resultRowIcon)
         }

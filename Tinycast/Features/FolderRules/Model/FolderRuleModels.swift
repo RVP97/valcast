@@ -480,3 +480,191 @@ enum RuleActionKind: Codable, Equatable, Sendable {
         }
     }
 }
+
+// MARK: - Reading a rule at a glance
+
+extension RuleCondition {
+    /// One clause of the rule's sentence, built from the same titles its pickers show.
+    var summary: String {
+        let attribute = attribute.title
+        let op = `operator`.title
+        switch self.attribute {
+        case .kind:
+            return String(localized: "\(attribute) \(op) \(kindValue.title)")
+        case .dateAdded, .dateCreated, .dateModified, .dateLastOpened:
+            if `operator` == .inTheLast || `operator` == .notInTheLast {
+                return String(
+                    localized: "\(attribute) \(op) \(numberValue.formatted()) \(dateUnit.title)")
+            }
+            return String(
+                localized: "\(attribute) \(op) \(dateValue.formatted(date: .abbreviated, time: .omitted))")
+        case .sizeBytes:
+            return String(localized: "\(attribute) \(op) \(numberValue.formatted()) \(sizeUnit.title)")
+        case .subitemCount, .depth:
+            return String(localized: "\(attribute) \(op) \(numberValue.formatted())")
+        case .tags where `operator` == .hasAnyTag || `operator` == .hasNoTags, .isDuplicate:
+            return String(localized: "\(attribute) \(op)")
+        case .name, .fileExtension, .fullName, .sourceDomain, .contents, .tags:
+            return String(localized: "\(attribute) \(op) “\(stringValue)”")
+        }
+    }
+}
+
+extension RuleConditionGroup {
+    /// The whole condition tree as one line; nested groups read inside parentheses.
+    var summary: String {
+        let clauses = items.map { item in
+            switch item {
+            case .condition(let condition): condition.summary
+            case .group(let group): "(\(group.summary))"
+            }
+        }
+        guard !clauses.isEmpty else { return String(localized: "Every item") }
+        switch matchMode {
+        case .all: return clauses.formatted(.list(type: .and))
+        case .any: return clauses.formatted(.list(type: .or))
+        case .none: return String(localized: "None of: \(clauses.formatted(.list(type: .or)))")
+        }
+    }
+
+    /// A copy with fresh identities, so a duplicated rule never shares row IDs with its source.
+    func reidentified() -> RuleConditionGroup {
+        var copy = self
+        copy.id = UUID()
+        copy.items = items.map { item in
+            switch item {
+            case .condition(var condition):
+                condition.id = UUID()
+                return .condition(condition)
+            case .group(let group):
+                return .group(group.reidentified())
+            }
+        }
+        return copy
+    }
+}
+
+extension FolderRule {
+    /// Starts disabled: two enabled copies would race for the same files.
+    func duplicated(name: String) -> FolderRule {
+        var copy = self
+        copy.id = UUID()
+        copy.name = name
+        copy.isEnabled = false
+        copy.conditionGroup = conditionGroup.reidentified()
+        copy.actions = actions.map { action in
+            var fresh = action
+            fresh.id = UUID()
+            return fresh
+        }
+        return copy
+    }
+}
+
+// MARK: - Validation
+
+/// What stops a rule from doing what it reads as; the editor marks the row and blocks Save.
+enum RuleIssue: Equatable, Sendable {
+    case noConditions
+    case noActions
+    case missingValue
+    case invalidRegex
+    case negativeNumber
+    case missingDestination
+    case missingPattern
+    case missingShortcut
+    case missingScript
+    case missingTags
+    case permanentDeleteBlocked
+
+    var message: String {
+        switch self {
+        case .noConditions: String(localized: "Add at least one condition.")
+        case .noActions: String(localized: "Add at least one action.")
+        case .missingValue: String(localized: "Enter a value.")
+        case .invalidRegex: String(localized: "This regular expression isn’t valid.")
+        case .negativeNumber: String(localized: "Numbers can’t be negative.")
+        case .missingDestination: String(localized: "Choose a destination folder.")
+        case .missingPattern: String(localized: "Enter a pattern.")
+        case .missingShortcut: String(localized: "Enter a Shortcut name.")
+        case .missingScript: String(localized: "Enter a script to run.")
+        case .missingTags: String(localized: "Enter at least one tag.")
+        case .permanentDeleteBlocked:
+            String(localized: "Blocked until Permanent Delete is enabled in Folder Rules settings.")
+        }
+    }
+}
+
+extension RuleCondition {
+    /// An empty "contains" matches every file, so only exact comparisons may stay blank.
+    var issue: RuleIssue? {
+        let isBlank = stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        switch attribute {
+        case .name, .fileExtension, .fullName, .sourceDomain, .contents:
+            if `operator` == .matchesRegex {
+                if isBlank { return .missingValue }
+                return (try? NSRegularExpression(pattern: stringValue)) == nil ? .invalidRegex : nil
+            }
+            return isBlank && `operator` != .is && `operator` != .isNot ? .missingValue : nil
+        case .tags:
+            let needsName = `operator` == .hasTag || `operator` == .doesNotHaveTag
+            return needsName && isBlank ? .missingValue : nil
+        case .sizeBytes, .subitemCount, .depth, .dateAdded, .dateCreated, .dateModified,
+            .dateLastOpened:
+            return numberValue < 0 ? .negativeNumber : nil
+        case .kind, .isDuplicate:
+            return nil
+        }
+    }
+}
+
+extension RuleConditionGroup {
+    var firstIssue: RuleIssue? {
+        for item in items {
+            switch item {
+            case .condition(let condition):
+                if let issue = condition.issue { return issue }
+            case .group(let group):
+                if let issue = group.firstIssue { return issue }
+            }
+        }
+        return nil
+    }
+}
+
+extension RuleActionKind {
+    func issue(allowPermanentDelete: Bool) -> RuleIssue? {
+        func blank(_ text: String) -> Bool {
+            text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        switch self {
+        case .move(let destination, _), .copy(let destination, _):
+            return blank(destination) ? .missingDestination : nil
+        case .sortIntoSubfolder(let pattern, _), .rename(let pattern, _):
+            return blank(pattern) ? .missingPattern : nil
+        case .notify(let message):
+            return blank(message) ? .missingValue : nil
+        case .runShortcut(let name):
+            return blank(name) ? .missingShortcut : nil
+        case .runShellScript(let script):
+            return blank(script) ? .missingScript : nil
+        case .addTags(let tags), .removeTags(let tags):
+            return tags.isEmpty ? .missingTags : nil
+        case .deletePermanently:
+            return allowPermanentDelete ? nil : .permanentDeleteBlocked
+        case .autoCategorize, .sortWithAI, .setTags, .setColorLabel, .moveToTrash, .unarchive,
+            .archive, .openFile, .revealInFinder:
+            return nil
+        }
+    }
+}
+
+extension FolderRule {
+    func firstIssue(allowPermanentDelete: Bool) -> RuleIssue? {
+        if conditionGroup.items.isEmpty { return .noConditions }
+        if let issue = conditionGroup.firstIssue { return issue }
+        if actions.isEmpty { return .noActions }
+        return actions.lazy.compactMap { $0.kind.issue(allowPermanentDelete: allowPermanentDelete) }
+            .first
+    }
+}

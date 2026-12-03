@@ -37,6 +37,9 @@ final class DiskUsageSession {
 
     /// Incremented whenever the focused subtree or display options mutate so layouts stay in sync.
     var layoutRevision: Int = 0
+    /// Set only by a user zoom, so a rescan or trash that moves the focus never plays one.
+    @ObservationIgnored private(set) var lastZoom: (from: Int, to: Int)?
+    @ObservationIgnored private(set) var zoomSourceSlices: [SunburstSlice] = []
     @ObservationIgnored private var cachedSunburstKey: SunburstCacheKey?
     @ObservationIgnored private var cachedSunburstSlices: [SunburstSlice] = []
     @ObservationIgnored private var cachedTreemapKey: TreemapCacheKey?
@@ -82,11 +85,15 @@ final class DiskUsageSession {
         guard let tree, let node = tree.node(at: nodeIndex),
             node.isNavigableDirectory(treatPackagesAsFiles: treatPackagesAsFiles) || nodeIndex == tree.rootIndex
         else { return }
+        let previous = focusedNodeIndex
         focusedNodeIndex = nodeIndex
         selectedNodeIndex = nil
         hoveredNodeIndex = nil
         isHoveringCenterHub = false
+        let leaving = cachedSlices(of: previous)
         invalidateLayouts()
+        zoomSourceSlices = leaving
+        lastZoom = (previous, focusedNodeIndex)
     }
 
     func zoomOut() {
@@ -94,11 +101,15 @@ final class DiskUsageSession {
             let node = tree.node(at: focusedNodeIndex),
             node.parentIndex >= 0
         else { return }
+        let previous = focusedNodeIndex
         focusedNodeIndex = Int(node.parentIndex)
         selectedNodeIndex = nil
         hoveredNodeIndex = nil
         isHoveringCenterHub = false
+        let leaving = cachedSlices(of: previous)
         invalidateLayouts()
+        zoomSourceSlices = leaving
+        lastZoom = (previous, focusedNodeIndex)
     }
 
     func returnHome() {
@@ -137,10 +148,17 @@ final class DiskUsageSession {
 
     func invalidateLayouts() {
         layoutRevision &+= 1
+        lastZoom = nil
+        zoomSourceSlices = []
         cachedSunburstKey = nil
         cachedSunburstSlices.removeAll(keepingCapacity: false)
         cachedTreemapKey = nil
         cachedTreemapTiles.removeAll(keepingCapacity: false)
+    }
+
+    /// The ring a zoom leaves, kept so its first frame never recomputes the layout on main.
+    private func cachedSlices(of root: Int) -> [SunburstSlice] {
+        cachedSunburstKey?.rootIndex == root ? cachedSunburstSlices : []
     }
 
     func sunburstSlices() -> [SunburstSlice] {

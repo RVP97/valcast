@@ -14,6 +14,8 @@ struct DiskScanTree: Sendable {
     let hardLinkDuplicateCount: UInt64
     let hardLinkDuplicateBytesSaved: UInt64
     let volumeSummary: DiskVolumeInfo?
+    /// Blocks APFS clones share, counted once rather than per copy.
+    var cloneSharedBytesSaved: UInt64 = 0
 
     var isEmpty: Bool { nodes.isEmpty }
     var rootIndex: Int { 0 }
@@ -233,7 +235,8 @@ enum DiskScanTreeBuilder {
         rootPath: String, root: DiskRawNode, scannedAt: Date, duration: TimeInterval,
         totalFiles: UInt64, totalDirectories: UInt64, permissionDeniedCount: UInt64,
         permissionDeniedPaths: [String], hardLinkDuplicateCount: UInt64,
-        hardLinkDuplicateBytesSaved: UInt64, volumeSummary: DiskVolumeInfo?
+        hardLinkDuplicateBytesSaved: UInt64, volumeSummary: DiskVolumeInfo?,
+        cloneSharedBytesSaved: UInt64 = 0
     ) -> DiskScanTree {
         aggregate(root)
 
@@ -280,7 +283,8 @@ enum DiskScanTreeBuilder {
             duration: duration, totalFiles: totalFiles, totalDirectories: totalDirectories,
             permissionDeniedCount: permissionDeniedCount, permissionDeniedPaths: permissionDeniedPaths,
             hardLinkDuplicateCount: hardLinkDuplicateCount,
-            hardLinkDuplicateBytesSaved: hardLinkDuplicateBytesSaved, volumeSummary: volumeSummary)
+            hardLinkDuplicateBytesSaved: hardLinkDuplicateBytesSaved, volumeSummary: volumeSummary,
+            cloneSharedBytesSaved: cloneSharedBytesSaved)
     }
 
     private static func aggregate(_ root: DiskRawNode) {

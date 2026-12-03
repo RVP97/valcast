@@ -9,6 +9,7 @@ final class MicMutedBadgeController {
     private var panel: HUDPanel?
     private var state: MicBadgeState?
     private var currentCorner: AudioBadgeCorner = .topRight
+    private var shrinkTask: Task<Void, Never>?
     private let onUnmute: () -> Void
 
     init(onUnmute: @escaping () -> Void) {
@@ -65,6 +66,8 @@ final class MicMutedBadgeController {
     }
 
     func hide(immediate: Bool) {
+        shrinkTask?.cancel()
+        shrinkTask = nil
         guard let panel else { return }
         if immediate {
             panel.orderOut(nil)
@@ -85,11 +88,24 @@ final class MicMutedBadgeController {
 
     private func resize(to newSize: CGSize) {
         guard let panel, newSize.width > 1, newSize.height > 1 else { return }
+        shrinkTask?.cancel()
+        shrinkTask = nil
         let rounded = CGSize(width: ceil(newSize.width), height: ceil(newSize.height))
         guard abs(panel.frame.width - rounded.width) >= 0.5
             || abs(panel.frame.height - rounded.height) >= 0.5
         else { return }
-        place(panel, size: rounded, corner: currentCorner)
+        guard rounded.width < panel.frame.width else {
+            place(panel, size: rounded, corner: currentCorner)
+            return
+        }
+        // The pill animates narrower inside the panel; shrinking the window first would clip it.
+        let delay = Duration.milliseconds(Int(Motion.duration(Theme.Duration.hover) * 1000) + 40)
+        shrinkTask = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            guard let self, let panel = self.panel else { return }
+            self.shrinkTask = nil
+            self.place(panel, size: rounded, corner: self.currentCorner)
+        }
     }
 
     private func place(_ panel: NSPanel, size: CGSize, corner: AudioBadgeCorner) {
@@ -173,7 +189,7 @@ private struct MicMutedBadgeView: View {
                     onSizeChange(newSize)
                 }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MicBadgePressStyle())
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: cornerAlignment)
         .onHover { isHovered in
             if shouldAnimate {
@@ -274,5 +290,13 @@ private struct BreathingPulseDot: View {
             }
             .frame(width: 12, height: 12)
         }
+    }
+}
+
+private struct MicBadgePressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay(Capsule().fill(Color.black.opacity(configuration.isPressed ? 0.1 : 0)))
+            .pressScale(configuration.isPressed)
     }
 }

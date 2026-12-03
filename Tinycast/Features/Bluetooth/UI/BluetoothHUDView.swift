@@ -35,6 +35,12 @@ struct BluetoothHUDView: View {
     let kind: Kind
 
     @Environment(\.metrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var revealed = false
+
+    private var bounces: Bool {
+        kind == .connected && Motion.isEnabled && !reduceMotion
+    }
 
     private var singleBatteryLevel: Int? {
         guard let badge = batteryBadge?.trimmingCharacters(in: .whitespaces),
@@ -58,6 +64,7 @@ struct BluetoothHUDView: View {
                 .frame(width: 30, height: 30)
                 .background(kind.tint.opacity(0.16), in: Circle())
                 .overlay(Circle().strokeBorder(kind.tint.opacity(0.32), lineWidth: Theme.Size.hairline))
+                .symbolEffect(.bounce, value: bounces && revealed)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -88,6 +95,13 @@ struct BluetoothHUDView: View {
         .overlay { rim }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: "\(title), \(subtitle)"))
+        .onAppear {
+            guard !reduceMotion else {
+                revealed = true
+                return
+            }
+            withAnimation(.smooth(duration: 0.55).delay(0.06)) { revealed = true }
+        }
     }
 
     private func batteryPill(text: String) -> some View {
@@ -99,7 +113,7 @@ struct BluetoothHUDView: View {
                     Circle()
                         .stroke(Theme.Colors.controlSurface, lineWidth: 2)
                     Circle()
-                        .trim(from: 0, to: CGFloat(level) / 100.0)
+                        .trim(from: 0, to: revealed ? CGFloat(level) / 100.0 : 0)
                         .stroke(
                             pillTint,
                             style: StrokeStyle(lineWidth: 2, lineCap: .round))

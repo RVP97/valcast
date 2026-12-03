@@ -59,7 +59,8 @@ struct SettingsFileTests {
         let grantPaths = [
             "snippets.enabled", "extensions.enabled", "calendar.enabled",
             "calendar.autoJoinMeetings", "calendar.cameraPreview", "quickActions.enabled",
-            "ai.mcpEnabled", "mcp.enabled", "clipboard.textSearchEnabled", "dictation.enabled",
+            "ai.mcpEnabled", "mcp.enabled", "clipboard.textSearchEnabled",
+            "clipboard.linkPreviewsEnabled", "dictation.enabled",
             "browser.enabled", "screenCapture.enabled", "scriptCommands.enabled", "contacts.enabled",
             "menuBar.enabled", "shelf.enabled", "folderRules.enabled", "mouseScroll.enabled",
             "diskUsage.enabled", "bluetooth.enabled", "systemStats.enabled", "audio.enabled",

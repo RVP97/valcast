@@ -138,6 +138,13 @@ final class AppSettings {
         didSet { defaults.set(clipboardTextSearchEnabled, forKey: Key.clipboardTextSearchEnabled.rawValue) }
     }
 
+    /// Off by default: it sends each copied link's address to that link's own website.
+    var clipboardLinkPreviewsEnabled: Bool {
+        didSet {
+            defaults.set(clipboardLinkPreviewsEnabled, forKey: Key.clipboardLinkPreviewsEnabled.rawValue)
+        }
+    }
+
     var clipboardRetention: ClipboardRetention {
         didSet {
             defaults.set(clipboardRetention.rawValue, forKey: Key.clipboardRetention.rawValue)
@@ -489,6 +496,10 @@ final class AppSettings {
     }
 
     /// Off: the Apple menu is the same on every app, so it would only pad every snapshot.
+    var windowSwitcherStyle: WindowSwitcherStyle {
+        didSet { defaults.set(windowSwitcherStyle.rawValue, forKey: Key.windowSwitcherStyle.rawValue) }
+    }
+
     var menuSearchShowsAppleMenu: Bool {
         didSet {
             defaults.set(menuSearchShowsAppleMenu, forKey: Key.menuSearchShowsAppleMenu.rawValue)
@@ -767,6 +778,20 @@ final class AppSettings {
     /// The folder as the user wrote it, `~` allowed; nil saves to the Desktop, as macOS does.
     var screenCaptureFolder: String? {
         didSet { defaults.set(screenCaptureFolder, forKey: Key.screenCaptureFolder.rawValue) }
+    }
+
+    var screenCaptureQuickAccess: Bool {
+        didSet {
+            defaults.set(screenCaptureQuickAccess, forKey: Key.screenCaptureQuickAccess.rawValue)
+        }
+    }
+
+    var screenCaptureQuickAccessCorner: ScreenCaptureQuickAccessCorner {
+        didSet {
+            defaults.set(
+                screenCaptureQuickAccessCorner.rawValue,
+                forKey: Key.screenCaptureQuickAccessCorner.rawValue)
+        }
     }
 
     /// Off means no script folder is read or watched, and a bound script runs nothing.
@@ -1591,6 +1616,13 @@ final class AppSettings {
         }
     }
 
+    var windowGesturesDragSnapEnabled: Bool {
+        didSet {
+            defaults.set(
+                windowGesturesDragSnapEnabled, forKey: Key.windowGesturesDragSnapEnabled.rawValue)
+        }
+    }
+
     var windowGesturesMappings: WindowGestureMappings {
         didSet {
             if let data = try? JSONEncoder().encode(windowGesturesMappings) {
@@ -1728,6 +1760,7 @@ final class AppSettings {
         switch key {
         case .clipboardEnabled: adopt(\.clipboardEnabled, from: stored)
         case .clipboardTextSearchEnabled: adopt(\.clipboardTextSearchEnabled, from: stored)
+        case .clipboardLinkPreviewsEnabled: adopt(\.clipboardLinkPreviewsEnabled, from: stored)
         case .clipboardRetention: adopt(\.clipboardRetention, from: stored)
         case .clipboardDefaultAction: adopt(\.clipboardDefaultAction, from: stored)
         case .clipboardDisabledApps: adopt(\.clipboardDisabledApps, from: stored)
@@ -1781,6 +1814,7 @@ final class AppSettings {
         case .navigationEnabled: adopt(\.navigationEnabled, from: stored)
         case .menuSearchDisabledApps: adopt(\.menuSearchDisabledApps, from: stored)
         case .menuSearchShowsAppleMenu: adopt(\.menuSearchShowsAppleMenu, from: stored)
+        case .windowSwitcherStyle: adopt(\.windowSwitcherStyle, from: stored)
         case .windowManagementEnabled: adopt(\.windowManagementEnabled, from: stored)
         case .windowManagementShowInLauncher: adopt(\.windowManagementShowInLauncher, from: stored)
         case .windowGap: adopt(\.windowGap, from: stored)
@@ -1840,6 +1874,8 @@ final class AppSettings {
         case .screenCaptureDetectsCodes: adopt(\.screenCaptureDetectsCodes, from: stored)
         case .screenCaptureSavesScreenshots: adopt(\.screenCaptureSavesScreenshots, from: stored)
         case .screenCaptureFolder: adopt(\.screenCaptureFolder, from: stored)
+        case .screenCaptureQuickAccess: adopt(\.screenCaptureQuickAccess, from: stored)
+        case .screenCaptureQuickAccessCorner: adopt(\.screenCaptureQuickAccessCorner, from: stored)
         case .scriptCommandsEnabled: adopt(\.scriptCommandsEnabled, from: stored)
         case .scriptCommandDirectories: adopt(\.scriptCommandDirectories, from: stored)
         case .keepAwakeEnabled: adopt(\.keepAwakeEnabled, from: stored)
@@ -1991,6 +2027,7 @@ final class AppSettings {
         case .windowGesturesDiagonalsEnabled: adopt(\.windowGesturesDiagonalsEnabled, from: stored)
         case .windowGesturesHapticsEnabled: adopt(\.windowGesturesHapticsEnabled, from: stored)
         case .windowGesturesPreviewEnabled: adopt(\.windowGesturesPreviewEnabled, from: stored)
+        case .windowGesturesDragSnapEnabled: adopt(\.windowGesturesDragSnapEnabled, from: stored)
         case .windowGesturesMappings: adopt(\.windowGesturesMappings, from: stored)
         case .windowGesturesExcludedBundleIDs:
             adopt(\.windowGesturesExcludedBundleIDs, from: stored)
@@ -2050,6 +2087,7 @@ final class AppSettings {
             || defaults.bool(forKey: Key.clipboardEnabled.rawValue)
         // `integer(forKey:)` returns 0 when unset, which no case matches.
         clipboardTextSearchEnabled = defaults.bool(forKey: Key.clipboardTextSearchEnabled.rawValue)
+        clipboardLinkPreviewsEnabled = defaults.bool(forKey: Key.clipboardLinkPreviewsEnabled.rawValue)
         clipboardRetention =
             ClipboardRetention(rawValue: defaults.integer(forKey: Key.clipboardRetention.rawValue))
             ?? .threeMonths
@@ -2249,6 +2287,9 @@ final class AppSettings {
         menuSearchDisabledApps =
             defaults.stringArray(forKey: Key.menuSearchDisabledApps.rawValue) ?? []
         menuSearchShowsAppleMenu = defaults.bool(forKey: Key.menuSearchShowsAppleMenu.rawValue)
+        windowSwitcherStyle =
+            defaults.string(forKey: Key.windowSwitcherStyle.rawValue)
+            .flatMap(WindowSwitcherStyle.init(rawValue:)) ?? .overlay
         windowManagementEnabled = defaults.bool(forKey: Key.windowManagementEnabled.rawValue)
         windowManagementShowInLauncher =
             defaults.object(forKey: Key.windowManagementShowInLauncher.rawValue) == nil
@@ -2304,6 +2345,11 @@ final class AppSettings {
         screenCaptureSavesScreenshots = defaults.bool(
             forKey: Key.screenCaptureSavesScreenshots.rawValue)
         screenCaptureFolder = defaults.string(forKey: Key.screenCaptureFolder.rawValue)
+        screenCaptureQuickAccess =
+            defaults.object(forKey: Key.screenCaptureQuickAccess.rawValue) as? Bool ?? true
+        screenCaptureQuickAccessCorner =
+            defaults.string(forKey: Key.screenCaptureQuickAccessCorner.rawValue)
+            .flatMap(ScreenCaptureQuickAccessCorner.init(rawValue:)) ?? .bottomLeft
         scriptCommandsEnabled = defaults.bool(forKey: Key.scriptCommandsEnabled.rawValue)
         scriptCommandDirectories =
             defaults.stringArray(forKey: Key.scriptCommandDirectories.rawValue) ?? []
@@ -2649,6 +2695,8 @@ final class AppSettings {
             defaults.object(forKey: Key.windowGesturesHapticsEnabled.rawValue) as? Bool ?? true
         windowGesturesPreviewEnabled =
             defaults.object(forKey: Key.windowGesturesPreviewEnabled.rawValue) as? Bool ?? true
+        windowGesturesDragSnapEnabled = defaults.bool(
+            forKey: Key.windowGesturesDragSnapEnabled.rawValue)
         if let mappingData = defaults.data(forKey: Key.windowGesturesMappings.rawValue),
             let decoded = try? JSONDecoder().decode(WindowGestureMappings.self, from: mappingData)
         {

@@ -62,11 +62,8 @@ final class NotesWindowController: NSObject, NSWindowDelegate {
         guard let panel, let visible = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
         let inset: CGFloat = 40
         let destination = NoteWindowPlacement.topRight(panel.frame, in: visible, inset: inset)
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = Motion.duration(Theme.Duration.enter)
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().setFrame(destination, display: false)
-        }
+        // A jump, as macOS tiling does: AppKit's glide blocks the main thread for its whole run.
+        panel.setFrame(destination, display: true)
     }
 
     /// The bar's buttons never take focus, but the editor is re-seated in case anything else did.

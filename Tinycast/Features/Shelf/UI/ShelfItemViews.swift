@@ -9,16 +9,17 @@ enum ShelfChrome {
     static let rowThumbRadius: CGFloat = 8
     static let gridCardRadius: CGFloat = 12
     static let instantPillRadius: CGFloat = 12
-    static let compactFooterHeight: CGFloat = 26
 
     static let rimTop = Theme.Colors.adaptive(
-        dark: .srgbInk(1, alpha: 0.28), light: .srgbInk(1, alpha: 0.78))
+        dark: .srgbInk(1, alpha: 0.16), light: .srgbInk(1, alpha: 0.78))
     static let rimMid = Theme.Colors.adaptive(
         dark: .srgbInk(1, alpha: 0.10), light: .srgbInk(0, alpha: 0.08))
     static let rimBottom = Theme.Colors.adaptive(
         dark: .srgbInk(1, alpha: 0.05), light: .srgbInk(0, alpha: 0.14))
 
     static let thumbnailBorder = Theme.Colors.ramp(dark: 0.22, light: 0.14)
+    static let pageBorder = Theme.Colors.adaptive(
+        dark: .srgbInk(1, alpha: 0.30), light: .srgbInk(0, alpha: 0.12))
     static let thumbnailTileTop = Theme.Colors.ramp(dark: 0.14, light: 0.05)
     static let thumbnailTileBottom = Theme.Colors.ramp(dark: 0.07, light: 0.10)
     static let thumbnailShadow = Theme.Colors.adaptive(
@@ -33,13 +34,37 @@ enum ShelfChrome {
         dark: .srgbInk(0.10, alpha: 0.62), light: .srgbInk(1, alpha: 0.76))
     static let microHoverFill = Theme.Colors.ramp(dark: 0.16, light: 0.11)
     static let dragGrip = Theme.Colors.ramp(dark: 0.28, light: 0.22)
+    /// Lighter than the palette's scrim so the desk shows through the glass, as Dropover's does.
+    static let cardScrim = Theme.Colors.adaptive(
+        dark: .srgbInk(0, alpha: 0.22), light: .srgbInk(1, alpha: 0.34))
     static let overlayScrim = Theme.Colors.adaptive(
         dark: .srgbInk(0, alpha: 0.42), light: .srgbInk(0, alpha: 0.24))
 
     @MainActor
     static func spring(reduceMotion: Bool) -> Animation? {
         guard Motion.isEnabled && !reduceMotion else { return nil }
-        return .spring(response: 0.24, dampingFraction: 0.76)
+        return .spring(response: 0.24, dampingFraction: 0.86)
+    }
+
+    /// List reflow and selection: settled, never wobbling.
+    @MainActor
+    static func reflow(reduceMotion: Bool) -> Animation? {
+        guard Motion.isEnabled && !reduceMotion else { return nil }
+        return .spring(duration: 0.3, bounce: 0)
+    }
+
+    /// Arrivals and the opening fan: a little overshoot, so a stack lands rather than slides.
+    @MainActor
+    static func bouncy(reduceMotion: Bool) -> Animation? {
+        guard Motion.isEnabled && !reduceMotion else { return nil }
+        return .spring(duration: 0.42, bounce: 0.28)
+    }
+
+    /// The card morphing between sizes: quick, settled, no wobble on a resizing window.
+    @MainActor
+    static func morph(reduceMotion: Bool) -> Animation? {
+        guard Motion.isEnabled && !reduceMotion else { return nil }
+        return .spring(duration: 0.32, bounce: 0)
     }
 
     @MainActor
@@ -120,45 +145,86 @@ struct ShelfThumbnailView: View {
     let item: ShelfItem
     let size: CGFloat
     var cornerRadius: CGFloat = Theme.Radius.thumbnail
+    /// Draws the file at its own aspect, like a page on a desk, instead of filling a square tile.
+    var fitsContent = false
 
-    @State private var thumbnail: NSImage?
+    @State private var loaded: NSImage?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Two shared tiers, so every view of a file finds the bitmap another view already decoded.
+    private var maxPixel: CGFloat { size <= 40 ? 96 : 224 }
+
+    private var cachedImage: NSImage? {
+        guard item.isFileBacked, let url = item.url else { return nil }
+        return ShelfThumbnailCache.cached(url, maxPixel: maxPixel)
+            ?? ShelfThumbnailCache.cached(url, maxPixel: maxPixel == 96 ? 224 : 96)
+    }
 
     var body: some View {
+        let image = loaded ?? cachedImage
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        Group {
-            if let thumbnail {
-                Image(nsImage: thumbnail)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                ZStack {
-                    shape.fill(
-                        LinearGradient(
-                            colors: [ShelfChrome.thumbnailTileTop, ShelfChrome.thumbnailTileBottom],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    SymbolImage(name: item.symbolName, size: max(size * 0.42, 13))
-                        .foregroundStyle(Theme.Colors.textSecondary)
+        ZStack {
+            if let image {
+                if fitsContent {
+                    fittedImage(image)
+                } else {
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size, height: size)
+                        .clipShape(shape)
+                        .overlay(shape.strokeBorder(ShelfChrome.thumbnailBorder, lineWidth: 0.5))
                 }
+            } else {
+                placeholder(shape)
+                    .transition(.opacity)
             }
         }
         .frame(width: size, height: size)
-        .clipShape(shape)
-        .overlay(
-            shape.strokeBorder(ShelfChrome.thumbnailBorder, lineWidth: 0.5)
-        )
-        .task(id: "\(item.id.uuidString)-\(item.url?.path ?? "")-\(Int(size))") {
+        .animation(ShelfChrome.quick(reduceMotion: reduceMotion), value: image == nil)
+        .task(id: "\(item.id.uuidString)-\(item.url?.path ?? "")-\(Int(maxPixel))") {
             guard item.isFileBacked, let url = item.url else {
-                thumbnail = nil
+                loaded = nil
                 return
             }
-            if let cached = ShelfThumbnailCache.cached(url, maxPixel: size * 2) {
-                thumbnail = cached
+            if let cached = ShelfThumbnailCache.cached(url, maxPixel: maxPixel) {
+                loaded = cached
                 return
             }
-            thumbnail = await ShelfThumbnailCache.loadAsync(url, maxPixel: size * 2)
+            loaded = await ShelfThumbnailCache.loadAsync(url, maxPixel: maxPixel)
+        }
+    }
+
+    @ViewBuilder
+    private func fittedImage(_ image: NSImage) -> some View {
+        if let url = item.url, ShelfThumbnailCache.isIcon(url) {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .shadow(color: ShelfChrome.rowThumbShadow, radius: 3, y: 1)
+        } else {
+            let page = RoundedRectangle(cornerRadius: max(3, size * 0.045), style: .continuous)
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .clipShape(page)
+                .overlay(page.strokeBorder(ShelfChrome.pageBorder, lineWidth: 0.5))
+                .shadow(color: ShelfChrome.thumbnailShadow, radius: size * 0.08, y: size * 0.04)
+        }
+    }
+
+    private func placeholder(_ shape: RoundedRectangle) -> some View {
+        ZStack {
+            shape.fill(
+                LinearGradient(
+                    colors: [ShelfChrome.thumbnailTileTop, ShelfChrome.thumbnailTileBottom],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .overlay(shape.strokeBorder(ShelfChrome.thumbnailBorder, lineWidth: 0.5))
+            SymbolImage(name: item.symbolName, size: max(size * 0.42, 13))
+                .foregroundStyle(Theme.Colors.textSecondary)
         }
     }
 }
@@ -166,57 +232,51 @@ struct ShelfThumbnailView: View {
 struct ShelfStackPreviewView: View {
     let shelf: ShelfRecord
     let stagingDirectory: URL
+    let isCardHovered: Bool
+    var isReceivingDrop = false
+    var startsFanned = false
     let onExpand: () -> Void
 
-    @State private var isHovering = false
+    @State private var isFannedOut = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct FanPose {
         let angle: Double
         let offsetX: CGFloat
         let offsetY: CGFloat
-        let scale: CGFloat
     }
 
     var body: some View {
         let previewItems = Array(shelf.items.prefix(4).reversed())
         let poses = fanPoses(for: previewItems.count)
-        let thumbSize: CGFloat = previewItems.count == 1 ? 70 : 60
+        let thumbSize: CGFloat = previewItems.count == 1 ? 88 : 82
+        let spread: CGFloat = isFannedOut
+            ? (isReceivingDrop ? 1.25 : isCardHovered ? 1.06 : 1.0) : 0.15
+        let topLift: CGFloat = isReceivingDrop ? -5 : isCardHovered ? -1.5 : 0
 
-        VStack(spacing: Theme.Spacing.xs) {
-            ZStack {
-                ForEach(Array(previewItems.enumerated()), id: \.element.id) { index, item in
-                    let pose = poses[index]
-                    let spread: CGFloat = isHovering ? 1.15 : 1.0
-                    let liftY: CGFloat = isHovering ? -2 : 0
-                    ShelfThumbnailView(
-                        item: item,
-                        size: thumbSize,
-                        cornerRadius: ShelfChrome.compactThumbRadius
-                    )
-                    .shadow(color: ShelfChrome.thumbnailShadow, radius: 7, y: 4)
-                    .scaleEffect(pose.scale * (isHovering && index == previewItems.count - 1 ? 1.03 : 1.0))
+        ZStack {
+            ForEach(Array(previewItems.enumerated()), id: \.element.id) { index, item in
+                let pose = poses[index]
+                let isTop = index == previewItems.count - 1
+                ShelfThumbnailView(item: item, size: thumbSize, fitsContent: true)
+                    .scaleEffect(isTop && isReceivingDrop ? 1.03 : 1.0)
                     .rotationEffect(.degrees(pose.angle * Double(spread)))
-                    .offset(x: pose.offsetX * spread, y: pose.offsetY + liftY)
-                }
+                    .offset(
+                        x: pose.offsetX * spread,
+                        y: pose.offsetY * spread + (isTop ? topLift : 0))
+                    .zIndex(Double(index))
+                    .transition(
+                        .asymmetric(
+                            insertion: .scale(scale: 1.3).combined(with: .opacity)
+                                .combined(with: .offset(y: -14)),
+                            removal: .scale(scale: 0.8).combined(with: .opacity)))
             }
-            .frame(width: 146, height: 82)
-            .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: isHovering)
-
-            Text(shelf.displayTitle)
-                .font(.caption2.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 3)
-                .background(ShelfChrome.badgeFill, in: Capsule())
-                .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
-                .frame(maxWidth: 150)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(width: 150, height: thumbSize + 8)
+        .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: isCardHovered)
+        .animation(ShelfChrome.bouncy(reduceMotion: reduceMotion), value: isReceivingDrop)
+        .animation(ShelfChrome.bouncy(reduceMotion: reduceMotion), value: shelf.items.map(\.id))
         .contentShape(Rectangle())
-        .onHover { isHovering = $0 }
         .overlay {
             ShelfDragGestureOverlay(
                 onClick: { _ in onExpand() },
@@ -231,6 +291,17 @@ struct ShelfStackPreviewView: View {
                 }
             )
         }
+        .onAppear {
+            guard !startsFanned else {
+                var settled = Transaction()
+                settled.disablesAnimations = true
+                withTransaction(settled) { isFannedOut = true }
+                return
+            }
+            withAnimation(ShelfChrome.bouncy(reduceMotion: reduceMotion)?.delay(0.06)) {
+                isFannedOut = true
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(shelf.displayTitle)
         .accessibilityAddTraits(.isButton)
@@ -239,24 +310,24 @@ struct ShelfStackPreviewView: View {
     private func fanPoses(for count: Int) -> [FanPose] {
         switch count {
         case 1:
-            return [FanPose(angle: 0, offsetX: 0, offsetY: 0, scale: 1.0)]
+            return [FanPose(angle: 0, offsetX: 0, offsetY: 0)]
         case 2:
             return [
-                FanPose(angle: -7, offsetX: -10, offsetY: 2, scale: 0.96),
-                FanPose(angle: 7, offsetX: 10, offsetY: -1, scale: 1.0)
+                FanPose(angle: -6, offsetX: -6, offsetY: 2),
+                FanPose(angle: 4, offsetX: 5, offsetY: -1)
             ]
         case 3:
             return [
-                FanPose(angle: -9, offsetX: -15, offsetY: 3, scale: 0.94),
-                FanPose(angle: 0, offsetX: 0, offsetY: -2, scale: 0.98),
-                FanPose(angle: 9, offsetX: 15, offsetY: 3, scale: 1.0)
+                FanPose(angle: -6, offsetX: -8, offsetY: 3),
+                FanPose(angle: 5, offsetX: 7, offsetY: 2),
+                FanPose(angle: -1, offsetX: 0, offsetY: -1)
             ]
         default:
             return [
-                FanPose(angle: -9, offsetX: -18, offsetY: 4, scale: 0.93),
-                FanPose(angle: -3, offsetX: -6, offsetY: 0.5, scale: 0.96),
-                FanPose(angle: 4, offsetX: 6, offsetY: 0, scale: 0.99),
-                FanPose(angle: 10, offsetX: 18, offsetY: 3, scale: 1.0)
+                FanPose(angle: -6, offsetX: -8, offsetY: 3),
+                FanPose(angle: 5, offsetX: 8, offsetY: 2),
+                FanPose(angle: -3, offsetX: -3, offsetY: 1),
+                FanPose(angle: 1, offsetX: 1, offsetY: -1)
             ]
         }
     }
@@ -390,28 +461,32 @@ struct ShelfGridCellView: View {
             ? CGSize(width: item.canQuickLook ? 48 : 26, height: 24)
             : .zero
 
-        VStack(spacing: Theme.Spacing.xs) {
+        VStack(spacing: Theme.Spacing.xxs) {
             ZStack(alignment: .bottomTrailing) {
-                ShelfThumbnailView(item: item, size: 60, cornerRadius: ShelfChrome.compactThumbRadius)
-                    .shadow(color: ShelfChrome.rowThumbShadow, radius: 4, y: 2)
+                ShelfThumbnailView(item: item, size: 64, fitsContent: true)
                 if item.wasDraggedOut {
                     SymbolImage(name: "checkmark.circle.fill", size: 12)
                         .foregroundStyle(Theme.Colors.success)
                         .background(Circle().fill(ShelfChrome.badgeFill))
                         .offset(x: 3, y: 3)
+                        .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
             }
+            .animation(ShelfChrome.bouncy(reduceMotion: reduceMotion), value: item.wasDraggedOut)
+            .padding(.bottom, Theme.Spacing.xs)
             Text(item.title)
                 .font(.caption)
                 .foregroundStyle(Theme.Colors.textPrimary)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
+                .lineLimit(1)
                 .truncationMode(.middle)
-                .frame(height: 28, alignment: .top)
+            Text(item.subtitle)
+                .font(.caption2)
+                .foregroundStyle(Theme.Colors.textTertiary)
+                .lineLimit(1)
         }
         .padding(.horizontal, Theme.Spacing.sm)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 104, maxHeight: 104)
+        .padding(.vertical, Theme.Spacing.sm)
+        .frame(maxWidth: .infinity, minHeight: 108, maxHeight: 108)
         .background(
             shape.fill(isSelected ? Theme.Colors.selection : (isHovering ? Theme.Colors.rowHover : .clear))
         )
@@ -476,6 +551,15 @@ struct ShelfGridCellView: View {
     }
 }
 
+/// The shared press with a lighter dim, since the shelf's glass already lifts its glyphs.
+struct ShelfPressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.78 : 1)
+            .pressScale(configuration.isPressed)
+    }
+}
+
 struct ShelfMicroIconButton: View {
     let symbol: String
     let label: String
@@ -487,10 +571,12 @@ struct ShelfMicroIconButton: View {
     let action: () -> Void
 
     @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
             SymbolImage(name: symbol, size: glyphSize)
+                .contentTransition(.symbolEffect(.replace.downUp))
                 .foregroundStyle(
                     isActive
                         ? Theme.Colors.brand
@@ -506,7 +592,9 @@ struct ShelfMicroIconButton: View {
                 )
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ShelfPressableStyle())
+        .animation(ShelfChrome.quick(reduceMotion: reduceMotion), value: isHovered)
+        .animation(ShelfChrome.bouncy(reduceMotion: reduceMotion), value: symbol)
         .onHover { isHovered = $0 }
         .tooltip(label, alignment: tooltipAlignment, edge: tooltipEdge)
         .accessibilityLabel(label)
@@ -516,15 +604,17 @@ struct ShelfMicroIconButton: View {
 struct ShelfMicroMenuButton<MenuContent: View>: View {
     let symbol: String
     let label: String
-    var size: CGFloat = 24
+    var size: CGFloat = 26
     var glyphSize: CGFloat = 11
     @ViewBuilder let menuContent: MenuContent
 
     @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Menu {
             menuContent
+                .labelStyle(.titleAndIcon)
         } label: {
             SymbolImage(name: symbol, size: glyphSize)
                 .foregroundStyle(isHovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
@@ -532,10 +622,13 @@ struct ShelfMicroMenuButton<MenuContent: View>: View {
                 .background(Circle().fill(isHovered ? ShelfChrome.microHoverFill : .clear))
                 .contentShape(Circle())
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(ShelfPressableStyle())
         .menuIndicator(.hidden)
         .fixedSize()
+        .animation(ShelfChrome.quick(reduceMotion: reduceMotion), value: isHovered)
         .onHover { isHovered = $0 }
+        .help(label)
         .accessibilityLabel(label)
     }
 }
@@ -548,20 +641,20 @@ struct ShelfGlassCapsuleButton: View {
     let action: () -> Void
 
     @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
-            SymbolImage(name: symbol, size: 12)
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .frame(width: 34, height: Theme.Size.barButtonHeight)
+            SymbolImage(name: symbol, size: 13)
+                .foregroundStyle(isHovered && !isDisabled ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                .frame(width: 30, height: 28)
                 .background {
-                    Capsule().fill(isHovered && !isDisabled ? ShelfChrome.pillHoverFill : ShelfChrome.pillFill)
+                    Capsule().fill(isHovered && !isDisabled ? ShelfChrome.microHoverFill : .clear)
                 }
-                .frosted(in: Capsule())
-                .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ShelfPressableStyle())
+        .animation(ShelfChrome.quick(reduceMotion: reduceMotion), value: isHovered)
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.38 : 1)
         .onHover { isHovered = $0 }
@@ -575,10 +668,12 @@ struct ShelfGlassCapsuleMenu<MenuContent: View>: View {
     @ViewBuilder let menuContent: MenuContent
 
     @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Menu {
             menuContent
+                .labelStyle(.titleAndIcon)
         } label: {
             HStack(spacing: Theme.Spacing.xs) {
                 Text(title)
@@ -586,18 +681,20 @@ struct ShelfGlassCapsuleMenu<MenuContent: View>: View {
                 SymbolImage(name: "chevron.up.chevron.down", size: 9)
             }
             .foregroundStyle(Theme.Colors.textPrimary)
+            .padding(.horizontal, 11)
+            .frame(height: Theme.Size.barButtonHeight)
+            .background {
+                Capsule().fill(isHovered ? ShelfChrome.pillHoverFill : ShelfChrome.pillFill)
+            }
+            .frosted(in: Capsule())
+            .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+            .contentShape(Capsule())
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(ShelfPressableStyle())
         .menuIndicator(.hidden)
         .fixedSize()
-        .padding(.horizontal, 11)
-        .frame(height: Theme.Size.barButtonHeight)
-        .background {
-            Capsule().fill(isHovered ? ShelfChrome.pillHoverFill : ShelfChrome.pillFill)
-        }
-        .frosted(in: Capsule())
-        .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
-        .contentShape(Capsule())
+        .animation(ShelfChrome.quick(reduceMotion: reduceMotion), value: isHovered)
         .onHover { isHovered = $0 }
     }
 }
@@ -811,5 +908,12 @@ struct ShelfResizeOverlay: View {
         .background(GlassEffectView().clipShape(shape))
         .overlay(shape.strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
         .padding(Theme.Spacing.md)
+    }
+}
+
+extension View {
+    /// Hover-revealed chrome settles in like window chrome: a fade with the barest scale.
+    func shelfRevealed(_ isShown: Bool) -> some View {
+        opacity(isShown ? 1 : 0).scaleEffect(isShown ? 1 : 0.96)
     }
 }

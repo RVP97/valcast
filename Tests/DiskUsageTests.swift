@@ -20,11 +20,14 @@ struct DiskUsageTests {
     static func main() async {
         testSizeFormattingAndVolumeMath()
         testHardLinkAccounting()
+        testCloneAccounting()
         testTreeBuilderPathsBreadcrumbsAndRemoval()
         testSunburstLayoutAndPolarHitTesting()
+        testSunburstZoomGeometry()
         testTreemapLayoutAndRectHitTesting()
         testCollectorDeduplication()
         await testRealTempDirectoryBulkScan()
+        await testRealCloneScan()
         print("DiskUsageTests: \(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
     }
@@ -75,6 +78,64 @@ struct DiskUsageTests {
             "same inode on different device is distinct")
         expect(table.duplicateCount == 1, "exactly one duplicate recorded")
         expect(table.duplicateAllocatedBytesSaved == 8192, "saved allocated bytes tracked")
+    }
+
+    static func testCloneAccounting() {
+        var table = DiskCloneAccounting()
+        expect(
+            table.countedSize(
+                deviceID: 1, cloneID: 7, cloneRefCount: 1, allocatedSize: 4096, privateSize: 0)
+                == 4096,
+            "an unshared file counts in full")
+        expect(
+            table.countedSize(
+                deviceID: 1, cloneID: 9, cloneRefCount: 3, allocatedSize: 8192, privateSize: 0)
+                == 8192,
+            "the first copy of a clone group carries the shared data")
+        expect(
+            table.countedSize(
+                deviceID: 1, cloneID: 9, cloneRefCount: 3, allocatedSize: 8192, privateSize: 1024)
+                == 1024,
+            "a later copy counts only what it alone holds")
+        expect(
+            table.countedSize(
+                deviceID: 2, cloneID: 9, cloneRefCount: 3, allocatedSize: 8192, privateSize: 0)
+                == 8192,
+            "the same clone ID on another volume is its own group")
+        expect(
+            table.countedSize(
+                deviceID: 1, cloneID: 9, cloneRefCount: 3, allocatedSize: 8192, privateSize: nil)
+                == 8192,
+            "a volume that does not track clones counts in full")
+        expect(table.bytesSaved == 8192 - 1024, "saved bytes add up")
+    }
+
+    /// A clone made with `clonefile` is counted once, the way APFS stores it.
+    static func testRealCloneScan() async {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(
+            "TinycastCloneTest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        do {
+            try fm.createDirectory(at: root, withIntermediateDirectories: true)
+            let original = root.appendingPathComponent("original.bin")
+            try Data((0..<1_048_576).map { UInt8(truncatingIfNeeded: $0 &* 31) }).write(to: original)
+            for copy in ["copy-1.bin", "copy-2.bin"] {
+                guard clonefile(original.path, root.appendingPathComponent(copy).path, 0) == 0 else {
+                    print("  SKIP  clone scan: volume cannot clone")
+                    return
+                }
+            }
+            let tree = try await DiskBulkScanner.scan(rootPath: root.path)
+            let allocated = tree.size(of: 0, metric: .allocated)
+            expect(
+                allocated >= 1_048_576 && allocated < 2_097_152,
+                "three clones of 1 MB count about 1 MB (got \(allocated))")
+            expect(tree.cloneSharedBytesSaved >= 2_097_152, "both later copies are reported as shared")
+            expect(tree.size(of: 0, metric: .logical) >= 3_145_728, "logical size still counts each copy")
+        } catch {
+            expect(false, "clone scan threw \(error)")
+        }
     }
 
     static func makeFixtureTree() -> DiskScanTree {
@@ -177,6 +238,50 @@ struct DiskUsageTests {
             slice.depth >= 2 && tree.path(of: slice.nodeIndex).contains("Beta.app/")
         }
         expect(betaDepth2.isEmpty, "treatPackagesAsFiles suppresses child arcs inside packages")
+    }
+
+    static func testSunburstZoomGeometry() {
+        let tree = makeFixtureTree()
+        let rootSlices = DiskSunburstLayout.compute(tree: tree, rootIndex: 0, metric: .allocated)
+        guard let alpha = rootSlices.first(where: { tree.nodes[$0.nodeIndex].name == "Alpha" }) else {
+            expect(false, "fixture has an Alpha slice")
+            return
+        }
+        let alphaSlices = DiskSunburstLayout.compute(tree: tree, rootIndex: alpha.nodeIndex, metric: .allocated)
+
+        let zoomIn = DiskSunburstZoomMath.zoom(
+            from: 0, to: alpha.nodeIndex, previous: rootSlices, current: alphaSlices)
+        expect(zoomIn?.direction == .zoomIn, "focusing a child is a zoom in")
+        expect(zoomIn?.anchor == alpha, "zoom in anchors on the child's old wedge")
+        expect(zoomIn?.outgoing.contains(alpha) == true, "the zoomed wedge itself fades out")
+        expect(
+            zoomIn?.outgoing.contains { DiskSunburstZoomMath.isDescendant($0, of: alpha) } == false,
+            "descendants are drawn by the new layout, never twice")
+
+        if let zoomIn, let child = alphaSlices.first {
+            let start = DiskSunburstZoomMath.incoming(child, zoom: zoomIn, progress: 0).slice
+            expect(
+                start.startAngle >= alpha.startAngle - 1e-9 && start.endAngle <= alpha.endAngle + 1e-9,
+                "at progress 0 a new slice sits inside the wedge it grew from")
+            expect(start.innerRadius > child.innerRadius, "at progress 0 a new slice sits one ring out")
+            let settled = DiskSunburstZoomMath.incoming(child, zoom: zoomIn, progress: 1)
+            expect(settled.slice == child && settled.opacity == 1, "at progress 1 the new layout is exact")
+        }
+
+        let zoomOut = DiskSunburstZoomMath.zoom(
+            from: alpha.nodeIndex, to: 0, previous: alphaSlices, current: rootSlices)
+        expect(zoomOut?.direction == .zoomOut, "focusing the parent is a zoom out")
+        if let zoomOut, let grandchild = rootSlices.first(where: { DiskSunburstZoomMath.isDescendant($0, of: alpha) }) {
+            let start = DiskSunburstZoomMath.incoming(grandchild, zoom: zoomOut, progress: 0).slice
+            let matching = alphaSlices.first { $0.nodeIndex == grandchild.nodeIndex }
+            expect(
+                matching.map { abs($0.startAngle - start.startAngle) < 1e-9 && abs($0.endAngle - start.endAngle) < 1e-9 }
+                    == true,
+                "zoom out starts each slice where the zoomed-in view drew it")
+        }
+        expect(
+            DiskSunburstZoomMath.zoom(from: alpha.nodeIndex, to: alpha.nodeIndex, previous: [], current: []) == nil,
+            "unrelated layouts play no zoom")
     }
 
     static func testTreemapLayoutAndRectHitTesting() {

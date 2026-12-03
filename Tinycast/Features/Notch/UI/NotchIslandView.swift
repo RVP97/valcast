@@ -1,16 +1,39 @@
 import AppKit
 import SwiftUI
 
+/// How far a closed island swells under the pointer, and the panel room reserved for it.
+enum NotchHoverLift {
+    static let growWidth: CGFloat = 8
+    static let growHeight: CGFloat = 2
+    static let padX: CGFloat = 8
+    static let padBottom: CGFloat = 5
+}
+
+private enum NotchMotion {
+    /// The one deliberate overshoot, Dynamic Island's settle; the host frame covers its bulge.
+    static let open = Animation.spring(response: 0.42, dampingFraction: 0.78)
+    static let close = Animation.spring(response: 0.32, dampingFraction: 0.92)
+    static let hover = Animation.spring(response: 0.24, dampingFraction: 0.86)
+    static let presentation = Animation.spring(response: 0.28, dampingFraction: 0.84)
+    static let contentIn = Animation.easeOut(duration: 0.24).delay(0.06)
+    static let contentOut = Animation.easeIn(duration: 0.1)
+}
+
 struct NotchIslandView: View {
     let screen: NotchScreenMetrics
     let nonNotchStyle: NotchNonNotchStyle
     let coordinator: NotchCoordinator
 
     @Namespace private var tabNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Trails `isExpanded` by one frame on open, so the costly mount never eats the spring's start.
+    @State private var presented = false
 
     var body: some View {
         let state = coordinator.state
-        let expanded = state.isExpanded(on: screen.displayID)
+        let isExpanded = state.isExpanded(on: screen.displayID)
+        let expanded = presented
+        let hovered = state.hoveredDisplayID == screen.displayID && !expanded
         let silhouette = NotchGeometry.silhouette(for: screen, nonNotchStyle: nonNotchStyle)
             ?? .attachedNotch
         let isPill = silhouette == .floatingPill
@@ -22,8 +45,14 @@ struct NotchIslandView: View {
             closedBase.width + wing * 2 + (isPill ? 0 : corners.top * 2),
             max(closedBase.width, screen.frame.width - 24))
         let expandedSize = NotchGeometry.expandedSize(for: screen)
-        let width = expanded ? expandedSize.width + (isPill ? 0 : corners.top * 2) : closedTotalWidth
-        let height = expanded ? expandedSize.height : closedBase.height
+        let openCorners = NotchGeometry.corners(
+            for: screen, nonNotchStyle: nonNotchStyle, expanded: true)
+        let openWidth = expandedSize.width + (isPill ? 0 : openCorners.top * 2)
+        let width = expanded
+            ? openWidth
+            : closedTotalWidth + (hovered ? NotchHoverLift.growWidth : 0)
+        let height = expanded
+            ? expandedSize.height : closedBase.height + (hovered ? NotchHoverLift.growHeight : 0)
         let topInset = NotchGeometry.topInset(
             for: screen, nonNotchStyle: nonNotchStyle, expanded: expanded)
         let shape = NotchShape(
@@ -37,11 +66,18 @@ struct NotchIslandView: View {
 
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
-                if expanded {
+                if isExpanded || expanded {
                     expandedContent(
                         topClearance: topClearance(isPill: isPill),
-                        sideInset: isPill ? 14 : corners.top + 14)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+                        sideInset: isPill ? 14 : openCorners.top + 14)
+                        .frame(width: openWidth, height: expandedSize.height)
+                        .opacity(expanded ? 1 : 0)
+                        .scaleEffect(expanded ? 1 : 0.94, anchor: .top)
+                        .animation(
+                            Motion.isEnabled
+                                ? (expanded ? NotchMotion.contentIn : NotchMotion.contentOut) : nil,
+                            value: expanded)
+                        .transition(.opacity)
                 } else if state.closedPresentation != .idle {
                     NotchClosedWingsView(
                         presentation: state.closedPresentation,
@@ -50,7 +86,7 @@ struct NotchIslandView: View {
                         centerGapWidth: isPill ? 24 : closedBase.width)
                         .padding(.horizontal, isPill ? 4 : corners.top)
                         .frame(width: width, height: height)
-                        .transition(.opacity)
+                        .transition(reduceMotion ? .opacity : AnyTransition(NotchWingsTransition()))
                 }
             }
             .frame(width: width, height: height)
@@ -81,12 +117,19 @@ struct NotchIslandView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(
-            Motion.isEnabled ? .spring(response: 0.34, dampingFraction: 0.80) : nil,
-            value: expanded)
-        .animation(
-            Motion.isEnabled ? .spring(response: 0.28, dampingFraction: 0.84) : nil,
-            value: state.closedPresentation)
+        .animation(Motion.isEnabled ? NotchMotion.hover : nil, value: hovered)
+        .animation(Motion.isEnabled ? NotchMotion.presentation : nil, value: state.closedPresentation)
+        .onAppear { presented = isExpanded }
+        .onChange(of: isExpanded) { _, open in
+            guard open else {
+                withAnimation(Motion.isEnabled ? NotchMotion.close : nil) { presented = false }
+                return
+            }
+            Task {
+                guard coordinator.state.isExpanded(on: screen.displayID) else { return }
+                withAnimation(Motion.isEnabled ? NotchMotion.open : nil) { presented = true }
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "Notch"))
     }
@@ -107,13 +150,7 @@ struct NotchIslandView: View {
                         isSelected: module.id == activeModule?.id,
                         namespace: tabNamespace
                     ) {
-                        if Motion.isEnabled {
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
-                                coordinator.selectModule(id: module.id)
-                            }
-                        } else {
-                            coordinator.selectModule(id: module.id)
-                        }
+                        coordinator.selectModule(id: module.id)
                     }
                 }
                 Spacer(minLength: 4)
@@ -123,13 +160,40 @@ struct NotchIslandView: View {
             }
             .padding(.top, topClearance)
 
-            if let activeModule {
-                activeModule.makePageView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            ZStack(alignment: .topLeading) {
+                if let activeModule {
+                    activeModule.makePageView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .id(activeModule.id)
+                        .transition(pageSwap)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(.horizontal, sideInset)
         .padding(.bottom, 14)
+        // Dashboard shortcuts select pages too, so the tab slide and page swap animate on the value.
+        .animation(
+            NotchMicroMotion.ifEnabled(.spring(response: 0.28, dampingFraction: 0.82)),
+            value: coordinator.state.selectedModuleID)
+    }
+}
+
+extension NotchIslandView {
+    /// A plain crossfade; the tab indicator carries the spring, so pages don't smear a blur.
+    fileprivate var pageSwap: AnyTransition {
+        guard Motion.isEnabled, !reduceMotion else { return .identity }
+        return .opacity.animation(.easeInOut(duration: 0.18))
+    }
+}
+
+/// Live-activity wings grow out of the notch: they scale about its centre while blurring in.
+private struct NotchWingsTransition: Transition {
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .scaleEffect(phase.isIdentity ? 1 : 0.85)
+            .blur(radius: phase.isIdentity ? 0 : 3)
+            .opacity(phase.isIdentity ? 1 : 0)
     }
 }
 
@@ -178,7 +242,7 @@ private struct NotchTabPillButton: View {
                 }
             }
         }
-        .buttonStyle(NotchTactileButtonStyle(pressedScale: 0.95))
+        .buttonStyle(NotchTactileButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityLabel(module.title)
     }
@@ -206,7 +270,7 @@ private struct NotchSettingsIconButton: View {
                 .frame(width: 24, height: 24)
                 .background(.white.opacity(isHovered ? 0.14 : 0.06), in: Circle())
         }
-        .buttonStyle(NotchTactileButtonStyle(pressedScale: 0.92))
+        .buttonStyle(NotchTactileButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityLabel(String(localized: "Notch Settings"))
     }
@@ -479,11 +543,13 @@ private struct NotchQuickUtilityPillsRow: View {
                 Image(systemName: isActive ? "cup.and.heat.waves.fill" : "cup.and.saucer")
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(isActive ? .orange : .white.opacity(0.68))
+                    .contentTransition(.symbolEffect(.replace))
                 if isActive {
                     Circle()
                         .fill(.orange)
                         .frame(width: 4.5, height: 4.5)
                         .shadow(color: .orange.opacity(0.75), radius: 3)
+                        .transition(.scale.combined(with: .opacity))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -495,6 +561,7 @@ private struct NotchQuickUtilityPillsRow: View {
                     .stroke(
                         isActive ? Color.orange.opacity(0.45) : Color.white.opacity(0.1),
                         lineWidth: 0.5))
+            .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.pop), value: isActive)
         }
         .buttonStyle(NotchTactileButtonStyle())
         .accessibilityLabel(String(localized: "Keep Awake"))
@@ -517,6 +584,7 @@ private struct NotchQuickUtilityPillsRow: View {
                         Image(systemName: status.hasBattery ? "bolt.fill" : "powerplug.fill")
                             .font(.system(size: 6.5, weight: .bold))
                             .foregroundStyle(color)
+                            .transition(.scale.combined(with: .opacity))
                     }
                 }
                 .frame(width: 15, height: 15)
@@ -524,8 +592,10 @@ private struct NotchQuickUtilityPillsRow: View {
                 Text(verbatim: status.hasBattery ? "\(status.percentage)%" : "AC")
                     .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
                     .foregroundStyle(status.isCharging ? .green : .white.opacity(0.86))
+                    .contentTransition(.numericText(value: Double(status.percentage)))
                     .lineLimit(1)
             }
+            .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.state), value: status)
             .padding(.horizontal, 8)
             .frame(maxHeight: .infinity)
             .background(.white.opacity(0.065), in: Capsule())
@@ -547,9 +617,12 @@ private struct NotchQuickUtilityPillsRow: View {
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.orange)
                     TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                        Text(verbatim: TimerFormatting.clock(running.remaining(at: timeline.date)))
+                        let label = TimerFormatting.clock(running.remaining(at: timeline.date))
+                        Text(verbatim: label)
                             .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
                             .foregroundStyle(.orange)
+                            .contentTransition(.numericText(countsDown: true))
+                            .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.tick), value: label)
                             .lineLimit(1)
                     }
                 }

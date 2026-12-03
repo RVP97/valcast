@@ -142,7 +142,8 @@ active title, and one frosted capsule of Create, Browse, and Open Folder, led by
 while a dragged height holds. The title is drawn, not
 native, so it centres on the window; it is not hit-testable, so dragging it moves the window.
 The yellow and green traffic lights are disabled; double-clicking the free title bar moves the
-unchanged window to the top-right of its current screen's visible area.
+unchanged window to the top-right of its current screen's visible area in one jump, since
+AppKit's window glide blocks the main thread while it runs.
 
 The switcher is a borderless child window centred on its host and hung below the title bar, not an
 in-window screen: a note window may be 180pt tall, and the list must not be. It carries the same glass

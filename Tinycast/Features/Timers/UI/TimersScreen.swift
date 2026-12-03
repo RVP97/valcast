@@ -103,18 +103,32 @@ private struct TimerRowView: View {
                 IconTile(symbol: CommandID.startTimer.sfSymbol, tint: CommandID.startTimer.tint)
             }
         case .timer(let timer):
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                PaletteListRow(
-                    title: TimerCoordinator.title(timer),
-                    detail: timer.isPaused ? String(localized: "Paused") : nil,
-                    trailing: TimerFormatting.clock(timer.remaining(at: context.date)),
-                    selected: selected
-                ) {
-                    IconTile(
-                        symbol: timer.isPaused ? "pause.fill" : "timer",
-                        tint: timer.isPaused ? .gray : CommandID.startTimer.tint)
+            if let endDate = timer.endDate {
+                TimelineView(.periodic(from: Self.tickOrigin(endDate), by: 1)) { context in
+                    timerRow(timer, remaining: timer.remaining(at: context.date))
                 }
+            } else {
+                timerRow(timer, remaining: timer.remaining(at: .now))
             }
         }
+    }
+
+    private func timerRow(_ timer: TimerItem, remaining: TimeInterval) -> some View {
+        PaletteListRow(
+            title: TimerCoordinator.title(timer),
+            detail: timer.isPaused ? String(localized: "Paused") : nil,
+            trailing: TimerFormatting.clock(remaining),
+            selected: selected
+        ) {
+            IconTile(
+                symbol: timer.isPaused ? "pause.fill" : "timer",
+                tint: timer.isPaused ? .gray : CommandID.startTimer.tint)
+        }
+    }
+
+    /// Ticks on the deadline's own second marks, so every row flips together and 0:00 lands on time.
+    private static func tickOrigin(_ endDate: Date) -> Date {
+        let whole = endDate.timeIntervalSinceNow.rounded(.up) + 1
+        return endDate.addingTimeInterval(-whole + 0.001)
     }
 }

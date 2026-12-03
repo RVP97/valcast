@@ -116,6 +116,26 @@ struct EmojiTests {
             holdingHands!.display(tone: .dark) == holdingHands!.glyph,
             "tone ignored on non-capable entries")
 
+        // Per-emoji tones layer over the global default and survive a round-trip.
+        var memory = EmojiToneMemory()
+        expect(memory.tone(for: wave!, default: .medium) == .medium, "no pick follows the default")
+        expect(memory.remember(.dark, for: wave!), "a tone-capable emoji remembers a pick")
+        expect(memory.tone(for: wave!, default: .light) == .dark, "a pick outranks the default")
+        expect(!memory.remember(.dark, for: holdingHands!), "a tone-less emoji remembers nothing")
+        expect(memory.tone(for: holdingHands!, default: .dark) == .none, "a tone-less emoji has none")
+        memory.remember(.none, for: wave!)
+        expect(memory.display(wave!, default: .dark) == wave!.glyph, "a remembered .none stays yellow")
+        let restored = (try? memory.encoded()).map(EmojiToneMemory.decode)
+        expect(restored == memory, "tone picks round-trip")
+        let foreign = EmojiToneMemory.decode(Data(#"{"👋":"purple","✌️":"dark"}"#.utf8))
+        expect(foreign.choices == ["✌️": .dark], "unknown tone names are dropped")
+        expect(EmojiToneMemory.decode(Data("not json".utf8)).choices.isEmpty, "a bad file reads empty")
+        expect(EmojiToneStrip.tones.count == 6, "the strip offers six variants")
+        expect(EmojiToneStrip.index(of: .medium) == 3, "the strip opens on the current tone")
+        expect(EmojiToneStrip.step(0, by: -1) == 0, "← stops at the first variant")
+        expect(EmojiToneStrip.step(5, by: 1) == 5, "→ stops at the last variant")
+        expect(EmojiToneStrip.step(2, by: 1) == 3, "→ steps one variant")
+
         let g = EmojiGridGeometry(counts: [16, 10, 3], columns: 8)
         expect(g.down(from: 0) == 8, "down within a full section keeps the column")
         expect(g.up(from: 8) == 0, "up within a full section keeps the column")

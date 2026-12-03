@@ -46,7 +46,15 @@ Clicking any menu bar stat item or running **Show System Stats** opens `SystemSt
 a borderless non-activating Liquid Glass `NSPanel` displaying live 60-sample SwiftUI `Canvas` graphs
 and detailed breakdowns for every enabled sensor, quick module filter pills, one-click IP copy,
 session traffic reset, and a direct jump to Tinycast's **Search Processes** screen. Dismissing the
-panel releases its hosting view and clears detail-only caches immediately.
+panel clears detail-only caches immediately and releases its hosting view once the fade-out ends.
+
+Motion: the panel fades in (`Theme.Duration.enter`) and out (`exit`) like a menu, never moving its
+frame; `isVisible` turns false the moment a hide starts, so a click during the fade reopens it. Live
+readings ease toward each new sample through `systemStatsTween` (0.35 s, inside the shortest 1 s
+interval, off under Reduce Motion) on the summary rings, core bars, memory bar and volume bars only;
+the graphs and text redraw without animation, so a tick never restarts a spring or re-lays out a
+list. Changing numbers use `monospacedDigit()`. Plain buttons use the shared `PressableButtonStyle`.
+`SystemStatsMenuBarController` only reassigns a status item's `length` when the width changes.
 
 ## Settings & persistence
 

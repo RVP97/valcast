@@ -316,7 +316,8 @@ empty. The cases are **exclusive**: a copied URL is a link, not a narrower kind 
 Only_ means prose, and _Colors Only_ takes `#FF5733` out of it.
 
 `ClipboardItem.textForm` derives `plain`/`color`/`link`/`email` from the text on demand (nil for an
-image).
+image). A row's tile follows it: a colour draws its swatch, and a link or an address borrows its
+filter's glyph, so the row and the _Links Only_ item read as one thing.
 The classifier is guarded cheapest-first, because `rows` is rebuilt every render: anything over
 2048 UTF-8 bytes is plain by definition (`utf8.count` is O(1), `count` walks graphemes), then
 a colour, then anything holding whitespace, then a `scheme://` or `mailto:` prefix, an address
@@ -430,6 +431,9 @@ Paste and Keep Window Open (⌥↵) does not promote any entry. The rows hold st
 selection, so ↓ then ⌥↵ pastes a run of entries in order. `Paster.write` therefore only writes the
 pasteboard; `paste` and `copy` promote after it, and `pasteInPlace` does not.
 
+Pinning and unpinning show a "Pinned" / "Unpinned" HUD, and ⌥↵ shows "Pasted", since the palette
+stays up over the target.
+
 The ten palette slots shared with launcher favorites address this visible Pinned block too. A slot
 uses the current query and type filter, so its first entry is the first visible pin; a missing slot is
 a no-op. They are fixed to the physical number row, with ⌘1…⌘9 then ⌘0 as their labels.
@@ -466,6 +470,12 @@ and with `representationTypes: .all` it falls back to the type icon itself, so e
 something through one path. It copies `ImageThumbnail`'s shape exactly: two byte-bounded caches
 split at 128px, cost measured as the real bitmap footprint, and `purgePreviews()` called from
 `PaletteWindowController.hide()` beside the other two.
+
+Every row tile and preview still (images and files alike) draws through `AsyncThumbnail`. A cache hit
+paints on the first frame; a miss shows nothing for 60 ms, then the placeholder glyph, and the decoded
+image fades in over either. Its state is keyed by URL, so the one preview view reused across entries
+never shows the previous entry's image while the next decodes, and arrowing through cached entries
+never flashes a placeholder.
 
 **The player's teardown is the part with a lifetime to get wrong.** `orderOut` leaves the SwiftUI
 tree mounted, so `onDisappear` never fires on hide, which is exactly why `hide()` already has to
@@ -554,3 +564,33 @@ any other Tinycast paste.
 `pasteInPlace` writes the pasteboard at once and posts ⌘V 50ms later, and the target reads the
 pasteboard only when it handles that ⌘V. A press inside that gap would swap the pasteboard first:
 one entry pasted twice, another skipped. A queue would replay a held shortcut as a burst.
+
+## Link previews
+
+**Show link previews** (Clipboard settings) gives a link row its page title, host and favicon, and
+the preview pane a card with the page's image. It touches the network, so it ships **off**, has no
+`SettingsFileKey` and is excluded from the configuration backup: like any capability grant, only the
+toggle switches it on.
+
+Invariants:
+
+- **Only `LinkPreviewStore` fetches**, on its own `.ephemeral` session with no cache, cookies or
+  credential store, a 6 s request timeout, and response caps: 384 KB of HTML (read up to the head),
+  256 KB per icon, 3 MB per image. A response streams in URLSession's own chunks and is cut off at
+  its cap. An icon or image is kept only when ImageIO can decode it.
+- **What is never fetched** (`LinkPreviewTarget`, covered by `LinkPreviewTests`): anything but
+  http/https, URLs with credentials or a non-default port, IP literals in private, loopback,
+  link-local or CGNAT ranges, IPv6 literals, single-label and `.local`/`.internal`/`.lan` hosts.
+  Every redirect hop passes the same test. A page whose query looks like it carries a credential
+  (`token`, `code`, `key`, `sig`, …) is never requested: only its site's favicon is.
+- **Lazy.** A row asks only after staying on screen for 150 ms; only the preview pane asks for the
+  page's image. Entries from an app in the ignore list never ask, and concealed types are never
+  recorded, so never reach here.
+- **Cache.** `Caches/LinkPreviews/<hash>.{json,image}` per link and `site-<hash>.icon` per site
+  (scheme and host), so links on one site download its favicon once, and two asking together share
+  one download. A success is fresh for a week, a failure for a day, and an offline failure is kept
+  only in memory; a cached site icon spares an unsafe link even its origin's page. Enabling evicts entries over 30 days or
+  past 24 MB (oldest first); disabling the toggle or Clear History deletes the folder.
+- **No flash.** The row keeps the link glyph and text until the favicon decodes, then crossfades.
+- **One row per fetch.** Each link has its own observable `LinkPreviewEntry`; a row reads only its
+  own, so a finished fetch redraws that row and no other.

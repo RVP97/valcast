@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 @preconcurrency import QuickLookUI
 
 /// Borderless, non-activating floating shelf panel with keyboard shortcuts and Quick Look control.
-final class ShelfPanel: NSPanel, AnimatedPanel {
+final class ShelfPanel: NSPanel {
     var onQuickLook: (() -> Void)?
     var onOpenSelected: (() -> Void)?
     var onCopy: (() -> Void)?
@@ -31,7 +31,8 @@ final class ShelfPanel: NSPanel, AnimatedPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        followMotion()
+        // The card pops and morphs itself; AppKit's own window zoom would play over it.
+        animationBehavior = .none
         isReleasedWhenClosed = false
         isRestorable = false
         self.contentView = contentView

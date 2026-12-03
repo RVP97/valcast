@@ -36,6 +36,27 @@ enum ScreenCaptureRunner {
         return image
     }
 
+    /// The whole display as it is now, minus Tinycast's own windows, so the selector is not in it.
+    @concurrent
+    static func snapshot(of displayID: CGDirectDisplayID, width: Int, height: Int) async throws -> CGImage {
+        let content = try await SCShareableContent.excludingDesktopWindows(
+            false, onScreenWindowsOnly: true)
+        guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
+            throw Failure.noImage
+        }
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let own = content.applications.filter { $0.processID == ownPID }
+        let configuration = SCScreenshotConfiguration()
+        configuration.showsCursor = false
+        configuration.width = width
+        configuration.height = height
+        let output = try await SCScreenshotManager.captureScreenshot(
+            contentFilter: SCContentFilter(display: display, excludingApplications: own, exceptingWindows: []),
+            configuration: configuration)
+        guard let image = output.sdrImage else { throw Failure.noImage }
+        return image
+    }
+
     @concurrent
     static func png(_ image: CGImage) async throws -> Data {
         let data = NSMutableData()
@@ -66,6 +87,22 @@ enum ScreenCaptureRunner {
             .appending(path: "screen-capture-\(UUID().uuidString).png", directoryHint: .notDirectory)
         try png.write(to: url, options: .atomic)
         return url
+    }
+
+    /// In a folder of its own, so a file dragged out or opened keeps the screenshot's real name.
+    @concurrent
+    static func writeQuickAccessFile(_ png: Data, baseName: String) async throws -> URL {
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "quick-access-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: ScreenCaptureFileName.unique(baseName, existing: []))
+        try png.write(to: url, options: .atomic)
+        return url
+    }
+
+    @concurrent
+    static func read(_ url: URL) async throws -> Data {
+        try Data(contentsOf: url)
     }
 
     @concurrent

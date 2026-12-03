@@ -12,6 +12,13 @@ struct BluetoothOverviewPopoverView: View {
     let coordinator: BluetoothCoordinator
     let onDismiss: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// A device that connects moves between sections; the list glides rather than jumps.
+    private var connectionSignature: [String] {
+        coordinator.sortedDevices.map { "\($0.address)\($0.isConnected)" }
+    }
+
     private var connectedDevices: [BluetoothDevice] {
         coordinator.sortedDevices.filter(\.isConnected)
     }
@@ -77,6 +84,7 @@ struct BluetoothOverviewPopoverView: View {
                     }
                 }
                 .padding(Theme.Spacing.xl)
+                .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: connectionSignature)
             }
             .scrollIndicators(.hidden)
             .frame(maxHeight: 420)
@@ -637,8 +645,9 @@ private struct PinToggleButton: View {
                 )
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .onHover { hovered = $0 }
+        .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
         .help(label)
         .accessibilityLabel(label)
     }
@@ -686,9 +695,10 @@ private struct BluetoothActionPill: View {
                     )
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .disabled(isBusy)
         .onHover { pillHovered = $0 }
+        .animation(.easeOut(duration: Theme.Duration.hover), value: pillHovered)
     }
 }
 
@@ -708,8 +718,9 @@ private struct BluetoothCircleActionButton: View {
                 .overlay(Circle().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .onHover { hovered = $0 }
+        .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
         .help(label)
         .accessibilityLabel(label)
     }
@@ -744,7 +755,8 @@ private struct BluetoothFooterButton: View {
                     lineWidth: Theme.Size.hairline)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .onHover { hovered = $0 }
+        .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
     }
 }

@@ -79,7 +79,8 @@ struct RootPaletteView: View {
                 openInputMenu: openInputOptions)
         case .emoji:
             return EmojiScreen(
-                index: emojiIndex, frequent: frequentEmoji, pinned: core.pinnedEmoji, core: core, vm: vm,
+                index: emojiIndex, frequent: frequentEmoji, pinned: core.pinnedEmoji,
+                tones: core.emojiTones, core: core, vm: vm,
                 tone: settings.emojiSkinTone, defaultColumns: settings.emojiGridColumns,
                 openActions: openActions)
         case .fileSearch:
@@ -429,16 +430,17 @@ struct RootPaletteView: View {
                     Color.clear.glassEffect(isCollapsed ? .identity : .regular, in: Rectangle())
                 }
                 .overlay {
+                    // Scoped to the scrim, so whatever else lands in the same update stays put.
                     Theme.Colors.dialogDimming
                         .opacity(core.isDimmingPaletteForDialog && !isCollapsed ? 1 : 0)
                         .allowsHitTesting(false)
+                        .animation(
+                            .easeOut(
+                                duration: core.isDimmingPaletteForDialog
+                                    ? Theme.Duration.dialogEnter : Theme.Duration.dialogExit),
+                            value: core.isDimmingPaletteForDialog
+                        )
                 }
-                .animation(
-                    .easeOut(
-                        duration: core.isDimmingPaletteForDialog
-                            ? Theme.Duration.dialogEnter : Theme.Duration.dialogExit),
-                    value: core.isDimmingPaletteForDialog
-                )
                 // Also the window's shape: without it, macOS shadows the default window outline.
                 .clipShape(
                     RoundedRectangle(
@@ -736,6 +738,7 @@ struct RootPaletteView: View {
                 // An open control list owns Escape before the palette beneath it.
                 if vm.isControlListOpen { return .ignored }
                 if vm.isComposing, !menuOpen { return .ignored }
+                if !menuOpen, screen.dismissOverlay() { return .handled }
                 if !menuOpen, vm.mode == .fileSearch, vm.fileSearchSelectedIDs.count > 1 {
                     core.fileSearchCoordinator.clearMultiSelection()
                     return .handled
@@ -1823,7 +1826,7 @@ private struct HeaderBackButton: View {
                 .frame(width: metrics.size.headerIconSlot)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableGlyphButtonStyle())
         .onHover { hovered = $0 }
         .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
         .help(help)

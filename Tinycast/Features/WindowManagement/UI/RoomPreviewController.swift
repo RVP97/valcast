@@ -26,22 +26,29 @@ final class RoomPreviewModel {
 final class RoomPreviewController {
     private let model = RoomPreviewModel()
     private var panels: [RoomPreviewPanel] = []
+    private var screenFrames: [CGRect] = []
 
     private(set) var roomID: UUID?
-    var isShowing: Bool { !panels.isEmpty }
+    private(set) var isShowing = false
+
+    private var allowsMotion: Bool {
+        Motion.isEnabled && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
 
     /// `cards` back to front; `avoiding` is the palette's frame in screen coordinates.
     func show(_ cards: [RoomPreviewCard], roomID: UUID? = nil, avoiding: CGRect?) {
         self.roomID = roomID
-        let geometry = AXGeometry(screens: NSScreen.screens)
+        let screens = NSScreen.screens
+        let geometry = AXGeometry(screens: screens)
         model.avoiding = avoiding.map(geometry.flip)
         guard isShowing else {
+            isShowing = true
+            preparePanels(screens: screens, geometry: geometry)
             model.cards = cards
-            open(geometry: geometry)
+            open()
             return
         }
-        let glide = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : Theme.RoomMotion.glide
-        withAnimation(glide) { model.cards = cards }
+        withAnimation(allowsMotion ? Theme.RoomMotion.glide : nil) { model.cards = cards }
     }
 
     func bindPickerPreview(to roomID: UUID) {
@@ -52,25 +59,32 @@ final class RoomPreviewController {
     func hide(settling: Bool = false) {
         roomID = nil
         guard isShowing else { return }
-        let closing = panels
-        panels = []
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-            closing.forEach { $0.orderOut(nil) }
-            model.cards = []
-            return
-        }
+        isShowing = false
+        guard allowsMotion else { return release() }
         let duration = settling ? Theme.Duration.roomSettle : Theme.Duration.exit
-        for panel in closing {
+        for panel in panels {
             panel.fadeOut(duration: duration) { [weak self] in
                 // A show that began during the fade owns the cards now.
                 guard let self, !self.isShowing else { return }
-                self.model.cards = []
+                self.release()
             }
         }
     }
 
-    private func open(geometry: AXGeometry) {
-        panels = NSScreen.screens.map { screen in
+    /// Screen-sized buffered panels are costly to hold, so memory returns to baseline on hide.
+    private func release() {
+        panels.forEach { $0.orderOut(nil) }
+        panels = []
+        screenFrames = []
+        model.cards = []
+    }
+
+    private func preparePanels(screens: [NSScreen], geometry: AXGeometry) {
+        let frames = screens.map(\.frame)
+        guard frames != screenFrames else { return }
+        panels.forEach { $0.orderOut(nil) }
+        screenFrames = frames
+        panels = screens.map { screen in
             let frame = geometry.flip(screen.frame)
             let host = NSHostingView(
                 rootView: RoomPreviewView(model: model, origin: frame.origin, size: frame.size)
@@ -82,12 +96,17 @@ final class RoomPreviewController {
             panel.setFrame(screen.frame, display: false)
             return panel
         }
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+
+    private func open() {
         for panel in panels {
-            if reduceMotion {
-                panel.orderFrontRegardless()
-            } else {
+            // Still fading out from the last preview, so bring it back rather than restart.
+            if panel.isVisible {
+                panel.cancelFade()
+            } else if allowsMotion {
                 panel.fadeIn(duration: Theme.Duration.roomCardEnter) { panel.orderFrontRegardless() }
+            } else {
+                panel.orderFrontRegardless()
             }
         }
     }

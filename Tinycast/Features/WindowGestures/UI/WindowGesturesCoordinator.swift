@@ -40,6 +40,9 @@ final class WindowGesturesCoordinator {
         spaceSwitcher: spaceSwitcher,
         settings: settings
     )
+    @ObservationIgnored private lazy var dragSnap = WindowDragSnapController(
+        settings: settings, windowMover: windowMover,
+        preview: { [unowned self] in self.ensurePreviewController() })
     @ObservationIgnored private var activeGesture: ActiveGesture?
     @ObservationIgnored private var pinchRecognizer = WindowGesturePinchRecognizer()
     @ObservationIgnored private var bundleIDsByPID: [Int32: String] = [:]
@@ -73,10 +76,12 @@ final class WindowGesturesCoordinator {
             return
         }
         installIfNeeded()
+        applyDragSnap()
     }
 
     func applyConfiguration() {
         guard settings.windowGesturesEnabled else { return }
+        applyDragSnap()
         if tap == nil {
             installIfNeeded()
             return
@@ -86,6 +91,11 @@ final class WindowGesturesCoordinator {
 
     func prepareForTermination() {
         tearDown()
+    }
+
+    /// The mouse monitor exists only while snapping is on, so an idle switch costs nothing.
+    private func applyDragSnap() {
+        dragSnap.setEnabled(settings.windowGesturesEnabled && settings.windowGesturesDragSnapEnabled)
     }
 
     // MARK: - Launcher Commands
@@ -220,6 +230,7 @@ final class WindowGesturesCoordinator {
         screenToken = nil
         activeGesture = nil
         pinchRecognizer.reset()
+        dragSnap.tearDown()
         previewController?.tearDown()
         previewController = nil
         tap?.tearDown()

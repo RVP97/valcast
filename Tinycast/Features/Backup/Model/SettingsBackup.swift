@@ -107,6 +107,8 @@ struct SettingsBackup: Codable {
         var supportReminders: Bool?
         var screenCaptureDetectsCodes: Bool?
         var screenCaptureSavesScreenshots: Bool?
+        var screenCaptureQuickAccess: Bool?
+        var screenCaptureQuickAccessCorner: String?
         var menuBarDisplayMode: String?
         var menuBarAlwaysHiddenEnabled: Bool?
         var menuBarToggleIcon: String?

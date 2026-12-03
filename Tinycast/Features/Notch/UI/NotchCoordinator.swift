@@ -160,6 +160,7 @@ final class NotchCoordinator {
         hudTask = nil
         observationGeneration += 1
         removeOutsideClickMonitor()
+        state.hoveredDisplayID = nil
 
         nowPlaying.stop()
         batteryMonitor.stop()
@@ -279,12 +280,20 @@ final class NotchCoordinator {
         guard isRunning else { return }
         collapseTask?.cancel()
         collapseTask = nil
-        guard state.expandedDisplayID == nil, settings.notchOpenOnHover else { return }
+        guard state.expandedDisplayID == nil else { return }
+        setHovered(displayID)
+        guard settings.notchOpenOnHover else { return }
         hoverTask?.cancel()
         let delay = settings.notchHoverDelay.seconds
+        let prewarmAt = min(0.12, delay / 2)
         hoverTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
+            try? await Task.sleep(for: .seconds(prewarmAt))
             guard !Task.isCancelled, let self, self.isRunning, self.state.expandedDisplayID == nil
+            else { return }
+            // Main-thread loads wait out the swell's first frames yet finish before the open.
+            self.onModuleBecameVisible(self.state.selectedModuleID)
+            try? await Task.sleep(for: .seconds(delay - prewarmAt))
+            guard !Task.isCancelled, self.isRunning, self.state.expandedDisplayID == nil
             else { return }
             self.expand(on: displayID, haptic: true)
         }
@@ -293,6 +302,7 @@ final class NotchCoordinator {
     func handleMouseExited(displayID: CGDirectDisplayID) {
         hoverTask?.cancel()
         hoverTask = nil
+        if state.hoveredDisplayID == displayID { setHovered(nil) }
         guard isRunning, state.expandedDisplayID == displayID, !state.isDraggingFiles else { return }
         scheduleCollapseIfPointerLeft(displayID: displayID)
     }
@@ -354,6 +364,12 @@ final class NotchCoordinator {
         if let expandedID = state.expandedDisplayID {
             scheduleCollapseIfPointerLeft(displayID: expandedID)
         }
+    }
+
+    private func setHovered(_ displayID: CGDirectDisplayID?) {
+        guard state.hoveredDisplayID != displayID else { return }
+        state.hoveredDisplayID = displayID
+        windowController.updateFrames(nonNotchStyle: settings.notchNonNotchStyle)
     }
 
     private func scheduleCollapseIfPointerLeft(displayID: CGDirectDisplayID) {

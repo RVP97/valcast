@@ -132,6 +132,7 @@ private struct CalcHistoryRow: View {
             Spacer(minLength: metrics.spacing.xl)
             Text(format.localized(entry.result))
                 .font(metrics.typography.rowTitle.weight(.semibold))
+                .monospacedDigit()
                 .lineLimit(1)
         }
         .padding(.horizontal, metrics.spacing.md)

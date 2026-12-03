@@ -22,6 +22,11 @@ squarified treemaps, a synchronized sidebar, and a safe Collector Tray for stage
   loop.
 - **Hard-link deduplication.** Multi-link files (`nlink > 1`) are tracked by `(dev, ino)` so their
   bytes are counted once; subsequent links record zero counted bytes while surfacing the saved total.
+- **APFS clone deduplication.** Copies made by Finder, `cp -c` or git worktree tools share blocks, so
+  `DiskCloneAccounting` counts a full clone group (`ATTR_CMNEXT_CLONEID`, refcount > 1) once and each
+  later member only its `ATTR_CMNEXT_PRIVATESIZE`; the status bar reports the shared total. Without it
+  a Mac full of worktrees read 1.14 TB against 770 GB used. Partial clones (refcount 1) still count in
+  full, since APFS does not say whom they share with; logical size always counts every copy.
 - **Honest APFS volume accounting.** Mounted volume bars show strictly free capacity
   (`volumeAvailableCapacityKey`) separately from APFS purgeable space
   (`volumeAvailableCapacityForImportantUsageKey - volumeAvailableCapacityKey`), and whole-volume scans
@@ -34,7 +39,10 @@ squarified treemaps, a synchronized sidebar, and a safe Collector Tray for stage
     `DiskSortOrder`, `DiskVolumeInfo`, `DiskScanProgress`, and fast extension-based package detection.
   - `DiskScanTree.swift`: contiguous BFS-ordered `[DiskNode]` pool with on-demand path reconstruction,
     breadcrumbs, recursive subtree filtering, and immediate post-trash size subtraction.
-  - `DiskSunburstLayout.swift`: multi-ring polar geometry and hit-testing.
+  - `DiskSunburstLayout.swift`: multi-ring polar geometry and hit-testing, plus
+    `DiskSunburstZoomMath`: the zoom transition's geometry. Zooming in sweeps the clicked wedge open
+    into the full ring (its rings slide one level inward) while its siblings fade; zooming out folds
+    the ring back into its wedge while the parent's other slices fade in.
   - `DiskTreemapLayout.swift`: Bruls-Huizing-van Wijk squarified treemap layout and deepest-tile
     hit-testing.
   - `DiskCollector.swift`: staging tray with ancestor/descendant deduplication so reclaimable totals
@@ -51,6 +59,9 @@ squarified treemaps, a synchronized sidebar, and a safe Collector Tray for stage
 - **`UI/` and `Settings/`**:
   - `DiskUsageCoordinator` owns an `AppWindowController`, `DiskUsageSession`, and
     `DiskUsageQuickLookController`.
+  - `DiskSunburstCanvasView` drives the zoom with a `KeyframeAnimator` (0.38 s smooth spring, no
+    bounce) only when `DiskUsageSession.lastZoom` says the user zoomed, so a rescan or trash that moves
+    the focus jumps; Reduce Motion and the animations switch skip it. Phases and view modes cross-fade.
   - `DiskSunburstCanvasView` and `DiskTreemapCanvasView` draw in SwiftUI `Canvas` with synchronized
     sidebar hover, drag-to-Collector, keyboard shortcuts (`Space` Quick Look, `⌘⌫` Stage, `⌘R` Reveal,
     `⌘⇧R` Rescan, `⌥⌘C` Copy Path, `⌘↑` Zoom Out), and zero system popovers.

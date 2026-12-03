@@ -26,6 +26,9 @@ final class ScreenCaptureSelectionSession {
     @ObservationIgnored private let primaryHeight: CGFloat
     @ObservationIgnored private let windows: [ScreenCaptureWindow]
     @ObservationIgnored private var anchor: CGPoint?
+    @ObservationIgnored private var shape = ScreenCaptureGeometry.DragShape()
+    /// Space held mid-drag: the selection travels with the pointer instead of resizing.
+    @ObservationIgnored private var isMoving = false
 
     init(
         screens: [Screen], primaryHeight: CGFloat, pointer: CGPoint, windows: [ScreenCaptureWindow]
@@ -61,10 +64,27 @@ final class ScreenCaptureSelectionSession {
     }
 
     func drag(to point: CGPoint) {
+        let previous = pointer
         pointer = point
-        guard let anchor else { return }
-        let rect = ScreenCaptureGeometry.rect(from: anchor, to: point)
+        guard var anchor else { return }
+        if isMoving {
+            anchor.x += point.x - previous.x
+            anchor.y += point.y - previous.y
+            self.anchor = anchor
+        }
+        let rect = ScreenCaptureGeometry.rect(from: anchor, to: point, shape: shape)
         selection = ScreenCaptureGeometry.clamped(rect, to: desktop)
+    }
+
+    /// A modifier pressed without moving the mouse still reshapes the selection at once.
+    func reshape(_ shape: ScreenCaptureGeometry.DragShape) {
+        guard shape != self.shape else { return }
+        self.shape = shape
+        if isDragging { drag(to: pointer) }
+    }
+
+    func setMoving(_ moving: Bool) {
+        isMoving = moving && isDragging
     }
 
     /// The target the release settled on; nil keeps the overlay up for another try.
@@ -76,6 +96,7 @@ final class ScreenCaptureSelectionSession {
         case .region:
             drag(to: point)
             anchor = nil
+            isMoving = false
             guard let selection, ScreenCaptureGeometry.isCapturable(selection) else {
                 self.selection = nil
                 return nil

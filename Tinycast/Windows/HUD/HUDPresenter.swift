@@ -35,6 +35,7 @@ final class HUDPresenter {
         // A panel on screen may be mid-fade, so bring it back rather than start another.
         if panel.isVisible {
             panel.cancelFade()
+            refreshShadowAfterEntrance(panel)
         } else {
             panel.fadeIn(duration: Theme.Duration.enter) { panel.orderFrontRegardless() }
         }
@@ -62,6 +63,14 @@ final class HUDPresenter {
             try? await Task.sleep(for: .seconds(dwell))
             guard !Task.isCancelled else { return }
             self?.panel?.fadeOut(duration: Theme.Duration.exit)
+        }
+    }
+
+    /// A replacement scales in, and AppKit caches the shadow from its first, smaller frame.
+    private func refreshShadowAfterEntrance(_ panel: NSPanel) {
+        Task { [weak panel] in
+            try? await Task.sleep(for: .seconds(Motion.duration(Theme.Duration.enter)))
+            panel?.invalidateShadow()
         }
     }
 

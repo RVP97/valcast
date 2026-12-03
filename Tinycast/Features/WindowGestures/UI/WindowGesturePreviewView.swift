@@ -4,9 +4,15 @@ import SwiftUI
 @Observable
 final class WindowGesturePreviewModel {
     var visual: WindowGesturePreviewVisual?
+    var glide = WindowGesturePreviewView.glide
 }
 
 struct WindowGesturePreviewView: View {
+    /// No bounce: the ghost resizes, and an overshoot would promise a frame the window won't take.
+    static let glide = Animation.spring(duration: 0.26, bounce: 0)
+    /// A drag snap answers the cursor rather than a swipe, so it lands a beat sooner.
+    static let snap = Animation.spring(duration: 0.24, bounce: 0)
+
     let model: WindowGesturePreviewModel
     /// Display top-left in AX coordinates (+Y down, matching SwiftUI).
     let origin: CGPoint
@@ -24,6 +30,7 @@ struct WindowGesturePreviewView: View {
                 case .frame(let rect, let title, let symbol):
                     if rect.intersects(screenBounds) {
                         GhostFrameOverlay(title: title, symbol: symbol, allowMotion: allowMotion)
+                            .previewEntrance(allowMotion: allowMotion)
                             .frame(width: max(64, rect.width), height: max(64, rect.height))
                             .offset(x: rect.minX - origin.x, y: rect.minY - origin.y)
                             .animation(frameAnimation, value: rect)
@@ -38,6 +45,7 @@ struct WindowGesturePreviewView: View {
                             tone: PreviewActionTone.resolve(symbol: symbol, destructive: destructive),
                             allowMotion: allowMotion
                         )
+                        .previewEntrance(allowMotion: allowMotion)
                         .position(x: clamped.x - origin.x, y: clamped.y - origin.y)
                         .animation(frameAnimation, value: title)
                         .animation(frameAnimation, value: anchorRect)
@@ -54,8 +62,7 @@ struct WindowGesturePreviewView: View {
     }
 
     private var frameAnimation: Animation? {
-        guard allowMotion else { return nil }
-        return .spring(duration: 0.24, bounce: 0.14)
+        allowMotion ? model.glide : nil
     }
 
     private func clampedCenter(for anchor: CGRect) -> CGPoint {
@@ -368,5 +375,25 @@ private struct ActionBadgeOverlay: View {
             radius: Theme.Size.roomCardShadowRadius,
             y: Theme.Size.roomCardShadowOffset
         )
+    }
+}
+
+extension View {
+    fileprivate func previewEntrance(allowMotion: Bool) -> some View {
+        modifier(PreviewEntrance(allowMotion: allowMotion))
+    }
+}
+
+/// Grows from just under full size as the panel fades in, so the ghost lands rather than pops.
+private struct PreviewEntrance: ViewModifier {
+    let allowMotion: Bool
+    @State private var appeared = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(appeared || !allowMotion ? 1 : 0.94)
+            .onAppear {
+                withAnimation(.spring(duration: 0.24, bounce: 0)) { appeared = true }
+            }
     }
 }

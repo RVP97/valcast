@@ -183,8 +183,11 @@ final class ClipboardCoordinator {
         }
     }
 
+    /// The palette stays up and covers the target, so the HUD is what says the paste landed.
     func pasteKeepingWindowOpen(_ item: ClipboardItem) {
-        if !windowController.pasteKeepingWindowOpen(item, store: clipboardStore) {
+        if windowController.pasteKeepingWindowOpen(item, store: clipboardStore) {
+            core.showMessage(String(localized: "Pasted"))
+        } else {
             reportUnavailable(item)
         }
     }
@@ -248,6 +251,7 @@ final class ClipboardCoordinator {
     func clearHistory() {
         clipboardStore.open()
         clipboardStore.clearAll()
+        core.linkPreviews.clear()
         if !settings.clipboardEnabled { clipboardStore.close() }
     }
 
@@ -370,6 +374,7 @@ final class ClipboardCoordinator {
     /// Pin or unpin an entry; the selection and scroll follow the row as it moves.
     func togglePinnedClip(_ item: ClipboardItem) {
         clipboardStore.togglePinned(item)
+        core.showMessage(item.isPinned ? String(localized: "Unpinned") : String(localized: "Pinned"))
         selectClip(item)
         palette.followToken = UUID()
     }

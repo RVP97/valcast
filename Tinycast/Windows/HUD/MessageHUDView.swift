@@ -61,6 +61,7 @@ struct MessageHUDView: View {
         .background(GlassEffectView())
         .clipShape(Capsule())
         .overlay { rim }
+        .panelEntrance()
     }
 
     private var glow: some View {

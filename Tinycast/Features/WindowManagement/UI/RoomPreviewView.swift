@@ -31,11 +31,15 @@ struct RoomPreviewView: View {
     }
 
     private var cardTransition: AnyTransition {
-        guard !reduceMotion else { return .identity }
+        guard !reduceMotion, Motion.isEnabled else { return .identity }
         return .asymmetric(
-            insertion: .opacity.animation(.easeOut(duration: Theme.Duration.roomCardEnter)),
+            insertion: .opacity.combined(with: .scale(scale: Self.cardEntryScale))
+                .animation(.easeOut(duration: Theme.Duration.roomCardEnter)),
             removal: .opacity.animation(.easeIn(duration: Theme.Duration.roomCardExit)))
     }
+
+    /// A window card arriving mid-preview grows in place, never from a point.
+    private static let cardEntryScale: CGFloat = 0.96
 }
 
 private struct RoomPreviewCardView: View {

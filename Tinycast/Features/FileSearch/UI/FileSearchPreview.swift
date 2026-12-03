@@ -356,7 +356,7 @@ private struct FileSearchPreviewStage: View {
         }
         .padding(.top, metrics.spacing.xl)
         .onHover { hovered = $0 }
-        .animation(.easeOut(duration: 0.14), value: hovered)
+        .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
     }
 
     /// Unmounting is the teardown: an ordered-out panel keeps its tree.

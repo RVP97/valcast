@@ -46,6 +46,18 @@ struct ScreenCaptureSettingsView: View {
                             .abbreviatingWithTildeInPath)
                 }
                 .settingsEnabled(settings.screenCaptureSavesScreenshots)
+                Toggle(isOn: $settings.screenCaptureQuickAccess) {
+                    SettingsRowTitle(.screenCaptureOptions, "Show Quick Access after a screenshot")
+                    Text("A preview to copy, save, open or drag out waits in a corner of the screen.")
+                }
+                Picker(selection: $settings.screenCaptureQuickAccessCorner) {
+                    ForEach(ScreenCaptureQuickAccessCorner.allCases) { corner in
+                        Text(corner.title).tag(corner)
+                    }
+                } label: {
+                    SettingsRowTitle(.screenCaptureOptions, "Quick Access Position")
+                }
+                .settingsEnabled(settings.screenCaptureQuickAccess)
             } header: {
                 SettingsSectionHeader(.screenCaptureOptions)
             }
@@ -82,6 +94,17 @@ struct ScreenCaptureSettingsView: View {
                 Permissions.requestScreenRecording()
                 Permissions.openScreenRecordingSettings()
             }
+        }
+    }
+}
+
+extension ScreenCaptureQuickAccessCorner {
+    var title: String {
+        switch self {
+        case .bottomLeft: String(localized: "Bottom Left")
+        case .bottomRight: String(localized: "Bottom Right")
+        case .topLeft: String(localized: "Top Left")
+        case .topRight: String(localized: "Top Right")
         }
     }
 }

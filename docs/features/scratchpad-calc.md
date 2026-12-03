@@ -8,7 +8,8 @@ A native natural-language multi-line notepad calculator with live split-aligned 
 - **Pure Foundation `Model/`:** Everything under `Tinycast/Features/ScratchpadCalc/Model/` imports only `Foundation`, takes the clock, calendar, timezone, CSS context, and currency rate table as injected parameters, and compiles standalone in `Tests/ScratchpadCalcTests.swift`.
 - **Single currency rate source:** `ScratchpadCalcCoordinator` projects `AppCore.currencyRates.rates` into `ScratchpadRateTable`. The scratchpad never performs its own network requests and never modifies `Tinycast/Features/Calculator/`.
 - **Flush before release:** Every sheet edit is debounced (300 ms) and written atomically to `AppPaths.applicationSupport()/scratchpad-calc.json`. Closing the window, closing the menu bar popover, disabling the feature, or terminating the app calls `store.flush()` synchronously first.
-- **Line-locked split alignment:** The right-hand results column reads `NSLayoutManager.lineFragmentUsedRect` for each logical line's first glyph inside one shared scroll view, so results stay aligned even when long lines wrap or the font size changes.
+- **Line-locked split alignment:** The right-hand results column reads `NSLayoutManager.lineFragmentUsedRect` and the glyph baseline for each logical line's first glyph inside one shared scroll view, and draws each answer on that baseline, so results stay aligned even when long lines wrap or the font size changes.
+- **Typing cost is one line:** syntax colouring restyles only lines whose text or spans changed (a font change or a replaced string restyles all), and the split relayouts synchronously once per keystroke so the caret can scroll; every other relayout coalesces into the next layout pass.
 
 ## Syntax & Capabilities
 

@@ -5,6 +5,7 @@ struct EmojiScreen: PaletteScreen {
     let index: EmojiIndex
     let frequent: FrequentEmojiStore
     let pinned: PinnedEmojiStore
+    let tones: EmojiToneStore
     let core: AppCore
     let vm: PaletteState
     let tone: EmojiSkinTone
@@ -45,6 +46,28 @@ struct EmojiScreen: PaletteScreen {
         return rows.indices.contains(selection) ? rows[selection] : nil
     }
 
+    /// The strip only while the selection still sits on the emoji it opened for.
+    private func strip(at selection: Int) -> EmojiToneStripState? {
+        guard let strip = vm.emojiToneStrip, strip.index == selection,
+            entry(at: selection)?.glyph == strip.glyph
+        else { return nil }
+        return strip
+    }
+
+    private func openStrip(at selection: Int) {
+        guard let entry = entry(at: selection), entry.supportsSkinTone else { return }
+        let current = tones.memory.tone(for: entry, default: tone)
+        vm.emojiToneStrip = EmojiToneStripState(
+            glyph: entry.glyph, index: selection, toneIndex: EmojiToneStrip.index(of: current))
+    }
+
+    /// Escape closes the strip before it reaches the palette's own ladder.
+    func dismissOverlay() -> Bool {
+        guard vm.emojiToneStrip != nil else { return false }
+        vm.emojiToneStrip = nil
+        return true
+    }
+
     func actions(at selection: Int) -> PopoverMenuContent? {
         guard let entry = entry(at: selection) else { return nil }
         let pins = visiblePins
@@ -52,6 +75,7 @@ struct EmojiScreen: PaletteScreen {
             entry: entry, core: core, target: vm.pasteTarget,
             pinPosition: pins.firstIndex(of: entry.glyph), pinCount: pins.count,
             canZoom: { columns.applying($0, default: defaultColumns) != nil },
+            chooseTone: entry.supportsSkinTone ? { openStrip(at: selection) } : nil,
             togglePin: { togglePin(entry) },
             movePin: { movePin(entry, by: $0) },
             zoom: zoom)
@@ -59,26 +83,43 @@ struct EmojiScreen: PaletteScreen {
 
     func activate(at selection: Int) {
         guard let entry = entry(at: selection) else { return }
-        core.emojiCoordinator.pasteEmoji(entry)
+        let picked = strip(at: selection)?.tone
+        vm.emojiToneStrip = nil
+        core.emojiCoordinator.pasteEmoji(entry, tone: picked)
     }
 
     func secondary(at selection: Int) -> Bool {
         guard let entry = entry(at: selection) else { return false }
-        core.emojiCoordinator.copyEmoji(entry)
+        let picked = strip(at: selection)?.tone
+        vm.emojiToneStrip = nil
+        EmojiActionsMenu.copy(entry, tone: picked, core: core)
         return true
     }
 
     /// ⌥↵ — the palette stays up, so a run of emoji goes over without re-summoning it.
     func pasteKeepingWindowOpen(at selection: Int) -> Bool {
         guard let entry = entry(at: selection) else { return false }
-        core.emojiCoordinator.pasteEmojiKeepingWindowOpen(entry)
+        core.emojiCoordinator.pasteEmojiKeepingWindowOpen(entry, tone: strip(at: selection)?.tone)
         return true
     }
 
     func perform(_ shortcut: PaletteShortcut, at selection: Int) -> Bool {
-        guard shortcut == .pin, let entry = entry(at: selection) else { return false }
-        togglePin(entry)
-        return true
+        guard let entry = entry(at: selection) else { return false }
+        switch shortcut {
+        case .pin:
+            togglePin(entry)
+            return true
+        case .chooseVariant:
+            guard entry.supportsSkinTone else { return false }
+            if strip(at: selection) != nil {
+                vm.emojiToneStrip = nil
+            } else {
+                openStrip(at: selection)
+            }
+            return true
+        default:
+            return false
+        }
     }
 
     /// ⌥⌘↑/↓ on the selected cell, when it is pinned.
@@ -111,6 +152,15 @@ struct EmojiScreen: PaletteScreen {
 
     /// One visual row vertically, spilling into the neighbour by column; one cell horizontally.
     func move(_ delta: Int, axis: PaletteAxis, from selection: Int) -> Int? {
+        if var strip = strip(at: selection) {
+            guard axis == .horizontal else {
+                vm.emojiToneStrip = nil
+                return move(delta, axis: axis, from: selection)
+            }
+            strip.toneIndex = EmojiToneStrip.step(strip.toneIndex, by: delta)
+            vm.emojiToneStrip = strip
+            return selection
+        }
         let sections = sections
         let count = sections.reduce(0) { $0 + $1.entries.count }
         switch axis {
@@ -142,13 +192,29 @@ struct EmojiScreen: PaletteScreen {
                 sections: sections,
                 selection: selection,
                 tone: tone,
+                tones: tones.memory,
                 columns: columns,
                 scroll: scroll,
-                onSelect: { vm.selection = $0 },
+                strip: strip(at: selection),
+                onSelect: { flat in
+                    if vm.emojiToneStrip?.index != flat { vm.emojiToneStrip = nil }
+                    vm.selection = flat
+                },
                 onActivate: { activate(at: vm.selection) },
                 onActions: { flat in
+                    vm.emojiToneStrip = nil
                     vm.selection = flat
                     openActions()
+                },
+                onLongPress: { flat in
+                    vm.selection = flat
+                    openStrip(at: flat)
+                },
+                onPickTone: { toneIndex in
+                    guard var strip = strip(at: vm.selection) else { return }
+                    strip.toneIndex = toneIndex
+                    vm.emojiToneStrip = strip
+                    activate(at: vm.selection)
                 }
             )
         }
@@ -156,7 +222,9 @@ struct EmojiScreen: PaletteScreen {
 
     private func togglePin(_ entry: EmojiEntry) {
         let position = visiblePins.firstIndex(of: entry.glyph)
+        vm.emojiToneStrip = nil
         pinned.toggle(entry.glyph)
+        core.showMessage(position == nil ? String(localized: "Pinned") : String(localized: "Unpinned"))
         if let position, pinsLeadGrid, vm.selection == position {
             // The neighbour sliding into the slot takes the selection, not the catalog copy.
             vm.selection = EmojiGridGeometry.selectionAfterRemovingPin(
@@ -180,9 +248,15 @@ struct EmojiScreen: PaletteScreen {
 
 @MainActor
 enum EmojiActionsMenu {
+    /// The palette closes on a copy, so the HUD is the only sign it landed, as Clipboard's does.
+    static func copy(_ entry: EmojiEntry, tone: EmojiSkinTone? = nil, core: AppCore) {
+        core.emojiCoordinator.copyEmoji(entry, tone: tone)
+        core.showMessage(String(localized: "Copied to Clipboard"))
+    }
+
     static func content(
         entry: EmojiEntry, core: AppCore, target: PasteTarget?, pinPosition: Int?, pinCount: Int,
-        canZoom: (EmojiGridZoom) -> Bool, togglePin: @escaping () -> Void,
+        canZoom: (EmojiGridZoom) -> Bool, chooseTone: (() -> Void)?, togglePin: @escaping () -> Void,
         movePin: @escaping (Int) -> Void, zoom: @escaping (EmojiGridZoom) -> Void
     )
         -> PopoverMenuContent
@@ -198,7 +272,7 @@ enum EmojiActionsMenu {
             PopoverMenuItem(
                 title: String(localized: "Copy to Clipboard"), systemImage: "doc.on.doc", shortcut: "⌘↵"
             ) {
-                core.emojiCoordinator.copyEmoji(entry)
+                copy(entry, core: core)
             },
             PopoverMenuItem(
                 title: String(localized: "Paste and Keep Window Open"),
@@ -212,6 +286,12 @@ enum EmojiActionsMenu {
                 systemImage: pinPosition == nil ? "pin" : "pin.slash",
                 startsSection: true, shortcut: "⌘.", action: togglePin)
         ]
+        if let chooseTone {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Choose Skin Tone"), systemImage: "hand.raised",
+                    shortcut: "⌘S", action: chooseTone))
+        }
         if let pinPosition {
             items.append(
                 PopoverMenuItem(

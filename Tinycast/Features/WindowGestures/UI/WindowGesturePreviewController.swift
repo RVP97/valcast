@@ -4,23 +4,40 @@ import SwiftUI
 @MainActor
 final class WindowGesturePreviewController {
     private let model = WindowGesturePreviewModel()
+    /// Kept briefly after a hide: a screen-sized glass host built per swipe costs the first frame.
     private var panels: [WindowGesturePreviewPanel] = []
+    private var screenFrames: [CGRect] = []
+    private var release: Task<Void, Never>?
 
-    var isShowing: Bool { !panels.isEmpty }
+    private(set) var isShowing = false
 
     private var allowsMotion: Bool {
         Motion.isEnabled && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
-    func show(_ visual: WindowGesturePreviewVisual) {
-        if !isShowing {
-            model.visual = visual
-            openPanels()
+    func show(
+        _ visual: WindowGesturePreviewVisual, animation: Animation = WindowGesturePreviewView.glide
+    ) {
+        model.glide = animation
+        guard !isShowing else {
+            withAnimation(allowsMotion ? animation : nil) {
+                model.visual = visual
+            }
             return
         }
-        let animation: Animation? = allowsMotion ? .spring(duration: 0.24, bounce: 0.14) : nil
-        withAnimation(animation) {
-            model.visual = visual
+        isShowing = true
+        release?.cancel()
+        preparePanels()
+        model.visual = visual
+        for panel in panels {
+            // A panel still fading out from the last gesture comes straight back.
+            if panel.isVisible {
+                panel.cancelFade()
+            } else if allowsMotion {
+                panel.fadeIn(duration: Theme.Duration.roomCardEnter) { panel.orderFrontRegardless() }
+            } else {
+                panel.orderFrontRegardless()
+            }
         }
     }
 
@@ -29,14 +46,14 @@ final class WindowGesturePreviewController {
             model.visual = nil
             return
         }
-        let closing = panels
-        panels = []
+        isShowing = false
+        scheduleRelease()
         guard allowsMotion else {
-            closing.forEach { $0.orderOut(nil) }
+            panels.forEach { $0.orderOut(nil) }
             model.visual = nil
             return
         }
-        for panel in closing {
+        for panel in panels {
             panel.fadeOut(duration: Theme.Duration.exit) { [weak self] in
                 guard let self, !self.isShowing else { return }
                 self.model.visual = nil
@@ -45,14 +62,32 @@ final class WindowGesturePreviewController {
     }
 
     func tearDown() {
-        let closing = panels
+        isShowing = false
+        release?.cancel()
+        panels.forEach { $0.orderOut(nil) }
         panels = []
-        closing.forEach { $0.orderOut(nil) }
+        screenFrames = []
         model.visual = nil
     }
 
-    private func openPanels() {
+    private func scheduleRelease() {
+        release?.cancel()
+        release = Task { [weak self] in
+            try? await Task.sleep(for: Self.linger)
+            guard !Task.isCancelled, let self, !self.isShowing else { return }
+            self.tearDown()
+        }
+    }
+
+    /// Long enough to span a run of swipes, short enough that idle memory stays at baseline.
+    private static let linger = Duration.seconds(2)
+
+    private func preparePanels() {
         let screens = NSScreen.screens
+        let frames = screens.map(\.frame)
+        guard frames != screenFrames else { return }
+        panels.forEach { $0.orderOut(nil) }
+        screenFrames = frames
         let geometry = AXGeometry(screens: screens)
         panels = screens.map { screen in
             let axFrame = geometry.flip(screen.frame)
@@ -69,16 +104,6 @@ final class WindowGesturePreviewController {
             panel.contentView = host
             panel.setFrame(screen.frame, display: false)
             return panel
-        }
-
-        for panel in panels {
-            if !allowsMotion {
-                panel.orderFrontRegardless()
-            } else {
-                panel.fadeIn(duration: Theme.Duration.roomCardEnter) {
-                    panel.orderFrontRegardless()
-                }
-            }
         }
     }
 }

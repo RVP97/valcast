@@ -1,28 +1,86 @@
+import AppKit
 import SwiftUI
 
-/// Hazel-style rule editor with nested condition groups, rich actions, and live read-only preview.
+/// Folder Rules' own motion: reflow never bounces, and Reduce Motion turns movement into a cut.
+enum FolderRulesMotion {
+    static let reflowAnimation = Animation.smooth(duration: 0.26, extraBounce: 0)
+    static let fade = Animation.easeOut(duration: Theme.Duration.enter)
+    static let previewDebounce = Duration.milliseconds(250)
+
+    static func reflow(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : reflowAnimation
+    }
+}
+
+enum FolderRulesMetrics {
+    static let iconButton: CGFloat = 22
+    static let attributeWidth: CGFloat = 140
+    static let operatorWidth: CGFloat = 150
+    static let previewLimit = 25
+    static let maxGroupDepth = 3
+}
+
+/// The editors' small glyph buttons: hover lifts the ink, a press darkens and settles in place.
+struct FolderRulesIconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FolderRulesIconButton(configuration: configuration)
+    }
+}
+
+private struct FolderRulesIconButton: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    var body: some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .foregroundStyle(isHovered && isEnabled ? HierarchicalShapeStyle.primary : .secondary)
+            .frame(width: FolderRulesMetrics.iconButton, height: FolderRulesMetrics.iconButton)
+            .contentShape(.rect)
+            .opacity(isEnabled ? 1 : 0.35)
+            .brightness(configuration.isPressed ? Theme.PressMotion.darken : 0)
+            .pressScale(configuration.isPressed)
+            .animation(.easeOut(duration: Theme.Duration.hover), value: isHovered)
+            .onHover { isHovered = $0 }
+    }
+}
+
+/// Hazel-style rule editor: a condition sentence, ordered actions, and a live read-only preview.
 struct FolderRuleEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let folder: WatchedFolder
+    let isNew: Bool
     let allowPermanentDelete: Bool
     let onSave: (FolderRule) -> Void
 
     @State private var rule: FolderRule
     @State private var previewItems: [RulePreviewItem] = []
     @State private var isPreviewing = false
-    @State private var previewTask: Task<Void, Never>?
+    @State private var hasPreviewed = false
+    @State private var folderMissing = false
+    @State private var testFile: URL?
+    @State private var verdicts: [UUID: Bool]?
+    @State private var refreshCount = 0
 
     init(
         folder: WatchedFolder,
         initialRule: FolderRule,
+        isNew: Bool,
         allowPermanentDelete: Bool,
         onSave: @escaping (FolderRule) -> Void
     ) {
         self.folder = folder
+        self.isNew = isNew
         self.allowPermanentDelete = allowPermanentDelete
         self.onSave = onSave
         _rule = State(initialValue: initialRule)
+    }
+
+    private var currentIssue: RuleIssue? {
+        rule.firstIssue(allowPermanentDelete: allowPermanentDelete)
     }
 
     var body: some View {
@@ -30,33 +88,38 @@ struct FolderRuleEditorSheet: View {
             header
             Divider()
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxl) {
                     metadataSection
                     conditionsSection
                     actionsSection
                     livePreviewSection
                 }
-                .padding(Theme.Spacing.xl)
+                .padding(Theme.Spacing.xxl)
             }
             Divider()
             footer
         }
-        .frame(minWidth: 680, minHeight: 580)
-        .onAppear { refreshPreview() }
-        .onChange(of: rule) { _, _ in refreshPreview() }
-        .onDisappear { previewTask?.cancel() }
+        .frame(minWidth: 720, minHeight: 600)
+        .task(id: PreviewKey(rule: rule, testFile: testFile, refreshCount: refreshCount)) {
+            await refresh(rule: rule, testFile: testFile)
+        }
+        .motionScope()
     }
 
     private var header: some View {
-        HStack {
-            Text("Edit Rule")
-                .font(.headline)
+        HStack(spacing: Theme.Spacing.md) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                (isNew ? Text("New Rule") : Text("Edit Rule"))
+                    .font(.headline)
+                Label(folder.path, systemImage: "folder")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
             Spacer()
-            Text(folder.name)
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(.horizontal, Theme.Spacing.xxl)
         .padding(.vertical, Theme.Spacing.md)
     }
 
@@ -66,24 +129,84 @@ struct FolderRuleEditorSheet: View {
                 .textFieldStyle(.roundedBorder)
             Toggle("Enabled", isOn: $rule.isEnabled)
             Toggle("Continue matching rules", isOn: $rule.continueMatching)
+                .help("Let later rules also act on files this rule matches.")
         }
     }
 
+    private func sectionTitle(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.subheadline)
+            .fontWeight(.semibold)
+    }
+
+    // MARK: Conditions
+
     private var conditionsSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text("Conditions")
-                .font(.subheadline)
-                .fontWeight(.semibold)
-            ConditionGroupEditorView(group: $rule.conditionGroup, depth: 0)
+            HStack(spacing: Theme.Spacing.sm) {
+                sectionTitle("Conditions")
+                Spacer()
+                testControl
+            }
+            .frame(minHeight: FolderRulesMetrics.iconButton)
+            ConditionGroupEditorView(
+                group: $rule.conditionGroup, depth: 0, verdicts: verdicts, onRemoveGroup: nil)
         }
     }
+
+    @ViewBuilder
+    private var testControl: some View {
+        if let testFile {
+            HStack(spacing: Theme.Spacing.xs) {
+                VerdictMark(matched: verdicts?[rule.conditionGroup.id])
+                Text(testHeadline(for: testFile))
+                    .font(.callout)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Button("Stop Testing", systemImage: "xmark") {
+                    withAnimation(FolderRulesMotion.fade) { self.testFile = nil }
+                }
+                .buttonStyle(FolderRulesIconButtonStyle())
+                .help("Stop Testing")
+            }
+            .transition(.opacity)
+        } else {
+            Button("Test a File…", systemImage: "checklist") { chooseTestFile() }
+                .buttonStyle(.borderless)
+                .help("Check each condition against one file. Nothing is changed.")
+                .transition(.opacity)
+        }
+    }
+
+    private func testHeadline(for url: URL) -> String {
+        let name = url.lastPathComponent
+        guard let verdicts else {
+            return isPreviewing
+                ? name : String(localized: "Couldn’t read “\(name)”")
+        }
+        return verdicts[rule.conditionGroup.id] == true
+            ? String(localized: "Matches “\(name)”")
+            : String(localized: "Doesn’t match “\(name)”")
+    }
+
+    private func chooseTestFile() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = folder.url
+        panel.prompt = String(localized: "Test")
+        panel.message = String(localized: "Choose an item in \(folder.name) to check against each condition.")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        withAnimation(FolderRulesMotion.fade) { testFile = url }
+    }
+
+    // MARK: Actions
 
     private var actionsSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             HStack {
-                Text("Do the following")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
+                sectionTitle("Do the following")
                 Spacer()
                 addActionMenu
             }
@@ -92,133 +215,194 @@ struct FolderRuleEditorSheet: View {
                 Text("Add at least one action.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .padding(.vertical, 6)
-            } else {
-                ForEach(Array(rule.actions.enumerated()), id: \.element.id) { index, _ in
-                    RuleActionRowView(
-                        action: $rule.actions[index],
-                        allowPermanentDelete: allowPermanentDelete,
-                        canMoveUp: index > 0,
-                        canMoveDown: index < rule.actions.count - 1,
-                        onMoveUp: { rule.actions.swapAt(index, index - 1) },
-                        onMoveDown: { rule.actions.swapAt(index, index + 1) },
-                        onRemove: { rule.actions.remove(at: index) })
-                }
+                    .padding(.vertical, Theme.Spacing.sm)
+                    .transition(.opacity)
+            }
+            ForEach($rule.actions) { $action in
+                RuleActionRowView(
+                    action: $action,
+                    allowPermanentDelete: allowPermanentDelete,
+                    canMoveUp: action.id != rule.actions.first?.id,
+                    canMoveDown: action.id != rule.actions.last?.id,
+                    onMove: { offset in moveAction(id: action.id, by: offset) },
+                    onRemove: { removeAction(id: action.id) })
+                .transition(.opacity)
             }
         }
+    }
+
+    private func appendAction(_ kind: RuleActionKind) {
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            rule.actions.append(RuleAction(kind: kind))
+        }
+    }
+
+    private func moveAction(id: UUID, by offset: Int) {
+        guard let index = rule.actions.firstIndex(where: { $0.id == id }),
+            rule.actions.indices.contains(index + offset)
+        else { return }
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            rule.actions.swapAt(index, index + offset)
+        }
+    }
+
+    private func removeAction(id: UUID) {
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            rule.actions.removeAll { $0.id == id }
+        }
+    }
+
+    private func actionItem(_ title: LocalizedStringKey, _ kind: RuleActionKind) -> some View {
+        Button(title, systemImage: kind.symbolName) { appendAction(kind) }
     }
 
     private var addActionMenu: some View {
         Menu("Add Action", systemImage: "plus") {
-            Button("Smart Auto-Categorize") {
-                rule.actions.append(RuleAction(kind: .autoCategorize(AutoCategorizeConfig())))
-            }
-            Button("Sort into Subfolder…") {
-                rule.actions.append(
-                    RuleAction(kind: .sortIntoSubfolder(pattern: "{kind}/{year}/{month}", conflict: .throwAwayIfIdentical)))
-            }
-            Button("Sort with Apple Intelligence…") {
-                rule.actions.append(RuleAction(kind: .sortWithAI(AISortConfig())))
-            }
+            actionItem("Smart Auto-Categorize", .autoCategorize(AutoCategorizeConfig()))
+            actionItem(
+                "Sort into Subfolder…",
+                .sortIntoSubfolder(pattern: "{kind}/{year}/{month}", conflict: .throwAwayIfIdentical))
+            actionItem("Sort with Apple Intelligence…", .sortWithAI(AISortConfig()))
             Divider()
-            Button("Move to Folder…") {
-                rule.actions.append(RuleAction(kind: .move(destination: "~/Documents", conflict: .renameWithCounter)))
-            }
-            Button("Copy to Folder…") {
-                rule.actions.append(RuleAction(kind: .copy(destination: "~/Documents", conflict: .renameWithCounter)))
-            }
-            Button("Rename with Pattern…") {
-                rule.actions.append(
-                    RuleAction(
-                        kind: .rename(
-                            pattern: "{dateAdded:yyyy-MM-dd} {name}",
-                            conflict: .renameWithCounter)))
-            }
+            actionItem("Move to Folder…", .move(destination: "~/Documents", conflict: .renameWithCounter))
+            actionItem("Copy to Folder…", .copy(destination: "~/Documents", conflict: .renameWithCounter))
+            actionItem(
+                "Rename with Pattern…",
+                .rename(pattern: "{dateAdded:yyyy-MM-dd} {name}", conflict: .renameWithCounter))
             Divider()
-            Button("Add Tags…") { rule.actions.append(RuleAction(kind: .addTags(["Processed"]))) }
-            Button("Remove Tags…") { rule.actions.append(RuleAction(kind: .removeTags([]))) }
-            Button("Set Tags…") { rule.actions.append(RuleAction(kind: .setTags([]))) }
-            Button("Set Color Label…") { rule.actions.append(RuleAction(kind: .setColorLabel(.blue))) }
+            actionItem("Add Tags…", .addTags(["Processed"]))
+            actionItem("Remove Tags…", .removeTags([]))
+            actionItem("Set Tags…", .setTags([]))
+            actionItem("Set Color Label…", .setColorLabel(.blue))
             Divider()
-            Button("Unarchive") { rule.actions.append(RuleAction(kind: .unarchive(trashArchiveAfter: true))) }
-            Button("Archive as ZIP") { rule.actions.append(RuleAction(kind: .archive(trashOriginalAfter: false))) }
-            Button("Run Apple Shortcut…") { rule.actions.append(RuleAction(kind: .runShortcut(name: ""))) }
-            Button("Run Shell Script…") { rule.actions.append(RuleAction(kind: .runShellScript(script: ""))) }
+            actionItem("Unarchive", .unarchive(trashArchiveAfter: true))
+            actionItem("Archive as ZIP", .archive(trashOriginalAfter: false))
+            actionItem("Run Apple Shortcut…", .runShortcut(name: ""))
+            actionItem("Run Shell Script…", .runShellScript(script: ""))
             Divider()
-            Button("Open File") { rule.actions.append(RuleAction(kind: .openFile)) }
-            Button("Reveal in Finder") { rule.actions.append(RuleAction(kind: .revealInFinder)) }
-            Button("Show Notification…") {
-                rule.actions.append(RuleAction(kind: .notify(message: "Organized {name}")))
-            }
+            actionItem("Open File", .openFile)
+            actionItem("Reveal in Finder", .revealInFinder)
+            actionItem("Show Notification…", .notify(message: "Organized {name}"))
             Divider()
-            Button("Move to Trash") { rule.actions.append(RuleAction(kind: .moveToTrash)) }
+            actionItem("Move to Trash", .moveToTrash)
             if allowPermanentDelete {
-                Button("Delete Permanently", role: .destructive) {
-                    rule.actions.append(RuleAction(kind: .deletePermanently))
+                Button(
+                    "Delete Permanently", systemImage: RuleActionKind.deletePermanently.symbolName,
+                    role: .destructive
+                ) {
+                    appendAction(.deletePermanently)
                 }
             }
         }
+        .fixedSize()
     }
+
+    // MARK: Preview
 
     private var livePreviewSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            HStack {
-                Text("Live Preview (Read-Only)")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
+            HStack(spacing: Theme.Spacing.sm) {
+                sectionTitle("Live Preview (Read-Only)")
                 Spacer()
-                if isPreviewing {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text("\(previewItems.count) matching items")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Button("Refresh") { refreshPreview() }
+                ProgressView()
+                    .controlSize(.small)
+                    .hidden()
+                    .overlay {
+                        if isPreviewing {
+                            ProgressView().controlSize(.small).appearsAfterLoadingGrace()
+                        }
+                    }
+                Text("\(previewItems.count) matching items")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Button("Refresh") { refreshCount += 1 }
                     .buttonStyle(.borderless)
             }
 
             GroupBox {
-                if previewItems.isEmpty && !isPreviewing {
-                    Text("No files in \(folder.name) currently match this rule.")
-                        .font(.caption)
+                previewContent
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Theme.Spacing.xs)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var previewContent: some View {
+        if folderMissing {
+            Label("Folder Not Found", systemImage: "questionmark.folder")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else if previewItems.isEmpty, isPreviewing {
+            Text("Scanning \(folder.name)…")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .appearsAfterLoadingGrace()
+        } else if previewItems.isEmpty {
+            Text("No files in \(folder.name) currently match this rule.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                ForEach(previewItems.prefix(FolderRulesMetrics.previewLimit)) { item in
+                    previewRow(item)
+                }
+                if previewItems.count > FolderRulesMetrics.previewLimit {
+                    Text("Showing first 25 of \(previewItems.count) matches.")
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(6)
-                } else {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(previewItems.prefix(25)) { item in
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(item.fileName)
-                                    .font(.caption)
-                                    .fontWeight(.medium)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                Image(systemName: "arrow.right")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                                Text(item.proposedDestination ?? item.actionSummary)
-                                    .font(.caption)
-                                    .foregroundStyle(item.isWarning ? Color.orange : Color.secondary)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                Spacer()
-                            }
-                        }
-                        if previewItems.count > 25 {
-                            Text("Showing first 25 of \(previewItems.count) matches.")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(4)
                 }
             }
         }
     }
 
+    private func previewRow(_ item: RulePreviewItem) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
+            Text(item.fileName)
+                .font(.caption)
+                .fontWeight(.medium)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Image(systemName: "arrow.right")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(item.proposedDestination ?? item.actionSummary)
+                .font(.caption)
+                .foregroundStyle(item.isWarning ? Color.orange : Color.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 0)
+        }
+        .contentShape(.rect)
+        .contextMenu {
+            Button("Test This File", systemImage: "checklist") {
+                withAnimation(FolderRulesMotion.fade) { testFile = URL(filePath: item.filePath) }
+            }
+            Button("Reveal in Finder", systemImage: "folder") {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: item.filePath)])
+            }
+        }
+    }
+
+    // MARK: Footer
+
     private var footer: some View {
-        HStack {
+        HStack(spacing: Theme.Spacing.md) {
+            if let issue = currentIssue {
+                Label {
+                    Text(issue.message)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .transition(.opacity)
+            }
             Spacer()
             Button("Cancel") { dismiss() }
                 .keyboardShortcut(.cancelAction)
@@ -230,26 +414,112 @@ struct FolderRuleEditorSheet: View {
                 dismiss()
             }
             .keyboardShortcut(.defaultAction)
-            .disabled(rule.actions.isEmpty)
+            .disabled(currentIssue != nil)
         }
-        .padding(.horizontal, Theme.Spacing.xl)
+        .animation(FolderRulesMotion.fade, value: currentIssue)
+        .padding(.horizontal, Theme.Spacing.xxl)
         .padding(.vertical, Theme.Spacing.md)
     }
 
-    private func refreshPreview() {
-        previewTask?.cancel()
-        let draft = rule
-        let targetFolder = folder
+    private func refresh(rule draft: FolderRule, testFile: URL?) async {
+        if hasPreviewed {
+            try? await Task.sleep(for: FolderRulesMotion.previewDebounce)
+            guard !Task.isCancelled else { return }
+        }
         isPreviewing = true
-        previewTask = Task {
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled else { return }
-            let items = await Task.detached(priority: .utility) {
-                await FolderRulesRunner.previewRule(draft, in: targetFolder)
-            }.value
-            guard !Task.isCancelled else { return }
+        let target = folder
+        let exists = FileManager.default.fileExists(atPath: target.expandedPath)
+        async let matches = FolderRulesRunner.previewRule(draft, in: target)
+        async let explanation = Task.detached(priority: .utility) {
+            testFile.flatMap { FolderRulesRunner.explainRule(draft, fileURL: $0, in: target) }
+        }.value
+        let (items, found) = await (matches, explanation)
+        guard !Task.isCancelled else { return }
+        hasPreviewed = true
+        withAnimation(FolderRulesMotion.fade) {
+            folderMissing = !exists
             previewItems = items
+            verdicts = found
             isPreviewing = false
+        }
+    }
+}
+
+private struct PreviewKey: Equatable {
+    var rule: FolderRule
+    var testFile: URL?
+    var refreshCount: Int
+}
+
+/// A tested condition's verdict, in Hazel's green check and red cross.
+private struct VerdictMark: View {
+    let matched: Bool?
+
+    var body: some View {
+        Image(systemName: symbol)
+            .foregroundStyle(tint)
+            .contentTransition(.symbolEffect(.replace))
+            .accessibilityLabel(label)
+    }
+
+    private var symbol: String {
+        switch matched {
+        case true?: "checkmark.circle.fill"
+        case false?: "xmark.circle.fill"
+        case nil: "circle.dashed"
+        }
+    }
+
+    private var tint: Color {
+        switch matched {
+        case true?: .green
+        case false?: .red
+        case nil: .secondary
+        }
+    }
+
+    private var label: Text {
+        switch matched {
+        case true?: Text("Matches")
+        case false?: Text("Doesn’t match")
+        case nil: Text("Not tested")
+        }
+    }
+}
+
+private struct IssueMark: View {
+    let issue: RuleIssue
+
+    var body: some View {
+        Image(systemName: "exclamationmark.triangle.fill")
+            .foregroundStyle(.orange)
+            .help(issue.message)
+            .accessibilityLabel(issue.message)
+            .transition(.opacity)
+    }
+}
+
+extension RuleActionKind {
+    var symbolName: String {
+        switch self {
+        case .autoCategorize: "wand.and.stars"
+        case .sortIntoSubfolder: "folder.badge.gearshape"
+        case .sortWithAI: "sparkles"
+        case .move: "folder"
+        case .copy: "doc.on.doc"
+        case .rename: "character.cursor.ibeam"
+        case .addTags, .setTags: "tag"
+        case .removeTags: "tag.slash"
+        case .setColorLabel: "paintpalette"
+        case .moveToTrash: "trash"
+        case .deletePermanently: "xmark.bin"
+        case .unarchive: "archivebox"
+        case .archive: "doc.zipper"
+        case .runShortcut: "square.stack.3d.up"
+        case .runShellScript: "terminal"
+        case .openFile: "arrow.up.forward.app"
+        case .revealInFinder: "magnifyingglass"
+        case .notify: "bell"
         }
     }
 }
@@ -259,89 +529,137 @@ struct FolderRuleEditorSheet: View {
 private struct ConditionGroupEditorView: View {
     @Binding var group: RuleConditionGroup
     let depth: Int
+    let verdicts: [UUID: Bool]?
+    let onRemoveGroup: (() -> Void)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                HStack(spacing: Theme.Spacing.sm) {
-                    Text("If")
-                    Picker("Match Mode", selection: $group.matchMode) {
-                        ForEach(ConditionMatchMode.allCases, id: \.self) { mode in
-                            Text(mode.title).tag(mode)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 90)
-                    Text("of the following conditions are met:")
-                    Spacer()
-                    Button("Add Condition", systemImage: "plus") {
-                        group.items.append(.condition(RuleCondition()))
-                    }
-                    .buttonStyle(.borderless)
-                    if depth < 3 {
-                        Button("Add Group", systemImage: "plus.square.on.square") {
-                            group.items.append(
-                                .group(RuleConditionGroup(matchMode: .any, items: [.condition(RuleCondition())])))
-                        }
-                        .buttonStyle(.borderless)
-                    }
+                header
+                ForEach($group.items) { $item in
+                    itemRow($item)
+                        .transition(.opacity)
                 }
-                .font(.caption)
-
-                ForEach(Array(group.items.enumerated()), id: \.element.id) { index, _ in
-                    itemRow(at: index)
+                if group.items.isEmpty {
+                    Button("Add Condition", systemImage: "plus") { insert(after: nil) }
+                        .buttonStyle(.borderless)
                 }
             }
-            .padding(4)
+            .padding(Theme.Spacing.xs)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: Theme.Spacing.sm) {
+            if let verdicts, depth > 0 {
+                VerdictMark(matched: verdicts[group.id])
+                    .transition(.opacity)
+            }
+            Text("If")
+            Picker("Match Mode", selection: $group.matchMode) {
+                ForEach(ConditionMatchMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .labelsHidden()
+            .fixedSize()
+            Text("of the following conditions are met:")
+            Spacer(minLength: 0)
+            if let onRemoveGroup {
+                Button("Remove Group", systemImage: "minus.circle", action: onRemoveGroup)
+                    .buttonStyle(FolderRulesIconButtonStyle())
+                    .help("Remove Group")
+            }
         }
     }
 
     @ViewBuilder
-    private func itemRow(at index: Int) -> some View {
-        switch group.items[index] {
-        case .condition:
+    private func itemRow(_ item: Binding<RuleConditionItem>) -> some View {
+        let id = item.wrappedValue.id
+        switch item.wrappedValue {
+        case .condition(let condition):
             ConditionRowView(
                 condition: Binding(
                     get: {
-                        if case .condition(let cond) = group.items[index] { return cond }
-                        return RuleCondition()
+                        if case .condition(let current) = item.wrappedValue { return current }
+                        return condition
                     },
-                    set: { group.items[index] = .condition($0) }),
-                onRemove: { group.items.remove(at: index) })
-        case .group:
-            HStack(alignment: .top, spacing: Theme.Spacing.xs) {
-                ConditionGroupEditorView(
-                    group: Binding(
-                        get: {
-                            if case .group(let nested) = group.items[index] { return nested }
-                            return RuleConditionGroup()
-                        },
-                        set: { group.items[index] = .group($0) }),
-                    depth: depth + 1)
-                Button("Remove Group", systemImage: "minus.circle") {
-                    group.items.remove(at: index)
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .padding(.top, 6)
-            }
+                    set: { item.wrappedValue = .condition($0) }),
+                isTesting: verdicts != nil,
+                verdict: verdicts?[id],
+                canRemove: onRemoveGroup != nil || group.items.count > 1,
+                canAddGroup: depth + 1 < FolderRulesMetrics.maxGroupDepth,
+                onAdd: { insert(after: id) },
+                onAddGroup: { insert(after: id, asGroup: true) },
+                onRemove: { remove(id: id) })
+        case .group(let nested):
+            ConditionGroupEditorView(
+                group: Binding(
+                    get: {
+                        if case .group(let current) = item.wrappedValue { return current }
+                        return nested
+                    },
+                    set: { item.wrappedValue = .group($0) }),
+                depth: depth + 1,
+                verdicts: verdicts,
+                onRemoveGroup: { remove(id: id) })
         }
+    }
+
+    /// Option-click nests a group, as in Hazel; a plain click adds a sibling condition.
+    private func insert(after id: UUID?, asGroup: Bool = false) {
+        let wantsGroup = (asGroup || NSEvent.modifierFlags.contains(.option))
+            && depth + 1 < FolderRulesMetrics.maxGroupDepth
+        let item: RuleConditionItem = wantsGroup
+            ? .group(RuleConditionGroup(matchMode: .any, items: [.condition(Self.newCondition())]))
+            : .condition(Self.newCondition())
+        let index = id.flatMap { id in group.items.firstIndex { $0.id == id } }.map { $0 + 1 }
+            ?? group.items.endIndex
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            group.items.insert(item, at: index)
+        }
+    }
+
+    private func remove(id: UUID) {
+        if group.items.count == 1, let onRemoveGroup {
+            onRemoveGroup()
+            return
+        }
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            group.items.removeAll { $0.id == id }
+        }
+    }
+
+    /// Starts blank so the row asks for a value instead of silently matching every file.
+    private static func newCondition() -> RuleCondition {
+        RuleCondition(attribute: .name, operator: .contains)
     }
 }
 
 private struct ConditionRowView: View {
     @Binding var condition: RuleCondition
+    let isTesting: Bool
+    let verdict: Bool?
+    let canRemove: Bool
+    let canAddGroup: Bool
+    let onAdd: () -> Void
+    let onAddGroup: () -> Void
     let onRemove: () -> Void
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.xs) {
+        HStack(spacing: Theme.Spacing.sm) {
+            if isTesting {
+                VerdictMark(matched: verdict)
+                    .transition(.opacity)
+            }
             Picker("Attribute", selection: $condition.attribute) {
                 ForEach(ConditionAttribute.allCases, id: \.self) { attr in
                     Text(attr.title).tag(attr)
                 }
             }
             .labelsHidden()
-            .frame(width: 135)
+            .frame(width: FolderRulesMetrics.attributeWidth)
             .onChange(of: condition.attribute) { _, newAttr in
                 if !newAttr.supportedOperators.contains(condition.operator) {
                     condition.operator = newAttr.defaultOperator
@@ -354,16 +672,29 @@ private struct ConditionRowView: View {
                 }
             }
             .labelsHidden()
-            .frame(width: 145)
+            .frame(width: FolderRulesMetrics.operatorWidth)
 
             valueEditor
 
             Spacer(minLength: 0)
 
-            Button("Remove", systemImage: "minus.circle") { onRemove() }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
+            if let issue = condition.issue {
+                IssueMark(issue: issue)
+            }
+            Button("Remove Condition", systemImage: "minus.circle", action: onRemove)
+                .buttonStyle(FolderRulesIconButtonStyle())
+                .disabled(!canRemove)
+                .help("Remove Condition")
+            Button("Add Condition", systemImage: "plus.circle", action: onAdd)
+                .buttonStyle(FolderRulesIconButtonStyle())
+                .help("Add a condition. Option-click to add a group.")
+                .contextMenu {
+                    Button("Add Condition", systemImage: "plus", action: onAdd)
+                    Button("Add Group", systemImage: "plus.square.on.square", action: onAddGroup)
+                        .disabled(!canAddGroup)
+                }
         }
+        .animation(FolderRulesMotion.fade, value: condition.issue)
     }
 
     @ViewBuilder
@@ -431,34 +762,38 @@ private struct RuleActionRowView: View {
     let allowPermanentDelete: Bool
     let canMoveUp: Bool
     let canMoveDown: Bool
-    let onMoveUp: () -> Void
-    let onMoveDown: () -> Void
+    let onMove: (Int) -> Void
     let onRemove: () -> Void
 
     var body: some View {
+        let issue = action.kind.issue(allowPermanentDelete: allowPermanentDelete)
         GroupBox {
             VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                HStack {
-                    Text(action.kind.actionTypeName)
-                        .font(.caption)
+                HStack(spacing: Theme.Spacing.sm) {
+                    Label(action.kind.actionTypeName, systemImage: action.kind.symbolName)
+                        .font(.callout)
                         .fontWeight(.semibold)
+                    if let issue {
+                        IssueMark(issue: issue)
+                    }
                     Spacer()
-                    Button("Move Up", systemImage: "chevron.up", action: onMoveUp)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
+                    Button("Move Up", systemImage: "chevron.up") { onMove(-1) }
+                        .buttonStyle(FolderRulesIconButtonStyle())
                         .disabled(!canMoveUp)
-                    Button("Move Down", systemImage: "chevron.down", action: onMoveDown)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
+                        .help("Move Up")
+                    Button("Move Down", systemImage: "chevron.down") { onMove(1) }
+                        .buttonStyle(FolderRulesIconButtonStyle())
                         .disabled(!canMoveDown)
+                        .help("Move Down")
                     Button("Remove", systemImage: "minus.circle", action: onRemove)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
+                        .buttonStyle(FolderRulesIconButtonStyle())
+                        .help("Remove")
                 }
                 detailEditor
             }
-            .padding(4)
+            .padding(Theme.Spacing.xs)
         }
+        .animation(FolderRulesMotion.fade, value: issue)
     }
 
     @ViewBuilder

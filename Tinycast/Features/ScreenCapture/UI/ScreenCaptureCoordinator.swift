@@ -28,6 +28,7 @@ final class ScreenCaptureCoordinator {
     private let hud: ScreenCaptureHUDController
     @ObservationIgnored private unowned let core: AppCore
     @ObservationIgnored private let overlay = ScreenCaptureOverlayController()
+    @ObservationIgnored private let quickAccess: ScreenCaptureQuickAccessController
     @ObservationIgnored private var capture: Task<Void, Never>?
 
     init(
@@ -39,6 +40,11 @@ final class ScreenCaptureCoordinator {
         self.paletteCoordinator = paletteCoordinator
         self.hud = hud
         self.core = core
+        quickAccess = ScreenCaptureQuickAccessController { [unowned core] in core.showMessage($0, tone: $1) }
+        quickAccess.folder = { [weak self] in
+            self?.screenshotFolder
+                ?? FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0]
+        }
     }
 
     func applyEnabled() {
@@ -48,6 +54,7 @@ final class ScreenCaptureCoordinator {
         guard !settings.screenCaptureEnabled else { return }
         capture?.cancel()
         overlay.cancel()
+        quickAccess.dismissAll()
     }
 
     func captureText() { start(.text) }
@@ -165,19 +172,46 @@ final class ScreenCaptureCoordinator {
         let board = NSPasteboard.general
         board.clearContents()
         board.setData(png, forType: .png)
+        let baseName = fileBaseName()
+        var saved: URL?
         var savedIn: String?
         if settings.screenCaptureSavesScreenshots {
             let folder = screenshotFolder
             do {
-                _ = try await ScreenCaptureRunner.save(png, in: folder, baseName: fileBaseName())
+                saved = try await ScreenCaptureRunner.save(png, in: folder, baseName: baseName)
                 savedIn = FileManager.default.displayName(atPath: folder.path)
             } catch {
                 return core.showMessage(
                     String(localized: "Copied, but couldn’t save the screenshot"), tone: .danger)
             }
         }
+        if settings.screenCaptureQuickAccess, await showQuickAccess(png, saved: saved, baseName: baseName) {
+            return
+        }
         let thumbnail = await ScreenCaptureRunner.thumbnail(of: png, maximumPixels: Self.thumbnailPixels)
         hud.show(.screenshot(thumbnail: thumbnail, savedIn: savedIn))
+    }
+
+    /// The card stands in for the pill, so it shows whether or not the capture was saved.
+    private func showQuickAccess(_ png: Data, saved: URL?, baseName: String) async -> Bool {
+        let file: URL
+        if let saved {
+            file = saved
+        } else {
+            guard let scratch = try? await ScreenCaptureRunner.writeQuickAccessFile(png, baseName: baseName)
+            else { return false }
+            file = scratch
+        }
+        let thumbnail = await ScreenCaptureRunner.thumbnail(
+            of: png, maximumPixels: ScreenCaptureQuickAccessController.thumbnailPixels)
+        guard let thumbnail, !Task.isCancelled, settings.screenCaptureEnabled else {
+            if saved == nil { await ScreenCaptureRunner.remove(file.deletingLastPathComponent()) }
+            return thumbnail != nil
+        }
+        quickAccess.show(
+            thumbnail: thumbnail, file: file, isScratch: saved == nil, baseName: baseName,
+            corner: settings.screenCaptureQuickAccessCorner, metrics: settings.interfaceSize.metrics)
+        return true
     }
 
     private func fileBaseName() -> String {

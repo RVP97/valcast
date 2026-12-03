@@ -199,6 +199,7 @@ run ClipboardTests         Tinycast/Features/Clipboard/Model/ClipboardStore.swif
                            Tinycast/Features/Clipboard/Model/ColorValue.swift \
                            Tinycast/Features/Clipboard/Model/ColorFormat.swift \
                            Tinycast/Features/Clipboard/Model/ColorSpaces.swift
+run LinkPreviewTests       Tinycast/Features/Clipboard/Model/LinkMetadata.swift
 run ClipboardSyncTests     Tinycast/Features/Clipboard/Service/ClipboardSyncSource.swift \
                            Tinycast/Features/Clipboard/Model/ClipboardStore.swift \
                            Tinycast/Platform/Images/ImageDerivative.swift \
@@ -213,6 +214,7 @@ run ClipboardCoordinatorTests Tinycast/Features/Clipboard/UI/ClipboardCoordinato
                            Tinycast/Palette/PaletteState.swift Tinycast/Palette/PaletteMode.swift \
                            Tinycast/Palette/HoverArming.swift \
                            Tinycast/Features/Emoji/Model/EmojiCatalog.swift \
+                           Tinycast/Features/Emoji/Model/EmojiToneMemory.swift \
                            Tinycast/Features/FileSearch/Model/FileSearchFilter.swift \
                            Tinycast/Features/FileSearch/Model/FileSearchResult.swift \
                            Tinycast/Features/Quicklinks/Model/Quicklink.swift \
@@ -264,6 +266,7 @@ run index ClipboardThumbnailPerformanceTests \
                            Tinycast/Platform/Images/ThumbnailCache.swift
 run EmojiTests             Tinycast/Features/Emoji/Model/EmojiCatalog.swift \
                            Tinycast/Features/Emoji/Model/EmojiGridGeometry.swift \
+                           Tinycast/Features/Emoji/Model/EmojiToneMemory.swift \
                            Tinycast/Features/Emoji/Model/EmojiData.generated.swift
 run EmojiSearchTests       Tinycast/Features/Emoji/Model/EmojiCatalog.swift \
                            Tinycast/Features/Emoji/Model/EmojiData.generated.swift \
@@ -336,6 +339,7 @@ run PaletteNavigationTests Tinycast/Palette/PaletteState.swift \
                            Tinycast/Palette/PaletteMode.swift \
                            Tinycast/Palette/HoverArming.swift \
                            Tinycast/Features/Emoji/Model/EmojiCatalog.swift \
+                           Tinycast/Features/Emoji/Model/EmojiToneMemory.swift \
                            Tinycast/Features/Clipboard/Model/ClipboardStore.swift \
                            Tinycast/Platform/Images/ImageDerivative.swift \
                            Tinycast/Features/Clipboard/Model/ClipboardFilter.swift \
@@ -502,7 +506,9 @@ run MicrophoneMuteTests    Tinycast/Features/SystemActions/Service/SystemActionF
 run VolumeTests            Tinycast/Features/SystemActions/Model/VolumeLevel.swift
 run ScreenCaptureTests     Tinycast/Features/ScreenCapture/Model/ScreenCaptureGeometry.swift \
                            Tinycast/Features/ScreenCapture/Model/ScreenCaptureReading.swift \
-                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureFileName.swift
+                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureFileName.swift \
+                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureQuickAccessLayout.swift \
+                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureLoupe.swift
 run WindowCommandTests     Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
                            Tinycast/Features/WindowManagement/Model/WindowCycle.swift \
                            Tinycast/Features/WindowManagement/Model/WindowPlacementEngine.swift \

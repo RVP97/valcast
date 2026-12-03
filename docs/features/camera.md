@@ -56,6 +56,12 @@ through Observation rather than through a hand-reassigned `rootView`. `mirrored`
 coordinator rather than in `AppSettings`: it is remembered for the launch, and a display preference
 that grants nothing is not worth a settings key or a line in a backup.
 
+The footer keeps one accent action, Take Photo. Mirror is a toggle, so it is never the accent: on,
+it takes the standard fill and the filled mirror glyph; off, the dimmed secondary style and the
+outline glyph, swapped with `.symbolEffect(.replace)`. Each shot bumps `shutterCount`, and the view
+blinks the stage to near-black and back (0.06 s in, 0.22 s out), the camera's own shutter, so ↵
+visibly took the photo before the panel leaves. With **Show animations** off the blink is stripped.
+
 Switching cameras swaps the input inside one `beginConfiguration`/`commitConfiguration` while the
 session keeps running, so the stage never blanks. The next open starts on the camera switched to,
 unless it has been unplugged since. `Switch Camera` only appears when

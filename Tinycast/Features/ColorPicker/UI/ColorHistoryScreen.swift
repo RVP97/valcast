@@ -198,10 +198,11 @@ private struct ColorHistoryRow: View {
             ColorSwatch(color: item.value, cornerRadius: metrics.radius.thumbnail)
                 .frame(width: metrics.size.resultRowIcon, height: metrics.size.resultRowIcon)
             Text(item.hexString)
-                .font(.system(.body, design: .monospaced))
+                .font(metrics.typography.rowTitle.monospaced())
                 .lineLimit(1)
             Spacer(minLength: 0)
-            Text(item.createdAt, style: .relative)
+            // A ticking `.relative` style redraws every row each second for a seconds count.
+            Text(item.createdAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
                 .font(metrics.typography.rowTrailing)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -217,6 +218,7 @@ private struct ColorHistoryRow: View {
 }
 
 private struct ColorHistoryDetail: View {
+    private static let swatchHeight: CGFloat = 150
     @Environment(\.metrics) private var metrics
     let item: PickedColor?
     let onCopy: (PickedColor, ColorPickerFormat) -> Void
@@ -230,21 +232,20 @@ private struct ColorHistoryDetail: View {
                     ZStack(alignment: .bottomTrailing) {
                         ColorSwatch(color: color, cornerRadius: metrics.radius.card)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 150)
+                            .frame(height: Self.swatchHeight)
                         Button(action: onPickNew) {
-                            HStack(spacing: 4) {
+                            HStack(spacing: metrics.spacing.xs) {
                                 Image(systemName: "eyedropper")
-                                    .font(.system(size: 11, weight: .medium))
                                 Text("Pick New")
-                                    .font(.system(size: 11, weight: .medium))
                                 KeyCapChip(text: "⌘N", style: .outline, scale: .compact)
                             }
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
+                            .font(metrics.typography.keyCap.weight(.medium))
+                            .padding(.horizontal, metrics.spacing.md)
+                            .padding(.vertical, metrics.spacing.xs)
                             .glassEffect(.regular.interactive(), in: Capsule())
                         }
                         .buttonStyle(.plain)
-                        .padding(10)
+                        .padding(metrics.spacing.md)
                     }
                     .padding(.top, metrics.spacing.xl)
 
@@ -254,28 +255,13 @@ private struct ColorHistoryDetail: View {
                             .foregroundStyle(.secondary)
                         VStack(spacing: 0) {
                             ForEach(ColorPickerFormat.allCases) { format in
-                                if format != ColorPickerFormat.allCases.first { Divider() }
-                                let value = format.formatted(color)
-                                Button {
+                                ColorFormatRow(title: format.title, value: format.formatted(color)) {
                                     onCopy(item, format)
-                                } label: {
-                                    HStack(spacing: metrics.spacing.sm) {
-                                        Text(format.title)
-                                            .foregroundStyle(.secondary)
-                                        Spacer(minLength: metrics.spacing.md)
-                                        Text(value)
-                                            .font(.system(size: 11.5, design: .monospaced))
-                                            .lineLimit(1)
-                                            .truncationMode(.middle)
-                                            .textSelection(.enabled)
-                                    }
-                                    .font(metrics.typography.keyCap)
-                                    .padding(.vertical, metrics.spacing.xs + 2)
-                                    .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
+                        // The rows' hover fill bleeds past the column, so their text lines up with it.
+                        .padding(.horizontal, -metrics.spacing.sm)
                     }
                 }
                 .padding(.horizontal, metrics.spacing.xl)
@@ -285,6 +271,61 @@ private struct ColorHistoryDetail: View {
             .thinScrollbar()
         } else {
             Color.clear
+        }
+    }
+}
+
+/// One copyable format: a hover fill like a list row, and a press that darkens and gives.
+private struct ColorFormatRow: View {
+    let title: String
+    let value: String
+    let onCopy: () -> Void
+    @Environment(\.metrics) private var metrics
+
+    var body: some View {
+        Button(action: onCopy) {
+            HStack(spacing: metrics.spacing.sm) {
+                Text(title)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: metrics.spacing.md)
+                Text(value)
+                    .font(metrics.typography.keyCap.monospaced())
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .font(metrics.typography.keyCap)
+            .padding(.horizontal, metrics.spacing.sm)
+            .padding(.vertical, metrics.spacing.sm)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ColorFormatRowStyle())
+        .help(String(localized: "Copy as \(title)"))
+    }
+}
+
+private struct ColorFormatRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        StyleBody(configuration: configuration)
+    }
+
+    private struct StyleBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.metrics) private var metrics
+        @State private var hovered = false
+
+        var body: some View {
+            configuration.label
+                .background(
+                    RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
+                        .fill(fill))
+                .pressScale(configuration.isPressed)
+                .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
+                .onHover { hovered = $0 }
+        }
+
+        private var fill: Color {
+            if configuration.isPressed { return Theme.Colors.menuHover }
+            return hovered ? Theme.Colors.rowHover : .clear
         }
     }
 }

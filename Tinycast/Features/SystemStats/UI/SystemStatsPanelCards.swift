@@ -10,6 +10,27 @@ private enum SystemStatsCardChrome {
         endPoint: .bottom)
 }
 
+extension View {
+    /// Eases a live reading to its new value well inside one sample, so a tick never snaps.
+    func systemStatsTween(_ value: some Equatable) -> some View {
+        modifier(SystemStatsTween(value: value))
+    }
+
+    /// The panel's hover fill and tint changes, eased so a sweep across tiles reads as one glide.
+    func systemStatsHover(_ hovered: Bool) -> some View {
+        animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
+    }
+}
+
+private struct SystemStatsTween<Value: Equatable>: ViewModifier {
+    let value: Value
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : .smooth(duration: 0.35), value: value)
+    }
+}
+
 struct SystemStatsCardContainer<HeaderTrailing: View, Content: View>: View {
     let module: SystemStatsModule
     let iconTint: IconTint
@@ -144,6 +165,7 @@ struct SystemStatsCPUCard: View {
                     .fill(Color.orange.opacity(0.92))
                     .frame(height: max(sysH, sysH > 0 ? 1.5 : 0))
             }
+            .systemStatsTween(core.totalPercent)
         }
         .frame(maxWidth: .infinity)
     }
@@ -240,6 +262,7 @@ struct SystemStatsMemoryCard: View {
                     .frame(width: max(0, width * CGFloat(Double(snap.cachedBytes) / total)))
                 Spacer(minLength: 0)
             }
+            .systemStatsTween([snap.appBytes, snap.wiredBytes, snap.compressedBytes, snap.cachedBytes])
             .background(Theme.Colors.controlSurface)
             .clipShape(Capsule())
             .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
@@ -327,14 +350,7 @@ struct SystemStatsNetworkCard: View {
                             .foregroundStyle(Theme.Colors.textPrimary)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
-                        Button(action: onResetSession) {
-                            SymbolImage(name: "arrow.counterclockwise", size: 10, monochrome: true)
-                                .foregroundStyle(Theme.Colors.textSecondary)
-                                .frame(width: 18, height: 18)
-                                .background(Theme.Colors.controlSurface, in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(String(localized: "Reset Session Totals"))
+                        ResetSessionButton(action: onResetSession)
                     }
 
                     if let interface = snap.activeInterfaceName {
@@ -450,6 +466,7 @@ struct SystemStatsDiskCard: View {
                         )
                         .frame(width: max(4, geo.size.width * CGFloat(volume.usedFraction)))
                 }
+                .systemStatsTween(volume.usedFraction)
             }
             .frame(height: 5)
         }
@@ -588,11 +605,31 @@ private func detailRow(label: String, value: String) -> some View {
     }
 }
 
+private struct ResetSessionButton: View {
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            SymbolImage(name: "arrow.counterclockwise", size: 10, monochrome: true)
+                .foregroundStyle(hovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                .frame(width: 18, height: 18)
+                .background(hovered ? Theme.Colors.controlHover : Theme.Colors.controlSurface, in: Circle())
+                .systemStatsHover(hovered)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { hovered = $0 }
+        .accessibilityLabel(String(localized: "Reset Session Totals"))
+    }
+}
+
 private struct CopyableStatRow: View {
     let label: String
     let value: String
     let onCopy: (String) -> Void
     @State private var hovered = false
+    @State private var copyCount = 0
+    @State private var showsCopied = false
 
     var body: some View {
         HStack(spacing: Theme.Spacing.xs) {
@@ -604,6 +641,7 @@ private struct CopyableStatRow: View {
             Spacer(minLength: Theme.Spacing.sm)
             Button {
                 onCopy(value)
+                copyCount += 1
             } label: {
                 HStack(spacing: Theme.Spacing.xs) {
                     Text(verbatim: value)
@@ -611,17 +649,30 @@ private struct CopyableStatRow: View {
                         .foregroundStyle(Theme.Colors.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    SymbolImage(name: "doc.on.doc", size: 9, monochrome: true)
-                        .foregroundStyle(hovered ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
+                    SymbolImage(name: showsCopied ? "checkmark" : "doc.on.doc", size: 9, monochrome: true)
+                        .foregroundStyle(
+                            showsCopied
+                                ? Color.green
+                                : (hovered ? Theme.Colors.textPrimary : Theme.Colors.textTertiary))
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: 11)
                 }
                 .padding(.horizontal, Theme.Spacing.xs)
                 .padding(.vertical, 2)
                 .background(
                     hovered ? Theme.Colors.rowHover : .clear,
                     in: RoundedRectangle(cornerRadius: Theme.Radius.menu, style: .continuous))
+                .systemStatsHover(hovered)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .onHover { hovered = $0 }
+            .task(id: copyCount) {
+                guard copyCount > 0 else { return }
+                withAnimation(.snappy(duration: 0.2)) { showsCopied = true }
+                try? await Task.sleep(for: .seconds(Theme.Duration.copyFeedback))
+                guard !Task.isCancelled else { return }
+                withAnimation(.snappy(duration: 0.2)) { showsCopied = false }
+            }
             .accessibilityLabel(String(localized: "Copy \(label)"))
         }
     }
@@ -652,8 +703,9 @@ private struct SystemStatsProcessSection: View {
                     Text("All Processes")
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(hoveredLink ? Color.accentColor : Color.accentColor.opacity(0.85))
+                        .systemStatsHover(hoveredLink)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 .onHover { hoveredLink = $0 }
             }
 

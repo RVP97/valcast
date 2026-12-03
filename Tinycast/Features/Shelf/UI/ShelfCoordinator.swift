@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Foundation
 
 /// Owns all floating shelves, their monitors, menu bar item, Quick Look panel and item actions.
@@ -239,7 +240,11 @@ final class ShelfCoordinator {
     // MARK: - Shelf state mutations
 
     func toggleExpanded(shelfID: UUID) {
-        store.updateShelf(id: shelfID) { $0.isExpanded.toggle() }
+        let morph = ShelfChrome.morph(
+            reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        withAnimation(morph) {
+            store.updateShelf(id: shelfID) { $0.isExpanded.toggle() }
+        }
         syncWindowSize(for: shelfID)
     }
 

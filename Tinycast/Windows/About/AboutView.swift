@@ -183,6 +183,7 @@ private struct AboutLinkRow: View {
                     Image(systemName: "arrow.up.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(hovered ? .secondary : .tertiary)
+                        .offset(x: hovered ? 1 : 0, y: hovered ? -1 : 0)
                 }
             } label: {
                 Label {
@@ -194,6 +195,7 @@ private struct AboutLinkRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
         .onHover { hovered = $0 }
     }
 

@@ -5,12 +5,18 @@ struct FolderRulesSettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(FolderRulesStore.self) private var store
     @Environment(MainAppLink.self) private var mainApp
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var selectedFolderID: UUID?
     @State private var editingRuleDraft: RuleEditTarget?
     @State private var previewTarget: FolderPreviewMode?
     @State private var confirmPermanentDelete = false
     @State private var folderError: String?
+    @State private var folderPendingRemoval: WatchedFolder?
+    @State private var rulePendingDeletion: RuleEditTarget?
+    @State private var confirmClearActivity = false
+    @State private var missingFolderIDs: Set<UUID> = []
+    @State private var trashIsReadable = true
 
     private var selectedFolder: WatchedFolder? {
         if let id = selectedFolderID, let match = store.folder(id: id) {
@@ -54,11 +60,22 @@ struct FolderRulesSettingsView: View {
                 if selectedFolderID == nil { selectedFolderID = store.library.folders.first?.id }
             }
         }
+        .task(id: store.rulesRevision) {
+            missingFolderIDs = Set(
+                store.library.folders
+                    .filter { !FileManager.default.fileExists(atPath: $0.expandedPath) }
+                    .map(\.id))
+        }
+        .task(id: store.library.trashManagement.isEnabled) {
+            guard store.library.trashManagement.isEnabled else { return }
+            trashIsReadable = Self.canReadTrash()
+        }
         .sheet(item: $editingRuleDraft) { target in
             if let folder = store.folder(id: target.folderID) {
                 FolderRuleEditorSheet(
                     folder: folder,
                     initialRule: target.rule,
+                    isNew: target.isNew,
                     allowPermanentDelete: store.library.allowPermanentDelete
                 ) { saved in
                     saveRule(saved, inFolderID: target.folderID, isNew: target.isNew)
@@ -91,6 +108,36 @@ struct FolderRulesSettingsView: View {
                 """
             )
         }
+        .confirmationDialog(
+            folderPendingRemoval.map { String(localized: "Stop watching “\($0.name)”?") } ?? "",
+            isPresented: Binding(
+                get: { folderPendingRemoval != nil },
+                set: { if !$0 { folderPendingRemoval = nil } }),
+            presenting: folderPendingRemoval
+        ) { folder in
+            Button("Stop Watching", role: .destructive) { removeFolder(folder) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Its rules and Smart Hygiene settings are removed. Files in the folder stay where they are.")
+        }
+        .confirmationDialog(
+            rulePendingDeletion.map { String(localized: "Delete “\($0.rule.name)”?") } ?? "",
+            isPresented: Binding(
+                get: { rulePendingDeletion != nil },
+                set: { if !$0 { rulePendingDeletion = nil } }),
+            presenting: rulePendingDeletion
+        ) { target in
+            Button("Delete", role: .destructive) { deleteRule(id: target.rule.id, in: target.folderID) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("This can’t be undone.")
+        }
+        .confirmationDialog("Clear Activity Log?", isPresented: $confirmClearActivity) {
+            Button("Clear Activity Log", role: .destructive) { clearActivity() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Undo won’t be available for these actions anymore.")
+        }
         .alert(
             "Couldn’t Watch Folder",
             isPresented: Binding(get: { folderError != nil }, set: { if !$0 { folderError = nil } })
@@ -105,10 +152,16 @@ struct FolderRulesSettingsView: View {
 
     private var statusSection: some View {
         Section {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: Theme.Spacing.lg) {
+                Image(systemName: statusSymbol.name)
+                    .font(.title2)
+                    .foregroundStyle(statusSymbol.tint)
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                     Text(statusHeadline)
                         .fontWeight(.medium)
+                        .contentTransition(.opacity)
                     Text(statusSubtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -126,8 +179,7 @@ struct FolderRulesSettingsView: View {
     private var watchedFoldersSection: some View {
         Section {
             if store.library.folders.isEmpty {
-                Text("Add a folder or start from a smart template to organize files automatically.")
-                    .foregroundStyle(.secondary)
+                firstFolderPrompt
             } else {
                 ForEach(store.library.folders) { folder in
                     folderRow(folder)
@@ -140,10 +192,16 @@ struct FolderRulesSettingsView: View {
                         Button {
                             addFolder(from: template)
                         } label: {
-                            Label(template.title, systemImage: template.symbol)
+                            Label {
+                                Text(template.title)
+                                Text(template.subtitle)
+                            } icon: {
+                                Image(systemName: template.symbol)
+                            }
                         }
                     }
                 }
+                .fixedSize()
             }
         } header: {
             SettingsSectionHeader(.folderRulesFolders)
@@ -153,8 +211,40 @@ struct FolderRulesSettingsView: View {
         }
     }
 
+    /// The first-run prompt: one sentence on what a watched folder does, and three ways in.
+    private var firstFolderPrompt: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            Label {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text("Automate a Folder")
+                        .fontWeight(.medium)
+                    Text("Watch a folder and let rules file, rename, tag and tidy whatever lands in it.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "folder.badge.gearshape")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+            }
+            HStack(spacing: Theme.Spacing.sm) {
+                ForEach(FolderRuleTemplates.all.prefix(3)) { template in
+                    Button {
+                        addFolder(from: template)
+                    } label: {
+                        Label(template.title, systemImage: template.symbol)
+                    }
+                    .help(template.subtitle)
+                }
+            }
+            .controlSize(.small)
+        }
+        .padding(.vertical, Theme.Spacing.xs)
+    }
+
     private func folderRow(_ folder: WatchedFolder) -> some View {
         let isSelected = selectedFolder?.id == folder.id
+        let isMissing = missingFolderIDs.contains(folder.id)
         return HStack(spacing: Theme.Spacing.md) {
             Toggle("Enable folder", isOn: folderEnabledBinding(for: folder))
                 .labelsHidden()
@@ -163,23 +253,37 @@ struct FolderRulesSettingsView: View {
                 selectedFolderID = folder.id
             } label: {
                 HStack(spacing: Theme.Spacing.sm) {
-                    Image(systemName: isSelected ? "folder.fill" : "folder")
-                        .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                    Image(systemName: folderSymbol(isSelected: isSelected, isMissing: isMissing))
+                        .foregroundStyle(
+                            isMissing ? Color.orange : isSelected ? Color.accentColor : .secondary)
+                        .frame(width: Theme.Size.resultRowIcon)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(folder.name)
                             .fontWeight(isSelected ? .semibold : .regular)
-                            .foregroundStyle(.primary)
-                        Text(folderSummary(folder))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
+                            .foregroundStyle(folder.isEnabled ? .primary : .secondary)
+                        if isMissing {
+                            Text("Folder Not Found")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        } else {
+                            Text(folderSummary(folder))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
                     }
                     Spacer()
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+
+            if isMissing {
+                Button("Locate…") { locateFolder(folder) }
+                    .controlSize(.small)
+                    .help(folder.path)
+            }
 
             Button("Preview", systemImage: "eye") {
                 previewTarget = .folderDryRun(folder)
@@ -196,20 +300,37 @@ struct FolderRulesSettingsView: View {
             .help("Run rules on this folder now")
 
             Button("Remove", systemImage: "minus.circle") {
-                if selectedFolderID == folder.id { selectedFolderID = nil }
-                store.removeFolder(id: folder.id)
+                folderPendingRemoval = folder
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
             .help("Stop watching folder")
         }
+        .contextMenu {
+            Button("Preview", systemImage: "eye") { previewTarget = .folderDryRun(folder) }
+            Button("Run Now", systemImage: "play") { runFolder(id: folder.id) }
+            Button("Reveal in Finder", systemImage: "folder") {
+                NSWorkspace.shared.activateFileViewerSelecting([folder.url])
+            }
+            .disabled(isMissing)
+            Divider()
+            Button("Remove", systemImage: "minus.circle", role: .destructive) {
+                folderPendingRemoval = folder
+            }
+        }
+    }
+
+    private func folderSymbol(isSelected: Bool, isMissing: Bool) -> String {
+        if isMissing { return "questionmark.folder" }
+        return isSelected ? "folder.fill" : "folder"
     }
 
     private func smartHygieneSection(for folder: WatchedFolder) -> some View {
         Section {
-            Toggle(
-                "Prune empty folders recursively",
-                isOn: hygieneBinding(for: folder, keyPath: \.pruneEmptyFolders))
+            Toggle(isOn: hygieneBinding(for: folder, keyPath: \.pruneEmptyFolders)) {
+                Text("Prune empty folders recursively")
+                Text("Folders holding only .DS_Store count as empty.")
+            }
             if folder.hygiene.pruneEmptyFolders {
                 LabeledContent("Keep folder names") {
                     TextField(
@@ -218,9 +339,6 @@ struct FolderRulesSettingsView: View {
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: 260)
                 }
-                Text("Walks bottom-up and treats .DS_Store-only folders as empty, pruning nested and newly emptied trees.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Toggle(
@@ -273,20 +391,17 @@ struct FolderRulesSettingsView: View {
             }
         } header: {
             Text("Smart Hygiene — \(folder.name)")
-        } footer: {
-            Text("One-click maintenance for \(folder.path) with zero manual rules required.")
-                .foregroundStyle(.secondary)
         }
     }
 
     private func rulesSection(for folder: WatchedFolder) -> some View {
         Section {
             if folder.rules.isEmpty {
-                    Text("No custom rules in \(folder.name).")
-                        .foregroundStyle(.secondary)
+                Text("No custom rules in \(folder.name).")
+                    .foregroundStyle(.secondary)
             } else {
-                ForEach(Array(folder.rules.enumerated()), id: \.element.id) { index, rule in
-                    ruleRow(rule, at: index, in: folder)
+                ForEach(folder.rules) { rule in
+                    ruleRow(rule, in: folder)
                 }
             }
             HStack {
@@ -306,7 +421,9 @@ struct FolderRulesSettingsView: View {
                             matchMode: .all,
                             items: [.condition(RuleCondition(attribute: .kind, operator: .isNotKind, kindValue: .folder))]),
                         actions: [RuleAction(kind: .autoCategorize(AutoCategorizeConfig()))])
-                    saveRule(rule, inFolderID: folder.id, isNew: true)
+                    withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+                        saveRule(rule, inFolderID: folder.id, isNew: true)
+                    }
                 }
             }
         } header: {
@@ -314,55 +431,90 @@ struct FolderRulesSettingsView: View {
         }
     }
 
-    private func ruleRow(_ rule: FolderRule, at index: Int, in folder: WatchedFolder) -> some View {
-        HStack(spacing: Theme.Spacing.sm) {
+    private func ruleRow(_ rule: FolderRule, in folder: WatchedFolder) -> some View {
+        let issue = rule.firstIssue(allowPermanentDelete: store.library.allowPermanentDelete)
+        return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
             Toggle("Enable rule", isOn: ruleEnabledBinding(for: rule, in: folder))
                 .labelsHidden()
                 .toggleStyle(.checkbox)
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(rule.name).fontWeight(.medium)
+            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                HStack(spacing: Theme.Spacing.sm) {
+                    Text(rule.name)
+                        .fontWeight(.medium)
+                        .foregroundStyle(rule.isEnabled ? .primary : .secondary)
                     if rule.continueMatching {
                         Text("Continues")
                             .font(.caption2)
-                            .padding(.horizontal, 5)
+                            .padding(.horizontal, Theme.Spacing.xs)
                             .padding(.vertical, 1)
                             .background(.quaternary, in: Capsule())
                     }
                 }
-                Text(rule.actions.map(\.summaryTitle).joined(separator: " → "))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                ruleSummaryLine(rule.conditionGroup.summary, symbol: "line.3.horizontal.decrease")
+                ruleSummaryLine(
+                    rule.actions.map(\.summaryTitle).joined(separator: " → "),
+                    symbol: "arrow.turn.down.right")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+            .onTapGesture(count: 2) { editRule(rule, in: folder) }
+
+            if let issue {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .help(issue.message)
+                    .accessibilityLabel(issue.message)
             }
 
-            Spacer()
+            Button("Edit…") { editRule(rule, in: folder) }
+                .buttonStyle(.borderless)
 
-            Button("Move Up", systemImage: "chevron.up") {
-                moveRule(in: folder.id, from: index, to: index - 1)
+            Menu {
+                ruleMenuItems(rule, in: folder)
+            } label: {
+                Label("More", systemImage: "ellipsis.circle")
+                    .labelStyle(.iconOnly)
             }
-            .labelStyle(.iconOnly)
+            .menuStyle(.button)
             .buttonStyle(.borderless)
-            .disabled(index == 0)
+            .menuIndicator(.hidden)
+            .fixedSize()
+        }
+        .contextMenu { ruleMenuItems(rule, in: folder) }
+    }
 
-            Button("Move Down", systemImage: "chevron.down") {
-                moveRule(in: folder.id, from: index, to: index + 1)
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .disabled(index >= folder.rules.count - 1)
+    private func ruleSummaryLine(_ text: String, symbol: String) -> some View {
+        Label {
+            Text(text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        } icon: {
+            Image(systemName: symbol)
+                .imageScale(.small)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .help(text)
+    }
 
-            Button("Edit") {
-                editingRuleDraft = RuleEditTarget(folderID: folder.id, rule: rule, isNew: false)
-            }
-            .buttonStyle(.borderless)
-
-            Button("Delete", systemImage: "trash") {
-                deleteRule(id: rule.id, in: folder.id)
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
+    @ViewBuilder
+    private func ruleMenuItems(_ rule: FolderRule, in folder: WatchedFolder) -> some View {
+        let index = folder.rules.firstIndex { $0.id == rule.id } ?? 0
+        Button("Edit…", systemImage: "pencil") { editRule(rule, in: folder) }
+        Button("Duplicate", systemImage: "plus.square.on.square") { duplicateRule(rule, in: folder.id) }
+        Divider()
+        Button("Move Up", systemImage: "arrow.up") {
+            moveRule(in: folder.id, from: index, to: index - 1)
+        }
+        .disabled(index == 0)
+        Button("Move Down", systemImage: "arrow.down") {
+            moveRule(in: folder.id, from: index, to: index + 1)
+        }
+        .disabled(index >= folder.rules.count - 1)
+        Divider()
+        Button("Delete…", systemImage: "trash", role: .destructive) {
+            rulePendingDeletion = RuleEditTarget(folderID: folder.id, rule: rule, isNew: false)
         }
     }
 
@@ -469,39 +621,81 @@ struct FolderRulesSettingsView: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(store.activity.entries.prefix(10)) { entry in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.fileName)
-                                .lineLimit(1)
-                            Text(verbatim: "\(entry.actionSummary) · \(entry.ruleName)")
-                                .font(.caption)
-                                .foregroundStyle(entry.errorMessage == nil ? Color.secondary : Color.red)
-                                .lineLimit(1)
-                        }
-                        Spacer()
-                        Text(entry.timestamp.formatted(.relative(presentation: .named)))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        if entry.canUndo {
-                            Button("Undo") { undoActivity(id: entry.id) }
-                                .buttonStyle(.borderless)
-                        } else if entry.isUndone {
-                            Text("Undone")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                    TimelineView(.everyMinute) { context in
+                        activityRow(entry, now: context.date)
                     }
                 }
-                HStack {
-                    Button("Clear Activity Log") { clearActivity() }
-                }
+                Button("Clear Activity Log…") { confirmClearActivity = true }
             }
         } header: {
             SettingsSectionHeader(.folderRulesActivity)
         }
     }
 
+    private func activityRow(_ entry: FolderRuleActivityEntry, now: Date) -> some View {
+        HStack(spacing: Theme.Spacing.md) {
+            Image(systemName: activitySymbol(entry))
+                .foregroundStyle(entry.errorMessage == nil ? Color.secondary : Color.red)
+                .frame(width: Theme.Size.resultRowIcon)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                Text(entry.fileName)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(verbatim: entry.errorMessage ?? "\(entry.actionSummary) · \(entry.ruleName)")
+                    .font(.caption)
+                    .foregroundStyle(entry.errorMessage == nil ? Color.secondary : Color.red)
+                    .lineLimit(1)
+            }
+            Spacer()
+            Text(Self.relativeFormatter.localizedString(for: entry.timestamp, relativeTo: now))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            if entry.canUndo {
+                Button("Undo") { undoActivity(id: entry.id) }
+                    .buttonStyle(.borderless)
+            } else if entry.isUndone {
+                Text("Undone")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .contextMenu {
+            if entry.canUndo {
+                Button("Undo", systemImage: "arrow.uturn.backward") { undoActivity(id: entry.id) }
+            }
+            Button("Reveal in Finder", systemImage: "folder") {
+                let path = entry.destinationPath ?? entry.sourcePath
+                NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
+            }
+        }
+    }
+
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.dateTimeStyle = .named
+        return formatter
+    }()
+
+    private func activitySymbol(_ entry: FolderRuleActivityEntry) -> String {
+        if entry.errorMessage != nil { return "exclamationmark.triangle.fill" }
+        if entry.isUndone { return "arrow.uturn.backward" }
+        switch entry.undoKind {
+        case .restoreFromTrash: return "trash"
+        case .moveBack: return "folder"
+        case .restoreTags: return "tag"
+        case .none: return "checkmark.circle"
+        }
+    }
+
     // MARK: - Helpers & Bindings
+
+    private var statusSymbol: (name: String, tint: Color) {
+        if settings.folderRulesPaused { return ("pause.circle.fill", .orange) }
+        let isWatching = store.library.folders.contains { $0.isEnabled && !$0.isPaused }
+        return isWatching ? ("checkmark.circle.fill", .green) : ("circle.dashed", .secondary)
+    }
 
     private var statusHeadline: String {
         if settings.folderRulesPaused { return String(localized: "Folder Rules Paused") }
@@ -512,7 +706,7 @@ struct FolderRulesSettingsView: View {
 
     private var statusSubtitle: String {
         let ruleCount = store.library.folders.reduce(0) { $0 + $1.rules.filter(\.isEnabled).count }
-        return String(localized: "\(ruleCount) enabled rules · debounced FSEvents + hourly check")
+        return String(localized: "\(ruleCount) enabled rules · runs when files change")
     }
 
     private func folderSummary(_ folder: WatchedFolder) -> String {
@@ -537,15 +731,72 @@ struct FolderRulesSettingsView: View {
             )
             return
         }
+        if let existing = watchedFolder(atPath: abbreviated) {
+            selectedFolderID = existing.id
+            return
+        }
         let folder = WatchedFolder(path: abbreviated, name: url.lastPathComponent, isEnabled: true)
-        store.addFolder(folder)
-        selectedFolderID = folder.id
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            store.addFolder(folder)
+            selectedFolderID = folder.id
+        }
     }
 
     private func addFolder(from template: FolderRuleTemplate) {
         let folder = FolderRuleTemplates.makeWatchedFolder(from: template, startEnabled: false)
-        store.addFolder(folder)
-        selectedFolderID = folder.id
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            store.addFolder(folder)
+            selectedFolderID = folder.id
+        }
+    }
+
+    private func watchedFolder(atPath path: String) -> WatchedFolder? {
+        let expanded = (path as NSString).expandingTildeInPath
+        return store.library.folders.first { $0.expandedPath == expanded }
+    }
+
+    private func locateFolder(_ folder: WatchedFolder) {
+        let start = URL(filePath: (folder.expandedPath as NSString).deletingLastPathComponent)
+        guard let url = FolderPicker.choose(
+            message: String(localized: "Choose where “\(folder.name)” moved to."),
+            startingAt: start)
+        else { return }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let abbreviated = (url.path as NSString).abbreviatingWithTildeInPath
+        guard FolderSafetyPolicy.isSafeWatchedFolder(path: abbreviated, homePath: home) else {
+            folderError = String(
+                localized: "System folders and your home root cannot be watched directly. Choose a subfolder instead."
+            )
+            return
+        }
+        store.updateLibrary { library in
+            guard let index = library.folders.firstIndex(where: { $0.id == folder.id }) else { return }
+            library.folders[index].path = abbreviated
+            library.folders[index].name = url.lastPathComponent
+        }
+    }
+
+    private func removeFolder(_ folder: WatchedFolder) {
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            if selectedFolderID == folder.id { selectedFolderID = nil }
+            store.removeFolder(id: folder.id)
+        }
+    }
+
+    private func editRule(_ rule: FolderRule, in folder: WatchedFolder) {
+        editingRuleDraft = RuleEditTarget(folderID: folder.id, rule: rule, isNew: false)
+    }
+
+    private func duplicateRule(_ rule: FolderRule, in folderID: UUID) {
+        let copy = rule.duplicated(name: String(localized: "\(rule.name) Copy"))
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            store.updateLibrary { library in
+                guard let fIndex = library.folders.firstIndex(where: { $0.id == folderID }),
+                    let rIndex = library.folders[fIndex].rules.firstIndex(where: { $0.id == rule.id })
+                else { return }
+                library.folders[fIndex].rules.insert(copy, at: rIndex + 1)
+            }
+        }
     }
 
     private func saveRule(_ rule: FolderRule, inFolderID folderID: UUID, isNew: Bool) {
@@ -560,6 +811,12 @@ struct FolderRulesSettingsView: View {
     }
 
     private func moveRule(in folderID: UUID, from source: Int, to destination: Int) {
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            moveRuleNow(in: folderID, from: source, to: destination)
+        }
+    }
+
+    private func moveRuleNow(in folderID: UUID, from source: Int, to destination: Int) {
         store.updateLibrary { library in
             guard let fIndex = library.folders.firstIndex(where: { $0.id == folderID }) else { return }
             guard library.folders[fIndex].rules.indices.contains(source),
@@ -571,9 +828,11 @@ struct FolderRulesSettingsView: View {
     }
 
     private func deleteRule(id: UUID, in folderID: UUID) {
-        store.updateLibrary { library in
-            guard let fIndex = library.folders.firstIndex(where: { $0.id == folderID }) else { return }
-            library.folders[fIndex].rules.removeAll { $0.id == id }
+        withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
+            store.updateLibrary { library in
+                guard let fIndex = library.folders.firstIndex(where: { $0.id == folderID }) else { return }
+                library.folders[fIndex].rules.removeAll { $0.id == id }
+            }
         }
     }
 
@@ -654,7 +913,8 @@ struct FolderRulesSettingsView: View {
         mainApp.send(.clearFolderRuleActivity)
     }
 
-    private var trashIsReadable: Bool {
+    /// Listing ~/.Trash is the only way to learn whether Full Disk Access was granted.
+    private static func canReadTrash() -> Bool {
         let trashURL = FileManager.default.homeDirectoryForCurrentUser.appending(
             path: ".Trash", directoryHint: .isDirectory)
         return (try? FileManager.default.contentsOfDirectory(atPath: trashURL.path)) != nil

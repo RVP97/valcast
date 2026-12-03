@@ -68,35 +68,21 @@ private struct FileThumbnailStage: View {
     let maxPixel: CGFloat
     let glyph: String
 
-    @State private var image: NSImage?
-
     var body: some View {
-        Group {
-            if let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
-                            .strokeBorder(Theme.Colors.cardStroke, lineWidth: 1)
-                    )
-            } else {
-                Image(systemName: glyph)
-                    .font(.system(.largeTitle))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .task(id: url) {
-            if let hit = FilePreviewThumbnail.cached(url, maxPixel: maxPixel) {
-                image = hit
-                return
-            }
-            image = nil
-            let loaded = await FilePreviewThumbnail.loadAsync(url, maxPixel: maxPixel)
-            guard !Task.isCancelled else { return }
-            image = loaded
+        AsyncThumbnail(url: url, maxPixel: maxPixel, source: .file) { image in
+            image
+                .resizable()
+                .scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
+                        .strokeBorder(Theme.Colors.cardStroke, lineWidth: 1)
+                )
+        } placeholder: {
+            Image(systemName: glyph)
+                .font(.system(.largeTitle))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.tertiary)
         }
     }
 }
