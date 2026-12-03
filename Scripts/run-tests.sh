@@ -1061,6 +1061,7 @@ run KeystrokeOverlayTests  Tinycast/Features/KeystrokeOverlay/Model/*.swift
 run IdleAppsTests          Tinycast/Features/IdleApps/Model/*.swift
 run DefaultAppsTests       Tinycast/Features/DefaultApps/Model/*.swift
 run KeyboardCleanTests     Tinycast/Features/KeyboardClean/Model/*.swift
+run ScratchpadCalcTests    Tinycast/Features/ScratchpadCalc/Model/*.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"
