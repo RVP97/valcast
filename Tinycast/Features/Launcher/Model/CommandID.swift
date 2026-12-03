@@ -106,6 +106,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case toggleAudioMicMute = "command:toggle-audio-mic-mute"
     case toggleAudioOutputMute = "command:toggle-audio-output-mute"
     case cycleAudioOutput = "command:cycle-audio-output"
+    case toggleKeystrokeOverlay = "command:toggle-keystroke-overlay"
+    case toggleKeystrokeShortcutsOnly = "command:toggle-keystroke-shortcuts-only"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -239,6 +241,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleAudioMicMute: return "Toggle Microphone Mute"
         case .toggleAudioOutputMute: return "Toggle Output Mute"
         case .cycleAudioOutput: return "Cycle Audio Output"
+        case .toggleKeystrokeOverlay: return "Toggle Keystroke Overlay"
+        case .toggleKeystrokeShortcutsOnly: return "Toggle Keystroke Shortcuts-Only Mode"
         }
     }
 
@@ -342,6 +346,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleAudioMicMute: return "mic.slash.fill"
         case .toggleAudioOutputMute: return "speaker.slash.fill"
         case .cycleAudioOutput: return "arrow.triangle.2.circlepath"
+        case .toggleKeystrokeOverlay: return "keyboard"
+        case .toggleKeystrokeShortcutsOnly: return "command.square"
         }
     }
 
@@ -397,6 +403,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .audioDevices, .switchAudioOutput, .switchAudioInput, .toggleAudioMicMute,
             .toggleAudioOutputMute, .cycleAudioOutput:
             return .pink
+        case .toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly:
+            return .indigo
         }
     }
 

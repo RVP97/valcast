@@ -434,6 +434,32 @@ enum SettingsBackupCoverage {
         AppSettingsKey.audioFavoriteOutputUIDs.rawValue:
             "Names audio output devices attached to this Mac.",
         AppSettingsKey.audioHiddenDeviceUIDs.rawValue:
-            "Names audio devices attached to this Mac."
+            "Names audio devices attached to this Mac.",
+        AppSettingsKey.keystrokeOverlayEnabled.rawValue:
+            "Global keystroke observation is opt-in on this Mac; a backup must not enable it.",
+        AppSettingsKey.keystrokeOverlayShowMenuBarIcon.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlayCaptureMode.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlayTheme.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlaySize.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlayOpacity.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlayLingerDuration.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlayMaxLines.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlayAnchor.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlayDisplayTarget.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlayCustomOrigin.rawValue:
+            "Screen geometry varies by display setup on this Mac.",
+        AppSettingsKey.keystrokeOverlayShowMouseClicks.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them.",
+        AppSettingsKey.keystrokeOverlayExcludedBundleIDs.rawValue:
+            "Keystroke Overlay preferences stay local until backup supports them."
     ]
 }

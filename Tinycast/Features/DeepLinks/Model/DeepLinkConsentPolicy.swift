@@ -55,7 +55,8 @@ enum DeepLinkConsentPolicy {
             .toggleSmoothScrolling, .toggleReverseMouseScroll, .pauseMouseScrollForFrontmostApp,
             .connectFavoriteBluetooth1, .connectFavoriteBluetooth2, .connectFavoriteBluetooth3,
             .disconnectAllBluetooth,
-            .toggleAudioMicMute, .toggleAudioOutputMute, .cycleAudioOutput:
+            .toggleAudioMicMute, .toggleAudioOutputMute, .cycleAudioOutput,
+            .toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,

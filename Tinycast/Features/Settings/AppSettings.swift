@@ -1342,6 +1342,103 @@ final class AppSettings {
         didSet { defaults.set(audioHiddenDeviceUIDs, forKey: Key.audioHiddenDeviceUIDs.rawValue) }
     }
 
+    var keystrokeOverlayEnabled: Bool {
+        didSet { defaults.set(keystrokeOverlayEnabled, forKey: Key.keystrokeOverlayEnabled.rawValue) }
+    }
+
+    var keystrokeOverlayShowMenuBarIcon: Bool {
+        didSet {
+            defaults.set(
+                keystrokeOverlayShowMenuBarIcon,
+                forKey: Key.keystrokeOverlayShowMenuBarIcon.rawValue)
+        }
+    }
+
+    var keystrokeOverlayCaptureMode: KeystrokeCaptureMode {
+        didSet {
+            defaults.set(
+                keystrokeOverlayCaptureMode.rawValue,
+                forKey: Key.keystrokeOverlayCaptureMode.rawValue)
+        }
+    }
+
+    var keystrokeOverlayTheme: KeystrokeOverlayTheme {
+        didSet {
+            defaults.set(
+                keystrokeOverlayTheme.rawValue, forKey: Key.keystrokeOverlayTheme.rawValue)
+        }
+    }
+
+    var keystrokeOverlaySize: KeystrokeOverlaySize {
+        didSet {
+            defaults.set(
+                keystrokeOverlaySize.rawValue, forKey: Key.keystrokeOverlaySize.rawValue)
+        }
+    }
+
+    var keystrokeOverlayOpacity: Double {
+        didSet {
+            defaults.set(keystrokeOverlayOpacity, forKey: Key.keystrokeOverlayOpacity.rawValue)
+        }
+    }
+
+    var keystrokeOverlayLingerDuration: Double {
+        didSet {
+            defaults.set(
+                keystrokeOverlayLingerDuration,
+                forKey: Key.keystrokeOverlayLingerDuration.rawValue)
+        }
+    }
+
+    var keystrokeOverlayMaxLines: Int {
+        didSet {
+            defaults.set(keystrokeOverlayMaxLines, forKey: Key.keystrokeOverlayMaxLines.rawValue)
+        }
+    }
+
+    var keystrokeOverlayAnchor: KeystrokeOverlayAnchor {
+        didSet {
+            defaults.set(
+                keystrokeOverlayAnchor.rawValue, forKey: Key.keystrokeOverlayAnchor.rawValue)
+        }
+    }
+
+    var keystrokeOverlayDisplayTarget: KeystrokeOverlayDisplayTarget {
+        didSet {
+            defaults.set(
+                keystrokeOverlayDisplayTarget.rawValue,
+                forKey: Key.keystrokeOverlayDisplayTarget.rawValue)
+        }
+    }
+
+    var keystrokeOverlayCustomOrigin: KeystrokeCustomOrigin? {
+        didSet {
+            if let keystrokeOverlayCustomOrigin,
+                let data = try? JSONEncoder().encode(keystrokeOverlayCustomOrigin)
+            {
+                defaults.set(data, forKey: Key.keystrokeOverlayCustomOrigin.rawValue)
+            } else {
+                defaults.removeObject(forKey: Key.keystrokeOverlayCustomOrigin.rawValue)
+            }
+        }
+    }
+
+    var keystrokeOverlayShowMouseClicks: Bool {
+        didSet {
+            defaults.set(
+                keystrokeOverlayShowMouseClicks,
+                forKey: Key.keystrokeOverlayShowMouseClicks.rawValue)
+        }
+    }
+
+    var keystrokeOverlayExcludedBundleIDs: [String] {
+        didSet {
+            defaults.set(
+                keystrokeOverlayExcludedBundleIDs,
+                forKey: Key.keystrokeOverlayExcludedBundleIDs.rawValue)
+        }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -1582,6 +1679,19 @@ final class AppSettings {
         case .audioInputPriorityUIDs: adopt(\.audioInputPriorityUIDs, from: stored)
         case .audioFavoriteOutputUIDs: adopt(\.audioFavoriteOutputUIDs, from: stored)
         case .audioHiddenDeviceUIDs: adopt(\.audioHiddenDeviceUIDs, from: stored)
+        case .keystrokeOverlayEnabled: adopt(\.keystrokeOverlayEnabled, from: stored)
+        case .keystrokeOverlayShowMenuBarIcon: adopt(\.keystrokeOverlayShowMenuBarIcon, from: stored)
+        case .keystrokeOverlayCaptureMode: adopt(\.keystrokeOverlayCaptureMode, from: stored)
+        case .keystrokeOverlayTheme: adopt(\.keystrokeOverlayTheme, from: stored)
+        case .keystrokeOverlaySize: adopt(\.keystrokeOverlaySize, from: stored)
+        case .keystrokeOverlayOpacity: adopt(\.keystrokeOverlayOpacity, from: stored)
+        case .keystrokeOverlayLingerDuration: adopt(\.keystrokeOverlayLingerDuration, from: stored)
+        case .keystrokeOverlayMaxLines: adopt(\.keystrokeOverlayMaxLines, from: stored)
+        case .keystrokeOverlayAnchor: adopt(\.keystrokeOverlayAnchor, from: stored)
+        case .keystrokeOverlayDisplayTarget: adopt(\.keystrokeOverlayDisplayTarget, from: stored)
+        case .keystrokeOverlayCustomOrigin: adopt(\.keystrokeOverlayCustomOrigin, from: stored)
+        case .keystrokeOverlayShowMouseClicks: adopt(\.keystrokeOverlayShowMouseClicks, from: stored)
+        case .keystrokeOverlayExcludedBundleIDs: adopt(\.keystrokeOverlayExcludedBundleIDs, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2127,5 +2237,37 @@ final class AppSettings {
             defaults.stringArray(forKey: Key.audioFavoriteOutputUIDs.rawValue) ?? []
         audioHiddenDeviceUIDs =
             defaults.stringArray(forKey: Key.audioHiddenDeviceUIDs.rawValue) ?? []
+        keystrokeOverlayEnabled = defaults.bool(forKey: Key.keystrokeOverlayEnabled.rawValue)
+        keystrokeOverlayShowMenuBarIcon =
+            defaults.object(forKey: Key.keystrokeOverlayShowMenuBarIcon.rawValue) as? Bool ?? true
+        keystrokeOverlayCaptureMode =
+            defaults.string(forKey: Key.keystrokeOverlayCaptureMode.rawValue)
+            .flatMap(KeystrokeCaptureMode.init(rawValue:)) ?? .shortcutsOnly
+        keystrokeOverlayTheme =
+            defaults.string(forKey: Key.keystrokeOverlayTheme.rawValue)
+            .flatMap(KeystrokeOverlayTheme.init(rawValue:)) ?? .liquidGlass
+        keystrokeOverlaySize =
+            defaults.string(forKey: Key.keystrokeOverlaySize.rawValue)
+            .flatMap(KeystrokeOverlaySize.init(rawValue:)) ?? .medium
+        keystrokeOverlayOpacity = KeystrokeOverlayConfig.clampOpacity(
+            defaults.object(forKey: Key.keystrokeOverlayOpacity.rawValue) as? Double ?? 0.94)
+        keystrokeOverlayLingerDuration = KeystrokeOverlayConfig.clampLingerDuration(
+            defaults.object(forKey: Key.keystrokeOverlayLingerDuration.rawValue) as? Double ?? 1.8)
+        keystrokeOverlayMaxLines = KeystrokeOverlayConfig.clampMaxLines(
+            defaults.object(forKey: Key.keystrokeOverlayMaxLines.rawValue) as? Int ?? 3)
+        keystrokeOverlayAnchor =
+            defaults.string(forKey: Key.keystrokeOverlayAnchor.rawValue)
+            .flatMap(KeystrokeOverlayAnchor.init(rawValue:)) ?? .bottomLeft
+        keystrokeOverlayDisplayTarget =
+            defaults.string(forKey: Key.keystrokeOverlayDisplayTarget.rawValue)
+            .flatMap(KeystrokeOverlayDisplayTarget.init(rawValue:)) ?? .active
+        keystrokeOverlayCustomOrigin =
+            defaults.data(forKey: Key.keystrokeOverlayCustomOrigin.rawValue)
+            .flatMap { try? JSONDecoder().decode(KeystrokeCustomOrigin.self, from: $0) }?.clamped
+        keystrokeOverlayShowMouseClicks =
+            defaults.bool(forKey: Key.keystrokeOverlayShowMouseClicks.rawValue)
+        keystrokeOverlayExcludedBundleIDs =
+            defaults.stringArray(forKey: Key.keystrokeOverlayExcludedBundleIDs.rawValue)
+            ?? KeystrokeExclusionPolicy.defaultExcludedBundleIDs
     }
 }

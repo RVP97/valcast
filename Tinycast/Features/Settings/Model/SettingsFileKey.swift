@@ -236,6 +236,18 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case audioAutoSwitchOutput = "audio.autoSwitchOutput"
     case audioAutoSwitchInput = "audio.autoSwitchInput"
     case audioCommands = "audio.commands"
+    case keystrokeOverlayShowMenuBarIcon = "keystrokeOverlay.showMenuBarIcon"
+    case keystrokeOverlayCaptureMode = "keystrokeOverlay.captureMode"
+    case keystrokeOverlayTheme = "keystrokeOverlay.theme"
+    case keystrokeOverlaySize = "keystrokeOverlay.size"
+    case keystrokeOverlayOpacity = "keystrokeOverlay.opacity"
+    case keystrokeOverlayLingerDuration = "keystrokeOverlay.lingerDuration"
+    case keystrokeOverlayMaxLines = "keystrokeOverlay.maxLines"
+    case keystrokeOverlayAnchor = "keystrokeOverlay.anchor"
+    case keystrokeOverlayDisplayTarget = "keystrokeOverlay.displayTarget"
+    case keystrokeOverlayShowMouseClicks = "keystrokeOverlay.showMouseClicks"
+    case keystrokeOverlayExcludedBundleIDs = "keystrokeOverlay.excludedApps"
+    case keystrokeOverlayCommands = "keystrokeOverlay.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

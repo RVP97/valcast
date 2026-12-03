@@ -319,6 +319,29 @@ enum SettingsFileSchema {
         case .audioAutoSwitchOutput: return bind(settings, \.audioAutoSwitchOutput)
         case .audioAutoSwitchInput: return bind(settings, \.audioAutoSwitchInput)
         case .audioCommands: return launcher.commandsBinding(for: key, owner: .audio)
+        case .keystrokeOverlayShowMenuBarIcon: return bind(settings, \.keystrokeOverlayShowMenuBarIcon)
+        case .keystrokeOverlayCaptureMode: return bind(settings, \.keystrokeOverlayCaptureMode)
+        case .keystrokeOverlayTheme: return bind(settings, \.keystrokeOverlayTheme)
+        case .keystrokeOverlaySize: return bind(settings, \.keystrokeOverlaySize)
+        case .keystrokeOverlayOpacity:
+            return bind(settings, \.keystrokeOverlayOpacity) {
+                KeystrokeOverlayConfig.opacityRange.contains($0) ? $0 : nil
+            }
+        case .keystrokeOverlayLingerDuration:
+            return bind(settings, \.keystrokeOverlayLingerDuration) {
+                KeystrokeOverlayConfig.lingerRange.contains($0) ? $0 : nil
+            }
+        case .keystrokeOverlayMaxLines:
+            return bind(settings, \.keystrokeOverlayMaxLines) {
+                KeystrokeOverlayConfig.maxLinesRange.contains($0) ? $0 : nil
+            }
+        case .keystrokeOverlayAnchor: return bind(settings, \.keystrokeOverlayAnchor)
+        case .keystrokeOverlayDisplayTarget: return bind(settings, \.keystrokeOverlayDisplayTarget)
+        case .keystrokeOverlayShowMouseClicks: return bind(settings, \.keystrokeOverlayShowMouseClicks)
+        case .keystrokeOverlayExcludedBundleIDs:
+            return bind(settings, \.keystrokeOverlayExcludedBundleIDs)
+        case .keystrokeOverlayCommands:
+            return launcher.commandsBinding(for: key, owner: .keystrokeOverlay)
         }
     }
 
@@ -584,6 +607,11 @@ extension HideCurrentEvent: SettingsFileToken {
 extension SystemStatsModule: SettingsFileRawValue {}
 extension SystemStatsDisplayStyle: SettingsFileRawValue {}
 extension SystemStatsUpdateInterval: SettingsFileRawValue {}
+extension KeystrokeCaptureMode: SettingsFileRawValue {}
+extension KeystrokeOverlayTheme: SettingsFileRawValue {}
+extension KeystrokeOverlaySize: SettingsFileRawValue {}
+extension KeystrokeOverlayAnchor: SettingsFileRawValue {}
+extension KeystrokeOverlayDisplayTarget: SettingsFileRawValue {}
 
 extension SystemStatsSensorConfig: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

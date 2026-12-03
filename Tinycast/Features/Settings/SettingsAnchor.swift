@@ -224,6 +224,12 @@ extension SettingsAnchor {
     static let audioMicrophone = Self(tab: .audio, title: "Microphone & Mute")
     static let audioPriority = Self(tab: .audio, title: "Priority & Auto-Switch")
     static let audioDevices = Self(tab: .audio, title: "Devices & Favorites")
+    static let keystrokeOverlayKeystrokeOverlay = Self(tab: .keystrokeOverlay, title: "Keystroke Overlay")
+    static let keystrokeOverlayCapture = Self(tab: .keystrokeOverlay, title: "Capture & Privacy")
+    static let keystrokeOverlayExcludedApps = Self(tab: .keystrokeOverlay, title: "Excluded Applications")
+    static let keystrokeOverlayAppearance = Self(tab: .keystrokeOverlay, title: "Appearance")
+    static let keystrokeOverlayPosition = Self(tab: .keystrokeOverlay, title: "Position")
+    static let keystrokeOverlayCommands = Self(tab: .keystrokeOverlay, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

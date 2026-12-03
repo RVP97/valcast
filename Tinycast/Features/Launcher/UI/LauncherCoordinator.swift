@@ -404,6 +404,12 @@ final class LauncherCoordinator {
             core.audioCoordinator.toggleOutputMute(showHUD: true)
         case .cycleAudioOutput:
             core.audioCoordinator.cycleFavoriteOutput()
+        case .toggleKeystrokeOverlay:
+            dismissPalette()
+            core.keystrokeOverlayCoordinator.toggleCasting()
+        case .toggleKeystrokeShortcutsOnly:
+            dismissPalette()
+            core.keystrokeOverlayCoordinator.toggleShortcutsOnly()
         }
     }
 

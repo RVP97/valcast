@@ -111,7 +111,7 @@ enum SettingsSearchCatalog {
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
         + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
-        + bluetooth + audio
+        + bluetooth + audio + keystrokeOverlay
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1228,5 +1228,56 @@ enum SettingsSearchCatalog {
         .init(
             group: .audioDevices, "Devices & Favorites",
             keywords: ["favorite", "cycle", "hidden", "star", "output", "input"])
+    ]
+
+    private static let keystrokeOverlay: [SettingsSearchEntry] = [
+        .init(
+            pane: .keystrokeOverlay,
+            keywords: [
+                "keycastr", "keys", "keycaps", "shortcuts", "hud", "overlay", "screencast", "demo",
+                "tutorial", "clicks", "visualizer", "casting"
+            ]),
+        .init(
+            .keystrokeOverlayKeystrokeOverlay, "Enable Keystroke Overlay",
+            keywords: ["keycastr", "visualizer", "casting", "turn on"]),
+        .init(
+            .keystrokeOverlayCapture, "Show in menu bar",
+            keywords: ["status bar", "icon", "indicator", "toggle"]),
+        .init(
+            .keystrokeOverlayCapture, "Capture mode",
+            keywords: ["shortcuts only", "all keystrokes", "privacy", "filter"]),
+        .init(
+            .keystrokeOverlayCapture, "Show mouse clicks",
+            keywords: ["ring", "ripple", "cursor", "right click", "double click"]),
+        .init(
+            group: .keystrokeOverlayExcludedApps, "Excluded Applications",
+            keywords: ["password", "1password", "bitwarden", "keychain", "privacy", "ignore"]),
+        .init(
+            .keystrokeOverlayAppearance, "Style",
+            keywords: ["theme", "liquid glass", "keycaps", "minimal pill"]),
+        .init(
+            .keystrokeOverlayAppearance, "Size",
+            keywords: ["small", "medium", "large", "scale"]),
+        .init(
+            .keystrokeOverlayAppearance, "Opacity",
+            keywords: ["transparency", "alpha"]),
+        .init(
+            .keystrokeOverlayAppearance, "Linger duration",
+            keywords: ["fade", "timeout", "delay", "seconds"]),
+        .init(
+            .keystrokeOverlayAppearance, "Max lines",
+            keywords: ["stack", "rows", "history"]),
+        .init(
+            .keystrokeOverlayPosition, "Display",
+            keywords: ["monitor", "screen", "active", "primary"]),
+        .init(
+            .keystrokeOverlayPosition, "Screen anchor",
+            keywords: ["corner", "bottom", "top", "left", "right", "center"]),
+        .init(
+            .keystrokeOverlayPosition, "Unlock to drag on screen",
+            keywords: ["custom", "move", "reposition", "drag"]),
+        .init(
+            group: .keystrokeOverlayCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "toggle", "casting"])
     ]
 }

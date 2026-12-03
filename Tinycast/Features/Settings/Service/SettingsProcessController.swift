@@ -296,6 +296,14 @@ final class SettingsProcessController {
         case .trashFolderDuplicates(let folderID, let folderPath, let filePaths):
             core.folderRulesCoordinator.trashDuplicates(
                 folderID: folderID, folderPath: folderPath, filePaths: filePaths)
+        case .toggleKeystrokeOverlayCasting:
+            core.keystrokeOverlayCoordinator.toggleCasting()
+        case .setKeystrokeOverlayPositionUnlocked(let unlocked):
+            core.keystrokeOverlayCoordinator.setPositionUnlocked(unlocked)
+        case .resetKeystrokeOverlayCustomPosition:
+            core.keystrokeOverlayCoordinator.resetCustomPosition()
+        case .previewKeystrokeOverlay:
+            core.keystrokeOverlayCoordinator.previewOverlay()
         }
     }
 
@@ -491,7 +499,11 @@ final class SettingsProcessController {
             updates: MainAppStatus.Updates(
                 updatesItself: updates.updatesItself, isChecking: updates.isChecking,
                 lastCheckedAt: updates.lastCheckedAt, availableVersion: updates.availableVersion?.description),
-            extensions: extensionsStatus())
+            extensions: extensionsStatus(),
+            keystrokeOverlayCasting: core.settings.keystrokeOverlayEnabled
+                ? core.keystrokeOverlayCoordinator.isCasting : false,
+            keystrokeOverlayPositionUnlocked: core.settings.keystrokeOverlayEnabled
+                ? core.keystrokeOverlayCoordinator.isPositionUnlocked : false)
     }
 
     private func extensionsStatus() -> MainAppStatus.Extensions {

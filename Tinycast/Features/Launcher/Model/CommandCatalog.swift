@@ -105,6 +105,8 @@ extension SettingsTab {
                 .audioDevices, .switchAudioOutput, .switchAudioInput,
                 .toggleAudioMicMute, .toggleAudioOutputMute, .cycleAudioOutput
             ]
+        case .keystrokeOverlay:
+            [.toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly]
         default: []
         }
     }
