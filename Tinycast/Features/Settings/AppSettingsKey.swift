@@ -249,4 +249,5 @@ enum AppSettingsKey: String, CaseIterable {
     case audioInputPriorityUIDs = "audioInputPriorityUIDs"
     case audioFavoriteOutputUIDs = "audioFavoriteOutputUIDs"
     case audioHiddenDeviceUIDs = "audioHiddenDeviceUIDs"
+    case defaultAppsEnabled = "defaultAppsEnabled"
 }

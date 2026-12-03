@@ -445,9 +445,9 @@ struct DefaultAppsSettingsView: View {
 
     private func batchPreviewMessage(_ batch: PendingBatchChange) -> String {
         let preview = batch.targets.prefix(8).map(\.badgeLabel).joined(separator: ", ")
-        let ellipsis = batch.targets.count > 8 ? "…" : ""
+            + (batch.targets.count > 8 ? "…" : "")
         return String(
-            localized: "This updates \(preview)\(ellipsis). You can restore previous apps with Undo.")
+            localized: "This updates \(preview). You can restore previous apps with Undo.")
     }
 
     private func feedbackSymbol(_ tone: DefaultAppsSession.FeedbackBanner.Tone) -> String {

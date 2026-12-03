@@ -434,6 +434,8 @@ enum SettingsBackupCoverage {
         AppSettingsKey.audioFavoriteOutputUIDs.rawValue:
             "Names audio output devices attached to this Mac.",
         AppSettingsKey.audioHiddenDeviceUIDs.rawValue:
-            "Names audio devices attached to this Mac."
+            "Names audio devices attached to this Mac.",
+        AppSettingsKey.defaultAppsEnabled.rawValue:
+            "Default Apps is a local opt-in utility on this Mac; a backup must not enable it."
     ]
 }

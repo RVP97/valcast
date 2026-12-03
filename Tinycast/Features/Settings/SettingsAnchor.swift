@@ -224,6 +224,13 @@ extension SettingsAnchor {
     static let audioMicrophone = Self(tab: .audio, title: "Microphone & Mute")
     static let audioPriority = Self(tab: .audio, title: "Priority & Auto-Switch")
     static let audioDevices = Self(tab: .audio, title: "Devices & Favorites")
+    static let defaultAppsEnable = Self(tab: .defaultApps, title: "Default Apps")
+    static let defaultAppsCommands = Self(tab: .defaultApps, title: "Commands")
+    static let defaultAppsRoles = Self(tab: .defaultApps, title: "Quick Roles")
+    static let defaultAppsFileInspector = Self(tab: .defaultApps, title: "File Inspector")
+    static let defaultAppsFileTypes = Self(tab: .defaultApps, title: "File Extensions & UTTypes")
+    static let defaultAppsURLSchemes = Self(tab: .defaultApps, title: "URL Schemes")
+    static let defaultAppsByApp = Self(tab: .defaultApps, title: "By Application")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

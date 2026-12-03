@@ -132,7 +132,7 @@ enum DefaultAppsCatalog {
         DefaultAppRole(
             id: .codeEditor,
             title: String(localized: "Code & Text Editor"),
-            subtitle: String(localized: ".txt, .md, .json, .yaml, .toml, .xml, .swift, .ts, .js, .py, .sh, .css, .html"),
+            subtitle: ".txt, .md, .json, .yaml, .toml, .xml, .swift, .ts, .js, .py, .sh, .css, .html",
             sfSymbol: "chevron.left.forwardslash.chevron.right",
             targets: lookup([
                 "ext:txt", "ext:md", "ext:json", "ext:yaml", "ext:toml", "ext:xml",
@@ -142,21 +142,21 @@ enum DefaultAppsCatalog {
         DefaultAppRole(
             id: .videoPlayer,
             title: String(localized: "Video Player"),
-            subtitle: String(localized: ".mp4, .mov, .mkv, .webm, .avi"),
+            subtitle: ".mp4, .mov, .mkv, .webm, .avi",
             sfSymbol: "film.fill",
             targets: lookup(["ext:mp4", "ext:mov", "ext:mkv", "ext:webm", "ext:avi"]),
             searchKeywords: ["video", "movie", "player", "media"]),
         DefaultAppRole(
             id: .audioPlayer,
             title: String(localized: "Audio Player"),
-            subtitle: String(localized: ".mp3, .m4a, .flac, .wav, .ogg"),
+            subtitle: ".mp3, .m4a, .flac, .wav, .ogg",
             sfSymbol: "music.note",
             targets: lookup(["ext:mp3", "ext:m4a", "ext:flac", "ext:wav", "ext:ogg"]),
             searchKeywords: ["audio", "music", "player", "sound"]),
         DefaultAppRole(
             id: .imageViewer,
             title: String(localized: "Image Viewer"),
-            subtitle: String(localized: ".png, .jpg, .webp, .heic, .gif, .svg"),
+            subtitle: ".png, .jpg, .webp, .heic, .gif, .svg",
             sfSymbol: "photo.fill",
             targets: lookup(["ext:png", "ext:jpg", "ext:webp", "ext:heic", "ext:gif", "ext:svg"]),
             searchKeywords: ["image", "photo", "picture", "viewer"]),
@@ -170,7 +170,7 @@ enum DefaultAppsCatalog {
         DefaultAppRole(
             id: .archiveUtility,
             title: String(localized: "Archive Utility"),
-            subtitle: String(localized: ".zip, .tar, .gz, .7z, .rar"),
+            subtitle: ".zip, .tar, .gz, .7z, .rar",
             sfSymbol: "doc.zipper",
             targets: lookup(["ext:zip", "ext:tar", "ext:gz", "ext:7z", "ext:rar"]),
             searchKeywords: ["archive", "zip", "unzip", "extract", "compress"]),

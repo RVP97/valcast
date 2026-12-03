@@ -111,7 +111,7 @@ enum SettingsSearchCatalog {
         + windowManagement + navigation + notes + calendar + emoji + colorPicker + screenCapture + ai
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
         + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
-        + bluetooth + audio
+        + bluetooth + audio + defaultApps
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1228,5 +1228,35 @@ enum SettingsSearchCatalog {
         .init(
             group: .audioDevices, "Devices & Favorites",
             keywords: ["favorite", "cycle", "hidden", "star", "output", "input"])
+    ]
+
+    private static let defaultApps: [SettingsSearchEntry] = [
+        .init(
+            pane: .defaultApps,
+            keywords: [
+                "swiftdefaultapps", "rcdefaultapp", "browser", "email", "mailto", "http", "uti",
+                "uttype", "extension", "file type", "url scheme", "handler", "open with"
+            ]),
+        .init(
+            .defaultAppsEnable, "Enable Default Apps",
+            keywords: ["default", "browser", "handler", "uti", "scheme", "turn on"]),
+        .init(
+            group: .defaultAppsCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "switch browser", "default apps"]),
+        .init(
+            group: .defaultAppsRoles, "Quick Roles",
+            keywords: ["browser", "email", "code editor", "video", "audio", "image", "pdf", "archive", "ssh"]),
+        .init(
+            group: .defaultAppsFileInspector, "File Inspector",
+            keywords: ["drop", "pick", "inspect", "uttype", "uti", "single file"]),
+        .init(
+            group: .defaultAppsFileTypes, "File Extensions & UTTypes",
+            keywords: ["extension", "uttype", "uti", "json", "markdown", "swift", "mkv", "pdf"]),
+        .init(
+            group: .defaultAppsURLSchemes, "URL Schemes",
+            keywords: ["http", "https", "mailto", "tel", "ssh", "vscode", "slack", "protocol"]),
+        .init(
+            group: .defaultAppsByApp, "By Application",
+            keywords: ["application", "supported", "all types", "make default"])
     ]
 }

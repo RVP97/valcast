@@ -47,6 +47,7 @@ struct SettingsDetailView: View {
             case .bluetooth: BluetoothSettingsView()
             case .systemStats: SystemStatsSettingsView()
             case .audio: AudioSettingsView()
+            case .defaultApps: DefaultAppsSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

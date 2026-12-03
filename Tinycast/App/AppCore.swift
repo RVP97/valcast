@@ -307,6 +307,8 @@ final class AppCore {
         settings: settings, appIndex: appIndex, core: self)
     @ObservationIgnored private(set) lazy var audioCoordinator = AudioCoordinator(
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var defaultAppsCoordinator = DefaultAppsCoordinator(
+        settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -438,6 +440,7 @@ final class AppCore {
             bluetoothCoordinator.applyEnabled()
             systemStatsCoordinator.applyEnabled()
             audioCoordinator.applyEnabled()
+            defaultAppsCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -790,6 +793,7 @@ final class AppCore {
             if settings.bluetoothEnabled { bluetoothCoordinator.prepareForTermination() }
             if settings.systemStatsEnabled { systemStatsCoordinator.prepareForTermination() }
             if settings.audioEnabled { audioCoordinator.prepareForTermination() }
+            if settings.defaultAppsEnabled { defaultAppsCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -1066,6 +1070,7 @@ final class AppCore {
                 _ = $0.systemStatsSensors
             }, reproject: { $0.systemStatsCoordinator.applyConfiguration() })
         track({ _ = $0.audioEnabled }, reproject: { $0.audioCoordinator.applyEnabled() })
+        track({ _ = $0.defaultAppsEnabled }, reproject: { $0.defaultAppsCoordinator.applyEnabled() })
         track(
             {
                 _ = $0.audioMenuBarStyle

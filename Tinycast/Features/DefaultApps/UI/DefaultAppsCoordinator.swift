@@ -95,7 +95,7 @@ final class DefaultAppsCoordinator {
     }
 
     func openSettings() {
-        paletteCoordinator.dismissPalette()
+        dismissPalette()
         core.settingsCoordinator.showSettings(tab: .defaultApps)
     }
 
@@ -223,6 +223,11 @@ final class DefaultAppsCoordinator {
 
     // MARK: - Private helpers
 
+    private func dismissPalette() {
+        guard paletteCoordinator.isVisible else { return }
+        paletteCoordinator.hidePalette(restoreFocus: false)
+    }
+
     private func preloadBrowserRole() {
         guard !session.hasLoaded else { return }
         let targets = DefaultAppsCatalog.webBrowserRole.targets
@@ -267,7 +272,7 @@ final class DefaultAppsCoordinator {
             core.showMessage(
                 String(localized: "\(newApp.name) is already the default for \(summary.role.title)"),
                 tone: .neutral)
-            if shouldDismiss { paletteCoordinator.dismissPalette() }
+            if shouldDismiss { dismissPalette() }
             return
         }
 
@@ -277,10 +282,10 @@ final class DefaultAppsCoordinator {
             guard let self else { return }
             if needsConfirmation {
                 let preview = changing.prefix(6).map(\.badgeLabel).joined(separator: ", ")
-                let suffix = changing.count > 6 ? "…" : ""
+                    + (changing.count > 6 ? "…" : "")
                 let confirmed = await self.core.confirm(
-                    title: String(localized: "Change \(changing.count) file types to \(newApp.name)?"),
-                    message: String(localized: "Updates \(preview)\(suffix). You can undo this change."),
+                    title: String(localized: "Change \(changing.count) types to \(newApp.name)?"),
+                    message: String(localized: "Updates \(preview). You can undo this change."),
                     symbol: summary.role.sfSymbol,
                     confirmTitle: String(localized: "Change All"),
                     tone: .neutral,
@@ -311,7 +316,7 @@ final class DefaultAppsCoordinator {
         } else if batch.failedItems.isEmpty {
             core.showMessage(successMessage, tone: .success)
             if shouldDismiss {
-                paletteCoordinator.dismissPalette()
+                dismissPalette()
             } else if core.palette.canGoBack {
                 _ = core.palette.pop(preservingSelection: true)
             }

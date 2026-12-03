@@ -1342,6 +1342,10 @@ final class AppSettings {
         didSet { defaults.set(audioHiddenDeviceUIDs, forKey: Key.audioHiddenDeviceUIDs.rawValue) }
     }
 
+    var defaultAppsEnabled: Bool {
+        didSet { defaults.set(defaultAppsEnabled, forKey: Key.defaultAppsEnabled.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -1582,6 +1586,7 @@ final class AppSettings {
         case .audioInputPriorityUIDs: adopt(\.audioInputPriorityUIDs, from: stored)
         case .audioFavoriteOutputUIDs: adopt(\.audioFavoriteOutputUIDs, from: stored)
         case .audioHiddenDeviceUIDs: adopt(\.audioHiddenDeviceUIDs, from: stored)
+        case .defaultAppsEnabled: adopt(\.defaultAppsEnabled, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2127,5 +2132,6 @@ final class AppSettings {
             defaults.stringArray(forKey: Key.audioFavoriteOutputUIDs.rawValue) ?? []
         audioHiddenDeviceUIDs =
             defaults.stringArray(forKey: Key.audioHiddenDeviceUIDs.rawValue) ?? []
+        defaultAppsEnabled = defaults.bool(forKey: Key.defaultAppsEnabled.rawValue)
     }
 }

@@ -319,6 +319,7 @@ enum SettingsFileSchema {
         case .audioAutoSwitchOutput: return bind(settings, \.audioAutoSwitchOutput)
         case .audioAutoSwitchInput: return bind(settings, \.audioAutoSwitchInput)
         case .audioCommands: return launcher.commandsBinding(for: key, owner: .audio)
+        case .defaultAppsCommands: return launcher.commandsBinding(for: key, owner: .defaultApps)
         }
     }
 

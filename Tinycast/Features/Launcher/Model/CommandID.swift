@@ -106,6 +106,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case toggleAudioMicMute = "command:toggle-audio-mic-mute"
     case toggleAudioOutputMute = "command:toggle-audio-output-mute"
     case cycleAudioOutput = "command:cycle-audio-output"
+    case defaultApps = "command:default-apps"
+    case switchDefaultBrowser = "command:switch-default-browser"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -239,6 +241,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleAudioMicMute: return "Toggle Microphone Mute"
         case .toggleAudioOutputMute: return "Toggle Output Mute"
         case .cycleAudioOutput: return "Cycle Audio Output"
+        case .defaultApps: return "Default Apps"
+        case .switchDefaultBrowser: return "Switch Default Browser"
         }
     }
 
@@ -342,6 +346,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .toggleAudioMicMute: return "mic.slash.fill"
         case .toggleAudioOutputMute: return "speaker.slash.fill"
         case .cycleAudioOutput: return "arrow.triangle.2.circlepath"
+        case .defaultApps: return "app.badge.checkmark.fill"
+        case .switchDefaultBrowser: return "globe"
         }
     }
 
@@ -397,6 +403,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .audioDevices, .switchAudioOutput, .switchAudioInput, .toggleAudioMicMute,
             .toggleAudioOutputMute, .cycleAudioOutput:
             return .pink
+        case .defaultApps, .switchDefaultBrowser:
+            return .blue
         }
     }
 

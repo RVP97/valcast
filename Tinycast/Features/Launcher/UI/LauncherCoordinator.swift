@@ -404,6 +404,10 @@ final class LauncherCoordinator {
             core.audioCoordinator.toggleOutputMute(showHUD: true)
         case .cycleAudioOutput:
             core.audioCoordinator.cycleFavoriteOutput()
+        case .defaultApps:
+            core.defaultAppsCoordinator.showDefaultApps()
+        case .switchDefaultBrowser:
+            core.defaultAppsCoordinator.showBrowserSwitcher()
         }
     }
 

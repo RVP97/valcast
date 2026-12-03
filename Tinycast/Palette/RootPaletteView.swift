@@ -168,6 +168,12 @@ struct RootPaletteView: View {
         case .audioDevices:
             return AudioDevicesScreen(
                 coordinator: core.audioCoordinator, query: vm.query, select: { vm.selection = $0 })
+        case .defaultApps:
+            return DefaultAppsScreen(
+                coordinator: core.defaultAppsCoordinator, query: vm.query, select: { vm.selection = $0 })
+        case .defaultAppPicker:
+            return DefaultAppPickerScreen(
+                coordinator: core.defaultAppsCoordinator, query: vm.query, select: { vm.selection = $0 })
         }
     }
 
@@ -483,7 +489,13 @@ struct RootPaletteView: View {
                 compactSelection.reconcile(commands: compactCommands)
             }
             // A preserved screen re-summons as it was left, so a menu must end with the palette.
-            .modifier(PaletteHideObserver { if menuOpen { closeMenus() } })
+            .modifier(
+                PaletteHideObserver {
+                    if menuOpen { closeMenus() }
+                    if settings.defaultAppsEnabled {
+                        core.defaultAppsCoordinator.releasePaletteCache()
+                    }
+                })
             .onChange(of: vm.query) {
                 resetCompactSelection()
                 if vm.collapseQueryLineBreaks() { return }
@@ -533,6 +545,11 @@ struct RootPaletteView: View {
                 vm.fileSearchFolderScope = nil
                 vm.fileSearchFolderStack.removeAll()
                 core.fileSearchCoordinator.clearMultiSelection()
+                if settings.defaultAppsEnabled,
+                    vm.mode != .defaultApps, vm.mode != .defaultAppPicker
+                {
+                    core.defaultAppsCoordinator.releasePaletteCache()
+                }
                 vm.queryHistoryIndex = nil
                 vm.emojiCategoryFilter = .all
                 vm.emojiGridColumnsOverride = nil
