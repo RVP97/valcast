@@ -252,7 +252,7 @@ struct KeystrokeOverlaySettingsView: View {
             hasInputMonitoring = Permissions.hasInputMonitoring()
         }
         .onDisappear {
-            if isPositionUnlocked {
+            if settings.keystrokeOverlayEnabled {
                 mainApp.send(.setKeystrokeOverlayPositionUnlocked(false))
             }
         }

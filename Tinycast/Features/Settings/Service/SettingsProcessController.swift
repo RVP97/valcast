@@ -169,6 +169,9 @@ final class SettingsProcessController {
         generation += 1
         // A Settings process that died mid-recording would otherwise leave every shortcut off.
         core.hotKeys.isRecordingInSettings = false
+        if core.settings.keystrokeOverlayEnabled {
+            core.keystrokeOverlayCoordinator.setPositionUnlocked(false)
+        }
         if let reopen {
             launch(reopen)
         } else if showFailure {
@@ -301,9 +304,9 @@ final class SettingsProcessController {
             core.folderRulesCoordinator.undoActivity(id: id)
         case .clearFolderRuleActivity:
             core.folderRulesCoordinator.clearActivity()
-        case .trashFolderDuplicates(let folderID, let folderPath, let filePaths):
+        case .trashFolderDuplicates(let folderID, let folderPath, let batches):
             core.folderRulesCoordinator.trashDuplicates(
-                folderID: folderID, folderPath: folderPath, filePaths: filePaths)
+                folderID: folderID, folderPath: folderPath, batches: batches)
         case .toggleKeystrokeOverlayCasting:
             core.keystrokeOverlayCoordinator.toggleCasting()
         case .setKeystrokeOverlayPositionUnlocked(let unlocked):

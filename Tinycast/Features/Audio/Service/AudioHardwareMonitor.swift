@@ -14,6 +14,8 @@ final class AudioHardwareMonitor {
     }
 
     private var isRunning = false
+    private var generation: UInt64 = 0
+    private var pendingReattach = false
     private var systemBlock: AudioObjectPropertyListenerBlock?
     private var systemAddresses: [AudioObjectPropertyAddress] = []
     private var attachedOutput: AttachedDevice?
@@ -29,9 +31,13 @@ final class AudioHardwareMonitor {
     func start() -> AudioSnapshot {
         if isRunning, let lastSnapshot { return lastSnapshot }
         isRunning = true
+        generation &+= 1
+        let activeGeneration = generation
 
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            Task { @MainActor in self?.scheduleRefresh(reattachDevices: true) }
+            Task { @MainActor in
+                self?.scheduleRefresh(reattachDevices: true, generation: activeGeneration)
+            }
         }
         let selectors: [AudioObjectPropertySelector] = [
             kAudioHardwarePropertyDevices,
@@ -65,6 +71,8 @@ final class AudioHardwareMonitor {
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        generation &+= 1
+        pendingReattach = false
         coalesceTask?.cancel()
         coalesceTask = nil
         detach(&attachedOutput)
@@ -82,20 +90,25 @@ final class AudioHardwareMonitor {
 
     func refreshNow() {
         guard isRunning else { return }
+        pendingReattach = false
         coalesceTask?.cancel()
         coalesceTask = nil
         performRefresh(reattachDevices: true)
     }
 
-    private func scheduleRefresh(reattachDevices: Bool) {
-        guard isRunning else { return }
+    private func scheduleRefresh(reattachDevices: Bool, generation expectedGeneration: UInt64) {
+        guard isRunning, generation == expectedGeneration else { return }
+        pendingReattach = pendingReattach || reattachDevices
         coalesceTask?.cancel()
         coalesceTask = Task { [weak self] in
             // Coalesce bursty Bluetooth/USB connect callbacks without polling.
             try? await Task.sleep(for: .milliseconds(40))
-            guard !Task.isCancelled, let self, self.isRunning else { return }
+            guard !Task.isCancelled, let self, self.isRunning, self.generation == expectedGeneration
+            else { return }
+            let shouldReattach = self.pendingReattach
+            self.pendingReattach = false
             self.coalesceTask = nil
-            self.performRefresh(reattachDevices: reattachDevices)
+            self.performRefresh(reattachDevices: shouldReattach)
         }
     }
 
@@ -126,8 +139,11 @@ final class AudioHardwareMonitor {
 
     private func attach(deviceID: AudioDeviceID, scope: AudioObjectPropertyScope) -> AttachedDevice? {
         guard deviceID != kAudioObjectUnknown else { return nil }
+        let activeGeneration = generation
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            Task { @MainActor in self?.scheduleRefresh(reattachDevices: false) }
+            Task { @MainActor in
+                self?.scheduleRefresh(reattachDevices: false, generation: activeGeneration)
+            }
         }
         let candidates: [AudioObjectPropertyAddress] = [
             AudioObjectPropertyAddress(

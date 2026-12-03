@@ -11,6 +11,14 @@ struct FolderNode: Equatable, Sendable {
     var directFiles: [String]
     /// Relative paths of direct non-package subdirectories.
     var directSubfolderPaths: [String]
+    /// True when the directory could not be listed and must never be treated as empty.
+    var isUnreadable: Bool = false
+}
+
+struct VerifiedDuplicateBatch: Codable, Equatable, Sendable {
+    var keeperPath: String
+    var expectedHash: String
+    var duplicatePaths: [String]
 }
 
 struct EmptyFolderPrunePlan: Equatable, Sendable {
@@ -77,7 +85,7 @@ enum FolderHygienePlanner {
         var dsStoreFiles: [URL] = []
 
         for node in ordered {
-            guard !node.isPackage else { continue }
+            guard !node.isPackage, !node.isUnreadable else { continue }
             guard !protected.contains(node.name.lowercased()) else { continue }
 
             let realFiles = node.directFiles.filter { fileName in
@@ -236,10 +244,17 @@ enum FolderHygienePlanner {
         items: [TrashItem],
         config: TrashManagementConfig,
         now: Date,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        protectedPaths: Set<String> = [],
+        minGracePeriod: TimeInterval = 600
     ) -> TrashCleanupPlan {
         guard config.isEnabled else {
             return TrashCleanupPlan(itemsToDelete: [], bytesToReclaim: 0)
+        }
+
+        let eligible = items.filter { item in
+            guard !protectedPaths.contains(item.url.standardizedFileURL.path) else { return false }
+            return now.timeIntervalSince(item.dateTrashed) >= minGracePeriod
         }
 
         var selectedIDs = Set<URL>()
@@ -248,7 +263,7 @@ enum FolderHygienePlanner {
         if let days = config.deleteOlderThanDays, days > 0,
             let cutoff = calendar.date(byAdding: .day, value: -days, to: now)
         {
-            for item in items where item.dateTrashed <= cutoff {
+            for item in eligible where item.dateTrashed <= cutoff {
                 selectedIDs.insert(item.url)
                 toDelete.append(item)
             }
@@ -256,7 +271,7 @@ enum FolderHygienePlanner {
 
         if let maxGB = config.maxSizeGB, maxGB > 0 {
             let capBytes = Int64(maxGB * 1_073_741_824)
-            let remaining = items
+            let remaining = eligible
                 .filter { !selectedIDs.contains($0.url) }
                 .sorted { $0.dateTrashed < $1.dateTrashed }
             var totalBytes = remaining.reduce(Int64(0)) { $0 + max(0, $1.sizeBytes) }

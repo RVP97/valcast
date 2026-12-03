@@ -177,7 +177,6 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case keepAwakeEndOnLowBattery = "keepAwake.endOnLowBattery"
     case keepAwakeLowBatteryThreshold = "keepAwake.lowBatteryThreshold"
     case keepAwakeEndOnPowerDisconnect = "keepAwake.endOnPowerDisconnect"
-    case keepAwakeClosedLidDefault = "keepAwake.closedLidDefault"
     case keepAwakeEndClosedLidOnLowBattery = "keepAwake.endClosedLidOnLowBattery"
     case keepAwakeClosedLidBatteryThreshold = "keepAwake.closedLidBatteryThreshold"
     case keepAwakeTriggers = "keepAwake.triggers"

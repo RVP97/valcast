@@ -100,7 +100,8 @@ final class ScratchpadCalcCoordinator {
         guard settings.scratchpadCalcEnabled else { return }
         menuBarController?.closePopover()
         prepareSurface()
-        let controller = windowController ?? ScratchpadCalcWindowController(coordinator: self)
+        let controller = windowController
+            ?? ScratchpadCalcWindowController(coordinator: self, activation: core.activationPolicy)
         windowController = controller
         controller.show()
     }

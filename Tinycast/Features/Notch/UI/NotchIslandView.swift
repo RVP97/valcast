@@ -142,11 +142,13 @@ private struct NotchTabPillButton: View {
     @State private var isHovered = false
 
     var body: some View {
+        let fg: Color = isSelected ? .black : .white.opacity(isHovered ? 0.92 : 0.68)
         Button(action: action) {
             HStack(spacing: 4) {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: module.systemImage)
+                    Text(Image(systemName: module.systemImage))
                         .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(fg)
                     if module.hasActiveBadge && !isSelected {
                         Circle()
                             .fill(badgeColor)
@@ -157,10 +159,12 @@ private struct NotchTabPillButton: View {
                 if isSelected {
                     Text(verbatim: module.title)
                         .font(.caption2.weight(.semibold))
+                        .foregroundStyle(fg)
                         .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
-            .foregroundStyle(isSelected ? .black : .white.opacity(isHovered ? 0.92 : 0.68))
+            .environment(\.colorScheme, isSelected ? .light : .dark)
             .padding(.horizontal, isSelected ? 9 : 7)
             .padding(.vertical, 5)
             .background {

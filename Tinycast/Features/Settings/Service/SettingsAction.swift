@@ -50,7 +50,7 @@ enum SettingsAction: Codable, Sendable {
     case runFolderRules(UUID)
     case undoFolderRuleActivity(UUID)
     case clearFolderRuleActivity
-    case trashFolderDuplicates(folderID: UUID?, folderPath: String, filePaths: [String])
+    case trashFolderDuplicates(folderID: UUID?, folderPath: String, batches: [VerifiedDuplicateBatch])
     case openDiskUsage
     case toggleKeystrokeOverlayCasting
     case setKeystrokeOverlayPositionUnlocked(Bool)

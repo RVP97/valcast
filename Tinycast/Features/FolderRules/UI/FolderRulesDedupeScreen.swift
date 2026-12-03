@@ -87,7 +87,12 @@ struct FolderRulesDedupeScreen: PaletteScreen {
                 ) {
                     coordinator.trashDuplicates(
                         folderID: nil, folderPath: folderURL.path,
-                        filePaths: group.duplicates.map(\.url.path))
+                        batches: [
+                            VerifiedDuplicateBatch(
+                                keeperPath: group.keeper.url.path,
+                                expectedHash: group.hash,
+                                duplicatePaths: group.duplicates.map(\.url.path))
+                        ])
                 },
                 PopoverMenuItem(
                     title: String(localized: "Reveal Keeper in Finder"),
@@ -110,7 +115,12 @@ struct FolderRulesDedupeScreen: PaletteScreen {
             if let folderURL = coordinator.dedupe.selectedFolderURL {
                 coordinator.trashDuplicates(
                     folderID: nil, folderPath: folderURL.path,
-                    filePaths: group.duplicates.map(\.url.path))
+                    batches: [
+                        VerifiedDuplicateBatch(
+                            keeperPath: group.keeper.url.path,
+                            expectedHash: group.hash,
+                            duplicatePaths: group.duplicates.map(\.url.path))
+                    ])
             }
         case .backToFolders?:
             coordinator.resetDedupeSelection()

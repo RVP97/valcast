@@ -586,17 +586,18 @@ struct ShelfGlassCapsuleMenu<MenuContent: View>: View {
                 SymbolImage(name: "chevron.up.chevron.down", size: 9)
             }
             .foregroundStyle(Theme.Colors.textPrimary)
-            .padding(.horizontal, 11)
-            .frame(height: Theme.Size.barButtonHeight)
-            .background {
-                Capsule().fill(isHovered ? ShelfChrome.pillHoverFill : ShelfChrome.pillFill)
-            }
-            .frosted(in: Capsule())
-            .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .padding(.horizontal, 11)
+        .frame(height: Theme.Size.barButtonHeight)
+        .background {
+            Capsule().fill(isHovered ? ShelfChrome.pillHoverFill : ShelfChrome.pillFill)
+        }
+        .frosted(in: Capsule())
+        .overlay(Capsule().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+        .contentShape(Capsule())
         .onHover { isHovered = $0 }
     }
 }

@@ -109,50 +109,78 @@ final class FolderRulesCoordinator {
             return
         }
 
+        // Cancel prior runs and serialize per folder so Run All and single-folder runs never collide.
         runAllTask?.cancel()
+        for folder in folders {
+            activeTasks[folder.id]?.cancel()
+            activeTasks[folder.id] = nil
+        }
         isRunning = true
+        store.loadActivityIfNeeded()
+        let initialProtectedTrash = undoableTrashPaths()
         let initialStability = stabilityByFolder
-        runAllTask = Task { [weak self] in
+        runAllTask = Task(priority: .utility) { [weak self] in
             var totalTouched = 0
             var totalErrors = 0
             var allEntries: [FolderRuleActivityEntry] = []
             var allNotifications: [String] = []
             var nextStability = initialStability
 
-            let outcome = await Task.detached(priority: .utility) {
-                for folder in folders {
-                    if Task.isCancelled { break }
-                    let prior = nextStability[folder.id] ?? [:]
-                    let (report, updated) = await FolderRulesRunner.runFolder(
-                        folder,
-                        allowPermanentDelete: allowPermanentDelete,
-                        stability: prior,
-                        enforceStability: !manual)
-                    nextStability[folder.id] = updated
-                    totalTouched += report.filesTouched
-                    totalErrors += report.errors
-                    allEntries.append(contentsOf: report.entries)
-                    allNotifications.append(contentsOf: report.notifications)
-                }
-                let trashDeleted = FolderRulesRunner.runTrashCleanup(config: trashConfig)
-                return (totalTouched + trashDeleted, totalErrors, allEntries, allNotifications, nextStability)
-            }.value
+            for folder in folders {
+                if Task.isCancelled { break }
+                let prior = nextStability[folder.id] ?? [:]
+                let (report, updated) = await FolderRulesRunner.runFolder(
+                    folder,
+                    allowPermanentDelete: allowPermanentDelete,
+                    stability: prior,
+                    enforceStability: !manual)
+                nextStability[folder.id] = updated
+                totalTouched += report.filesTouched
+                totalErrors += report.errors
+                allEntries.append(contentsOf: report.entries)
+                allNotifications.append(contentsOf: report.notifications)
+            }
 
-            guard let self, !Task.isCancelled, self.settings.folderRulesEnabled else { return }
-            self.stabilityByFolder = outcome.4
-            self.store.recordActivity(outcome.2)
-            self.isRunning = false
+            var protectedTrash = initialProtectedTrash
+            for entry in allEntries where entry.undoKind == .restoreFromTrash {
+                if let dest = entry.destinationPath {
+                    protectedTrash.insert(URL(filePath: dest).standardizedFileURL.path)
+                }
+            }
+
+            let trashResult: TrashCleanupResult
+            if !Task.isCancelled {
+                trashResult = await FolderRulesRunner.runTrashCleanup(
+                    config: trashConfig,
+                    allowPermanentDelete: allowPermanentDelete,
+                    protectedTrashPaths: protectedTrash)
+            } else {
+                trashResult = TrashCleanupResult(removedCount: 0, needsFullDiskAccess: false)
+            }
+
+            guard let self else { return }
+            // Always record completed mutations even if this run was cancelled or disabled mid-flight.
+            if !allEntries.isEmpty {
+                self.store.recordActivity(allEntries)
+            }
+            guard !Task.isCancelled, self.settings.folderRulesEnabled else { return }
+            self.stabilityByFolder = nextStability
+            self.isRunning = !self.activeTasks.isEmpty
             self.runAllTask = nil
 
-            if let firstNotice = outcome.3.first {
+            let totalItems = totalTouched + trashResult.removedCount
+            if trashResult.needsFullDiskAccess, manual {
+                self.core.showMessage(
+                    String(localized: "Grant Full Disk Access to manage macOS Trash"), tone: .danger)
+            } else if let firstNotice = allNotifications.first {
                 self.core.showMessage(firstNotice)
             } else if manual {
-                if outcome.1 > 0 {
+                if totalErrors > 0 {
                     self.core.showMessage(
-                        String(localized: "Processed \(outcome.0) items (\(outcome.1) errors)"),
+                        String(localized: "Processed \(totalItems) items (\(totalErrors) errors)"),
                         tone: .danger)
-                } else if outcome.0 > 0 {
-                    self.core.showMessage(String(localized: "Processed \(outcome.0) items"))
+                } else if totalItems > 0 {
+                    self.core.showMessage(String(localized: "Processed \(totalItems) items"))
                 } else {
                     self.core.showMessage(String(localized: "Everything is already organized"), tone: .neutral)
                 }
@@ -165,25 +193,28 @@ final class FolderRulesCoordinator {
         guard let folder = store.folder(id: id) else { return }
         if !manual, settings.folderRulesPaused || !folder.isEnabled || folder.isPaused { return }
 
+        runAllTask?.cancel()
+        runAllTask = nil
         activeTasks[id]?.cancel()
         let allowPermanentDelete = store.library.allowPermanentDelete
         let priorStability = stabilityByFolder[id] ?? [:]
         isRunning = true
 
-        activeTasks[id] = Task { [weak self] in
-            let result = await Task.detached(priority: .utility) {
-                await FolderRulesRunner.runFolder(
-                    folder,
-                    allowPermanentDelete: allowPermanentDelete,
-                    stability: priorStability,
-                    enforceStability: !manual)
-            }.value
+        activeTasks[id] = Task(priority: .utility) { [weak self] in
+            let result = await FolderRulesRunner.runFolder(
+                folder,
+                allowPermanentDelete: allowPermanentDelete,
+                stability: priorStability,
+                enforceStability: !manual)
 
-            guard let self, !Task.isCancelled, self.settings.folderRulesEnabled else { return }
+            guard let self else { return }
+            if !result.report.entries.isEmpty {
+                self.store.recordActivity(result.report.entries)
+            }
+            guard !Task.isCancelled, self.settings.folderRulesEnabled else { return }
             self.activeTasks[id] = nil
             self.isRunning = !self.activeTasks.isEmpty || self.runAllTask != nil
             self.stabilityByFolder[id] = result.updatedStability
-            self.store.recordActivity(result.report.entries)
 
             if let firstNotice = result.report.notifications.first {
                 self.core.showMessage(firstNotice)
@@ -224,19 +255,19 @@ final class FolderRulesCoordinator {
         store.clearActivity()
     }
 
-    func trashDuplicates(folderID: UUID?, folderPath: String, filePaths: [String]) {
-        guard !filePaths.isEmpty else { return }
+    func trashDuplicates(folderID: UUID?, folderPath: String, batches: [VerifiedDuplicateBatch]) {
+        guard !batches.isEmpty else { return }
         let folderName = URL(filePath: folderPath).lastPathComponent
-        Task { [weak self] in
-            let entries = await Task.detached(priority: .utility) {
-                FolderRulesRunner.trashFiles(
-                    paths: filePaths,
-                    folderID: folderID,
-                    folderName: folderName,
-                    ruleName: String(localized: "De-duplicate"))
-            }.value
+        Task(priority: .utility) { [weak self] in
+            let entries = await FolderRulesRunner.trashVerifiedDuplicates(
+                batches: batches,
+                folderID: folderID,
+                folderName: folderName,
+                ruleName: String(localized: "De-duplicate"))
             guard let self else { return }
-            self.store.recordActivity(entries)
+            if !entries.isEmpty {
+                self.store.recordActivity(entries)
+            }
             let trashedCount = entries.filter { $0.errorMessage == nil }.count
             self.core.showMessage(String(localized: "Moved \(trashedCount) duplicates to Trash"))
             if let activeFolder = self.dedupe.selectedFolderURL,
@@ -245,6 +276,16 @@ final class FolderRulesCoordinator {
                 self.scanDedupeFolder(activeFolder)
             }
         }
+    }
+
+    private func undoableTrashPaths() -> Set<String> {
+        var paths = Set<String>()
+        for entry in store.activity.entries where entry.canUndo && entry.undoKind == .restoreFromTrash {
+            if let dest = entry.destinationPath {
+                paths.insert(URL(filePath: dest).standardizedFileURL.path)
+            }
+        }
+        return paths
     }
 
     // MARK: - Palette Screens
@@ -292,8 +333,13 @@ final class FolderRulesCoordinator {
 
     func confirmAndTrashAllDuplicates() {
         guard let folderURL = dedupe.selectedFolderURL, !dedupe.groups.isEmpty else { return }
-        let paths = dedupe.groups.flatMap { $0.duplicates.map(\.url.path) }
-        let count = paths.count
+        let batches = dedupe.groups.map {
+            VerifiedDuplicateBatch(
+                keeperPath: $0.keeper.url.path,
+                expectedHash: $0.hash,
+                duplicatePaths: $0.duplicates.map(\.url.path))
+        }
+        let count = batches.reduce(0) { $0 + $1.duplicatePaths.count }
         let bytesText = ByteCountFormatter.string(
             fromByteCount: dedupe.totalReclaimableBytes, countStyle: .file)
         let folderID = store.library.folders.first {
@@ -314,7 +360,7 @@ final class FolderRulesCoordinator {
                 tone: .danger,
                 confirmRole: .destructive)
             guard confirmed else { return }
-            self.trashDuplicates(folderID: folderID, folderPath: folderURL.path, filePaths: paths)
+            self.trashDuplicates(folderID: folderID, folderPath: folderURL.path, batches: batches)
         }
     }
 

@@ -221,6 +221,9 @@ final class MouseScrollTap {
                 state.physics.reset()
                 state.activeRemappedButtons.removeAll()
                 state.displayWakePending = false
+                if let port = state.installation?.port {
+                    CGEvent.tapEnable(tap: port, enable: false)
+                }
                 guard let runLoop = state.installation?.runLoop else { return }
                 CFRunLoopPerformBlock(runLoop, CFRunLoopMode.defaultMode.rawValue) {
                     CFRunLoopStop(CFRunLoopGetCurrent())
@@ -257,7 +260,7 @@ final class MouseScrollTap {
 
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
                 state.withLock { state in
-                    if let port = state.installation?.port {
+                    if state.isRunning, let port = state.installation?.port {
                         CGEvent.tapEnable(tap: port, enable: true)
                     }
                     state.acceleration.reset()
@@ -306,6 +309,7 @@ final class MouseScrollTap {
             )
 
             let (decision, shouldWake) = state.withLock { state -> (MouseScrollRoutingDecision, Bool) in
+                guard state.isRunning else { return (.passThrough, false) }
                 let decision = MouseScrollPolicy.route(
                     event: input,
                     frontmostBundleID: state.frontmostBundleID,
@@ -362,8 +366,9 @@ final class MouseScrollTap {
             unchanged: Unmanaged<CGEvent>
         ) -> Unmanaged<CGEvent>? {
             let buttonNumber = event.getIntegerValueField(.mouseEventButtonNumber)
-            let decision = state.withLock { state in
-                MouseScrollPolicy.buttonDecision(
+            let decision = state.withLock { state -> MouseScrollButtonDecision in
+                guard state.isRunning else { return .passThrough }
+                return MouseScrollPolicy.buttonDecision(
                     buttonNumber: buttonNumber,
                     isDown: isDown,
                     frontmostBundleID: state.frontmostBundleID,

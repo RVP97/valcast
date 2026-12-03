@@ -1,24 +1,63 @@
 import Foundation
 import Security
 
-private final class KeepAwakeDaemonService: NSObject, KeepAwakeDaemonProtocol, @unchecked Sendable {
-    func setSleepDisabled(_ disabled: Bool, reply: @escaping @Sendable (Bool, String?) -> Void) {
-        let value = disabled ? "1" : "0"
-        let result = runPmset(arguments: ["-a", "disablesleep", value])
-        reply(result.exitCode == 0, result.exitCode == 0 ? nil : result.errorText)
+/// Serializes `pmset` calls and ties `disablesleep 1` to live client XPC connections.
+private final class KeepAwakeLeaseTracker: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "com.tinycast.keepawake.helper.pmset")
+    private var leasedConnections: Set<ObjectIdentifier> = []
+    private var activityToken: NSObjectProtocol?
+
+    func setSleepDisabled(
+        _ disabled: Bool, connectionID: ObjectIdentifier
+    ) -> (success: Bool, errorText: String?) {
+        queue.sync {
+            let value = disabled ? "1" : "0"
+            let result = runPmset(arguments: ["-a", "disablesleep", value])
+            guard result.exitCode == 0 else {
+                return (false, result.errorText)
+            }
+            if disabled {
+                leasedConnections.insert(connectionID)
+                if activityToken == nil {
+                    activityToken = ProcessInfo.processInfo.beginActivity(
+                        options: [.suddenTerminationDisabled, .automaticTerminationDisabled],
+                        reason: "KeepAwake closed-lid lease")
+                }
+            } else {
+                leasedConnections.removeAll()
+                if let token = activityToken {
+                    ProcessInfo.processInfo.endActivity(token)
+                    activityToken = nil
+                }
+            }
+            return (true, nil)
+        }
     }
 
-    func readSleepDisabled(reply: @escaping @Sendable (NSNumber?, String?) -> Void) {
-        let result = runPmset(arguments: ["-g"])
-        guard result.exitCode == 0 else {
-            reply(nil, result.errorText)
-            return
+    func readSleepDisabled() -> (disabled: Bool?, errorText: String?) {
+        queue.sync {
+            let result = runPmset(arguments: ["-g"])
+            guard result.exitCode == 0 else {
+                return (nil, result.errorText)
+            }
+            guard let disabled = PmsetParser.isSleepDisabled(in: result.stdout) else {
+                return (nil, "SleepDisabled state not found in pmset output")
+            }
+            return (disabled, nil)
         }
-        guard let disabled = PmsetParser.isSleepDisabled(in: result.stdout) else {
-            reply(nil, "SleepDisabled state not found in pmset output")
-            return
+    }
+
+    func connectionDidInvalidate(_ connectionID: ObjectIdentifier) {
+        queue.async { [self] in
+            guard leasedConnections.remove(connectionID) != nil, leasedConnections.isEmpty else {
+                return
+            }
+            _ = runPmset(arguments: ["-a", "disablesleep", "0"])
+            if let token = activityToken {
+                ProcessInfo.processInfo.endActivity(token)
+                activityToken = nil
+            }
         }
-        reply(NSNumber(value: disabled), nil)
     }
 
     private func runPmset(arguments: [String]) -> (exitCode: Int32, stdout: String, errorText: String) {
@@ -44,8 +83,28 @@ private final class KeepAwakeDaemonService: NSObject, KeepAwakeDaemonProtocol, @
     }
 }
 
+private final class KeepAwakeConnectionService: NSObject, KeepAwakeDaemonProtocol, @unchecked Sendable {
+    private let connectionID: ObjectIdentifier
+    private let tracker: KeepAwakeLeaseTracker
+
+    init(connectionID: ObjectIdentifier, tracker: KeepAwakeLeaseTracker) {
+        self.connectionID = connectionID
+        self.tracker = tracker
+    }
+
+    func setSleepDisabled(_ disabled: Bool, reply: @escaping @Sendable (Bool, String?) -> Void) {
+        let outcome = tracker.setSleepDisabled(disabled, connectionID: connectionID)
+        reply(outcome.success, outcome.errorText)
+    }
+
+    func readSleepDisabled(reply: @escaping @Sendable (NSNumber?, String?) -> Void) {
+        let outcome = tracker.readSleepDisabled()
+        reply(outcome.disabled.map(NSNumber.init(value:)), outcome.errorText)
+    }
+}
+
 private final class KeepAwakeDaemonDelegate: NSObject, NSXPCListenerDelegate, @unchecked Sendable {
-    private let service = KeepAwakeDaemonService()
+    private let tracker = KeepAwakeLeaseTracker()
     private let clientRequirement: String?
 
     init(clientBundleID: String?, teamID: String?) {
@@ -65,9 +124,14 @@ private final class KeepAwakeDaemonDelegate: NSObject, NSXPCListenerDelegate, @u
     ) -> Bool {
         // Refuse every caller unless this daemon carries a verified Apple Developer Team ID.
         guard let clientRequirement else { return false }
+        let connectionID = ObjectIdentifier(newConnection)
         newConnection.setCodeSigningRequirement(clientRequirement)
         newConnection.exportedInterface = NSXPCInterface(with: KeepAwakeDaemonProtocol.self)
-        newConnection.exportedObject = service
+        newConnection.exportedObject = KeepAwakeConnectionService(
+            connectionID: connectionID, tracker: tracker)
+        newConnection.invalidationHandler = { [tracker] in
+            tracker.connectionDidInvalidate(connectionID)
+        }
         newConnection.resume()
         return true
     }

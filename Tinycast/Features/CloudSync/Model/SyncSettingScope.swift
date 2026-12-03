@@ -23,7 +23,7 @@ enum SyncSettingScope {
             .dictationMicrophone, .fileSearchEnabled, .fileSearchScopes, .notesEnabled,
             .notesFolder, .snippetsFolder, .navigationEnabled, .windowManagementEnabled,
             .clipboardEnabled, .screenCaptureFolder, .notchEnabled,
-            .keepAwakeEnabled, .keepAwakeClosedLidDefault, .keepAwakeTriggers:
+            .keepAwakeEnabled, .keepAwakeTriggers:
             nil
         case .showInMenuBar: .showInMenuBar
         case .showInDock: .otherSettings

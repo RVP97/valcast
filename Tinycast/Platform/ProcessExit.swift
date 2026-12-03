@@ -22,4 +22,10 @@ struct ProcessExit: Sendable {
         semaphore.wait()
         semaphore.signal()
     }
+
+    func wait(timeout: DispatchTime) -> Bool {
+        guard semaphore.wait(timeout: timeout) == .success else { return false }
+        semaphore.signal()
+        return true
+    }
 }

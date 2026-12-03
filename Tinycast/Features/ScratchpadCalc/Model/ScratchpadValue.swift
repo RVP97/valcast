@@ -121,30 +121,37 @@ enum ScratchpadFormatter {
         case .standard, .signedPercent:
             return formatPlainNumber(value, precision: config.precision, grouped: config.groupThousands)
         case .hex:
-            let intVal = Int64(value.rounded())
+            guard let intVal = ScratchpadIntConversion.exactInt64(value) else {
+                return formatPlainNumber(value, precision: config.precision, grouped: config.groupThousands)
+            }
             return intVal < 0
-                ? "-0x" + String(-intVal, radix: 16, uppercase: false)
-                : "0x" + String(intVal, radix: 16, uppercase: false)
+                ? "-0x" + String(intVal.magnitude, radix: 16, uppercase: false)
+                : "0x" + String(intVal.magnitude, radix: 16, uppercase: false)
         case .binary:
-            let intVal = Int64(value.rounded())
+            guard let intVal = ScratchpadIntConversion.exactInt64(value) else {
+                return formatPlainNumber(value, precision: config.precision, grouped: config.groupThousands)
+            }
             return intVal < 0
-                ? "-0b" + String(-intVal, radix: 2)
-                : "0b" + String(intVal, radix: 2)
+                ? "-0b" + String(intVal.magnitude, radix: 2)
+                : "0b" + String(intVal.magnitude, radix: 2)
         case .octal:
-            let intVal = Int64(value.rounded())
+            guard let intVal = ScratchpadIntConversion.exactInt64(value) else {
+                return formatPlainNumber(value, precision: config.precision, grouped: config.groupThousands)
+            }
             return intVal < 0
-                ? "-0o" + String(-intVal, radix: 8)
-                : "0o" + String(intVal, radix: 8)
+                ? "-0o" + String(intVal.magnitude, radix: 8)
+                : "0o" + String(intVal.magnitude, radix: 8)
         case .scientific:
             return formatScientific(value, precision: max(2, config.precision))
         }
     }
 
     private static func formatScientific(_ value: Double, precision: Int) -> String {
+        guard value.isFinite else { return "" }
         guard value != 0 else { return "0" }
         let sign = value < 0 ? "-" : ""
         let absVal = abs(value)
-        let exp = Int(floor(log10(absVal)))
+        guard let exp = ScratchpadIntConversion.exactInt(floor(log10(absVal))) else { return "" }
         let mantissa = absVal / pow(10.0, Double(exp))
         let mantissaStr = formatPlainNumber(mantissa, precision: precision, grouped: false)
         return "\(sign)\(mantissaStr)e\(exp)"
@@ -210,5 +217,17 @@ enum ScratchpadFormatter {
             return String(format: "UTC%+d", hours)
         }
         return String(format: "UTC%+d:%02d", hours, mins)
+    }
+}
+
+enum ScratchpadIntConversion {
+    static func exactInt64(_ value: Double) -> Int64? {
+        guard value.isFinite else { return nil }
+        return Int64(exactly: value.rounded())
+    }
+
+    static func exactInt(_ value: Double) -> Int? {
+        guard value.isFinite else { return nil }
+        return Int(exactly: value.rounded())
     }
 }

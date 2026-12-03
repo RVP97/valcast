@@ -220,34 +220,46 @@ enum ScratchpadDateTime {
         var showsTime = base.showTime
         for (sign, amount, unitID) in components {
             let signed = sign * amount
+            guard signed.isFinite else { return nil }
             switch unitID {
             case "yr":
-                if let next = cal.date(byAdding: .year, value: Int(signed.rounded()), to: date) {
-                    date = next
-                }
+                guard let delta = ScratchpadIntConversion.exactInt(signed), abs(delta) <= 100_000,
+                    let next = cal.date(byAdding: .year, value: delta, to: date)
+                else { return nil }
+                date = next
             case "mo":
-                if let next = cal.date(byAdding: .month, value: Int(signed.rounded()), to: date) {
-                    date = next
-                }
+                guard let delta = ScratchpadIntConversion.exactInt(signed), abs(delta) <= 1_200_000,
+                    let next = cal.date(byAdding: .month, value: delta, to: date)
+                else { return nil }
+                date = next
             case "wk":
-                if let next = cal.date(byAdding: .day, value: Int((signed * 7).rounded()), to: date) {
-                    date = next
-                }
+                guard let delta = ScratchpadIntConversion.exactInt(signed * 7), abs(delta) <= 36_500_000,
+                    let next = cal.date(byAdding: .day, value: delta, to: date)
+                else { return nil }
+                date = next
             case "d":
-                if let next = cal.date(byAdding: .day, value: Int(signed.rounded()), to: date) {
-                    date = next
-                }
+                guard let delta = ScratchpadIntConversion.exactInt(signed), abs(delta) <= 36_500_000,
+                    let next = cal.date(byAdding: .day, value: delta, to: date)
+                else { return nil }
+                date = next
             case "h":
-                date = date.addingTimeInterval(signed * 3_600)
+                let delta = signed * 3_600
+                guard delta.isFinite, abs(delta) <= 3.15e12 else { return nil }
+                date = date.addingTimeInterval(delta)
                 showsTime = true
             case "min":
-                date = date.addingTimeInterval(signed * 60)
+                let delta = signed * 60
+                guard delta.isFinite, abs(delta) <= 3.15e12 else { return nil }
+                date = date.addingTimeInterval(delta)
                 showsTime = true
             case "s":
+                guard abs(signed) <= 3.15e12 else { return nil }
                 date = date.addingTimeInterval(signed)
                 showsTime = true
             case "ms":
-                date = date.addingTimeInterval(signed * 0.001)
+                let delta = signed * 0.001
+                guard delta.isFinite, abs(delta) <= 3.15e12 else { return nil }
+                date = date.addingTimeInterval(delta)
                 showsTime = true
             default:
                 return nil

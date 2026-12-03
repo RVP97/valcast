@@ -7,21 +7,25 @@ final class ScratchpadCalcWindowController: NSObject, NSWindowDelegate {
     private static let defaultSize = CGSize(width: 640, height: 480)
 
     private unowned let coordinator: ScratchpadCalcCoordinator
+    private let activation: ActivationPolicy
     private var panel: ScratchpadCalcPanel?
 
-    init(coordinator: ScratchpadCalcCoordinator) {
+    init(coordinator: ScratchpadCalcCoordinator, activation: ActivationPolicy) {
         self.coordinator = coordinator
+        self.activation = activation
     }
 
     var isVisible: Bool { panel?.isVisible ?? false }
 
     func show() {
+        activation.windowWillOpen()
         let panel = ensurePanel()
         panel.applyFloating(coordinator.isFloatingOnTop)
         panel.contentView?.layoutSubtreeIfNeeded()
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
         panel.orderFrontRegardless()
+        activation.windowDidOpen(panel)
         seatCloseButton(in: panel)
         panel.invalidateShadow()
     }
@@ -31,9 +35,12 @@ final class ScratchpadCalcWindowController: NSObject, NSWindowDelegate {
     }
 
     func closeImmediately() {
-        panel?.delegate = nil
-        panel?.orderOut(nil)
-        panel?.contentView = nil
+        if let panel {
+            panel.delegate = nil
+            panel.orderOut(nil)
+            panel.contentView = nil
+            activation.windowDidClose(panel)
+        }
         panel = nil
     }
 
@@ -42,8 +49,11 @@ final class ScratchpadCalcWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        panel?.delegate = nil
-        panel?.contentView = nil
+        if let panel {
+            panel.delegate = nil
+            panel.contentView = nil
+            activation.windowDidClose(panel)
+        }
         panel = nil
         coordinator.windowDidClose()
     }

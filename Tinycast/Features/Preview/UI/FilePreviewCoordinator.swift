@@ -231,16 +231,14 @@ final class FilePreviewCoordinator {
         session.resetForNewFile()
         session.isLoading = true
 
-        loadTask = Task { @MainActor [weak self] in
+        loadTask = Task(priority: .userInitiated) { @MainActor [weak self] in
             do {
-                let doc = try await Task.detached(priority: .userInitiated) {
-                    try await FilePreviewLoader.load(url: url)
-                }.value
+                let doc = try await FilePreviewLoader.load(url: url)
                 guard let self, !Task.isCancelled, self.loadGeneration == generation else { return }
                 self.session.document = doc
                 self.session.isLoading = false
                 if case .sqlite(let db) = doc.payload {
-                    self.session.selectedSQLiteTable = db.tables.first?.name
+                    self.session.selectedSQLiteTable = db.initialPage?.tableName ?? db.tables.first?.name
                     self.session.sqliteTablePage = db.initialPage
                 } else if case .hexBinary(let slice) = doc.payload {
                     self.session.hexSlice = slice
@@ -259,11 +257,9 @@ final class FilePreviewCoordinator {
         sqliteTask?.cancel()
         session.isLoadingSQLitePage = true
         let generation = loadGeneration
-        sqliteTask = Task { @MainActor [weak self] in
-            let page = await Task.detached(priority: .userInitiated) {
-                SQLitePreviewModel.readPage(
-                    databaseURL: url, table: table, totalRowCount: totalRows, offset: offset)
-            }.value
+        sqliteTask = Task(priority: .userInitiated) { @MainActor [weak self] in
+            let page = await SQLitePreviewModel.readPageAsync(
+                databaseURL: url, table: table, totalRowCount: totalRows, offset: offset)
             guard let self, !Task.isCancelled, self.loadGeneration == generation else { return }
             self.session.sqliteTablePage = page
             self.session.isLoadingSQLitePage = false

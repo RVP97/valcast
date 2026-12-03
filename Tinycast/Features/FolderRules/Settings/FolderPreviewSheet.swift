@@ -23,7 +23,7 @@ struct FolderPreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let mode: FolderPreviewMode
-    let onTrashDuplicates: (UUID?, String, [String]) -> Void
+    let onTrashDuplicates: (UUID?, String, [VerifiedDuplicateBatch]) -> Void
     let onRunFolder: (UUID) -> Void
 
     @State private var isLoading = true
@@ -150,13 +150,19 @@ struct FolderPreviewSheet: View {
                 .keyboardShortcut(.defaultAction)
                 .disabled(isLoading || previewItems.isEmpty)
             case .deduplicate(let folder):
-                let allDuplicatePaths = dedupeGroups.flatMap { $0.duplicates.map(\.url.path) }
-                Button("Move \(allDuplicatePaths.count) Duplicates to Trash") {
-                    onTrashDuplicates(folder.id, folder.expandedPath, allDuplicatePaths)
+                let batches = dedupeGroups.map {
+                    VerifiedDuplicateBatch(
+                        keeperPath: $0.keeper.url.path,
+                        expectedHash: $0.hash,
+                        duplicatePaths: $0.duplicates.map(\.url.path))
+                }
+                let totalDuplicates = batches.reduce(0) { $0 + $1.duplicatePaths.count }
+                Button("Move \(totalDuplicates) Duplicates to Trash") {
+                    onTrashDuplicates(folder.id, folder.expandedPath, batches)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(isLoading || allDuplicatePaths.isEmpty)
+                .disabled(isLoading || totalDuplicates == 0)
             }
         }
         .padding(.horizontal, Theme.Spacing.xl)

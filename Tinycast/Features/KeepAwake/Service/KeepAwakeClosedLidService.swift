@@ -17,10 +17,15 @@ final class KeepAwakeClosedLidService {
 
     private let defaults: UserDefaults
     private let log = Logger(subsystem: "com.tinycast", category: "KeepAwakeClosedLid")
+    private var leaseConnection: NSXPCConnection?
+    private var serialTail: Task<Void, Never>?
+    private var pendingCount = 0
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
     }
+
+    var hasPendingChange: Bool { pendingCount > 0 }
 
     var isOwnedByUs: Bool {
         get { defaults.bool(forKey: Self.ownedKey) }
@@ -46,6 +51,7 @@ final class KeepAwakeClosedLidService {
     }
 
     func unregisterDaemon() async throws {
+        dropLeaseConnection()
         try await daemonService.unregister()
     }
 
@@ -58,19 +64,59 @@ final class KeepAwakeClosedLidService {
         await Self.runPmsetRead()
     }
 
-    func setSleepDisabled(_ disabled: Bool) async -> Outcome {
+    /// Serializes `pmset` transitions and persists ownership before enabling so crash recovery never misses a race.
+    func setSleepDisabled(_ disabled: Bool, allowAdminPrompt: Bool = true) async -> Outcome {
+        pendingCount += 1
+        defer { pendingCount -= 1 }
+        let prior = serialTail
+        let operation = Task { @MainActor [weak self] () -> Outcome in
+            await prior?.value
+            guard let self else { return .failed("Service released") }
+            return await self.performSetSleepDisabled(disabled, allowAdminPrompt: allowAdminPrompt)
+        }
+        serialTail = Task { @MainActor in
+            _ = await operation.value
+        }
+        return await operation.value
+    }
+
+    private func performSetSleepDisabled(_ disabled: Bool, allowAdminPrompt: Bool) async -> Outcome {
+        let wasOwnedBefore = isOwnedByUs
+        if disabled {
+            isOwnedByUs = true
+        }
+
         if daemonStatus == .enabled {
             let xpcResult = await callDaemon(setSleepDisabled: disabled)
             if xpcResult == .succeeded {
-                isOwnedByUs = disabled
+                if !disabled {
+                    dropLeaseConnection()
+                    isOwnedByUs = false
+                }
                 return .succeeded
             }
-            log.warning("KeepAwake daemon XPC failed; falling back to administrator prompt")
+            dropLeaseConnection()
+            log.warning("KeepAwake daemon XPC failed")
+        } else if !disabled {
+            dropLeaseConnection()
         }
 
-        let fallback = await Self.runAdminAppleScript(disablesleep: disabled)
+        guard allowAdminPrompt else {
+            if disabled {
+                let live = await readSystemSleepDisabled()
+                if live != true { isOwnedByUs = wasOwnedBefore }
+            }
+            return .failed("Helper unavailable during shutdown")
+        }
+
+        let fallback = await Self.runAdminPrompt(disablesleep: disabled)
         if fallback == .succeeded {
             isOwnedByUs = disabled
+            return .succeeded
+        }
+        if disabled {
+            let live = await readSystemSleepDisabled()
+            if live != true { isOwnedByUs = wasOwnedBefore }
         }
         return fallback
     }
@@ -91,21 +137,41 @@ final class KeepAwakeClosedLidService {
         return false
     }
 
+    private func dropLeaseConnection() {
+        leaseConnection?.invalidationHandler = nil
+        leaseConnection?.interruptionHandler = nil
+        leaseConnection?.invalidate()
+        leaseConnection = nil
+    }
+
+    private func ensureLeaseConnection() -> NSXPCConnection {
+        if let existing = leaseConnection {
+            return existing
+        }
+        let connection = NSXPCConnection(
+            machServiceName: KeepAwakeDaemonConfig.machServiceName, options: .privileged)
+        connection.remoteObjectInterface = NSXPCInterface(with: KeepAwakeDaemonProtocol.self)
+        connection.invalidationHandler = { [weak self, weak connection] in
+            Task { @MainActor [weak self, weak connection] in
+                guard let self, let connection, self.leaseConnection === connection else { return }
+                self.leaseConnection = nil
+            }
+        }
+        connection.interruptionHandler = { [weak self, weak connection] in
+            Task { @MainActor [weak self, weak connection] in
+                guard let self, let connection, self.leaseConnection === connection else { return }
+                self.dropLeaseConnection()
+            }
+        }
+        connection.resume()
+        leaseConnection = connection
+        return connection
+    }
+
     private func callDaemon(setSleepDisabled disabled: Bool) async -> Outcome {
-        let machService = KeepAwakeDaemonConfig.machServiceName
+        let connection = ensureLeaseConnection()
         return await withCheckedContinuation { continuation in
-            let connection = NSXPCConnection(
-                machServiceName: machService, options: .privileged)
-            let state = ContinuationGate(continuation: continuation, connection: connection)
-            connection.remoteObjectInterface = NSXPCInterface(
-                with: KeepAwakeDaemonProtocol.self)
-            connection.invalidationHandler = {
-                state.finish(.failed("Helper connection invalidated"))
-            }
-            connection.interruptionHandler = {
-                state.finish(.failed("Helper connection interrupted"))
-            }
-            connection.resume()
+            let state = ContinuationGate(continuation: continuation)
 
             Task {
                 try? await Task.sleep(for: Self.xpcTimeout)
@@ -151,48 +217,51 @@ final class KeepAwakeClosedLidService {
         }
     }
 
+    /// Runs `osascript` in a child process so authorization never touches `NSAppleScript` off-main.
     @concurrent
-    private static func runAdminAppleScript(disablesleep: Bool) async -> Outcome {
+    private static func runAdminPrompt(disablesleep: Bool) async -> Outcome {
         let arg = disablesleep ? "1" : "0"
         let source = "do shell script \"/usr/bin/pmset -a disablesleep \(arg)\" with administrator privileges"
-        guard let script = NSAppleScript(source: source) else {
-            return .failed("Couldn't build privilege script")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-e", source]
+        let errPipe = Pipe()
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = errPipe
+        do {
+            let exit = try process.runObservingExit()
+            let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+            exit.wait()
+            if process.terminationStatus == 0 {
+                return .succeeded
+            }
+            let message = String(data: errData, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if message.contains("-128") {
+                return .cancelled
+            }
+            return .failed(message.isEmpty ? "Administrator authorization failed" : message)
+        } catch {
+            return .failed(error.localizedDescription)
         }
-        var errorInfo: NSDictionary?
-        _ = script.executeAndReturnError(&errorInfo)
-        guard let errorInfo else { return .succeeded }
-        if let code = errorInfo[NSAppleScript.errorNumber] as? Int, code == -128 {
-            return .cancelled
-        }
-        let message =
-            (errorInfo[NSAppleScript.errorMessage] as? String)
-            ?? "Administrator authorization failed"
-        return .failed(message)
     }
 }
 
-/// Ensures an XPC callback or timeout resumes its continuation and invalidates the connection once.
+/// Ensures an XPC callback or timeout resumes its continuation once.
 private final class ContinuationGate: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<KeepAwakeClosedLidService.Outcome, Never>?
-    private var connection: NSXPCConnection?
 
-    init(
-        continuation: CheckedContinuation<KeepAwakeClosedLidService.Outcome, Never>,
-        connection: NSXPCConnection
-    ) {
+    init(continuation: CheckedContinuation<KeepAwakeClosedLidService.Outcome, Never>) {
         self.continuation = continuation
-        self.connection = connection
     }
 
     func finish(_ outcome: KeepAwakeClosedLidService.Outcome) {
         lock.lock()
         let pending = continuation
-        let activeConnection = connection
         continuation = nil
-        connection = nil
         lock.unlock()
-        activeConnection?.invalidate()
         pending?.resume(returning: outcome)
     }
 }

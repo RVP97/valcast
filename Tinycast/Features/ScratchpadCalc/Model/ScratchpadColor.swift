@@ -17,11 +17,15 @@ struct ScratchpadColor: Equatable, Sendable {
         red: Double, green: Double, blue: Double, alpha: Double = 1,
         format: ScratchpadColorFormat = .hex
     ) {
-        self.red = min(max(red, 0), 1)
-        self.green = min(max(green, 0), 1)
-        self.blue = min(max(blue, 0), 1)
-        self.alpha = min(max(alpha, 0), 1)
+        self.red = Self.clampUnit(red)
+        self.green = Self.clampUnit(green)
+        self.blue = Self.clampUnit(blue)
+        self.alpha = Self.clampUnit(alpha)
         self.format = format
+    }
+
+    private static func clampUnit(_ value: Double) -> Double {
+        value.isFinite ? min(max(value, 0), 1) : 0
     }
 
     var redByte: Int { Int((red * 255).rounded()) }
@@ -65,9 +69,9 @@ struct ScratchpadColor: Equatable, Sendable {
 
     var hslString: String {
         let (h, s, l) = hslComponents
-        let hi = Int(h.rounded()) % 360
-        let si = Int(s.rounded())
-        let li = Int(l.rounded())
+        let hi = (ScratchpadIntConversion.exactInt(h) ?? 0) % 360
+        let si = ScratchpadIntConversion.exactInt(s) ?? 0
+        let li = ScratchpadIntConversion.exactInt(l) ?? 0
         if alpha < 0.999 {
             let a = ScratchpadFormatter.formatPlainNumber(alpha, precision: 2, grouped: false)
             return "hsla(\(hi)°, \(si)%, \(li)%, \(a))"

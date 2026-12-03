@@ -235,14 +235,20 @@ enum SettingsFileSchema {
                 KeepAwakePresets.batteryThresholdRange.contains($0) ? $0 : nil
             }
         case .keepAwakeEndOnPowerDisconnect: return bind(settings, \.keepAwakeEndOnPowerDisconnect)
-        case .keepAwakeClosedLidDefault: return bind(settings, \.keepAwakeClosedLidDefault)
         case .keepAwakeEndClosedLidOnLowBattery:
             return bind(settings, \.keepAwakeEndClosedLidOnLowBattery)
         case .keepAwakeClosedLidBatteryThreshold:
             return bind(settings, \.keepAwakeClosedLidBatteryThreshold) {
                 KeepAwakePresets.batteryThresholdRange.contains($0) ? $0 : nil
             }
-        case .keepAwakeTriggers: return bind(settings, \.keepAwakeTriggers)
+        case .keepAwakeTriggers:
+            return bind(settings, \.keepAwakeTriggers) { triggers in
+                triggers.map { trigger in
+                    var copy = trigger
+                    copy.allowClosedLid = false
+                    return copy
+                }
+            }
         case .keepAwakeCommands: return launcher.commandsBinding(for: key, owner: .keepAwake)
         case .shelfShakeToSummon: return bind(settings, \.shelfShakeToSummon)
         case .shelfShakeSensitivity: return bind(settings, \.shelfShakeSensitivity)

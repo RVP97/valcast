@@ -1,5 +1,24 @@
 import Foundation
 import SQLite3
+import os
+
+final class SQLiteCancellationToken: @unchecked Sendable {
+    private let cancelled = OSAllocatedUnfairLock(initialState: false)
+    let deadline: ContinuousClock.Instant
+
+    init(timeout: Duration = .seconds(3)) {
+        self.deadline = ContinuousClock.now + timeout
+    }
+
+    func cancel() {
+        cancelled.withLock { $0 = true }
+    }
+
+    var shouldInterrupt: Bool {
+        if cancelled.withLock({ $0 }) { return true }
+        return ContinuousClock.now >= deadline
+    }
+}
 
 struct SQLiteTableSummary: Identifiable, Equatable, Sendable {
     let name: String
@@ -35,29 +54,33 @@ struct SQLiteDatabaseDocument: Equatable, Sendable {
     var totalRows: Int { tables.reduce(0) { $0 + $1.rowCount } }
 }
 
-/// Strictly read-only SQLite inspector using `SQLITE_OPEN_READONLY` so databases are never mutated.
+/// Strictly read-only, immutable SQLite inspector with defensive schema settings and interruption.
 enum SQLitePreviewModel {
     static func inspect(
         databaseURL: URL,
-        initialRowLimit: Int = FilePreviewLimits.maxSQLitePreviewRows
+        initialRowLimit: Int = FilePreviewLimits.maxSQLitePreviewRows,
+        cancellation: SQLiteCancellationToken? = nil
     ) -> SQLiteDatabaseDocument {
-        var handle: OpaquePointer?
-        let status = sqlite3_open_v2(databaseURL.path, &handle, SQLITE_OPEN_READONLY, nil)
-        guard status == SQLITE_OK, let db = handle else {
-            let msg = handle.flatMap { String(cString: sqlite3_errmsg($0)) }
-                ?? String(localized: "Unable to open SQLite database.")
-            sqlite3_close_v2(handle)
-            return SQLiteDatabaseDocument(tables: [], initialPage: nil, errorMessage: msg)
+        let token = cancellation ?? SQLiteCancellationToken()
+        guard let db = openHardenedReadOnly(databaseURL: databaseURL, errorMessage: nil) else {
+            let err = openFailureMessage(databaseURL: databaseURL)
+            return SQLiteDatabaseDocument(tables: [], initialPage: nil, errorMessage: err)
         }
-        defer { sqlite3_close_v2(db) }
+        defer {
+            sqlite3_progress_handler(db, 0, nil, nil)
+            sqlite3_close_v2(db)
+        }
+        installProgressHandler(on: db, token: token)
 
         let objects = listTables(in: db)
         var summaries: [SQLiteTableSummary] = []
         summaries.reserveCapacity(objects.count)
 
         for obj in objects {
+            if token.shouldInterrupt { break }
             let cols = listColumns(in: db, table: obj.name)
-            let count = countRows(in: db, table: obj.name)
+            // Omit `COUNT(*)` on views so untrusted view SQL cannot stall initial inspection.
+            let count = obj.type == "table" ? countRows(in: db, table: obj.name) : 0
             summaries.append(
                 SQLiteTableSummary(
                     name: obj.name, kind: obj.type, rowCount: count,
@@ -65,7 +88,7 @@ enum SQLitePreviewModel {
         }
 
         let firstPage: SQLiteTablePage?
-        if let first = summaries.first {
+        if !token.shouldInterrupt, let first = summaries.first(where: { $0.kind == "table" }) ?? summaries.first {
             firstPage = queryPage(
                 in: db, table: first.name, totalRowCount: first.rowCount,
                 offset: 0, limit: initialRowLimit)
@@ -81,17 +104,83 @@ enum SQLitePreviewModel {
         table: String,
         totalRowCount: Int,
         offset: Int = 0,
-        limit: Int = FilePreviewLimits.maxSQLitePreviewRows
+        limit: Int = FilePreviewLimits.maxSQLitePreviewRows,
+        cancellation: SQLiteCancellationToken? = nil
     ) -> SQLiteTablePage? {
+        let token = cancellation ?? SQLiteCancellationToken()
+        guard let db = openHardenedReadOnly(databaseURL: databaseURL, errorMessage: nil) else {
+            return nil
+        }
+        defer {
+            sqlite3_progress_handler(db, 0, nil, nil)
+            sqlite3_close_v2(db)
+        }
+        installProgressHandler(on: db, token: token)
+        return queryPage(in: db, table: table, totalRowCount: totalRowCount, offset: offset, limit: limit)
+    }
+
+    @concurrent
+    static func readPageAsync(
+        databaseURL: URL,
+        table: String,
+        totalRowCount: Int,
+        offset: Int = 0,
+        limit: Int = FilePreviewLimits.maxSQLitePreviewRows
+    ) async -> SQLiteTablePage? {
+        let token = SQLiteCancellationToken()
+        return await withTaskCancellationHandler {
+            readPage(
+                databaseURL: databaseURL, table: table, totalRowCount: totalRowCount,
+                offset: offset, limit: limit, cancellation: token)
+        } onCancel: {
+            token.cancel()
+        }
+    }
+
+    private static func immutableURI(for url: URL) -> String {
+        let encoded = url.path
+            .replacingOccurrences(of: "%", with: "%25")
+            .replacingOccurrences(of: "?", with: "%3F")
+            .replacingOccurrences(of: "#", with: "%23")
+        return "file:\(encoded)?immutable=1"
+    }
+
+    private static func openHardenedReadOnly(databaseURL: URL, errorMessage: UnsafeMutablePointer<String?>?) -> OpaquePointer? {
         var handle: OpaquePointer?
-        guard sqlite3_open_v2(databaseURL.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
-              let db = handle
-        else {
+        let uri = immutableURI(for: databaseURL)
+        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI
+        let status = sqlite3_open_v2(uri, &handle, flags, nil)
+        guard status == SQLITE_OK, let db = handle else {
+            if let errorMessage {
+                errorMessage.pointee = handle.flatMap { String(cString: sqlite3_errmsg($0)) }
+            }
             sqlite3_close_v2(handle)
             return nil
         }
-        defer { sqlite3_close_v2(db) }
-        return queryPage(in: db, table: table, totalRowCount: totalRowCount, offset: offset, limit: limit)
+        _ = sqlite3_exec(db, "PRAGMA trusted_schema = OFF; PRAGMA query_only = ON;", nil, nil, nil)
+        return db
+    }
+
+    private static func openFailureMessage(databaseURL: URL) -> String {
+        var handle: OpaquePointer?
+        _ = sqlite3_open_v2(immutableURI(for: databaseURL), &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil)
+        let msg = handle.flatMap { String(cString: sqlite3_errmsg($0)) }
+            ?? String(localized: "Unable to open SQLite database.")
+        sqlite3_close_v2(handle)
+        return msg
+    }
+
+    private static func installProgressHandler(on db: OpaquePointer, token: SQLiteCancellationToken) {
+        let raw = Unmanaged.passUnretained(token).toOpaque()
+        sqlite3_progress_handler(
+            db,
+            10_000,
+            { context in
+                guard let context else { return 0 }
+                let token = Unmanaged<SQLiteCancellationToken>.fromOpaque(context).takeUnretainedValue()
+                return token.shouldInterrupt ? 1 : 0
+            },
+            raw)
     }
 
     private static func listTables(in db: OpaquePointer) -> [(name: String, type: String, sql: String)] {

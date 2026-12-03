@@ -8,6 +8,7 @@ final class NotchVolumeMonitor {
     var onChange: ((Double, Bool) -> Void)?
 
     private var isRunning = false
+    private var generation: UInt64 = 0
     private var defaultDeviceID: AudioDeviceID = kAudioObjectUnknown
     private var systemListener: AudioObjectPropertyListenerBlock?
     private var deviceListener: AudioObjectPropertyListenerBlock?
@@ -22,25 +23,30 @@ final class NotchVolumeMonitor {
     func start() {
         guard !isRunning else { return }
         isRunning = true
+        generation &+= 1
+        let activeGeneration = generation
 
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDefaultOutputDevice,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain)
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            Task { @MainActor in self?.reattachDefaultDevice(notifyChange: false) }
+            Task { @MainActor in
+                self?.reattachDefaultDevice(notifyChange: false, generation: activeGeneration)
+            }
         }
         if AudioObjectAddPropertyListenerBlock(
             AudioObjectID(kAudioObjectSystemObject), &address, DispatchQueue.main, block) == noErr
         {
             systemListener = block
         }
-        reattachDefaultDevice(notifyChange: false)
+        reattachDefaultDevice(notifyChange: false, generation: activeGeneration)
     }
 
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        generation &+= 1
         detachDeviceListeners()
         if let block = systemListener {
             var address = AudioObjectPropertyAddress(
@@ -55,14 +61,15 @@ final class NotchVolumeMonitor {
         lastMuted = nil
     }
 
-    private func reattachDefaultDevice(notifyChange: Bool) {
+    private func reattachDefaultDevice(notifyChange: Bool, generation expectedGeneration: UInt64) {
+        guard isRunning, generation == expectedGeneration else { return }
         detachDeviceListeners()
         let device = Self.readDefaultOutputDevice()
         defaultDeviceID = device
         guard device != kAudioObjectUnknown else { return }
 
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            Task { @MainActor in self?.handleDeviceChange() }
+            Task { @MainActor in self?.handleDeviceChange(generation: expectedGeneration) }
         }
         let candidates: [AudioObjectPropertyAddress] = [
             AudioObjectPropertyAddress(
@@ -117,8 +124,8 @@ final class NotchVolumeMonitor {
         defaultDeviceID = kAudioObjectUnknown
     }
 
-    private func handleDeviceChange() {
-        guard isRunning, defaultDeviceID != kAudioObjectUnknown,
+    private func handleDeviceChange(generation expectedGeneration: UInt64) {
+        guard isRunning, generation == expectedGeneration, defaultDeviceID != kAudioObjectUnknown,
             let reading = Self.readVolumeAndMute(for: defaultDeviceID)
         else { return }
         publishIfChanged(level: reading.level, isMuted: reading.isMuted)

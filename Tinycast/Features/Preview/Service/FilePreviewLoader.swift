@@ -91,7 +91,8 @@ struct FilePreviewDocument: Equatable, Sendable {
 
 /// Off-main bounded file loader with cooperative cancellation across all supported formats.
 enum FilePreviewLoader {
-    nonisolated static func load(url: URL) async throws -> FilePreviewDocument {
+    @concurrent
+    static func load(url: URL) async throws -> FilePreviewDocument {
         try Task.checkCancellation()
         let metadata = readMetadata(url: url)
 
@@ -219,7 +220,12 @@ enum FilePreviewLoader {
                 payload: .font(fontMeta), rawSourceText: nil, isTruncated: false)
 
         case .sqlite:
-            let dbDoc = SQLitePreviewModel.inspect(databaseURL: url)
+            let cancelToken = SQLiteCancellationToken()
+            let dbDoc = await withTaskCancellationHandler {
+                SQLitePreviewModel.inspect(databaseURL: url, cancellation: cancelToken)
+            } onCancel: {
+                cancelToken.cancel()
+            }
             try Task.checkCancellation()
             return FilePreviewDocument(
                 url: url, kind: kind, metadata: enrichedMetadata,
@@ -406,8 +412,9 @@ enum FilePreviewLoader {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
         process.arguments = ["-tvf", url.path]
         let pipe = Pipe()
+        process.standardInput = FileHandle.nullDevice
         process.standardOutput = pipe
-        process.standardError = Pipe()
+        process.standardError = FileHandle.nullDevice
 
         do {
             let exit = try process.runObservingExit()

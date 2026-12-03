@@ -79,7 +79,7 @@ enum ArchiveInspectorModel {
             }
         }
 
-        let tree = buildTree(from: limited)
+        let (tree, treeTruncated) = buildBoundedTree(from: limited)
         return ArchiveInspectionDocument(
             format: format,
             entries: limited,
@@ -88,7 +88,7 @@ enum ArchiveInspectorModel {
             totalCompressedBytes: hasCompressedSizes ? totalCompressed : nil,
             fileCount: fileCount,
             directoryCount: dirCount,
-            isTruncated: truncated,
+            isTruncated: truncated || treeTruncated,
             errorMessage: errorMessage)
     }
 
@@ -202,8 +202,18 @@ enum ArchiveInspectorModel {
         return entries
     }
 
+    static let maxTreeDepth = 64
+    static let maxTreeNodes = 20_000
+
     static func buildTree(from entries: [ArchiveEntry]) -> [ArchiveTreeNode] {
+        buildBoundedTree(from: entries).nodes
+    }
+
+    static func buildBoundedTree(
+        from entries: [ArchiveEntry]
+    ) -> (nodes: [ArchiveTreeNode], truncated: Bool) {
         final class Builder {
+            var id: String
             var name: String
             var fullPath: String
             var isDirectory: Bool
@@ -211,7 +221,8 @@ enum ArchiveInspectorModel {
             var compressedSize: Int64?
             var children: [String: Builder] = [:]
 
-            init(name: String, fullPath: String, isDirectory: Bool) {
+            init(id: String, name: String, fullPath: String, isDirectory: Bool) {
+                self.id = id
                 self.name = name
                 self.fullPath = fullPath
                 self.isDirectory = isDirectory
@@ -235,27 +246,39 @@ enum ArchiveInspectorModel {
                     comp = compressedSize
                 }
                 return ArchiveTreeNode(
-                    id: fullPath, name: name, fullPath: fullPath, isDirectory: isDirectory,
+                    id: id, name: name, fullPath: fullPath, isDirectory: isDirectory,
                     uncompressedSize: size, compressedSize: comp, children: frozenChildren)
             }
         }
 
-        let root = Builder(name: "", fullPath: "", isDirectory: true)
+        let root = Builder(id: "", name: "", fullPath: "", isDirectory: true)
+        var totalNodes = 0
+        var truncated = false
         for entry in entries {
             let clean = entry.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             guard !clean.isEmpty else { continue }
-            let parts = clean.split(separator: "/").map(String.init)
+            let rawParts = clean.split(separator: "/")
+            if rawParts.count > maxTreeDepth {
+                truncated = true
+            }
+            let parts = rawParts.prefix(maxTreeDepth).map(String.init)
             var current = root
-            var runningPath = ""
             for (index, part) in parts.enumerated() {
                 let isLast = index == parts.count - 1
-                runningPath = runningPath.isEmpty ? part : "\(runningPath)/\(part)"
                 let dirFlag = !isLast || entry.isDirectory
                 if let existing = current.children[part] {
                     if !isLast { existing.isDirectory = true }
                     current = existing
                 } else {
-                    let child = Builder(name: part, fullPath: runningPath, isDirectory: dirFlag)
+                    if totalNodes >= maxTreeNodes {
+                        truncated = true
+                        break
+                    }
+                    totalNodes += 1
+                    let childPath = current.fullPath.isEmpty ? part : "\(current.fullPath)/\(part)"
+                    let child = Builder(
+                        id: "\(totalNodes):\(part)", name: part, fullPath: childPath,
+                        isDirectory: dirFlag)
                     current.children[part] = child
                     current = child
                 }
@@ -265,7 +288,7 @@ enum ArchiveInspectorModel {
                 }
             }
         }
-        return root.freeze().children
+        return (root.freeze().children, truncated)
     }
 
     static func readUInt16LE(_ data: Data, at offset: Int) -> UInt16 {

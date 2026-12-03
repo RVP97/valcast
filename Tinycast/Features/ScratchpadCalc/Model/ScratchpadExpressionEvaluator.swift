@@ -273,6 +273,11 @@ enum ScratchpadExpressionEvaluator {
     ) -> ScratchpadValue? {
         switch (value, target) {
         case (.number(let raw, let unit, let isPercent, _), .display(let display)):
+            if display == .hex || display == .binary || display == .octal,
+                ScratchpadIntConversion.exactInt64(raw) == nil
+            {
+                return nil
+            }
             guard unit == nil, !isPercent else {
                 return .number(raw, unit: unit, isPercent: isPercent, display: display)
             }
@@ -663,9 +668,11 @@ enum ScratchpadExpressionEvaluator {
             while current == .bitOr {
                 advance()
                 guard let rhs = parseBitXor(),
-                    let lv = lhs.numericValue, let rv = rhs.numericValue
+                    let lv = lhs.numericValue, let rv = rhs.numericValue,
+                    let li = ScratchpadIntConversion.exactInt64(lv),
+                    let ri = ScratchpadIntConversion.exactInt64(rv)
                 else { return nil }
-                lhs = .scalar(Double(Int64(lv.rounded()) | Int64(rv.rounded())))
+                lhs = .scalar(Double(li | ri))
             }
             return lhs
         }
@@ -675,9 +682,11 @@ enum ScratchpadExpressionEvaluator {
             while case .ident(let word) = current, word.lowercased() == "xor" {
                 advance()
                 guard let rhs = parseBitAnd(),
-                    let lv = lhs.numericValue, let rv = rhs.numericValue
+                    let lv = lhs.numericValue, let rv = rhs.numericValue,
+                    let li = ScratchpadIntConversion.exactInt64(lv),
+                    let ri = ScratchpadIntConversion.exactInt64(rv)
                 else { return nil }
-                lhs = .scalar(Double(Int64(lv.rounded()) ^ Int64(rv.rounded())))
+                lhs = .scalar(Double(li ^ ri))
             }
             return lhs
         }
@@ -687,9 +696,11 @@ enum ScratchpadExpressionEvaluator {
             while current == .bitAnd {
                 advance()
                 guard let rhs = parseShift(),
-                    let lv = lhs.numericValue, let rv = rhs.numericValue
+                    let lv = lhs.numericValue, let rv = rhs.numericValue,
+                    let li = ScratchpadIntConversion.exactInt64(lv),
+                    let ri = ScratchpadIntConversion.exactInt64(rv)
                 else { return nil }
-                lhs = .scalar(Double(Int64(lv.rounded()) & Int64(rv.rounded())))
+                lhs = .scalar(Double(li & ri))
             }
             return lhs
         }
@@ -700,10 +711,11 @@ enum ScratchpadExpressionEvaluator {
                 let isLeft = current == .shl
                 advance()
                 guard let rhs = parseAdditive(),
-                    let lv = lhs.numericValue, let rv = rhs.numericValue
+                    let lv = lhs.numericValue, let rv = rhs.numericValue,
+                    let li = ScratchpadIntConversion.exactInt64(lv),
+                    let rawShift = ScratchpadIntConversion.exactInt(rv)
                 else { return nil }
-                let li = Int64(lv.rounded())
-                let shift = min(max(Int(rv.rounded()), 0), 62)
+                let shift = min(max(rawShift, 0), 62)
                 lhs = .scalar(Double(isLeft ? (li << shift) : (li >> shift)))
             }
             return lhs
@@ -831,8 +843,10 @@ enum ScratchpadExpressionEvaluator {
             }
             if current == .bitNot {
                 advance()
-                guard let inner = parseUnary(), let v = inner.numericValue else { return nil }
-                return .scalar(Double(~Int64(v.rounded())))
+                guard let inner = parseUnary(), let v = inner.numericValue,
+                    let iv = ScratchpadIntConversion.exactInt64(v)
+                else { return nil }
+                return .scalar(Double(~iv))
             }
             return parsePower()
         }

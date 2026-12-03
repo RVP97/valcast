@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import Foundation
 import OSLog
 
@@ -24,6 +25,11 @@ struct FolderRunReport: Sendable {
 struct FileStabilityMark: Sendable {
     var sizeBytes: Int64
     var modified: Date
+}
+
+struct TrashCleanupResult: Sendable {
+    var removedCount: Int
+    var needsFullDiskAccess: Bool
 }
 
 /// Executes folder hygiene, custom rules, dry-run previews, Trash cleanup, and Undo off-main.
@@ -183,6 +189,7 @@ nonisolated enum FolderRulesRunner {
 
     // MARK: - Execution
 
+    @concurrent
     static func runFolder(
         _ folder: WatchedFolder,
         allowPermanentDelete: Bool,
@@ -190,6 +197,12 @@ nonisolated enum FolderRulesRunner {
         enforceStability: Bool,
         now: Date = .now
     ) async -> (report: FolderRunReport, updatedStability: [String: FileStabilityMark]) {
+        guard !Task.isCancelled else {
+            return (
+                FolderRunReport(entries: [], notifications: [], filesTouched: 0, errors: 0),
+                stability
+            )
+        }
         let homePath = FileManager.default.homeDirectoryForCurrentUser.path
         guard FolderSafetyPolicy.isSafeWatchedFolder(path: folder.path, homePath: homePath) else {
             return (
@@ -210,11 +223,12 @@ nonisolated enum FolderRulesRunner {
         let entries = FileContentInspector.scanEntries(in: rootURL, maxDepth: folder.includeSubfoldersDepth)
         var consumedPaths = Set<String>()
 
-        // 1. Smart Hygiene: .DS_Store cleanup
+        // 1. Smart Hygiene: .DS_Store cleanup (regular files only, never directories or symlinks)
         if folder.hygiene.removeDSStore {
-            for file in entries where file.fullName == ".DS_Store" {
+            for file in entries where !file.isDirectory && file.fullName == ".DS_Store" {
+                if Task.isCancelled { break }
                 do {
-                    try FileManager.default.removeItem(at: file.url)
+                    try removeRegularFileOnly(at: file.url)
                     consumedPaths.insert(file.url.path)
                     activityEntries.append(
                         FolderRuleActivityEntry(
@@ -229,36 +243,52 @@ nonisolated enum FolderRulesRunner {
         }
 
         // 2. Smart Hygiene: stale partial downloads
-        for stale in FolderHygienePlanner.stalePartialDownloads(files: entries, config: folder.hygiene, now: now) {
-            if let entry = trashFile(
-                at: stale.url, folderID: folder.id, folderName: folder.name,
-                ruleName: String(localized: "Smart Hygiene"),
-                summary: String(localized: "Trashed stale partial download"), now: now)
-            {
-                activityEntries.append(entry)
-                if entry.errorMessage == nil { consumedPaths.insert(stale.url.path) } else { errors += 1 }
+        if !Task.isCancelled {
+            for stale in FolderHygienePlanner.stalePartialDownloads(files: entries, config: folder.hygiene, now: now) {
+                if Task.isCancelled { break }
+                if let entry = trashFile(
+                    at: stale.url, folderID: folder.id, folderName: folder.name,
+                    ruleName: String(localized: "Smart Hygiene"),
+                    summary: String(localized: "Trashed stale partial download"), now: now)
+                {
+                    activityEntries.append(entry)
+                    if entry.errorMessage == nil { consumedPaths.insert(stale.url.path) } else { errors += 1 }
+                }
             }
         }
 
         // 3. Smart Hygiene: installers (.dmg/.pkg)
-        for installer in FolderHygienePlanner.installersToTrash(files: entries, config: folder.hygiene, now: now) {
-            guard !consumedPaths.contains(installer.url.path) else { continue }
-            guard !enforceStability || checkStable(installer, stability: &nextStability, now: now) else { continue }
-            if let entry = trashFile(
-                at: installer.url, folderID: folder.id, folderName: folder.name,
-                ruleName: String(localized: "Smart Hygiene"),
-                summary: String(localized: "Trashed installer"), now: now)
-            {
-                activityEntries.append(entry)
-                if entry.errorMessage == nil { consumedPaths.insert(installer.url.path) } else { errors += 1 }
+        if !Task.isCancelled {
+            for installer in FolderHygienePlanner.installersToTrash(files: entries, config: folder.hygiene, now: now) {
+                if Task.isCancelled { break }
+                guard !consumedPaths.contains(installer.url.path) else { continue }
+                guard !enforceStability || checkStable(installer, stability: &nextStability, now: now) else { continue }
+                if let entry = trashFile(
+                    at: installer.url, folderID: folder.id, folderName: folder.name,
+                    ruleName: String(localized: "Smart Hygiene"),
+                    summary: String(localized: "Trashed installer"), now: now)
+                {
+                    activityEntries.append(entry)
+                    if entry.errorMessage == nil { consumedPaths.insert(installer.url.path) } else { errors += 1 }
+                }
             }
         }
 
-        // 4. Smart Hygiene: auto-deduplicate
-        if folder.hygiene.deduplicateFiles {
+        // 4. Smart Hygiene: auto-deduplicate (re-verifies keeper hash before trashing each copy)
+        if !Task.isCancelled, folder.hygiene.deduplicateFiles {
             let groups = scanDuplicates(in: rootURL, strategy: folder.hygiene.deduplicateStrategy)
             for group in groups {
+                if Task.isCancelled { break }
+                guard isRegularFile(at: group.keeper.url),
+                    FileContentInspector.sha256Hex(of: group.keeper.url) == group.hash
+                else { continue }
+                let keeperStandardPath = group.keeper.url.standardizedFileURL.path
                 for dup in group.duplicates where !consumedPaths.contains(dup.url.path) {
+                    if Task.isCancelled { break }
+                    guard dup.url.standardizedFileURL.path != keeperStandardPath,
+                        isRegularFile(at: dup.url),
+                        FileContentInspector.sha256Hex(of: dup.url) == group.hash
+                    else { continue }
                     if let entry = trashFile(
                         at: dup.url, folderID: folder.id, folderName: folder.name,
                         ruleName: String(localized: "Smart Hygiene"),
@@ -274,7 +304,7 @@ nonisolated enum FolderRulesRunner {
 
         // 5. Custom Rules
         let enabledRules = folder.rules.filter(\.isEnabled)
-        if !enabledRules.isEmpty {
+        if !Task.isCancelled, !enabledRules.isEmpty {
             let freshEntries = FileContentInspector.scanEntries(
                 in: rootURL, maxDepth: folder.includeSubfoldersDepth)
             let needsDupes = enabledRules.contains { FolderRuleEngine.needsDuplicateCheck($0.conditionGroup) }
@@ -287,7 +317,7 @@ nonisolated enum FolderRulesRunner {
                 if file.fullName == ".DS_Store" || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName) {
                     continue
                 }
-                if enforceStability, !file.isDirectory, !checkStable(file, stability: &nextStability, now: now) {
+                if enforceStability, !checkStable(file, stability: &nextStability, now: now) {
                     continue
                 }
 
@@ -296,12 +326,14 @@ nonisolated enum FolderRulesRunner {
                 var fileGone = false
 
                 for rule in enabledRules {
+                    if Task.isCancelled { break }
                     guard !fileGone else { break }
                     let match = FolderRuleEngine.evaluate(
                         group: rule.conditionGroup, file: currentFile, context: context)
                     guard match.matched else { continue }
 
                     for action in rule.actions {
+                        if Task.isCancelled { break }
                         guard !fileGone else { break }
                         let outcome = await executeAction(
                             action, on: currentFile, rootURL: rootURL, folder: folder,
@@ -311,6 +343,10 @@ nonisolated enum FolderRulesRunner {
                         if let entry = outcome.entry {
                             activityEntries.append(entry)
                             if entry.errorMessage != nil { errors += 1 }
+                        }
+                        for extra in outcome.extraEntries {
+                            activityEntries.append(extra)
+                            if extra.errorMessage != nil { errors += 1 }
                         }
                         if let notice = outcome.notification { notifications.append(notice) }
                         if let newURL = outcome.updatedURL, newURL != currentFile.url {
@@ -330,14 +366,16 @@ nonisolated enum FolderRulesRunner {
         }
 
         // 6. Smart Hygiene: bottom-up recursive empty folder pruning (runs AFTER moves/trashes!)
-        if folder.hygiene.pruneEmptyFolders {
+        if !Task.isCancelled, folder.hygiene.pruneEmptyFolders {
             let nodes = FileContentInspector.scanFolderTree(in: rootURL)
             let plan = FolderHygienePlanner.planEmptyFolderPrune(
                 nodes: nodes, keepFolderNames: folder.hygiene.keepFolderNames)
             for dsStore in plan.dsStoreFilesToRemove {
-                try? FileManager.default.removeItem(at: dsStore)
+                if Task.isCancelled { break }
+                try? removeRegularFileOnly(at: dsStore)
             }
             for emptyFolder in plan.foldersToRemove {
+                if Task.isCancelled { break }
                 do {
                     var trashedURL: NSURL?
                     try FileManager.default.trashItem(at: emptyFolder.url, resultingItemURL: &trashedURL)
@@ -368,52 +406,85 @@ nonisolated enum FolderRulesRunner {
         return (report, nextStability)
     }
 
-    /// Trashes explicit duplicate file paths (invoked from one-click De-duplicate UI).
-    static func trashFiles(
-        paths: [String], folderID: UUID?, folderName: String, ruleName: String, now: Date = .now
-    ) -> [FolderRuleActivityEntry] {
+    /// Re-verifies each keeper and duplicate hash before trashing copies from the De-duplicate UI.
+    @concurrent
+    static func trashVerifiedDuplicates(
+        batches: [VerifiedDuplicateBatch], folderID: UUID?, folderName: String,
+        ruleName: String, now: Date = .now
+    ) async -> [FolderRuleActivityEntry] {
         var entries: [FolderRuleActivityEntry] = []
-        for path in paths {
-            let url = URL(filePath: path)
-            guard FileManager.default.fileExists(atPath: url.path) else { continue }
-            if let entry = trashFile(
-                at: url, folderID: folderID, folderName: folderName,
-                ruleName: ruleName, summary: String(localized: "Moved duplicate to Trash"), now: now)
-            {
-                entries.append(entry)
+        for batch in batches {
+            if Task.isCancelled { break }
+            let keeperURL = URL(filePath: batch.keeperPath)
+            guard isRegularFile(at: keeperURL),
+                FileContentInspector.sha256Hex(of: keeperURL) == batch.expectedHash
+            else { continue }
+            let keeperStandardPath = keeperURL.standardizedFileURL.path
+            for dupPath in batch.duplicatePaths {
+                if Task.isCancelled { break }
+                let dupURL = URL(filePath: dupPath)
+                guard dupURL.standardizedFileURL.path != keeperStandardPath,
+                    isRegularFile(at: dupURL),
+                    FileContentInspector.sha256Hex(of: dupURL) == batch.expectedHash
+                else { continue }
+                if let entry = trashFile(
+                    at: dupURL, folderID: folderID, folderName: folderName,
+                    ruleName: ruleName, summary: String(localized: "Moved duplicate to Trash"), now: now)
+                {
+                    entries.append(entry)
+                }
             }
         }
         return entries
     }
 
-    /// Executes Hazel-style Trash management (age + max size cap) only when explicitly enabled.
-    static func runTrashCleanup(config: TrashManagementConfig, now: Date = .now) -> Int {
-        guard config.isEnabled else { return 0 }
+    /// Executes Trash retention only with explicit permanent-delete consent, skipping recent/undoable items.
+    @concurrent
+    static func runTrashCleanup(
+        config: TrashManagementConfig,
+        allowPermanentDelete: Bool,
+        protectedTrashPaths: Set<String> = [],
+        now: Date = .now
+    ) async -> TrashCleanupResult {
+        guard config.isEnabled, allowPermanentDelete, !Task.isCancelled else {
+            return TrashCleanupResult(removedCount: 0, needsFullDiskAccess: false)
+        }
         let trashURL = FileManager.default.homeDirectoryForCurrentUser.appending(
             path: ".Trash", directoryHint: .isDirectory)
-        guard let urls = try? FileManager.default.contentsOfDirectory(
-            at: trashURL,
-            includingPropertiesForKeys: [
-                .addedToDirectoryDateKey, .contentModificationDateKey,
-                .totalFileAllocatedSizeKey, .fileSizeKey
-            ],
-            options: [])
-        else { return 0 }
+        let urls: [URL]
+        do {
+            urls = try FileManager.default.contentsOfDirectory(
+                at: trashURL,
+                includingPropertiesForKeys: [
+                    .addedToDirectoryDateKey,
+                    .totalFileAllocatedSizeKey, .fileSizeKey
+                ],
+                options: [])
+        } catch {
+            let nsError = error as NSError
+            let denied =
+                (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoPermissionError)
+                || (nsError.domain == NSPOSIXErrorDomain && (nsError.code == EPERM || nsError.code == EACCES))
+            return TrashCleanupResult(removedCount: 0, needsFullDiskAccess: denied)
+        }
 
         let items: [TrashItem] = urls.compactMap { url in
             guard url.lastPathComponent != ".DS_Store" else { return nil }
             let values = try? url.resourceValues(forKeys: [
-                .addedToDirectoryDateKey, .contentModificationDateKey,
+                .addedToDirectoryDateKey,
                 .totalFileAllocatedSizeKey, .fileSizeKey
             ])
-            let date = values?.addedToDirectoryDate ?? values?.contentModificationDate ?? now
+            // Skip items lacking an added-to-Trash date rather than mistaking an old mtime as old Trash.
+            guard let dateTrashed = values?.addedToDirectoryDate else { return nil }
             let size = Int64(values?.totalFileAllocatedSize ?? values?.fileSize ?? 0)
-            return TrashItem(url: url, name: url.lastPathComponent, sizeBytes: size, dateTrashed: date)
+            return TrashItem(url: url, name: url.lastPathComponent, sizeBytes: size, dateTrashed: dateTrashed)
         }
 
-        let plan = FolderHygienePlanner.planTrashCleanup(items: items, config: config, now: now)
+        let plan = FolderHygienePlanner.planTrashCleanup(
+            items: items, config: config, now: now, protectedPaths: protectedTrashPaths)
         var removed = 0
         for item in plan.itemsToDelete {
+            if Task.isCancelled { break }
             do {
                 try FileManager.default.removeItem(at: item.url)
                 removed += 1
@@ -421,7 +492,7 @@ nonisolated enum FolderRulesRunner {
                 Self.logger.error("Trash cleanup failed for \(item.name): \(error.localizedDescription)")
             }
         }
-        return removed
+        return TrashCleanupResult(removedCount: removed, needsFullDiskAccess: false)
     }
 
     /// Reverses a recorded move, rename, trash, or tag mutation.
@@ -481,6 +552,7 @@ nonisolated enum FolderRulesRunner {
 
     private struct ActionOutcome {
         var entry: FolderRuleActivityEntry?
+        var extraEntries: [FolderRuleActivityEntry] = []
         var updatedURL: URL?
         var fileRemoved = false
         var notification: String?
@@ -729,13 +801,24 @@ nonisolated enum FolderRulesRunner {
                     summary: String(localized: "Trashed identical duplicate at destination"), now: now)
                 return ActionOutcome(entry: entry, fileRemoved: entry?.errorMessage == nil)
             case .replace(let destination):
+                var replacedTrashURL: NSURL?
                 if fm.fileExists(atPath: destination.path) {
-                    try fm.trashItem(at: destination, resultingItemURL: nil)
+                    try fm.trashItem(at: destination, resultingItemURL: &replacedTrashURL)
                 }
                 if copy {
                     try fm.copyItem(at: file.url, to: destination)
                 } else {
                     try fm.moveItem(at: file.url, to: destination)
+                }
+                var extras: [FolderRuleActivityEntry] = []
+                if let trashed = replacedTrashURL as URL? {
+                    extras.append(
+                        FolderRuleActivityEntry(
+                            timestamp: now, folderID: folder.id, folderName: folder.name,
+                            ruleName: ruleName, fileName: destination.lastPathComponent,
+                            actionSummary: String(localized: "Trashed replaced destination"),
+                            sourcePath: destination.path, destinationPath: trashed.path,
+                            undoKind: .restoreFromTrash))
                 }
                 return ActionOutcome(
                     entry: FolderRuleActivityEntry(
@@ -744,6 +827,7 @@ nonisolated enum FolderRulesRunner {
                         actionSummary: summaryPrefix,
                         sourcePath: file.url.path, destinationPath: destination.path,
                         undoKind: copy ? .none : .moveBack),
+                    extraEntries: extras,
                     updatedURL: copy ? file.url : destination)
             case .write(let destination):
                 if copy {
@@ -864,6 +948,9 @@ nonisolated enum FolderRulesRunner {
         let process = Process()
         process.executableURL = URL(filePath: "/bin/zsh")
         process.arguments = ["-c", script, "--", file.url.path]
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
         var env = ProcessInfo.processInfo.environment
         env["TINYCAST_FILE_PATH"] = file.url.path
         env["TINYCAST_FILE_NAME"] = file.fullName
@@ -871,7 +958,16 @@ nonisolated enum FolderRulesRunner {
         process.environment = env
         do {
             let exit = try process.runObservingExit()
-            exit.wait()
+            guard exit.wait(timeout: .now() + .seconds(60)) else {
+                process.terminate()
+                _ = exit.wait(timeout: .now() + .seconds(2))
+                throw NSError(
+                    domain: "FolderRules", code: Int(ETIMEDOUT),
+                    userInfo: [
+                        NSLocalizedDescriptionKey: String(
+                            localized: "Shell script timed out after 60 seconds.")
+                    ])
+            }
             guard process.terminationStatus == 0 else {
                 throw NSError(
                     domain: "FolderRules", code: Int(process.terminationStatus),
@@ -888,6 +984,23 @@ nonisolated enum FolderRulesRunner {
                     sourcePath: file.url.path, undoKind: .none))
         } catch {
             return failedOutcome(file: file, folder: folder, ruleName: ruleName, error: error, now: now)
+        }
+    }
+
+    private static func isRegularFile(at url: URL) -> Bool {
+        var st = stat()
+        guard lstat(url.path, &st) == 0 else { return false }
+        return (st.st_mode & S_IFMT) == S_IFREG
+    }
+
+    private static func removeRegularFileOnly(at url: URL) throws {
+        guard isRegularFile(at: url) else {
+            throw NSError(
+                domain: NSPOSIXErrorDomain, code: Int(EISDIR),
+                userInfo: [NSLocalizedDescriptionKey: "Refusing to remove non-regular file"])
+        }
+        guard unlink(url.path) == 0 else {
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
         }
     }
 
@@ -929,12 +1042,23 @@ nonisolated enum FolderRulesRunner {
     ) -> Bool {
         let key = file.url.path
         let previous = stability[key]
-        stability[key] = FileStabilityMark(sizeBytes: file.sizeBytes, modified: file.dateModified)
+        let measuredSize: Int64
+        let measuredModified: Date
+        if file.isDirectory {
+            let sig = FileContentInspector.directoryStabilitySignature(
+                of: file.url, fallbackModified: file.dateModified)
+            measuredSize = sig.sizeBytes
+            measuredModified = sig.modified
+        } else {
+            measuredSize = file.sizeBytes
+            measuredModified = file.dateModified
+        }
+        stability[key] = FileStabilityMark(sizeBytes: measuredSize, modified: measuredModified)
         return DownloadStabilityPolicy.isFileStable(
             previousSize: previous?.sizeBytes,
             previousModified: previous?.modified,
-            currentSize: file.sizeBytes,
-            currentModified: file.dateModified,
+            currentSize: measuredSize,
+            currentModified: measuredModified,
             now: now)
     }
 

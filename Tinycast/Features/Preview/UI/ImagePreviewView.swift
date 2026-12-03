@@ -23,7 +23,10 @@ struct ImagePreviewView: View {
             ZStack {
                 backdropSurface
                 if isSVG, let svgSource {
-                    OfflineSVGSurface(svgSource: svgSource, scale: zoomMode == .fit ? 1.0 : scale)
+                    OfflineSVGSurface(
+                        svgSource: svgSource,
+                        scale: zoomMode == .fit ? 1.0 : scale,
+                        backdrop: backdrop)
                         .padding(Theme.Spacing.xl)
                 } else if metadata.frameCount > 1 {
                     AnimatedImageSurface(url: url)
@@ -223,23 +226,37 @@ private struct AnimatedImageSurface: NSViewRepresentable {
 private struct OfflineSVGSurface: NSViewRepresentable {
     let svgSource: String
     let scale: CGFloat
+    let backdrop: FilePreviewBackdropStyle
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.defaultWebpagePreferences.allowsContentJavaScript = false
         let view = WKWebView(frame: .zero, configuration: config)
-        view.setValue(false, forKey: "drawsBackground")
         view.navigationDelegate = context.coordinator
         return view
     }
 
     func updateNSView(_ view: WKWebView, context: Context) {
-        guard context.coordinator.lastSource != svgSource || context.coordinator.lastScale != scale else {
+        guard context.coordinator.lastSource != svgSource
+            || context.coordinator.lastScale != scale
+            || context.coordinator.lastBackdrop != backdrop
+        else {
             return
         }
         context.coordinator.lastSource = svgSource
         context.coordinator.lastScale = scale
+        context.coordinator.lastBackdrop = backdrop
+        let cssBackground: String
+        switch backdrop {
+        case .dark:
+            cssBackground = "#1a1a1a"
+        case .light:
+            cssBackground = "#f5f5f5"
+        case .checkerboard:
+            cssBackground =
+                "repeating-conic-gradient(#2c2c2e 0% 25%, #1e1e20 0% 50%) 50% / 20px 20px"
+        }
         let html = """
             <!doctype html>
             <html>
@@ -248,7 +265,7 @@ private struct OfflineSVGSurface: NSViewRepresentable {
             <style>
               html, body {
                 margin: 0; padding: 0; width: 100%; height: 100%;
-                background: transparent; display: flex; align-items: center; justify-content: center;
+                background: \(cssBackground); display: flex; align-items: center; justify-content: center;
                 overflow: auto;
               }
               svg {
@@ -275,6 +292,7 @@ private struct OfflineSVGSurface: NSViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate {
         var lastSource: String?
         var lastScale: CGFloat = 1.0
+        var lastBackdrop: FilePreviewBackdropStyle?
 
         func webView(
             _ webView: WKWebView,

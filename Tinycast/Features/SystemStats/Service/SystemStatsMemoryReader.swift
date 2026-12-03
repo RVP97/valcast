@@ -6,6 +6,7 @@ enum SystemStatsMemoryReader {
         let totalBytes = ProcessInfo.processInfo.physicalMemory
         var pageSize: vm_size_t = 0
         let host = mach_host_self()
+        defer { mach_port_deallocate(mach_task_self_, host) }
         if host_page_size(host, &pageSize) != KERN_SUCCESS || pageSize == 0 {
             pageSize = 16_384
         }

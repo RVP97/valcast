@@ -26,6 +26,7 @@ final class KeepAwakeCoordinator {
     @ObservationIgnored private var countdownTask: Task<Void, Never>?
     @ObservationIgnored private var closedLidTask: Task<Void, Never>?
     @ObservationIgnored private var closedLidOperationID: UInt64 = 0
+    @ObservationIgnored private var desiredClosedLid = false
     @ObservationIgnored private var suppressedTriggerIDs: Set<UUID> = []
     @ObservationIgnored private var lastPowerSource: KeepAwakePowerSource?
     @ObservationIgnored private var hasStarted = false
@@ -87,12 +88,15 @@ final class KeepAwakeCoordinator {
     }
 
     func stopForTermination() async {
-        let shouldRestoreClosedLid = isClosedLidActive || closedLid.isOwnedByUs
+        let shouldRestoreClosedLid =
+            isClosedLidActive || closedLid.isOwnedByUs || closedLid.hasPendingChange || desiredClosedLid
+        desiredClosedLid = false
+        closedLidOperationID &+= 1
         teardownTimersAndMonitors()
         session.stop()
         activeSource = nil
         if shouldRestoreClosedLid {
-            _ = await closedLid.setSleepDisabled(false)
+            _ = await closedLid.setSleepDisabled(false, allowAdminPrompt: false)
             isClosedLidActive = false
         }
         menuBar?.remove()
@@ -389,7 +393,7 @@ final class KeepAwakeCoordinator {
         downloadMonitor.stop()
         session.stop()
         activeSource = nil
-        if isClosedLidActive || closedLid.isOwnedByUs {
+        if isClosedLidActive || closedLid.isOwnedByUs || closedLid.hasPendingChange || desiredClosedLid {
             setClosedLid(false, announceHUD: false)
         }
         applyMenuBarItem()
@@ -400,6 +404,7 @@ final class KeepAwakeCoordinator {
     }
 
     private func setClosedLid(_ enabled: Bool, announceHUD: Bool) {
+        desiredClosedLid = enabled
         closedLidTask?.cancel()
         closedLidOperationID &+= 1
         let opID = closedLidOperationID
@@ -409,6 +414,7 @@ final class KeepAwakeCoordinator {
                 let power = KeepAwakePowerMonitor.currentPowerSource()
                 if KeepAwakePolicy.shouldEndClosedLid(powerSource: power, policy: self.batteryPolicy)
                 {
+                    self.desiredClosedLid = false
                     self.core.showMessage(
                         String(localized: "Battery Too Low for Closed-Lid Mode"), tone: .danger)
                     return
@@ -427,13 +433,21 @@ final class KeepAwakeCoordinator {
                         confirmRole: .standard,
                         dismissTitle: String(localized: "Cancel"))
                     guard !Task.isCancelled, self.closedLidOperationID == opID else { return }
-                    guard proceed else { return }
+                    guard proceed else {
+                        self.desiredClosedLid = false
+                        return
+                    }
                     self.closedLid.hasShownBatteryHeatWarning = true
                 }
             }
 
             let outcome = await self.closedLid.setSleepDisabled(enabled)
-            guard !Task.isCancelled, self.closedLidOperationID == opID else { return }
+            guard !Task.isCancelled, self.closedLidOperationID == opID else {
+                if enabled, !self.desiredClosedLid, self.closedLid.isOwnedByUs {
+                    _ = await self.closedLid.setSleepDisabled(false)
+                }
+                return
+            }
             let live = await self.closedLid.readSystemSleepDisabled()
             guard !Task.isCancelled, self.closedLidOperationID == opID else { return }
 
@@ -450,9 +464,11 @@ final class KeepAwakeCoordinator {
                     }
                 }
             case .cancelled:
+                self.desiredClosedLid = live ?? self.isClosedLidActive
                 self.isClosedLidActive = live ?? self.isClosedLidActive
                 self.updateMenuBarDisplay()
             case .failed:
+                self.desiredClosedLid = live ?? self.isClosedLidActive
                 self.isClosedLidActive = live ?? self.isClosedLidActive
                 self.updateMenuBarDisplay()
                 if announceHUD {
@@ -520,7 +536,7 @@ final class KeepAwakeCoordinator {
     private func didExpire() {
         activeSource = nil
         downloadMonitor.stop()
-        if isClosedLidActive || closedLid.isOwnedByUs {
+        if isClosedLidActive || closedLid.isOwnedByUs || closedLid.hasPendingChange || desiredClosedLid {
             setClosedLid(false, announceHUD: false)
         }
         applyMenuBarItem()
@@ -672,7 +688,8 @@ final class KeepAwakeCoordinator {
     }
 
     private func teardownEverything() {
-        let shouldRestoreClosedLid = isClosedLidActive || closedLid.isOwnedByUs
+        let shouldRestoreClosedLid =
+            isClosedLidActive || closedLid.isOwnedByUs || closedLid.hasPendingChange || desiredClosedLid
         teardownTimersAndMonitors()
         session.stop()
         activeSource = nil

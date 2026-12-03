@@ -267,6 +267,9 @@ final class WindowGesturesTap {
                 state.captureMode = .idle
                 state.suppressMomentum = false
                 state.recognizer.reset()
+                if let port = state.installation?.port {
+                    CGEvent.tapEnable(tap: port, enable: false)
+                }
                 guard let runLoop = state.installation?.runLoop else { return }
                 CFRunLoopPerformBlock(runLoop, CFRunLoopMode.defaultMode.rawValue) {
                     CFRunLoopStop(CFRunLoopGetCurrent())
@@ -303,7 +306,7 @@ final class WindowGesturesTap {
 
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
                 let wasCaptured = state.withLock { state -> Bool in
-                    if let port = state.installation?.port {
+                    if state.isRunning, let port = state.installation?.port {
                         CGEvent.tapEnable(tap: port, enable: true)
                     }
                     let hadCapture = state.captureMode == .captured
@@ -329,7 +332,7 @@ final class WindowGesturesTap {
 
             if rawMomentum != CGMomentumScrollPhase.none.rawValue {
                 let shouldConsume = state.withLock { state -> Bool in
-                    guard state.suppressMomentum else { return false }
+                    guard state.isRunning, state.suppressMomentum else { return false }
                     if rawMomentum == CGMomentumScrollPhase.end.rawValue {
                         state.suppressMomentum = false
                     }
@@ -379,9 +382,14 @@ final class WindowGesturesTap {
         ) -> Unmanaged<CGEvent>? {
             let cursor = event.location
             let modifierFlags = event.flags.rawValue
-            let (config, screens, bundleIDsByPID, ownBundleID) = state.withLock { state in
+            let params = state.withLock {
+                state -> (WindowGestureConfig, [WindowPlacementEngine.Screen], [Int32: String], String?)? in
+                guard state.isRunning else { return nil }
                 state.suppressMomentum = false
                 return (state.config, state.screens, state.bundleIDsByPID, state.ownBundleID)
+            }
+            guard let (config, screens, bundleIDsByPID, ownBundleID) = params else {
+                return unchanged
             }
 
             let snapshot = WindowGesturesTap.queryWindowList(bundleIDsByPID: bundleIDsByPID)
@@ -406,7 +414,12 @@ final class WindowGesturesTap {
             let naturalScrolling = Self.readNaturalScrolling()
             let (dx, dy) = Self.fingerDeltas(from: event, naturalScrolling: naturalScrolling)
 
-            let initialUpdate = state.withLock { state -> WindowGestureSwipeUpdate in
+            let initialUpdate = state.withLock { state -> WindowGestureSwipeUpdate? in
+                guard state.isRunning else {
+                    state.captureMode = .idle
+                    state.recognizer.reset()
+                    return nil
+                }
                 state.captureMode = .captured
                 state.isNaturalScrolling = naturalScrolling
                 state.recognizer.begin()
@@ -417,6 +430,7 @@ final class WindowGesturesTap {
                     diagonalsEnabled: state.config.diagonalsEnabled
                 )
             }
+            guard let initialUpdate else { return unchanged }
 
             emit(.swipeBegan(zone: zone, cursor: cursor, modifierFlags: modifierFlags))
             if initialUpdate != .idle {
@@ -431,7 +445,7 @@ final class WindowGesturesTap {
         ) -> Unmanaged<CGEvent>? {
             let modifierFlags = event.flags.rawValue
             let result = state.withLock { state -> (captured: Bool, update: WindowGestureSwipeUpdate) in
-                guard state.captureMode == .captured else { return (false, .idle) }
+                guard state.isRunning, state.captureMode == .captured else { return (false, .idle) }
                 let (dx, dy) = Self.fingerDeltas(from: event, naturalScrolling: state.isNaturalScrolling)
                 let update = state.recognizer.update(
                     fingerDeltaX: dx,
@@ -453,7 +467,7 @@ final class WindowGesturesTap {
         ) -> Unmanaged<CGEvent>? {
             let modifierFlags = event.flags.rawValue
             let result = state.withLock { state -> (captured: Bool, update: WindowGestureSwipeUpdate) in
-                guard state.captureMode == .captured else {
+                guard state.isRunning, state.captureMode == .captured else {
                     state.captureMode = .idle
                     return (false, .idle)
                 }

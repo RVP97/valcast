@@ -20,6 +20,7 @@ final class AudioCoordinator {
     @ObservationIgnored private var menuBarController: AudioMenuBarController?
     @ObservationIgnored private var micBadgeController: MicMutedBadgeController?
     @ObservationIgnored private var muteMachine = AudioMuteStateMachine()
+    @ObservationIgnored private var activePushSession: (device: AudioDevice, mode: AudioMicMuteMode)?
     @ObservationIgnored private var isApplyingPriorityDecision = false
 
     init(
@@ -51,6 +52,7 @@ final class AudioCoordinator {
     func applyEnabled() {
         appIndex.setCommandsVisible(Set(SettingsTab.audio.ownedCommands), settings.audioEnabled)
         guard settings.audioEnabled else {
+            restoreMicStateBeforeTeardown()
             tearDown()
             return
         }
@@ -63,6 +65,9 @@ final class AudioCoordinator {
 
     func applySettings() {
         guard settings.audioEnabled else { return }
+        if let active = activePushSession, active.mode != settings.audioMicMuteMode {
+            releaseActivePushSession(showHUD: false)
+        }
         let style = settings.audioMenuBarStyle
         if style == .off {
             menuBarController?.removeAll()
@@ -77,12 +82,19 @@ final class AudioCoordinator {
 
     func prepareForTermination() {
         guard settings.audioEnabled else { return }
+        restoreMicStateBeforeTeardown()
+        tearDown()
+    }
+
+    private func restoreMicStateBeforeTeardown() {
+        if activePushSession != nil {
+            releaseActivePushSession(showHUD: false)
+        }
         if let restore = muteMachine.planQuitRestore(
             for: snapshot.defaultInput, unmuteOnQuit: settings.audioUnmuteMicOnQuit)
         {
             executeMuteAction(restore, device: snapshot.defaultInput)
         }
-        tearDown()
     }
 
     private func tearDown() {
@@ -91,6 +103,7 @@ final class AudioCoordinator {
         menuBarController = nil
         micBadgeController?.hide(immediate: true)
         micBadgeController = nil
+        activePushSession = nil
         muteMachine.reset()
         snapshot = .empty
         isMicMuted = false
@@ -262,18 +275,28 @@ final class AudioCoordinator {
             core.showMessage(String(localized: "No audio input device available"), tone: .neutral)
             return
         }
-        guard let action = muteMachine.planPushPress(for: target, mode: settings.audioMicMuteMode) else {
+        let mode = settings.audioMicMuteMode
+        guard let action = muteMachine.planPushPress(for: target, mode: mode) else {
             return
         }
-        applyMuteAction(action, device: target, showHUD: true)
+        if applyMuteAction(action, device: target, showHUD: true), mode != .toggle {
+            activePushSession = (device: target, mode: mode)
+        }
     }
 
     func handleMicHotKeyReleased() {
-        guard settings.audioEnabled, settings.audioMicMuteMode != .toggle else { return }
-        guard let target = snapshot.defaultInput else { return }
-        guard let action = muteMachine.planPushRelease(for: target, mode: settings.audioMicMuteMode)
-        else { return }
-        applyMuteAction(action, device: target, showHUD: true)
+        guard activePushSession != nil else { return }
+        releaseActivePushSession(showHUD: settings.audioEnabled)
+    }
+
+    private func releaseActivePushSession(showHUD: Bool) {
+        guard let session = activePushSession else { return }
+        activePushSession = nil
+        let target = snapshot.inputDevices.first(where: { $0.id == session.device.id }) ?? session.device
+        guard let action = muteMachine.planPushRelease(for: target, mode: session.mode) else {
+            return
+        }
+        _ = applyMuteAction(action, device: target, showHUD: showHUD)
     }
 
     // MARK: - User lists & quick toggles
@@ -317,23 +340,24 @@ final class AudioCoordinator {
 
     // MARK: - Private helpers
 
+    @discardableResult
     private func applyMuteAction(
         _ action: AudioMuteStateMachine.Action, device: AudioDevice, showHUD: Bool
-    ) {
+    ) -> Bool {
         guard action != .unsupported else {
             core.showMessage(
                 String(localized: "\(device.name) does not support mute control"), tone: .neutral)
-            return
+            return false
         }
         guard executeMuteAction(action, device: device) else {
             core.showMessage(String(localized: "Could not change microphone mute"), tone: .danger)
-            return
+            return false
         }
         let muted: Bool
         switch action {
         case .setHardwareMute(_, let targetMuted): muted = targetMuted
         case .setFallbackGain(_, _, let targetMuted): muted = targetMuted
-        case .unsupported: return
+        case .unsupported: return false
         }
         if device.id == snapshot.defaultInputUID {
             isMicMuted = muted
@@ -349,6 +373,7 @@ final class AudioCoordinator {
                 tone: muted ? .danger : .success)
         }
         monitor.refreshNow()
+        return true
     }
 
     @discardableResult

@@ -384,6 +384,16 @@ struct KeepAwakeSettingsView: View {
     private func unregisterDaemon() {
         daemonMessage = nil
         Task {
+            let liveDisabled = await closedLidService.readSystemSleepDisabled() == true
+            let needsRestore = closedLidService.isOwnedByUs || liveDisabled
+            if needsRestore {
+                let restored = await closedLidService.setSleepDisabled(false)
+                guard restored == .succeeded else {
+                    daemonStatus = closedLidService.daemonStatus
+                    daemonMessage = String(localized: "Restore system sleep before removing the helper.")
+                    return
+                }
+            }
             do {
                 try await closedLidService.unregisterDaemon()
                 daemonStatus = closedLidService.daemonStatus

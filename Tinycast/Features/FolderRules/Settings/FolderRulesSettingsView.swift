@@ -68,8 +68,8 @@ struct FolderRulesSettingsView: View {
         .sheet(item: $previewTarget) { mode in
             FolderPreviewSheet(
                 mode: mode,
-                onTrashDuplicates: { folderID, path, filePaths in
-                    trashDuplicates(folderID: folderID, folderPath: path, filePaths: filePaths)
+                onTrashDuplicates: { folderID, path, batches in
+                    trashDuplicates(folderID: folderID, folderPath: path, batches: batches)
                 },
                 onRunFolder: { folderID in
                     runFolder(id: folderID)
@@ -416,6 +416,31 @@ struct FolderRulesSettingsView: View {
                         Text("\(Int(maxGB.rounded())) GB")
                     }
                 }
+                if !store.library.allowPermanentDelete {
+                    Label(
+                        "Enable \"Allow permanent delete actions\" below to activate automatic Trash cleanup.",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+                if !trashIsReadable {
+                    HStack {
+                        Label(
+                            "Full Disk Access is required to inspect macOS Trash.",
+                            systemImage: "lock.shield"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Open Privacy Settings") {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                        .controlSize(.small)
+                    }
+                }
             }
 
             Toggle(
@@ -629,9 +654,15 @@ struct FolderRulesSettingsView: View {
         mainApp.send(.clearFolderRuleActivity)
     }
 
-    private func trashDuplicates(folderID: UUID?, folderPath: String, filePaths: [String]) {
+    private var trashIsReadable: Bool {
+        let trashURL = FileManager.default.homeDirectoryForCurrentUser.appending(
+            path: ".Trash", directoryHint: .isDirectory)
+        return (try? FileManager.default.contentsOfDirectory(atPath: trashURL.path)) != nil
+    }
+
+    private func trashDuplicates(folderID: UUID?, folderPath: String, batches: [VerifiedDuplicateBatch]) {
         mainApp.send(
-            .trashFolderDuplicates(folderID: folderID, folderPath: folderPath, filePaths: filePaths))
+            .trashFolderDuplicates(folderID: folderID, folderPath: folderPath, batches: batches))
     }
 }
 

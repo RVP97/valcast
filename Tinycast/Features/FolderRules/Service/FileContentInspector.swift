@@ -227,11 +227,12 @@ nonisolated enum FileContentInspector {
 
             var directFiles: [String] = []
             var directSubfolders: [String] = []
-            if let subchildren = try? FileManager.default.contentsOfDirectory(
-                at: child,
-                includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey],
-                options: [])
-            {
+            var isUnreadable = false
+            do {
+                let subchildren = try FileManager.default.contentsOfDirectory(
+                    at: child,
+                    includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey],
+                    options: [])
                 for sub in subchildren {
                     let subValues = try? sub.resourceValues(
                         forKeys: [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey])
@@ -243,15 +244,43 @@ nonisolated enum FileContentInspector {
                         directFiles.append(sub.lastPathComponent)
                     }
                 }
+            } catch {
+                isUnreadable = true
             }
 
             nodes.append(
                 FolderNode(
                     url: child, relativePath: rel, name: child.lastPathComponent,
                     depth: depth, isPackage: false, directFiles: directFiles,
-                    directSubfolderPaths: directSubfolders))
-            collectFolders(in: child, rootURL: rootURL, depth: depth + 1, into: &nodes)
+                    directSubfolderPaths: directSubfolders, isUnreadable: isUnreadable))
+            if !isUnreadable {
+                collectFolders(in: child, rootURL: rootURL, depth: depth + 1, into: &nodes)
+            }
         }
+    }
+
+    /// Computes a bounded aggregate size and newest mtime so mid-copy directories stay deferred.
+    static func directoryStabilitySignature(of directory: URL, fallbackModified: Date) -> (sizeBytes: Int64, modified: Date) {
+        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey, .isDirectoryKey]
+        guard let enumerator = FileManager.default.enumerator(
+            at: directory, includingPropertiesForKeys: keys,
+            options: [.skipsPackageDescendants], errorHandler: nil)
+        else { return (0, fallbackModified) }
+
+        var totalBytes: Int64 = 0
+        var latest = fallbackModified
+        var visited = 0
+        while let item = enumerator.nextObject() as? URL {
+            visited += 1
+            if visited > 2_000 { break }
+            if let values = try? item.resourceValues(forKeys: Set(keys)) {
+                totalBytes &+= Int64(values.fileSize ?? 0)
+                if let modified = values.contentModificationDate, modified > latest {
+                    latest = modified
+                }
+            }
+        }
+        return (totalBytes, latest)
     }
 
     private static func extractPlainText(from url: URL) -> String? {

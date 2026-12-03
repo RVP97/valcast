@@ -421,5 +421,23 @@ struct ScratchpadCalcTests {
         let bigRes = ScratchpadSheetEngine.evaluate(text: bigSheet, config: baseConfig)
         let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000
         check("100-line sheet evaluates fast (\(String(format: "%.2f", elapsedMs)) ms)", elapsedMs < 50 && bigRes.lines.count == 100)
+
+        let overflowInputs = [
+            "1e19 | 1",
+            "~1e20",
+            "1 << 1e19",
+            "2^70 & 1",
+            "1e20 xor 1",
+            "1e20 in hex",
+            "1e20 in binary",
+            "1e20 in octal",
+            "-9223372036854775808 in hex",
+            "today + 1e19 days",
+            "today + 1e19 years",
+        ]
+        for expr in overflowInputs {
+            let res = ScratchpadSheetEngine.evaluate(text: expr, config: baseConfig)
+            check("overflow input does not crash: \(expr)", res.lines.count == 1)
+        }
     }
 }

@@ -118,20 +118,23 @@ enum AudioHardwareService {
             return AudioObjectSetPropertyData(hardwareID, &mainAddress, 0, nil, size, &value) == noErr
         }
 
-        let channels = max(channelCount(device: hardwareID, scope: scope), 2)
-        var succeeded = false
+        let channels = channelCount(device: hardwareID, scope: scope)
+        guard channels > 0 else { return false }
+        var addresses: [AudioObjectPropertyAddress] = []
+        addresses.reserveCapacity(channels)
         for channel in 1...channels {
             var chAddress = AudioObjectPropertyAddress(
                 mSelector: kAudioDevicePropertyMute,
                 mScope: scope,
                 mElement: AudioObjectPropertyElement(channel))
-            if isSettable(objectID: hardwareID, address: &chAddress) {
-                if AudioObjectSetPropertyData(hardwareID, &chAddress, 0, nil, size, &value) == noErr {
-                    succeeded = true
-                }
-            }
+            guard isSettable(objectID: hardwareID, address: &chAddress) else { return false }
+            addresses.append(chAddress)
         }
-        return succeeded
+        for var chAddress in addresses {
+            guard AudioObjectSetPropertyData(hardwareID, &chAddress, 0, nil, size, &value) == noErr
+            else { return false }
+        }
+        return true
     }
 
     @MainActor
@@ -268,15 +271,23 @@ enum AudioHardwareService {
             let value = readUInt32Property(objectID: device, address: &mainAddress) ?? 0
             return (value != 0, isSettable(objectID: device, address: &mainAddress))
         }
-        var ch1Address = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyMute,
-            mScope: scope,
-            mElement: 1)
-        if AudioObjectHasProperty(device, &ch1Address) {
-            let value = readUInt32Property(objectID: device, address: &ch1Address) ?? 0
-            return (value != 0, isSettable(objectID: device, address: &ch1Address))
+        let channels = channelCount(device: device, scope: scope)
+        guard channels > 0 else { return (false, false) }
+        var allMuted = true
+        var allSettable = true
+        for channel in 1...channels {
+            var chAddress = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyMute,
+                mScope: scope,
+                mElement: AudioObjectPropertyElement(channel))
+            guard AudioObjectHasProperty(device, &chAddress) else {
+                return (false, false)
+            }
+            let value = readUInt32Property(objectID: device, address: &chAddress) ?? 0
+            if value == 0 { allMuted = false }
+            if !isSettable(objectID: device, address: &chAddress) { allSettable = false }
         }
-        return (false, false)
+        return (allMuted, allSettable)
     }
 
     private static func isSettable(

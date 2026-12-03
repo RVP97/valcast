@@ -159,16 +159,26 @@ enum DiskBulkScanner {
                     throw ScanError.cannotOpenRoot(path: cleanRoot, errno: batch.openFailedErrno)
                 }
 
-                if batch.permissionDenied {
+                if batch.permissionDenied || batch.openFailedErrno != 0 {
                     parentNode.flags.insert(.isPermissionDenied)
-                    parentNode.deniedCount = 1
+                    parentNode.deniedCount += 1
                     permissionDeniedCount += 1
                     if permissionDeniedPaths.count < deniedPathSampleLimit {
                         permissionDeniedPaths.append(batch.path)
                     }
-                } else {
+                }
+                if !batch.permissionDenied {
                     parentNode.children.reserveCapacity(batch.entries.count)
                     for entry in batch.entries {
+                        if entry.entryError != 0 {
+                            parentNode.deniedCount += 1
+                            permissionDeniedCount += 1
+                            if permissionDeniedPaths.count < deniedPathSampleLimit {
+                                let errPath = entry.name.isEmpty ? batch.path : joinPath(batch.path, entry.name)
+                                permissionDeniedPaths.append(errPath)
+                            }
+                            continue
+                        }
                         if entry.name == "." || entry.name == ".." { continue }
                         let childPath = joinPath(batch.path, entry.name)
                         if scanningRootVolume && rootVolumeSkipPaths.contains(childPath) {
@@ -315,7 +325,9 @@ enum DiskBulkScanner {
                         workID: workID, path: path, entries: entries, permissionDenied: true,
                         openFailedErrno: code)
                 }
-                break
+                return DirectoryBatchResult(
+                    workID: workID, path: path, entries: entries, permissionDenied: false,
+                    openFailedErrno: code)
             }
 
             parseBatch(
@@ -347,6 +359,14 @@ enum DiskBulkScanner {
             let returned = cursor.loadUnaligned(as: attribute_set_t.self)
             cursor = cursor.advanced(by: MemoryLayout<attribute_set_t>.size)
 
+            func readChecked<T>(_ type: T.Type) -> T? {
+                let size = MemoryLayout<T>.size
+                guard cursor.distance(to: entryEnd) >= size else { return nil }
+                let value = cursor.loadUnaligned(as: type)
+                cursor = cursor.advanced(by: size)
+                return value
+            }
+
             var name = ""
             var deviceID: UInt64 = 0
             var objectType: UInt32 = 0
@@ -358,15 +378,19 @@ enum DiskBulkScanner {
             var logicalSize: UInt64 = 0
 
             let common = returned.commonattr
+            // Per getattrlistbulk(2), ATTR_CMN_ERROR always follows ATTR_CMN_RETURNED_ATTRS directly.
+            if (common & attrgroup_t(ATTR_CMN_ERROR)) != 0 {
+                guard let err = readChecked(UInt32.self) else { continue }
+                entryError = err
+            }
             if (common & attrgroup_t(ATTR_CMN_NAME)) != 0 {
                 let refStart = cursor
-                let ref = cursor.loadUnaligned(as: attrreference_t.self)
-                cursor = cursor.advanced(by: MemoryLayout<attrreference_t>.size)
+                guard let ref = readChecked(attrreference_t.self) else { continue }
                 let dataOffset = Int(ref.attr_dataoffset)
                 let dataLength = Int(ref.attr_length)
-                if dataOffset >= 0, dataLength > 0 {
+                if dataOffset >= 0, dataLength > 0, dataOffset <= refStart.distance(to: entryEnd) {
                     let nameStart = refStart.advanced(by: dataOffset)
-                    let available = entryEnd - nameStart
+                    let available = nameStart.distance(to: entryEnd)
                     let clampedLength = min(dataLength, max(0, available))
                     if clampedLength > 0 {
                         let rawBytes = UnsafeRawBufferPointer(start: nameStart, count: clampedLength)
@@ -376,44 +400,37 @@ enum DiskBulkScanner {
                 }
             }
             if (common & attrgroup_t(ATTR_CMN_DEVID)) != 0 {
-                let dev = cursor.loadUnaligned(as: dev_t.self)
+                guard let dev = readChecked(dev_t.self) else { continue }
                 deviceID = UInt64(UInt32(bitPattern: dev))
-                cursor = cursor.advanced(by: MemoryLayout<dev_t>.size)
             }
             if (common & attrgroup_t(ATTR_CMN_OBJTYPE)) != 0 {
-                objectType = cursor.loadUnaligned(as: UInt32.self)
-                cursor = cursor.advanced(by: MemoryLayout<UInt32>.size)
+                guard let kind = readChecked(UInt32.self) else { continue }
+                objectType = kind
             }
             if (common & attrgroup_t(ATTR_CMN_FLAGS)) != 0 {
-                bsdFlags = cursor.loadUnaligned(as: UInt32.self)
-                cursor = cursor.advanced(by: MemoryLayout<UInt32>.size)
+                guard let flags = readChecked(UInt32.self) else { continue }
+                bsdFlags = flags
             }
             if (common & attrgroup_t(ATTR_CMN_FILEID)) != 0 {
-                inode = cursor.loadUnaligned(as: UInt64.self)
-                cursor = cursor.advanced(by: MemoryLayout<UInt64>.size)
-            }
-            if (common & attrgroup_t(ATTR_CMN_ERROR)) != 0 {
-                entryError = cursor.loadUnaligned(as: UInt32.self)
-                cursor = cursor.advanced(by: MemoryLayout<UInt32>.size)
+                guard let fileID = readChecked(UInt64.self) else { continue }
+                inode = fileID
             }
 
             let file = returned.fileattr
             if (file & attrgroup_t(ATTR_FILE_LINKCOUNT)) != 0 {
-                linkCount = cursor.loadUnaligned(as: UInt32.self)
-                cursor = cursor.advanced(by: MemoryLayout<UInt32>.size)
+                guard let links = readChecked(UInt32.self) else { continue }
+                linkCount = links
             }
             if (file & attrgroup_t(ATTR_FILE_ALLOCSIZE)) != 0 {
-                let raw = cursor.loadUnaligned(as: off_t.self)
+                guard let raw = readChecked(off_t.self) else { continue }
                 allocatedSize = raw > 0 ? UInt64(raw) : 0
-                cursor = cursor.advanced(by: MemoryLayout<off_t>.size)
             }
             if (file & attrgroup_t(ATTR_FILE_DATALENGTH)) != 0 {
-                let raw = cursor.loadUnaligned(as: off_t.self)
+                guard let raw = readChecked(off_t.self) else { continue }
                 logicalSize = raw > 0 ? UInt64(raw) : 0
-                cursor = cursor.advanced(by: MemoryLayout<off_t>.size)
             }
 
-            guard !name.isEmpty else { continue }
+            guard entryError != 0 || !name.isEmpty else { continue }
             output.append(
                 ScannedEntry(
                     name: name, deviceID: deviceID, inode: inode, objectType: objectType,

@@ -162,6 +162,8 @@ struct SystemStatsMemoryCard: View {
                 if let snap {
                     Text(verbatim: snap.pressure.title)
                         .font(.caption2.weight(.semibold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .foregroundStyle(pressureColor)
                         .padding(.horizontal, Theme.Spacing.sm)
                         .padding(.vertical, Theme.Spacing.xxs)
