@@ -120,6 +120,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case pauseWindowGesturesForFrontmostApp = "command:pause-window-gestures-for-frontmost-app"
     case scratchpadCalc = "command:scratchpad-calc"
     case newCalculationSheet = "command:new-calculation-sheet"
+    case previewSelectedFile = "command:preview-selected-file"
+    case previewFile = "command:preview-file"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -267,6 +269,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseWindowGesturesForFrontmostApp: return "Pause Window Gestures for Frontmost App"
         case .scratchpadCalc: return "Calculator Scratchpad"
         case .newCalculationSheet: return "New Calculation Sheet"
+        case .previewSelectedFile: return "Preview Selected File"
+        case .previewFile: return "Preview File…"
         }
     }
 
@@ -384,6 +388,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pauseWindowGesturesForFrontmostApp: return "pause.circle.fill"
         case .scratchpadCalc: return "plus.forwardslash.minus"
         case .newCalculationSheet: return "doc.badge.plus"
+        case .previewSelectedFile: return "doc.viewfinder.fill"
+        case .previewFile: return "eye.fill"
         }
     }
 
@@ -451,6 +457,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .mint
         case .scratchpadCalc, .newCalculationSheet:
             return .orange
+        case .previewSelectedFile, .previewFile:
+            return .indigo
         }
     }
 

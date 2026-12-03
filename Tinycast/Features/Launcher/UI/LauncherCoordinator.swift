@@ -443,6 +443,12 @@ final class LauncherCoordinator {
         case .newCalculationSheet:
             dismissPalette()
             core.scratchpadCalcCoordinator.createNewSheet(openWindow: true)
+        case .previewSelectedFile:
+            dismissPalette()
+            core.filePreviewCoordinator.previewSelectedFinderFile()
+        case .previewFile:
+            dismissPalette()
+            core.filePreviewCoordinator.previewChosenFile()
         }
     }
 

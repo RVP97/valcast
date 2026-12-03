@@ -82,6 +82,8 @@ enum DeepLinkConsentPolicy {
             false
         case .defaultApps, .switchDefaultBrowser:
             false
+        case .previewSelectedFile, .previewFile:
+            false
         }
     }
 }

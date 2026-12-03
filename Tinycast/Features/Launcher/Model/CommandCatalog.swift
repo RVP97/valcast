@@ -117,6 +117,8 @@ extension SettingsTab {
             [.toggleWindowGestures, .pauseWindowGesturesForFrontmostApp]
         case .scratchpadCalc:
             [.scratchpadCalc, .newCalculationSheet]
+        case .filePreview:
+            [.previewSelectedFile, .previewFile]
         default: []
         }
     }

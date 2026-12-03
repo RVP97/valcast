@@ -256,6 +256,10 @@ extension SettingsAnchor {
     static let scratchpadCalcCommands = Self(tab: .scratchpadCalc, title: "Commands")
     static let scratchpadCalcWindow = Self(tab: .scratchpadCalc, title: "Window & Menu Bar")
     static let scratchpadCalcFormatting = Self(tab: .scratchpadCalc, title: "Calculation & Formatting")
+    static let filePreviewEnable = Self(tab: .filePreview, title: "File Preview")
+    static let filePreviewCommands = Self(tab: .filePreview, title: "Commands")
+    static let filePreviewIntegration = Self(tab: .filePreview, title: "Integration")
+    static let filePreviewAppearance = Self(tab: .filePreview, title: "Appearance")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

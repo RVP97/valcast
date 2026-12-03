@@ -399,6 +399,16 @@ enum SettingsFileSchema {
             return bind(settings, \.scratchpadCalcScreenPPI) { min(max($0, 36), 600) }
         case .scratchpadCalcCommands:
             return launcher.commandsBinding(for: key, owner: .scratchpadCalc)
+        case .filePreviewReplacesFileSearchQuickLook:
+            return bind(settings, \.filePreviewReplacesFileSearchQuickLook)
+        case .filePreviewReplacesShelfQuickLook:
+            return bind(settings, \.filePreviewReplacesShelfQuickLook)
+        case .filePreviewCodeFontSize: return bind(settings, \.filePreviewCodeFontSize)
+        case .filePreviewWordWrap: return bind(settings, \.filePreviewWordWrap)
+        case .filePreviewShowInspector: return bind(settings, \.filePreviewShowInspector)
+        case .filePreviewImageBackdrop: return bind(settings, \.filePreviewImageBackdrop)
+        case .filePreviewCommands:
+            return launcher.commandsBinding(for: key, owner: .filePreview)
         }
     }
 
@@ -511,6 +521,8 @@ extension WindowGestureMappings: SettingsFileValue {
         return .object(members)
     }
 }
+extension FilePreviewCodeFontSize: SettingsFileRawValue {}
+extension FilePreviewBackdropStyle: SettingsFileRawValue {}
 
 extension KeepAwakeTrigger: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

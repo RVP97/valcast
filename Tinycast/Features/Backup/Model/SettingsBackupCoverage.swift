@@ -530,6 +530,20 @@ enum SettingsBackupCoverage {
         AppSettingsKey.scratchpadCalcCSSBaseFontSize.rawValue:
             "Calculator Scratchpad preferences stay local until backup supports them.",
         AppSettingsKey.scratchpadCalcScreenPPI.rawValue:
-            "Calculator Scratchpad preferences stay local until backup supports them."
+            "Calculator Scratchpad preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewEnabled.rawValue:
+            "Universal File Preview is a local opt-in utility on this Mac; a backup must not enable it.",
+        AppSettingsKey.filePreviewReplacesFileSearchQuickLook.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewReplacesShelfQuickLook.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewCodeFontSize.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewWordWrap.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewShowInspector.rawValue:
+            "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewImageBackdrop.rawValue:
+            "File Preview preferences stay local until backup supports them."
     ]
 }

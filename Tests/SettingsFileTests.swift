@@ -52,7 +52,7 @@ struct SettingsFileTests {
                 "browser", "utilities", "contacts", "notch", "menuBar", "keepAwake", "shelf",
                 "folderRules", "mouseScroll", "diskUsage", "bluetooth", "systemStats", "audio",
                 "keystrokeOverlay", "idleApps", "defaultApps", "keyboardClean", "windowGestures",
-                "scratchpadCalc"
+                "scratchpadCalc", "filePreview"
             ])
 
         // A file that could switch one of these on would grant what only the app may ask for.
@@ -64,7 +64,7 @@ struct SettingsFileTests {
             "menuBar.enabled", "shelf.enabled", "folderRules.enabled", "mouseScroll.enabled",
             "diskUsage.enabled", "bluetooth.enabled", "systemStats.enabled", "audio.enabled",
             "keystrokeOverlay.enabled", "idleApps.enabled", "defaultApps.enabled", "keyboardClean.enabled",
-            "windowGestures.enabled", "scratchpadCalc.enabled"
+            "windowGestures.enabled", "scratchpadCalc.enabled", "filePreview.enabled"
         ]
         check(
             "no capability grant has a settings.json key",

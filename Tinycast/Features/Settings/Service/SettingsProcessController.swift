@@ -289,6 +289,8 @@ final class SettingsProcessController {
             core.scratchpadCalcCoordinator.showWindow()
         case .newScratchpadCalcSheet:
             core.scratchpadCalcCoordinator.createNewSheet(openWindow: true)
+        case .previewFile:
+            core.filePreviewCoordinator.previewChosenFile()
         case .resetMenuBarDividers:
             core.menuBarCoordinator.resetDividerPositions()
         case .runFolderRulesAll:

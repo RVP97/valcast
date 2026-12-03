@@ -112,7 +112,7 @@ enum SettingsSearchCatalog {
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
         + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
         + bluetooth + audio + keystrokeOverlay + idleApps + defaultApps + keyboardClean
-        + windowGestures + scratchpadCalc
+        + windowGestures + scratchpadCalc + filePreview
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1466,5 +1466,41 @@ enum SettingsSearchCatalog {
         .init(
             .scratchpadCalcFormatting, "Screen PPI",
             keywords: ["dpi", "ppi", "pixels", "inches", "pt", "css"])
+    ]
+
+    private static let filePreview: [SettingsSearchEntry] = [
+        .init(
+            pane: .filePreview,
+            keywords: [
+                "glance", "quick look", "preview", "code", "markdown", "json", "csv", "zip",
+                "archive", "jupyter", "ipynb", "sqlite", "hex", "font", "pdf", "svg", "exif"
+            ]),
+        .init(
+            .filePreviewEnable, "Enable File Preview",
+            keywords: ["glance", "universal", "preview", "quick look", "turn on"]),
+        .init(
+            .filePreviewEnable, "Try Universal Preview",
+            keywords: ["open file", "preview file", "pick"]),
+        .init(
+            group: .filePreviewCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "preview selected file", "finder"]),
+        .init(
+            .filePreviewIntegration, "Use Universal Preview for ⌘Y in File Search",
+            keywords: ["file search", "quick look", "cmd+y", "replace"]),
+        .init(
+            .filePreviewIntegration, "Use Universal Preview in Shelf",
+            keywords: ["shelf", "quick look", "replace"]),
+        .init(
+            .filePreviewAppearance, "Code font size",
+            keywords: ["font", "monospace", "text size", "compact", "large"]),
+        .init(
+            .filePreviewAppearance, "Wrap long code lines",
+            keywords: ["word wrap", "code", "lines"]),
+        .init(
+            .filePreviewAppearance, "Show metadata inspector by default",
+            keywords: ["exif", "sha256", "permissions", "inspector", "sidebar"]),
+        .init(
+            .filePreviewAppearance, "Default image backdrop",
+            keywords: ["checkerboard", "transparency", "svg", "dark", "light"])
     ]
 }

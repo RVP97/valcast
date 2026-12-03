@@ -7,7 +7,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         browser, screenCapture
     case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules, mouseScroll, diskUsage,
     bluetooth, systemStats, audio, keystrokeOverlay, idleApps, defaultApps, keyboardClean,
-    windowGestures, scratchpadCalc
+    windowGestures, scratchpadCalc, filePreview
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -65,6 +65,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .keyboardClean: "keyboard-clean"
         case .windowGestures: "window-gestures"
         case .scratchpadCalc: "scratchpad-calc"
+        case .filePreview: "file-preview"
         }
     }
 
@@ -116,6 +117,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .keyboardClean: return String(localized: "Keyboard Clean")
         case .windowGestures: return String(localized: "Window Gestures")
         case .scratchpadCalc: return String(localized: "Scratchpad Calc")
+        case .filePreview: return String(localized: "File Preview")
         }
     }
 
@@ -167,6 +169,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .keyboardClean: return "keyboard.fill"
         case .windowGestures: return "hand.draw.fill"
         case .scratchpadCalc: return "plus.forwardslash.minus"
+        case .filePreview: return "doc.viewfinder.fill"
         }
     }
 
@@ -206,6 +209,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .keyboardClean: return .cyan
         case .windowGestures: return .mint
         case .scratchpadCalc: return .orange
+        case .filePreview: return .indigo
         }
     }
 }
@@ -241,7 +245,7 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf,
                 .folderRules, .mouseScroll, .diskUsage, .bluetooth, .systemStats, .audio,
                 .keystrokeOverlay, .idleApps, .defaultApps, .keyboardClean, .windowGestures,
-                .scratchpadCalc
+                .scratchpadCalc, .filePreview
             ]
         case .advanced: return [.backup, .about]
         }

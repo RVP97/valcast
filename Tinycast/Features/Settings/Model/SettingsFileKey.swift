@@ -282,6 +282,13 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case scratchpadCalcCSSBaseFontSize = "scratchpadCalc.cssBaseFontSize"
     case scratchpadCalcScreenPPI = "scratchpadCalc.screenPPI"
     case scratchpadCalcCommands = "scratchpadCalc.commands"
+    case filePreviewReplacesFileSearchQuickLook = "filePreview.replacesFileSearchQuickLook"
+    case filePreviewReplacesShelfQuickLook = "filePreview.replacesShelfQuickLook"
+    case filePreviewCodeFontSize = "filePreview.codeFontSize"
+    case filePreviewWordWrap = "filePreview.wordWrap"
+    case filePreviewShowInspector = "filePreview.showInspector"
+    case filePreviewImageBackdrop = "filePreview.imageBackdrop"
+    case filePreviewCommands = "filePreview.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

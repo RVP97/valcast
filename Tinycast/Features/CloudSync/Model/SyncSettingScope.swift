@@ -47,7 +47,8 @@ enum SyncSettingScope {
             .menuBarCommands, .keepAwakeCommands, .shelfCommands, .folderRulesCommands,
             .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
             .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands, .defaultAppsCommands,
-            .keyboardCleanCommands, .windowGesturesCommands, .scratchpadCalcCommands:
+            .keyboardCleanCommands, .windowGesturesCommands, .scratchpadCalcCommands,
+            .filePreviewCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -117,7 +118,10 @@ enum SyncSettingScope {
             .scratchpadCalcShowInMenuBar, .scratchpadCalcFloatOnTop,
             .scratchpadCalcFontSize, .scratchpadCalcDefaultCurrency,
             .scratchpadCalcPrecision, .scratchpadCalcGroupThousands,
-            .scratchpadCalcCSSBaseFontSize, .scratchpadCalcScreenPPI:
+            .scratchpadCalcCSSBaseFontSize, .scratchpadCalcScreenPPI,
+            .filePreviewReplacesFileSearchQuickLook, .filePreviewReplacesShelfQuickLook,
+            .filePreviewCodeFontSize, .filePreviewWordWrap, .filePreviewShowInspector,
+            .filePreviewImageBackdrop:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

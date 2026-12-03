@@ -1067,6 +1067,7 @@ run WindowGesturesTests    Tinycast/Features/WindowManagement/Model/WindowComman
                            Tinycast/Platform/LocalizedResource.swift \
                            Tinycast/Features/WindowGestures/Model/*.swift
 run ScratchpadCalcTests    Tinycast/Features/ScratchpadCalc/Model/*.swift
+run FilePreviewTests       Tinycast/Features/Preview/Model/*.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"

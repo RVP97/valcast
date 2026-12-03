@@ -66,6 +66,11 @@ enum SettingsAction: Codable, Sendable {
         switch self {
         case .showSupport, .showOnboarding, .openDiskUsage, .openScratchpadCalc,
             .newScratchpadCalcSheet: true
+    case previewFile
+
+    var presentsWindow: Bool {
+        switch self {
+        case .showSupport, .showOnboarding, .openDiskUsage, .previewFile: true
         default: false
         }
     }

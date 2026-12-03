@@ -1659,6 +1659,49 @@ final class AppSettings {
     var scratchpadCalcScreenPPI: Double {
         didSet {
             defaults.set(scratchpadCalcScreenPPI, forKey: Key.scratchpadCalcScreenPPI.rawValue)
+    var filePreviewEnabled: Bool {
+        didSet { defaults.set(filePreviewEnabled, forKey: Key.filePreviewEnabled.rawValue) }
+    }
+
+    var filePreviewReplacesFileSearchQuickLook: Bool {
+        didSet {
+            defaults.set(
+                filePreviewReplacesFileSearchQuickLook,
+                forKey: Key.filePreviewReplacesFileSearchQuickLook.rawValue)
+        }
+    }
+
+    var filePreviewReplacesShelfQuickLook: Bool {
+        didSet {
+            defaults.set(
+                filePreviewReplacesShelfQuickLook,
+                forKey: Key.filePreviewReplacesShelfQuickLook.rawValue)
+        }
+    }
+
+    var filePreviewCodeFontSize: FilePreviewCodeFontSize {
+        didSet {
+            defaults.set(
+                filePreviewCodeFontSize.rawValue,
+                forKey: Key.filePreviewCodeFontSize.rawValue)
+        }
+    }
+
+    var filePreviewWordWrap: Bool {
+        didSet { defaults.set(filePreviewWordWrap, forKey: Key.filePreviewWordWrap.rawValue) }
+    }
+
+    var filePreviewShowInspector: Bool {
+        didSet {
+            defaults.set(filePreviewShowInspector, forKey: Key.filePreviewShowInspector.rawValue)
+        }
+    }
+
+    var filePreviewImageBackdrop: FilePreviewBackdropStyle {
+        didSet {
+            defaults.set(
+                filePreviewImageBackdrop.rawValue,
+                forKey: Key.filePreviewImageBackdrop.rawValue)
         }
     }
 
@@ -1954,6 +1997,15 @@ final class AppSettings {
         case .scratchpadCalcGroupThousands: adopt(\.scratchpadCalcGroupThousands, from: stored)
         case .scratchpadCalcCSSBaseFontSize: adopt(\.scratchpadCalcCSSBaseFontSize, from: stored)
         case .scratchpadCalcScreenPPI: adopt(\.scratchpadCalcScreenPPI, from: stored)
+        case .filePreviewEnabled: adopt(\.filePreviewEnabled, from: stored)
+        case .filePreviewReplacesFileSearchQuickLook:
+            adopt(\.filePreviewReplacesFileSearchQuickLook, from: stored)
+        case .filePreviewReplacesShelfQuickLook:
+            adopt(\.filePreviewReplacesShelfQuickLook, from: stored)
+        case .filePreviewCodeFontSize: adopt(\.filePreviewCodeFontSize, from: stored)
+        case .filePreviewWordWrap: adopt(\.filePreviewWordWrap, from: stored)
+        case .filePreviewShowInspector: adopt(\.filePreviewShowInspector, from: stored)
+        case .filePreviewImageBackdrop: adopt(\.filePreviewImageBackdrop, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2633,5 +2685,21 @@ final class AppSettings {
         } else {
             scratchpadCalcScreenPPI = 96
         }
+        filePreviewEnabled = defaults.bool(forKey: Key.filePreviewEnabled.rawValue)
+        filePreviewReplacesFileSearchQuickLook =
+            defaults.object(forKey: Key.filePreviewReplacesFileSearchQuickLook.rawValue) as? Bool
+            ?? true
+        filePreviewReplacesShelfQuickLook =
+            defaults.object(forKey: Key.filePreviewReplacesShelfQuickLook.rawValue) as? Bool
+            ?? true
+        filePreviewCodeFontSize =
+            defaults.string(forKey: Key.filePreviewCodeFontSize.rawValue)
+            .flatMap(FilePreviewCodeFontSize.init(rawValue:)) ?? .standard
+        filePreviewWordWrap =
+            defaults.object(forKey: Key.filePreviewWordWrap.rawValue) as? Bool ?? true
+        filePreviewShowInspector = defaults.bool(forKey: Key.filePreviewShowInspector.rawValue)
+        filePreviewImageBackdrop =
+            defaults.string(forKey: Key.filePreviewImageBackdrop.rawValue)
+            .flatMap(FilePreviewBackdropStyle.init(rawValue:)) ?? .checkerboard
     }
 }

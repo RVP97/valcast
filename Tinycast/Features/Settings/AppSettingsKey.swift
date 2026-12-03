@@ -297,4 +297,11 @@ enum AppSettingsKey: String, CaseIterable {
     case scratchpadCalcGroupThousands = "scratchpadCalcGroupThousands"
     case scratchpadCalcCSSBaseFontSize = "scratchpadCalcCSSBaseFontSize"
     case scratchpadCalcScreenPPI = "scratchpadCalcScreenPPI"
+    case filePreviewEnabled = "filePreviewEnabled"
+    case filePreviewReplacesFileSearchQuickLook = "filePreviewReplacesFileSearchQuickLook"
+    case filePreviewReplacesShelfQuickLook = "filePreviewReplacesShelfQuickLook"
+    case filePreviewCodeFontSize = "filePreviewCodeFontSize"
+    case filePreviewWordWrap = "filePreviewWordWrap"
+    case filePreviewShowInspector = "filePreviewShowInspector"
+    case filePreviewImageBackdrop = "filePreviewImageBackdrop"
 }
