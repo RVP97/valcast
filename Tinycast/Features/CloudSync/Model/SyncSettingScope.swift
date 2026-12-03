@@ -42,7 +42,8 @@ enum SyncSettingScope {
             .dictationShortcut, .fileSearchCommands, .notesCommands, .snippetsCommands,
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
             .clipboardCommands, .emojiCommands, .calendarCommands, .screenCaptureCommands,
-            .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands:
+            .scriptCommandsCommands, .utilitiesCommands, .contactsCommands, .notchCommands,
+            .menuBarCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -67,7 +68,10 @@ enum SyncSettingScope {
             .contactsShowInLauncher, .notchScreenMode, .notchNonNotchStyle, .notchShowInFullScreen,
             .notchOpenOnHover, .notchHoverDelay, .notchHapticsEnabled, .notchShowsNowPlaying,
             .notchShowsTimers, .notchShowsKeepAwake, .notchShowsCharging, .notchShowsVolumeHUD,
-            .notchShowsBatteryHUD, .notchShowsTimerFinishedHUD:
+            .notchShowsBatteryHUD, .notchShowsTimerFinishedHUD,
+            .menuBarDisplayMode, .menuBarAlwaysHiddenEnabled,
+            .menuBarToggleIcon, .menuBarShowOnHover, .menuBarShowOnClick, .menuBarShowOnScroll,
+            .menuBarAutoRehide, .menuBarRehideDelay:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

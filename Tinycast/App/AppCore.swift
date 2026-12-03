@@ -287,6 +287,8 @@ final class AppCore {
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var notchCoordinator = NotchCoordinator(
         settings: settings, appIndex: appIndex, core: self)
+    @ObservationIgnored private(set) lazy var menuBarCoordinator = MenuBarCoordinator(
+        settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -399,6 +401,8 @@ final class AppCore {
                 case .rooms, .roomWindows: self?.roomCoordinator.load()
                 case .browserTabs, .browserBookmarks, .browserHistory:
                     self?.browserCoordinator.load(mode)
+                case .menuBarItems:
+                    self?.menuBarCoordinator.loadSearchItems()
                 default: break
                 }
             }
@@ -407,6 +411,7 @@ final class AppCore {
             timerCoordinator.store.load()
             contactsCoordinator.applyEnabled()
             notchCoordinator.applyEnabled()
+            menuBarCoordinator.applyEnabled()
             Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
@@ -741,6 +746,7 @@ final class AppCore {
             keepAwakeCoordinator.prepareForTermination()
             timerCoordinator.prepareForTermination()
             if settings.notchEnabled { notchCoordinator.prepareForTermination() }
+            if settings.menuBarEnabled { menuBarCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
@@ -940,6 +946,30 @@ final class AppCore {
                 _ = $0.notchShowsBatteryHUD
                 _ = $0.notchShowsTimerFinishedHUD
             }, reproject: { $0.notchCoordinator.applySettings() })
+        track({ _ = $0.menuBarEnabled }, reproject: { $0.menuBarCoordinator.applyEnabled() })
+        track(
+            {
+                _ = $0.menuBarDisplayMode
+                _ = $0.menuBarAlwaysHiddenEnabled
+                _ = $0.menuBarToggleIcon
+                _ = $0.menuBarShowOnHover
+                _ = $0.menuBarShowOnClick
+                _ = $0.menuBarShowOnScroll
+                _ = $0.menuBarAutoRehide
+                _ = $0.menuBarRehideDelay
+            }, reproject: { $0.menuBarCoordinator.applySettings() })
+        track(
+            palette,
+            {
+                _ = $0.isVisible
+                _ = $0.mode
+            },
+            reproject: {
+                guard $0.settings.menuBarEnabled else { return }
+                if !$0.palette.isVisible || $0.palette.mode != .menuBarItems {
+                    $0.menuBarCoordinator.clearSearchItems()
+                }
+            })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             { _ = $0.keepAwakeShowsInMenuBar },

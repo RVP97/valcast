@@ -161,4 +161,13 @@ enum AppSettingsKey: String, CaseIterable {
     case notchShowsVolumeHUD = "notchShowsVolumeHUD"
     case notchShowsBatteryHUD = "notchShowsBatteryHUD"
     case notchShowsTimerFinishedHUD = "notchShowsTimerFinishedHUD"
+    case menuBarEnabled = "menuBarEnabled"
+    case menuBarDisplayMode = "menuBarDisplayMode"
+    case menuBarAlwaysHiddenEnabled = "menuBarAlwaysHiddenEnabled"
+    case menuBarToggleIcon = "menuBarToggleIcon"
+    case menuBarShowOnHover = "menuBarShowOnHover"
+    case menuBarShowOnClick = "menuBarShowOnClick"
+    case menuBarShowOnScroll = "menuBarShowOnScroll"
+    case menuBarAutoRehide = "menuBarAutoRehide"
+    case menuBarRehideDelay = "menuBarRehideDelay"
 }

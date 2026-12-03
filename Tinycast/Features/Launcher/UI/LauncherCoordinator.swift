@@ -321,6 +321,12 @@ final class LauncherCoordinator {
         case .openNotch:
             dismissPalette()
             core.notchCoordinator.toggleExpanded()
+        case .toggleHiddenMenuBarItems:
+            core.menuBarCoordinator.toggleHidden()
+        case .showAlwaysHiddenMenuBarItems:
+            core.menuBarCoordinator.showAlwaysHidden()
+        case .searchMenuBarIcons:
+            core.menuBarCoordinator.showSearch()
         }
     }
 

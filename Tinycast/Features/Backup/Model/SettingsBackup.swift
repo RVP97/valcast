@@ -106,6 +106,14 @@ struct SettingsBackup: Codable {
         var supportReminders: Bool?
         var screenCaptureDetectsCodes: Bool?
         var screenCaptureSavesScreenshots: Bool?
+        var menuBarDisplayMode: String?
+        var menuBarAlwaysHiddenEnabled: Bool?
+        var menuBarToggleIcon: String?
+        var menuBarShowOnHover: Bool?
+        var menuBarShowOnClick: Bool?
+        var menuBarShowOnScroll: Bool?
+        var menuBarAutoRehide: Bool?
+        var menuBarRehideDelay: Int?
     }
 
     struct HotkeyBackup: Codable {

@@ -204,6 +204,15 @@ enum SettingsFileSchema {
         case .notchShowsBatteryHUD: return bind(settings, \.notchShowsBatteryHUD)
         case .notchShowsTimerFinishedHUD: return bind(settings, \.notchShowsTimerFinishedHUD)
         case .notchCommands: return launcher.commandsBinding(for: key, owner: .notch)
+        case .menuBarDisplayMode: return bind(settings, \.menuBarDisplayMode)
+        case .menuBarAlwaysHiddenEnabled: return bind(settings, \.menuBarAlwaysHiddenEnabled)
+        case .menuBarToggleIcon: return bind(settings, \.menuBarToggleIcon)
+        case .menuBarShowOnHover: return bind(settings, \.menuBarShowOnHover)
+        case .menuBarShowOnClick: return bind(settings, \.menuBarShowOnClick)
+        case .menuBarShowOnScroll: return bind(settings, \.menuBarShowOnScroll)
+        case .menuBarAutoRehide: return bind(settings, \.menuBarAutoRehide)
+        case .menuBarRehideDelay: return bind(settings, \.menuBarRehideDelay)
+        case .menuBarCommands: return launcher.commandsBinding(for: key, owner: .menuBar)
         }
     }
 
@@ -240,6 +249,9 @@ extension DictationMode: SettingsFileRawValue {}
 extension DictationDestination: SettingsFileRawValue {}
 extension DictationIdleRelease: SettingsFileRawValue {}
 extension JoinWindow: SettingsFileRawValue {}
+extension MenuBarDisplayMode: SettingsFileRawValue {}
+extension MenuBarToggleIcon: SettingsFileRawValue {}
+extension MenuBarRehideDelay: SettingsFileRawValue {}
 
 extension ClipboardRetention: SettingsFileToken {
     var settingsToken: SettingsFileJSON {

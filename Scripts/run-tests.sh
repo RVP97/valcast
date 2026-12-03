@@ -1045,6 +1045,8 @@ run TimerTests             Tinycast/Features/Timers/Model/*.swift \
 run ProcessTests           Tinycast/Features/Processes/Model/*.swift
 run ContactsTests          Tinycast/Features/Contacts/Model/*.swift
 run NotchTests             Tinycast/Features/Notch/Model/*.swift
+run MenuBarTests           $L/SearchRelevance.swift \
+                           Tinycast/Features/MenuBar/Model/*.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"

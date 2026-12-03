@@ -78,7 +78,15 @@ enum SettingsBackupCoverage {
         "hideCurrentEvent": .hideCurrentEvent,
         "supportReminders": .supportReminders,
         "screenCaptureDetectsCodes": .screenCaptureDetectsCodes,
-        "screenCaptureSavesScreenshots": .screenCaptureSavesScreenshots
+        "screenCaptureSavesScreenshots": .screenCaptureSavesScreenshots,
+        "menuBarDisplayMode": .menuBarDisplayMode,
+        "menuBarAlwaysHiddenEnabled": .menuBarAlwaysHiddenEnabled,
+        "menuBarToggleIcon": .menuBarToggleIcon,
+        "menuBarShowOnHover": .menuBarShowOnHover,
+        "menuBarShowOnClick": .menuBarShowOnClick,
+        "menuBarShowOnScroll": .menuBarShowOnScroll,
+        "menuBarAutoRehide": .menuBarAutoRehide,
+        "menuBarRehideDelay": .menuBarRehideDelay
     ]
 
     /// The `SettingsData` fields no `AppSettings` key stands behind, and what they read instead.
@@ -264,6 +272,8 @@ enum SettingsBackupCoverage {
         AppSettingsKey.notchShowsBatteryHUD.rawValue:
             "Notch preferences stay local until backup supports them.",
         AppSettingsKey.notchShowsTimerFinishedHUD.rawValue:
-            "Notch preferences stay local until backup supports them."
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.menuBarEnabled.rawValue:
+            "Menu bar monitoring and status-item manipulation are opt-in on this Mac; a backup must not enable them."
     ]
 }

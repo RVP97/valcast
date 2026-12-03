@@ -80,6 +80,8 @@ extension SettingsTab {
             ]
         case .contacts: [.searchContacts]
         case .notch: [.openNotch]
+        case .menuBar:
+            [.toggleHiddenMenuBarItems, .showAlwaysHiddenMenuBarItems, .searchMenuBarIcons]
         default: []
         }
     }

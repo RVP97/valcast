@@ -38,6 +38,7 @@ struct SettingsDetailView: View {
             case .utilities: UtilitiesSettingsView()
             case .contacts: ContactsSettingsView()
             case .notch: NotchSettingsView()
+            case .menuBar: MenuBarSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

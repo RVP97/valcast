@@ -157,6 +157,15 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case notchShowsBatteryHUD = "notch.showsBatteryHUD"
     case notchShowsTimerFinishedHUD = "notch.showsTimerFinishedHUD"
     case notchCommands = "notch.commands"
+    case menuBarDisplayMode = "menuBar.displayMode"
+    case menuBarAlwaysHiddenEnabled = "menuBar.alwaysHiddenEnabled"
+    case menuBarToggleIcon = "menuBar.toggleIcon"
+    case menuBarShowOnHover = "menuBar.showOnHover"
+    case menuBarShowOnClick = "menuBar.showOnClick"
+    case menuBarShowOnScroll = "menuBar.showOnScroll"
+    case menuBarAutoRehide = "menuBar.autoRehide"
+    case menuBarRehideDelay = "menuBar.rehideDelay"
+    case menuBarCommands = "menuBar.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

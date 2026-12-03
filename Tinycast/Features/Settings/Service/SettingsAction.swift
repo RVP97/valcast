@@ -45,6 +45,7 @@ enum SettingsAction: Codable, Sendable {
     case checkForUpdates
     case showSupport
     case showOnboarding
+    case resetMenuBarDividers
 
     var presentsWindow: Bool {
         switch self {
