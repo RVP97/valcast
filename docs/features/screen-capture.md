@@ -1,11 +1,20 @@
 # Screen Capture
 
-Three launcher commands, each bindable to a global shortcut like any built-in command: **Capture Text
-from Screen** reads the text (or a QR code or barcode) in a region and copies it, **Capture
-Screenshot to Clipboard** copies a region or window as a PNG and can also save it to a folder, and
-**Ask AI About Screen** opens a new AI Chat with a region or window attached. All three start from
-the same full-screen selector. The feature is off by default and lives in
-`Tinycast/Features/ScreenCapture/`.
+Seven launcher commands, each bindable to a global shortcut like any built-in command:
+
+- **Capture Screenshot to Clipboard**: captures a region or window as a PNG, copies it, and opens
+  Quick Access (or saves to a folder).
+- **Capture Fullscreen**: captures the display under the pointer immediately (honoring the
+  self-timer).
+- **Capture Previous Area**: re-captures the last selected region with one keystroke.
+- **Capture Text from Screen**: reads text, QR codes, or barcodes in a region and copies them.
+- **Capture Scrolling Area**: stitches vertical frames while you scroll (manually or with
+  Auto-Scroll) into one tall PNG.
+- **Record Screen**: records a region or window as a 60 fps H.264 MP4 (with optional system audio)
+  or 15 fps animated GIF, with Pause/Resume controls.
+- **Ask AI About Screen**: opens a new AI Chat with a region or window attached.
+
+The feature is off by default and lives in `Tinycast/Features/ScreenCapture/`.
 
 ## Invariants
 
@@ -34,12 +43,17 @@ the same full-screen selector. The feature is off by default and lives in
 
 ## Flow
 
-`ScreenCaptureCoordinator` (on `AppCore`) owns one run at a time: it hides the palette, checks the
-grant, asks `ScreenCaptureOverlayController` for a `ScreenCaptureTarget`, captures with
-`ScreenCaptureRunner` off the main actor, then recognizes, delivers or hands the PNG to
-`AIChatCoordinator.askAbout(screenshot:)`. Turning the feature off hides every command and cancels a
-run in flight. Ask AI About Screen also needs AI on, so it is listed only while both switches are,
-and AppCore re-applies the pane's commands when either moves.
+`ScreenCaptureCoordinator` (on `AppCore`) owns one active capture, scroll session, or recording at a
+time: it hides the palette, checks the Screen Recording grant, optionally runs the self-timer
+countdown (`ScreenCaptureCountdownHUDController`) and temporarily hides Finder desktop icons when
+configured, asks `ScreenCaptureOverlayController` for a `ScreenCaptureTarget` (optionally freezing
+the display snapshot first), captures or records with `ScreenCaptureRunner` /
+`ScreenCaptureRecorder` / `ScreenCaptureScrollService` off the main actor, then delivers to Quick
+Access, the pill HUD, built-in Annotate, standalone Pinned floating windows, or
+`AIChatCoordinator.askAbout(screenshot:)`. Turning the feature off hides every command and tears
+down any active capture, scroll session, recording, annotate window, or pinned window. Ask AI About
+Screen also needs AI on, so it is listed only while both switches are, and AppCore re-applies the
+pane's commands when either moves.
 
 Ask AI About Screen never touches the pasteboard or a folder: the capture goes straight into a new
 chat in the AI Chat window as a staged picture, through the same path a pasted image takes, so it
@@ -117,14 +131,40 @@ leaves first. The panel grows at once when a card arrives and shrinks only after
 spring has settled, so nothing inside it is clipped and the window itself never animates.
 
 A card is the capture aspect-fit at a fixed width (`Theme.Size.screenCaptureCard*`). Hovering shades
-the top and bottom rails so the preview stays readable, revealing top controls (**Close**, **Copy
-Text**, **Open in Preview**, and **Pin** / **Unpin**) plus a bottom dock (**Copy** and **Save**, or
-**Show in Finder** once saved); a double-click also opens it in Preview. Pinning keeps the card
-floating on screen without auto-dismissing and leaves a small pin badge at rest. A drag toward the
-screen edge, or a two-finger swipe that way, moves the card with the pointer and dismisses it past
-40 % of its width or on a flick, otherwise it springs back; a drag in any other direction carries
-the PNG out as a file. Unpinned cards leave after 10 s, a timer that hovering pauses and leaving
-restarts.
+the top and bottom rails so the preview stays readable, revealing top controls (**Close**,
+**Annotate**, **Copy Text**, and **Pin** to a standalone floating window) plus a bottom dock
+(**Copy** and **Save**, or **Show in Finder** once saved); a double-click also opens **Annotate**.
+A drag toward the screen edge, or a two-finger swipe that way, moves the card with the pointer and
+dismisses it past 40 % of its width or on a flick, otherwise it springs back; a drag in any other
+direction carries the PNG out as a file. Cards leave after 10 s, a timer that hovering pauses and
+leaving restarts.
+
+### Built-in Annotate & Background Studio
+
+`AnnotateWindowController` and `AnnotateEditorView` provide a native, lightweight screenshot editor
+backed by pure model types (`AnnotateDocument.swift`) and Core Graphics / Core Image rendering
+(`AnnotateRenderer.swift`). Eleven tools (`Select`, `Arrow`, `Line`, `Rectangle`, `Ellipse`, `Pen`,
+`Highlighter`, `Text`, `Counter`, `Redact`, `Crop`, single-key shortcuts `V/A/L/R/O/P/H/T/N/B/C`)
+each persist their own independent style defaults in `UserDefaults` (`AnnotateToolDefaults`).
+Redactions apply irreversible `CIPixellate`, `CIGaussianBlur`, or solid fills directly to the output
+pixels. The Background Studio wraps the capture in curated gradients or solid fills with adjustable
+padding, corner radius, shadow, and aspect ratios (`Auto`, `16:9`, `4:3`, `1:1`). Closing the window
+releases its `CGImage` and `CIContext` so zero idle memory lingers.
+
+### Standalone Pinned Windows
+
+Pinning a capture from Quick Access or Annotate pops it into a `ScreenCapturePinnedWindowController`:
+a borderless, always-on-top floating window movable by dragging, aspect-ratio resizable, with
+scroll-wheel opacity control (`20 %–100 %`) and hover actions (**Close**, **Annotate**, **Copy**,
+**Save**; double-click to Annotate).
+
+### Scrolling Capture & Screen Recording
+
+`ScreenCaptureScrollService` captures frames while the user scrolls (or with optional synthetic
+Auto-Scroll) and stitches vertical overlaps via pure grayscale strip matching
+(`ScreenCaptureStitcher.swift`). `ScreenCaptureRecorder` uses ScreenCaptureKit `SCStream` with
+`AVAssetWriter` for 60 fps H.264 MP4 (with optional system audio and pause/resume PTS adjustment) or
+ImageIO for 15 fps animated GIFs, controlled by `ScreenCaptureRecordingHUDController`.
 
 Each card's PNG sits on disk, never in memory: the saved file, or a scratch copy in its own temporary
 folder so a drag or Preview gets the screenshot's real name. The scratch folder is removed when the
@@ -149,6 +189,9 @@ carry.
 
 The Screen Capture pane: the enable switch and a Screen Recording status row, **Copy QR codes and
 barcodes** (on by default), **Save screenshots to a folder** (off) with its folder row, **Show Quick
-Access after a screenshot** (on) with its **Quick Access Position** (bottom left), and the two
+Access after a screenshot** (on) with its **Quick Access Position** (bottom left), **Self-Timer**
+(`Off` / `3s` / `5s` / `10s`), **Freeze Screen During Selection** (off), **Hide Desktop Icons During
+Capture** (off), **Recording Format** (`MP4` / `GIF`), **Record System Audio** (off), and all
 commands. `settings.json` carries `screenCapture.detectsCodes`, `.savesScreenshots`, `.folder`,
-`.quickAccess`, `.quickAccessCorner` and `.commands`.
+`.quickAccess`, `.quickAccessCorner`, `.timerDelay`, `.freezeScreen`, `.hideDesktopIcons`,
+`.recordingFormat`, `.recordingAudio`, and `.commands`.

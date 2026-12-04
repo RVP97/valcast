@@ -24,6 +24,9 @@ struct ScreenCaptureTests {
         fileNames()
         quickAccess()
         loupe()
+        annotateDocument()
+        stitcher()
+        recordingConfig()
         print("ScreenCaptureTests: \(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
     }
@@ -219,5 +222,69 @@ struct ScreenCaptureTests {
             == CGPoint(x: 120, y: 120), "the loupe sits below and right of the pointer")
         expect(ScreenCaptureLoupe.origin(beside: CGPoint(x: 950, y: 750), size: size, gap: 20, in: bounds)
             == CGPoint(x: 830, y: 610), "near the far corner it flips to stay whole")
+    }
+
+    static func annotateDocument() {
+        var defaults = AnnotateToolDefaults()
+        expect(defaults[.arrow].color == .coral, "arrow starts coral")
+        expect(defaults[.highlighter].color == .yellow, "highlighter starts yellow")
+        defaults[.arrow].color = .blue
+        expect(defaults[.highlighter].color == .yellow, "styling arrow never clobbers highlighter")
+
+        let arrow = AnnotateItem(kind: .arrow(
+            start: CGPoint(x: 10, y: 10), end: CGPoint(x: 110, y: 10), strokeWidth: 4, color: .coral))
+        expect(arrow.hitTest(point: CGPoint(x: 60, y: 12)), "arrow hit-tests near segment")
+        expect(!arrow.hitTest(point: CGPoint(x: 60, y: 50)), "arrow misses distant points")
+        let moved = arrow.translated(by: CGSize(width: 20, height: 30))
+        expect(moved.hitTest(point: CGPoint(x: 80, y: 40)), "translated arrow moves hit area")
+
+        let snapped = AnnotateItem.snappedEnd(from: .zero, to: CGPoint(x: 100, y: 12))
+        expect(abs(snapped.y) < 0.01 && snapped.x > 95, "shift snap flattens near-horizontal lines")
+
+        var bg = AnnotateBackgroundStyle(preset: .ocean, padding: 40, cornerRadius: 12, shadowRadius: 20, aspectRatio: .ratio16x9)
+        let framed = bg.layout(for: CGSize(width: 400, height: 400))
+        expect(abs(framed.canvas.width / framed.canvas.height - 16.0 / 9.0) < 0.02, "aspect ratio frames canvas")
+        expect(framed.imageRect.size == CGSize(width: 400, height: 400), "image keeps original pixel size")
+        bg.preset = .none
+        expect(bg.layout(for: CGSize(width: 400, height: 300)).canvas == CGSize(width: 400, height: 300),
+            "no background returns original size")
+
+        var history = AnnotateHistory()
+        expect(!history.canUndo && !history.canRedo, "fresh history has empty stacks")
+        history.commit { $0.items.append(arrow); $0.nextCounter = 2 }
+        expect(history.canUndo && history.current.items.count == 1, "commit records undo state")
+        expect(history.undo() && history.current.items.isEmpty && history.canRedo, "undo reverts cleanly")
+        expect(history.redo() && history.current.items.count == 1, "redo reapplies cleanly")
+    }
+
+    static func stitcher() {
+        let width = 80
+        let height = 200
+        let fullHeight = 320
+        var page = [UInt8](repeating: 0, count: width * fullHeight)
+        for y in 0..<fullHeight {
+            for x in 0..<width {
+                page[y * width + x] = UInt8((y * 13 + x * 7 + (y / 11) * 41) & 0xFF)
+            }
+        }
+        let frame1 = Array(page[0..<(width * height)])
+        let shift = 52
+        let frame2 = Array(page[(shift * width)..<((shift + height) * width)])
+
+        let detected = ScreenCaptureStitcher.matchVerticalShift(
+            previous: frame1, current: frame2, width: width, height: height)
+        expect(detected == shift, "stitcher recovers exact vertical scroll shift (got \(String(describing: detected)))")
+
+        let stationary = ScreenCaptureStitcher.matchVerticalShift(
+            previous: frame1, current: frame1, width: width, height: height)
+        expect(stationary == nil, "identical frames return nil shift")
+    }
+
+    static func recordingConfig() {
+        expect(ScreenCaptureRecordingFormatters.elapsed(0) == "00:00", "zero elapsed formats 00:00")
+        expect(ScreenCaptureRecordingFormatters.elapsed(75.9) == "01:15", "75s formats 01:15")
+        let unique = ScreenCaptureRecordingFormatters.uniqueFilename(
+            base: "Recording", ext: "mp4", existing: ["Recording.mp4", "Recording (2).mp4"])
+        expect(unique == "Recording (3).mp4", "unique filename increments cleanly")
     }
 }

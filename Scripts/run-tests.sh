@@ -508,7 +508,10 @@ run ScreenCaptureTests     Tinycast/Features/ScreenCapture/Model/ScreenCaptureGe
                            Tinycast/Features/ScreenCapture/Model/ScreenCaptureReading.swift \
                            Tinycast/Features/ScreenCapture/Model/ScreenCaptureFileName.swift \
                            Tinycast/Features/ScreenCapture/Model/ScreenCaptureQuickAccessLayout.swift \
-                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureLoupe.swift
+                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureLoupe.swift \
+                           Tinycast/Features/ScreenCapture/Model/AnnotateDocument.swift \
+                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureStitcher.swift \
+                           Tinycast/Features/ScreenCapture/Model/ScreenCaptureRecordingConfig.swift
 run WindowCommandTests     Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
                            Tinycast/Features/WindowManagement/Model/WindowCycle.swift \
                            Tinycast/Features/WindowManagement/Model/WindowPlacementEngine.swift \

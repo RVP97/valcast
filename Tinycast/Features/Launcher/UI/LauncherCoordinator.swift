@@ -216,6 +216,14 @@ final class LauncherCoordinator {
             core.screenCaptureCoordinator.captureText()
         case .captureScreenshot:
             core.screenCaptureCoordinator.captureScreenshot()
+        case .captureFullscreen:
+            core.screenCaptureCoordinator.captureFullscreen()
+        case .capturePreviousArea:
+            core.screenCaptureCoordinator.capturePreviousArea()
+        case .captureScrolling:
+            core.screenCaptureCoordinator.captureScrolling()
+        case .recordScreen:
+            core.screenCaptureCoordinator.recordScreen()
         case .askAIAboutScreen:
             core.screenCaptureCoordinator.askAIAboutScreen()
         case .define:

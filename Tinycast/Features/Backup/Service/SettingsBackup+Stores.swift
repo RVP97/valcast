@@ -86,6 +86,11 @@ extension SettingsBackup {
             screenCaptureSavesScreenshots: s.screenCaptureSavesScreenshots,
             screenCaptureQuickAccess: s.screenCaptureQuickAccess,
             screenCaptureQuickAccessCorner: s.screenCaptureQuickAccessCorner.rawValue,
+            screenCaptureTimerDelay: s.screenCaptureTimerDelay.rawValue,
+            screenCaptureFreezeScreen: s.screenCaptureFreezeScreen,
+            screenCaptureHideDesktopIcons: s.screenCaptureHideDesktopIcons,
+            screenCaptureRecordingFormat: s.screenCaptureRecordingFormat.rawValue,
+            screenCaptureRecordingAudio: s.screenCaptureRecordingAudio,
             menuBarDisplayMode: s.menuBarDisplayMode.rawValue,
             menuBarAlwaysHiddenEnabled: s.menuBarAlwaysHiddenEnabled,
             menuBarToggleIcon: s.menuBarToggleIcon.rawValue,
@@ -524,6 +529,30 @@ extension SettingsBackup {
             let corner = ScreenCaptureQuickAccessCorner(rawValue: raw)
         {
             settings.screenCaptureQuickAccessCorner = corner
+            count += 1
+        }
+        if let raw = s.screenCaptureTimerDelay,
+            let delay = ScreenCaptureTimerDelay(rawValue: raw)
+        {
+            settings.screenCaptureTimerDelay = delay
+            count += 1
+        }
+        if let flag = s.screenCaptureFreezeScreen {
+            settings.screenCaptureFreezeScreen = flag
+            count += 1
+        }
+        if let flag = s.screenCaptureHideDesktopIcons {
+            settings.screenCaptureHideDesktopIcons = flag
+            count += 1
+        }
+        if let raw = s.screenCaptureRecordingFormat,
+            let format = ScreenCaptureRecordingFormat(rawValue: raw)
+        {
+            settings.screenCaptureRecordingFormat = format
+            count += 1
+        }
+        if let flag = s.screenCaptureRecordingAudio {
+            settings.screenCaptureRecordingAudio = flag
             count += 1
         }
         if let raw = s.menuBarDisplayMode, let mode = MenuBarDisplayMode(rawValue: raw) {

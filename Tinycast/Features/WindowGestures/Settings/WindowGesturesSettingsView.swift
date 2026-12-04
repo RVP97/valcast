@@ -144,6 +144,19 @@ struct WindowGesturesSettingsView: View {
                 SettingsRowTitle(.windowGesturesTargets, "Modifier swipe key")
                 Text("Hold while swiping left or right to trigger your display or space swipe actions.")
             }
+
+            VStack(alignment: .leading, spacing: 5) {
+                SettingsRowTitle(.windowGesturesTargets, "Secondary & General modifiers")
+                Text(
+                    """
+                    Hold ⇧ Shift while swiping for thirds, two-thirds, top/bottom halves, or ⇧ + pinch to quit. \
+                    Hold ⌃ Control to close (↓), full screen (↑), switch spaces (←/→), or hide (double-tap). \
+                    Combines freely with your Supercharge key.
+                    """
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
         } header: {
             SettingsSectionHeader(.windowGesturesTargets)
         }

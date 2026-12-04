@@ -109,6 +109,11 @@ struct SettingsBackup: Codable {
         var screenCaptureSavesScreenshots: Bool?
         var screenCaptureQuickAccess: Bool?
         var screenCaptureQuickAccessCorner: String?
+        var screenCaptureTimerDelay: Int?
+        var screenCaptureFreezeScreen: Bool?
+        var screenCaptureHideDesktopIcons: Bool?
+        var screenCaptureRecordingFormat: String?
+        var screenCaptureRecordingAudio: Bool?
         var menuBarDisplayMode: String?
         var menuBarAlwaysHiddenEnabled: Bool?
         var menuBarToggleIcon: String?

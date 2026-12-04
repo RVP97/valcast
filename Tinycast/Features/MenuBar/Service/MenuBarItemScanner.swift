@@ -110,7 +110,7 @@ enum MenuBarItemScanner {
         }
         for quartz in [
             dividerFrames.toggle, dividerFrames.hiddenDivider, dividerFrames.alwaysHiddenDivider
-        ].compactMap({ $0 }) {
+        ].compactMap({ $0 }) where quartz.width < 120 {
             frames.append(
                 CGRect(
                     x: quartz.minX,
@@ -124,7 +124,9 @@ enum MenuBarItemScanner {
     static func menuBarHeight(for screen: NSScreen?) -> CGFloat {
         guard let screen else { return 24 }
         let topInset = screen.frame.maxY - screen.visibleFrame.maxY
-        return topInset > 0 ? topInset : 24
+        if topInset > 0 { return topInset }
+        let notchTop = screen.safeAreaInsets.top
+        return notchTop > 0 ? notchTop : 24
     }
 
     static func icon(for item: MenuBarItem) -> NSImage? {

@@ -110,6 +110,18 @@ enum ScreenCaptureRunner {
         try? FileManager.default.removeItem(at: url)
     }
 
+    /// Captures an entire display cleanly without Valcast's own windows.
+    @concurrent
+    static func captureDisplay(_ displayID: CGDirectDisplayID, width: Int, height: Int) async throws -> CGImage {
+        try await snapshot(of: displayID, width: width, height: height)
+    }
+
+    @concurrent
+    static func decodeImage(from png: Data) async -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(png as CFData, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
+
     /// Named after the moment, never over an existing file; returns where it landed.
     @concurrent
     static func save(_ png: Data, in folder: URL, baseName: String) async throws -> URL {
@@ -119,5 +131,24 @@ enum ScreenCaptureRunner {
         let url = folder.appending(path: name, directoryHint: .notDirectory)
         try png.write(to: url, options: .withoutOverwriting)
         return url
+    }
+
+    /// Temporarily hides Finder desktop icons for a clean capture and restores them on finish.
+    @concurrent
+    static func setDesktopIconsHidden(_ hidden: Bool) async -> Bool {
+        let defaults = UserDefaults(suiteName: "com.apple.finder")
+        let wasVisible = defaults?.object(forKey: "CreateDesktop") as? Bool ?? true
+        if hidden {
+            guard wasVisible else { return false }
+            defaults?.set(false, forKey: "CreateDesktop")
+        } else {
+            defaults?.set(true, forKey: "CreateDesktop")
+        }
+        let proc = Process()
+        proc.executableURL = URL(filePath: "/usr/bin/killall")
+        proc.arguments = ["Finder"]
+        try? proc.run()
+        proc.waitUntilExit()
+        return wasVisible
     }
 }

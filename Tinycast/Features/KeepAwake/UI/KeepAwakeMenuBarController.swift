@@ -3,8 +3,6 @@ import AppKit
 /// The persistent or active-only menu-bar cup with optional countdown and dynamic NSMenu.
 @MainActor
 final class KeepAwakeMenuBarController: NSObject, NSMenuDelegate {
-    private static let inactiveSymbol = "cup.and.saucer"
-    private static let activeSymbol = "cup.and.heat.waves.fill"
     private static let countdownFont = NSFont.monospacedDigitSystemFont(
         ofSize: NSFont.systemFontSize(for: .regular), weight: .regular)
 
@@ -34,11 +32,7 @@ final class KeepAwakeMenuBarController: NSObject, NSMenuDelegate {
         // The countdown ticks through here; only a real change may touch the button.
         if shownActive != isActive {
             shownActive = isActive
-            let image = NSImage(
-                systemSymbolName: isActive ? Self.activeSymbol : Self.inactiveSymbol,
-                accessibilityDescription: String(localized: "Keep Awake"))
-            image?.isTemplate = true
-            button.image = image
+            button.image = Self.makeCupImage(filled: isActive)
         }
         let title = isActive ? countdown.map { " " + $0 } : nil
         if shownTitle != title {
@@ -56,6 +50,69 @@ final class KeepAwakeMenuBarController: NSObject, NSMenuDelegate {
             closedLid
             ? "\(line) — \(String(localized: "Closed-Lid Mode Active"))"
             : line
+    }
+
+
+    /// Single consistent cup silhouette that fills in place with steam when active (Caffeine style).
+    private static func makeCupImage(filled: Bool) -> NSImage {
+        let size = NSSize(width: 21, height: 18)
+        let image = NSImage(size: size, flipped: false) { _ in
+            NSColor.black.setStroke()
+            NSColor.black.setFill()
+
+            // Rim oval sits at identical coordinates in both states so toggling never shifts.
+            let rimRect = NSRect(x: 2.0, y: 7.4, width: 12.6, height: 4.4)
+            let rim = NSBezierPath(ovalIn: rimRect)
+            rim.lineWidth = 1.35
+            rim.stroke()
+
+            // Cup bowl curving cleanly beneath the rim.
+            let bowl = NSBezierPath()
+            bowl.lineWidth = 1.35
+            bowl.lineCapStyle = .round
+            bowl.move(to: NSPoint(x: rimRect.minX + 0.2, y: rimRect.midY - 0.1))
+            bowl.curve(
+                to: NSPoint(x: rimRect.midX, y: 2.2),
+                controlPoint1: NSPoint(x: rimRect.minX + 0.5, y: 4.1),
+                controlPoint2: NSPoint(x: rimRect.minX + 2.8, y: 2.2))
+            bowl.curve(
+                to: NSPoint(x: rimRect.maxX - 0.2, y: rimRect.midY - 0.1),
+                controlPoint1: NSPoint(x: rimRect.maxX - 2.8, y: 2.2),
+                controlPoint2: NSPoint(x: rimRect.maxX - 0.5, y: 4.1))
+            bowl.stroke()
+
+            // Cup handle on the right side.
+            let handle = NSBezierPath()
+            handle.lineWidth = 1.35
+            handle.lineCapStyle = .round
+            handle.move(to: NSPoint(x: rimRect.maxX - 0.2, y: 9.2))
+            handle.curve(
+                to: NSPoint(x: rimRect.maxX - 1.2, y: 4.6),
+                controlPoint1: NSPoint(x: rimRect.maxX + 3.6, y: 9.2),
+                controlPoint2: NSPoint(x: rimRect.maxX + 3.2, y: 4.6))
+            handle.stroke()
+
+            if filled {
+                let coffee = NSBezierPath(ovalIn: rimRect.insetBy(dx: 1.5, dy: 0.95))
+                coffee.fill()
+
+                for dx in [4.7, 8.3, 11.9] {
+                    let steam = NSBezierPath()
+                    steam.lineWidth = 1.15
+                    steam.lineCapStyle = .round
+                    steam.move(to: NSPoint(x: dx, y: 12.9))
+                    steam.curve(
+                        to: NSPoint(x: dx, y: 16.5),
+                        controlPoint1: NSPoint(x: dx - 1.0, y: 14.1),
+                        controlPoint2: NSPoint(x: dx + 1.0, y: 15.3))
+                    steam.stroke()
+                }
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = String(localized: "Keep Awake")
+        return image
     }
 
     func remove() {

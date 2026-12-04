@@ -17,17 +17,27 @@ final class MenuBarEventMonitor {
             var mask: NSEvent.EventTypeMask = []
             if watchHover || watchRevealedState { mask.insert(.mouseMoved) }
             if watchClickEmptySpace || watchRevealedState { mask.insert(.leftMouseDown) }
-            if watchRevealedState { mask.insert(.rightMouseDown) }
+            if watchRevealedState {
+                mask.insert(.rightMouseDown)
+                mask.insert(.leftMouseDragged)
+                mask.insert(.leftMouseUp)
+                mask.insert(.flagsChanged)
+                mask.insert(.keyDown)
+            }
             if watchScroll { mask.insert(.scrollWheel) }
-            if watchRevealedState { mask.insert(.keyDown) }
             return mask
         }
 
         var localMask: NSEvent.EventTypeMask {
             var mask: NSEvent.EventTypeMask = []
-            if watchRevealedState {
+            if watchClickEmptySpace || watchRevealedState {
                 mask.insert(.leftMouseDown)
+            }
+            if watchRevealedState {
                 mask.insert(.rightMouseDown)
+                mask.insert(.leftMouseDragged)
+                mask.insert(.leftMouseUp)
+                mask.insert(.flagsChanged)
                 mask.insert(.keyDown)
             }
             return mask
@@ -40,6 +50,7 @@ final class MenuBarEventMonitor {
     var onMouseDown: ((_ location: CGPoint, _ isRight: Bool, _ modifiers: NSEvent.ModifierFlags) -> Void)?
     var onScroll: ((_ location: CGPoint, _ deltaX: CGFloat, _ deltaY: CGFloat) -> Void)?
     var onEscapeKey: (() -> Void)?
+    var onModifiersChanged: ((_ modifiers: NSEvent.ModifierFlags) -> Void)?
 
     private var configuration = Configuration.off
     private var globalMonitor: Any?
@@ -98,6 +109,8 @@ final class MenuBarEventMonitor {
             guard now - lastScrollTime >= Self.throttleInterval else { return }
             lastScrollTime = now
             onScroll?(NSEvent.mouseLocation, event.scrollingDeltaX, event.scrollingDeltaY)
+        case .leftMouseDragged, .leftMouseUp, .flagsChanged:
+            onModifiersChanged?(event.modifierFlags)
         case .keyDown:
             if event.keyCode == 53 { onEscapeKey?() }
         default:

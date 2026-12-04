@@ -37,6 +37,68 @@ enum WindowGesturePreviewPlan {
         return direction.trigger
     }
 
+    /// Swish-style secondary (Shift) and general (Control) modifier overrides for swipes.
+    static func swipeAction(
+        for direction: WindowGestureDirection,
+        isStrong: Bool,
+        modifierFlags: UInt64,
+        context: Context,
+        config: WindowGestureConfig
+    ) -> WindowGestureAction {
+        if config.displaySwipeModifier.matches(rawFlags: modifierFlags),
+            direction == .left || direction == .right
+        {
+            return config.mappings.action(for: direction == .left ? .modifiedSwipeLeft : .modifiedSwipeRight)
+        }
+
+        let shiftHeld = (modifierFlags & CGEventFlags.maskShift.rawValue) != 0
+            && config.superchargeModifier != .shift
+            && config.superchargeModifier != .shiftOption
+        if shiftHeld {
+            switch direction {
+            case .left:
+                if isStrong || isApproximatelyPlaced(as: .firstThird, context: context) {
+                    return .firstTwoThirds
+                }
+                return .firstThird
+            case .right:
+                if isStrong || isApproximatelyPlaced(as: .lastThird, context: context) {
+                    return .lastTwoThirds
+                }
+                return .lastThird
+            case .up:
+                if isStrong || isApproximatelyPlaced(as: .topHalf, context: context) {
+                    return .centerThird
+                }
+                return .topHalf
+            case .down:
+                if isStrong || isApproximatelyPlaced(as: .bottomHalf, context: context) {
+                    return .almostMaximize
+                }
+                return .bottomHalf
+            case .upLeft: return .topLeftQuarter
+            case .upRight: return .topRightQuarter
+            case .downLeft: return .bottomLeftQuarter
+            case .downRight: return .bottomRightQuarter
+            }
+        }
+
+        let controlHeld = (modifierFlags & CGEventFlags.maskControl.rawValue) != 0
+            && config.superchargeModifier != .control
+            && config.displaySwipeModifier != .control
+        if controlHeld {
+            switch direction {
+            case .down: return isStrong ? .quitApp : .closeWindow
+            case .up: return .toggleFullScreen
+            case .left: return .previousSpace
+            case .right: return .nextSpace
+            default: break
+            }
+        }
+
+        return config.mappings.action(for: direction.trigger)
+    }
+
     static func resolve(
         configuredAction: WindowGestureAction,
         isStrong: Bool,
@@ -104,6 +166,9 @@ enum WindowGesturePreviewPlan {
     ) -> WindowGestureAction {
         switch action {
         case .leftHalfOrThird:
+            if isApproximatelyPlaced(as: .firstThird, context: context) {
+                return .firstTwoThirds
+            }
             if isStrong || isApproximatelyPlaced(as: .leftHalf, context: context) {
                 return .firstThird
             }
@@ -114,6 +179,9 @@ enum WindowGesturePreviewPlan {
             }
             return .leftHalf
         case .rightHalfOrThird:
+            if isApproximatelyPlaced(as: .lastThird, context: context) {
+                return .lastTwoThirds
+            }
             if isStrong || isApproximatelyPlaced(as: .rightHalf, context: context) {
                 return .lastThird
             }
@@ -126,6 +194,14 @@ enum WindowGesturePreviewPlan {
         case .maximizeOrFullScreen:
             if context.isFullScreen {
                 return .toggleFullScreen
+            }
+            if !isStrong {
+                if isApproximatelyPlaced(as: .leftHalf, context: context) {
+                    return .topLeftQuarter
+                }
+                if isApproximatelyPlaced(as: .rightHalf, context: context) {
+                    return .topRightQuarter
+                }
             }
             if isStrong || isApproximatelyPlaced(as: .maximize, context: context) {
                 return .toggleFullScreen
@@ -142,6 +218,12 @@ enum WindowGesturePreviewPlan {
                 !approximatelyEqual(context.windowFrame, restore)
             {
                 return .restore
+            }
+            if isApproximatelyPlaced(as: .leftHalf, context: context) {
+                return .bottomLeftQuarter
+            }
+            if isApproximatelyPlaced(as: .rightHalf, context: context) {
+                return .bottomRightQuarter
             }
             return .minimize
         case .minimizeOrHide:

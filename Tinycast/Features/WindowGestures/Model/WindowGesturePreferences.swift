@@ -3,6 +3,7 @@ import Foundation
 
 enum WindowGestureModifier: String, CaseIterable, Codable, Sendable, Identifiable {
     case none
+    case shift
     case option
     case control
     case command
@@ -13,6 +14,7 @@ enum WindowGestureModifier: String, CaseIterable, Codable, Sendable, Identifiabl
     var title: String {
         switch self {
         case .none: return String(localized: "Off")
+        case .shift: return String(localized: "Shift (⇧)")
         case .option: return String(localized: "Option (⌥)")
         case .control: return String(localized: "Control (⌃)")
         case .command: return String(localized: "Command (⌘)")
@@ -23,6 +25,7 @@ enum WindowGestureModifier: String, CaseIterable, Codable, Sendable, Identifiabl
     var shortSymbol: String {
         switch self {
         case .none: return ""
+        case .shift: return "⇧"
         case .option: return "⌥"
         case .control: return "⌃"
         case .command: return "⌘"
@@ -33,6 +36,7 @@ enum WindowGestureModifier: String, CaseIterable, Codable, Sendable, Identifiabl
     private var requiredMask: UInt64 {
         switch self {
         case .none: return 0
+        case .shift: return CGEventFlags.maskShift.rawValue
         case .option: return CGEventFlags.maskAlternate.rawValue
         case .control: return CGEventFlags.maskControl.rawValue
         case .command: return CGEventFlags.maskCommand.rawValue
@@ -46,10 +50,11 @@ enum WindowGestureModifier: String, CaseIterable, Codable, Sendable, Identifiabl
         | CGEventFlags.maskAlternate.rawValue
         | CGEventFlags.maskCommand.rawValue
 
+    /// Subset match so Supercharge (⌥) combines freely with Secondary (⇧), General (⌃), and Screen (⌘).
     func matches(rawFlags: UInt64) -> Bool {
         guard self != .none else { return false }
         let held = rawFlags & Self.relevantModifierMask
-        return held == requiredMask
+        return (held & requiredMask) == requiredMask
     }
 }
 

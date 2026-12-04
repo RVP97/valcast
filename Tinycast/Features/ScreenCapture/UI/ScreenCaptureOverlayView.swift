@@ -1,16 +1,24 @@
 import SwiftUI
 
-/// One display's share of the selector: the dim, the cut-out, its size and the key hint.
+/// One display's share of the selector: CleanShot-style unobstructed region selection and readout.
 struct ScreenCaptureOverlayView: View {
     let session: ScreenCaptureSelectionSession
     let screenFrame: CGRect
     var safeTop: CGFloat = 0
+    var frozenBackdrop: CGImage?
     @Environment(\.metrics) private var metrics
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            dim
+            if let frozenBackdrop {
+                Image(decorative: frozenBackdrop, scale: 1)
+                    .resizable()
+                    .frame(width: screenFrame.width, height: screenFrame.height)
+            }
+            if session.mode == .window {
+                windowDim
+            }
             if let highlight {
                 if session.mode == .window {
                     let windowShape = RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -24,12 +32,12 @@ struct ScreenCaptureOverlayView: View {
                         .offset(x: highlight.minX, y: highlight.minY)
                 } else {
                     Rectangle()
-                        .fill(.clear)
+                        .fill(Color.black.opacity(0.08))
                         .overlay {
                             Rectangle().strokeBorder(
-                                Theme.Colors.screenCaptureStroke, lineWidth: 1)
+                                Color.white.opacity(0.92), lineWidth: 1)
                         }
-                        .shadow(color: Theme.Colors.screenCaptureStrokeShadow, radius: 1.5, y: 0)
+                        .shadow(color: Color.black.opacity(0.35), radius: 1.5, y: 0)
                         .frame(width: highlight.width, height: highlight.height)
                         .offset(x: highlight.minX, y: highlight.minY)
                 }
@@ -38,9 +46,6 @@ struct ScreenCaptureOverlayView: View {
                 ScreenCaptureReadout(text: readout)
                     .offset(x: readoutX(for: highlight), y: readoutY(below: highlight))
             }
-            ScreenCaptureHint(session: session, screenFrame: screenFrame)
-                .padding(.top, safeTop + metrics.spacing.lg)
-                .frame(maxWidth: .infinity)
         }
         // Keyed on the window alone, so a region drag tracks the pointer with no lag.
         .animation(windowGlide, value: session.hoveredWindow?.id)
@@ -54,9 +59,8 @@ struct ScreenCaptureOverlayView: View {
         reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 1)
     }
 
-    /// Two branches, so the cut-out glides between windows but never grows out of a corner.
     @ViewBuilder
-    private var dim: some View {
+    private var windowDim: some View {
         if let highlight {
             ScreenCaptureCutout(hole: highlight)
                 .fill(Theme.Colors.screenCaptureDim, style: FillStyle(eoFill: true))
@@ -110,46 +114,6 @@ private struct ScreenCaptureReadout: View {
             .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
             .shadow(color: Theme.Colors.screenCaptureStrokeShadow, radius: 6, y: 2)
             .fixedSize()
-    }
-}
-
-/// Reads the pointer on its own, so a mouse move re-renders the hint and not the whole overlay.
-private struct ScreenCaptureHint: View {
-    let session: ScreenCaptureSelectionSession
-    let screenFrame: CGRect
-    @Environment(\.metrics) private var metrics
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Text(message)
-            .font(metrics.typography.bar)
-            .foregroundStyle(Theme.Colors.textPrimary)
-            .contentTransition(.opacity)
-            .padding(.horizontal, metrics.spacing.xl)
-            .padding(.vertical, metrics.spacing.md)
-            .background(Theme.Colors.panelScrim)
-            .background(GlassEffectView())
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
-            .shadow(color: Theme.Colors.screenCaptureStrokeShadow, radius: 10, y: 4)
-            .fixedSize()
-            .animation(reduceMotion ? .easeOut(duration: Theme.Duration.hover) : .smooth(duration: 0.22),
-                value: session.mode)
-            .opacity(isVisible ? 1 : 0)
-            .animation(.easeOut(duration: isVisible ? Theme.Duration.enter : Theme.Duration.exit),
-                value: isVisible)
-    }
-
-    private var isVisible: Bool {
-        !session.isDragging && session.selection == nil && screenFrame.contains(session.pointer)
-    }
-
-    private var message: LocalizedStringKey {
-        switch (session.allowsWindows, session.mode) {
-        case (false, _): "Drag to select an area · Esc to cancel"
-        case (true, .region): "Drag to select an area · Space for a window · Esc to cancel"
-        case (true, .window): "Click a window · Space for an area · Esc to cancel"
-        }
     }
 }
 
