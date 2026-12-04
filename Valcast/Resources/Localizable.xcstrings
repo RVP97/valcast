@@ -95914,6 +95914,58 @@
         }
       }
     },
+    "Drop here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier ablegen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suelta aquí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déposer ici"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここにドロップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기에 놓기"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solte aqui"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетащите сюда"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖放到此处"
+          }
+        }
+      }
+    },
     "Drop images to convert (HEIC, PNG, JPEG, TIFF, WebP)": {
       "localizations": {
         "de": {
@@ -95962,58 +96014,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "拖放要转换的图片（HEIC、PNG、JPEG、TIFF、WebP）"
-          }
-        }
-      }
-    },
-    "Drop items here": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Objekte hier ablegen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suelta elementos aquí"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déposez des éléments ici"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ここにドロップ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "여기에 항목 드롭"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solte itens aqui"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перетащите объекты сюда"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将项目拖放到这里"
           }
         }
       }
@@ -179098,58 +179098,6 @@
         }
       }
     },
-    "Optionally require holding a modifier key while shaking.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optional eine Sondertaste beim Schütteln gedrückt halten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opcionalmente requiere mantener pulsada una tecla modificadora al agitar."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exige éventuellement de maintenir une touche de modification en secouant."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "シェイク時に修飾キーの同時押しを必須にできます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "흔들 때 보조 키를 함께 누르도록 선택적으로 요구합니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opcionalmente exige manter uma tecla modificadora pressionada ao sacudir."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "При желании требовать удержания клавиши-модификатора при встряхивании."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可选择在摇晃时要求按住修饰键。"
-          }
-        }
-      }
-    },
     "Options": {
       "localizations": {
         "de": {
@@ -188976,6 +188924,58 @@
         }
       }
     },
+    "Press while dragging to summon a shelf immediately. Shaking works anytime.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während des Ziehens drücken, um sofort eine Ablage zu öffnen. Schütteln funktioniert jederzeit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa mientras arrastras para abrir un estante al instante. Agitar funciona en cualquier momento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez en faisant glisser pour afficher une étagère immédiatement. Secouer fonctionne à tout moment."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドラッグ中に押すとシェルフをすぐに表示します。シェイクはいつでも使えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "드래그하는 동안 누르면 선반이 즉시 열립니다. 흔들기는 언제든 작동합니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressione ao arrastar para abrir uma prateleira imediatamente. Agitar funciona a qualquer momento."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите во время перетаскивания, чтобы мгновенно открыть полку. Встряхивание работает всегда."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动时按下可立即呼出搁板。随时摇动指针也可呼出。"
+          }
+        }
+      }
+    },
     "Press ↵ or ⌘N to sample a color anywhere on screen.": {
       "localizations": {
         "de": {
@@ -189284,6 +189284,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "按下 ⌃⌥⌘U 解锁"
+          }
+        }
+      }
+    },
+    "Pressing Space on a selected file in Finder opens Universal File Preview instead of Quick Look. Skips text fields, renaming, and dialogs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durch Drücken der Leertaste bei einer ausgewählten Datei im Finder wird statt Übersicht die universelle Dateivorschau geöffnet. Überspringt Textfelder, Umbenennen und Dialoge."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al pulsar Espacio sobre un archivo seleccionado en Finder se abre la vista previa universal en lugar de Vista rápida. Omite campos de texto, renombrado y cuadros de diálogo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyer sur Espace sur un fichier sélectionné dans le Finder ouvre l’aperçu universel au lieu de Coup d’œil. Ignore les champs de texte, le renommage et les boîtes de dialogue."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finderで選択したファイルに対してスペースキーを押すと、クイックルックの代わりにユニバーサルファイルプレビューが開きます。テキスト入力欄、名前変更、ダイアログでは無効になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 선택한 파일에 스페이스바를 누르면 훑어보기 대신 유니버설 파일 미리보기가 열립니다. 텍스트 필드, 이름 변경 및 대화상자에서는 건너뜁니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressionar Espaço em um arquivo selecionado no Finder abre a Pré-visualização Universal em vez da Visualização Rápida. Ignora campos de texto, renomeação e caixas de diálogo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажатие пробела на выбранном файле в Finder открывает универсальный просмотр вместо Быстрого просмотра. Игнорирует текстовые поля, переименование и диалоги."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在访达中对选定文件按空格键将打开通用文件预览而非快速查看。自动跳过文本框、重命名和对话框。"
           }
         }
       }
@@ -199747,6 +199799,58 @@
         }
       }
     },
+    "Release to add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Hinzufügen loslassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suelta para añadir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relâcher pour ajouter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離して追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "놓아서 추가"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solte para adicionar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отпустите, чтобы добавить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "松开以添加"
+          }
+        }
+      }
+    },
     "Release to record": {
       "localizations": {
         "de": {
@@ -204396,58 +204500,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "必填"
-          }
-        }
-      }
-    },
-    "Required Modifier": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erforderliche Sondertaste"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modificador requerido"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touche de modification requise"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "必須の修飾キー"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "필수 보조 키"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modificador obrigatório"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обязательный модификатор"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "所需修饰键"
           }
         }
       }
@@ -260164,6 +260216,58 @@
         }
       }
     },
+    "Trigger Key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auslösetaste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tecla de activación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche d’activation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トリガーキー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "트리거 키"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tecla de ativação"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавиша вызова"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触发键"
+          }
+        }
+      }
+    },
     "Trigger type": {
       "localizations": {
         "de": {
@@ -269375,6 +269479,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "在文件架中使用通用预览"
+          }
+        }
+      }
+    },
+    "Use Universal Preview on Space in Finder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Universelle Vorschau mit Leertaste im Finder nutzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar vista previa universal con Espacio en Finder"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser l’aperçu universel avec Espace dans le Finder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finderでスペースキーにユニバーサルプレビューを使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 스페이스바로 유니버설 미리보기 사용"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar pré-visualização universal com Espaço no Finder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывать универсальный просмотр по пробелу в Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在访达中按空格键使用通用文件预览"
           }
         }
       }

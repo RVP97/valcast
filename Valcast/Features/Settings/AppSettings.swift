@@ -1749,6 +1749,14 @@ final class AppSettings {
         }
     }
 
+    var filePreviewReplacesFinderSpace: Bool {
+        didSet {
+            defaults.set(
+                filePreviewReplacesFinderSpace,
+                forKey: Key.filePreviewReplacesFinderSpace.rawValue)
+        }
+    }
+
     var filePreviewCodeFontSize: FilePreviewCodeFontSize {
         didSet {
             defaults.set(
@@ -2094,6 +2102,8 @@ final class AppSettings {
             adopt(\.filePreviewReplacesFileSearchQuickLook, from: stored)
         case .filePreviewReplacesShelfQuickLook:
             adopt(\.filePreviewReplacesShelfQuickLook, from: stored)
+        case .filePreviewReplacesFinderSpace:
+            adopt(\.filePreviewReplacesFinderSpace, from: stored)
         case .filePreviewCodeFontSize: adopt(\.filePreviewCodeFontSize, from: stored)
         case .filePreviewWordWrap: adopt(\.filePreviewWordWrap, from: stored)
         case .filePreviewShowInspector: adopt(\.filePreviewShowInspector, from: stored)
@@ -2808,6 +2818,8 @@ final class AppSettings {
         filePreviewReplacesShelfQuickLook =
             defaults.object(forKey: Key.filePreviewReplacesShelfQuickLook.rawValue) as? Bool
             ?? true
+        filePreviewReplacesFinderSpace =
+            defaults.bool(forKey: Key.filePreviewReplacesFinderSpace.rawValue)
         filePreviewCodeFontSize =
             defaults.string(forKey: Key.filePreviewCodeFontSize.rawValue)
             .flatMap(FilePreviewCodeFontSize.init(rawValue:)) ?? .standard

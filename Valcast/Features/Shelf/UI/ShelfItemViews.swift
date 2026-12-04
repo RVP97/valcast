@@ -3,8 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum ShelfChrome {
-    static let panelRadius: CGFloat = 22
-    static let dropBorderInset: CGFloat = 3
+    static let panelRadius: CGFloat = 26
+    static let dropBorderInset: CGFloat = 4
     static let compactThumbRadius: CGFloat = 10
     static let rowThumbRadius: CGFloat = 8
     static let gridCardRadius: CGFloat = 12

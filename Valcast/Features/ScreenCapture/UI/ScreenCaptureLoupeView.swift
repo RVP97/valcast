@@ -1,16 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// The crosshair, magnifier and pointer readout; plain layers, so they track with no lag.
+/// CleanShot-style split crosshair guides, compact pointer readout, and ⌘-hold magnifier loupe.
 final class ScreenCaptureLoupeView: NSView {
-    private static let gap: CGFloat = 18
+    private static let gap: CGFloat = 16
+    private static let reticleGap: CGFloat = 13
     private static let labelGap: CGFloat = 6
     private static let labelPadding: CGFloat = 8
     private static let lensBorder: CGFloat = 1.5
     private static let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
 
-    private let horizontal = CALayer()
-    private let vertical = CALayer()
+    private let guideTop = CALayer()
+    private let guideBottom = CALayer()
+    private let guideLeft = CALayer()
+    private let guideRight = CALayer()
     private let lensShadow = CALayer()
     private let lens = CALayer()
     private let pixels = CALayer()
@@ -20,7 +23,7 @@ final class ScreenCaptureLoupeView: NSView {
     private let label = CATextLayer()
     private var shownSource: CGRect?
 
-    /// This display as the selector opened on it; nil keeps only the guides.
+    /// This display as the selector opened on it; nil keeps only the guides and readout.
     var snapshot: CGImage? {
         didSet {
             CATransaction.begin()
@@ -74,34 +77,48 @@ final class ScreenCaptureLoupeView: NSView {
         defer { CATransaction.commit() }
         guard let pointer else { return hide() }
         placeCrosshair(at: pointer, visible: showsCrosshair)
-        guard showsLoupe else {
+
+        let showsReadout = showsCrosshair || showsLoupe
+        guard showsReadout else {
             lensShadow.isHidden = true
             labelBackground.isHidden = true
             return
         }
-        let sample = snapshot.flatMap {
-            ScreenCaptureLoupe.sample(
-                at: pointer, scale: CGFloat($0.width) / max(bounds.width, 1),
-                imageWidth: $0.width, imageHeight: $0.height)
-        }
+
+        let sample = showsLoupe
+            ? snapshot.flatMap {
+                ScreenCaptureLoupe.sample(
+                    at: pointer, scale: CGFloat($0.width) / max(bounds.width, 1),
+                    imageWidth: $0.width, imageHeight: $0.height)
+            }
+            : nil
         let readout = readout(at: pointer, sample: sample)
         let lensSide = Theme.Size.screenCaptureLoupe
         let labelSize = CGSize(
             width: (readout as NSString).size(withAttributes: [.font: Self.font]).width.rounded(.up)
                 + Self.labelPadding * 2,
             height: Theme.Size.screenCaptureLoupeLabel)
-        let lensHeight = sample == nil ? 0 : lensSide + Self.labelGap
+        let hasLens = showsLoupe && sample != nil && snapshot != nil
+        let lensHeight = hasLens ? lensSide + Self.labelGap : 0
         let total = CGSize(
-            width: max(sample == nil ? 0 : lensSide, labelSize.width), height: lensHeight + labelSize.height)
-        let origin = ScreenCaptureLoupe.origin(beside: pointer, size: total, gap: Self.gap, in: bounds.size)
-        if let sample, let snapshot {
-            showLens(sample, of: snapshot, at: CGPoint(x: origin.x + (total.width - lensSide) / 2, y: origin.y))
+            width: max(hasLens ? lensSide : 0, labelSize.width),
+            height: lensHeight + labelSize.height)
+        let origin = ScreenCaptureLoupe.origin(
+            beside: pointer, size: total, gap: Self.gap, in: bounds.size)
+
+        if hasLens, let sample, let snapshot {
+            showLens(
+                sample, of: snapshot,
+                at: CGPoint(x: origin.x + (total.width - lensSide) / 2, y: origin.y))
         } else {
             lensShadow.isHidden = true
         }
+
         labelBackground.isHidden = false
         labelBackground.frame = CGRect(
-            origin: CGPoint(x: origin.x + (total.width - labelSize.width) / 2, y: origin.y + lensHeight),
+            origin: CGPoint(
+                x: origin.x + (total.width - labelSize.width) / 2,
+                y: origin.y + lensHeight),
             size: labelSize)
         let lineHeight = (Self.font.ascender - Self.font.descender).rounded(.up)
         label.frame = CGRect(
@@ -111,21 +128,46 @@ final class ScreenCaptureLoupeView: NSView {
     }
 
     private func hide() {
-        horizontal.isHidden = true
-        vertical.isHidden = true
+        for guide in [guideTop, guideBottom, guideLeft, guideRight] {
+            guide.isHidden = true
+        }
         lensShadow.isHidden = true
         labelBackground.isHidden = true
     }
 
+    /// Four split hairlines leave an unobstructed aperture around the cursor reticle.
     private func placeCrosshair(at pointer: CGPoint, visible: Bool) {
-        horizontal.isHidden = !visible
-        vertical.isHidden = !visible
-        guard visible else { return }
+        let guides = [guideTop, guideBottom, guideLeft, guideRight]
+        guard visible else {
+            guides.forEach { $0.isHidden = true }
+            return
+        }
         let hairline = Theme.Size.hairline
-        horizontal.frame = CGRect(x: 0, y: pointer.y.rounded(.down), width: bounds.width, height: hairline)
-        vertical.frame = CGRect(x: pointer.x.rounded(.down), y: 0, width: hairline, height: bounds.height)
-        horizontal.shadowPath = CGPath(rect: horizontal.bounds, transform: nil)
-        vertical.shadowPath = CGPath(rect: vertical.bounds, transform: nil)
+        let x = pointer.x.rounded(.down)
+        let y = pointer.y.rounded(.down)
+        let gap = Self.reticleGap
+
+        let leftWidth = max(0, x - gap)
+        guideLeft.isHidden = leftWidth <= 0
+        guideLeft.frame = CGRect(x: 0, y: y, width: leftWidth, height: hairline)
+
+        let rightStart = x + gap
+        let rightWidth = max(0, bounds.width - rightStart)
+        guideRight.isHidden = rightWidth <= 0
+        guideRight.frame = CGRect(x: rightStart, y: y, width: rightWidth, height: hairline)
+
+        let topHeight = max(0, y - gap)
+        guideTop.isHidden = topHeight <= 0
+        guideTop.frame = CGRect(x: x, y: 0, width: hairline, height: topHeight)
+
+        let bottomStart = y + gap
+        let bottomHeight = max(0, bounds.height - bottomStart)
+        guideBottom.isHidden = bottomHeight <= 0
+        guideBottom.frame = CGRect(x: x, y: bottomStart, width: hairline, height: bottomHeight)
+
+        for guide in guides where !guide.isHidden {
+            guide.shadowPath = CGPath(rect: guide.bounds, transform: nil)
+        }
     }
 
     private func showLens(_ sample: ScreenCaptureLoupe.Sample, of snapshot: CGImage, at origin: CGPoint) {
@@ -149,10 +191,12 @@ final class ScreenCaptureLoupeView: NSView {
 
     private func configureLayers(in root: CALayer) {
         let stroke = NSColor(Theme.Colors.screenCaptureStroke).cgColor
+        let guideColor = NSColor.white.withAlphaComponent(0.48).cgColor
+        let guideShade = NSColor.black.withAlphaComponent(0.45).cgColor
         let shade = NSColor(Theme.Colors.screenCaptureStrokeShadow).cgColor
-        for line in [horizontal, vertical] {
-            line.backgroundColor = stroke
-            line.shadowColor = shade
+        for line in [guideTop, guideBottom, guideLeft, guideRight] {
+            line.backgroundColor = guideColor
+            line.shadowColor = guideShade
             line.shadowOpacity = 1
             line.shadowRadius = 1
             line.shadowOffset = .zero

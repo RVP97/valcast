@@ -16,6 +16,7 @@ struct AnnotateEditorView: View {
     @State private var movingItemStartPoint: CGPoint?
     @State private var showsColorPopover = false
     @State private var showsStylePopover = false
+    @State private var hoveredTool: AnnotateTool?
     @FocusState private var isEditingText: Bool
 
     private static let mainTools: [AnnotateTool] = [
@@ -38,17 +39,13 @@ struct AnnotateEditorView: View {
             bottomBar
         }
         .background(Color(white: 0.145))
-        .ignoresSafeArea(.container, edges: .top)
         .animation(.easeOut(duration: 0.18), value: session.showsBackgroundBar)
     }
 
-    // MARK: - Unified Single-Row Top Toolbar (CleanShot X layout)
+    // MARK: - Unified Single-Row Top Toolbar (clear of NSTitlebarView so every button clicks cleanly)
 
     private var topToolbar: some View {
         HStack(spacing: 8) {
-            // Leave room for inline macOS traffic lights on the left.
-            Color.clear.frame(width: 68, height: 1)
-
             HStack(spacing: 6) {
                 topIconPill(
                     symbol: "crop",
@@ -77,7 +74,7 @@ struct AnnotateEditorView: View {
                     toolButton(tool)
                 }
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 5)
             .padding(.vertical, 3)
             .background(Capsule().fill(Color.white.opacity(0.09)))
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5))
@@ -85,14 +82,16 @@ struct AnnotateEditorView: View {
             // Compact inline Color & Style popovers (per-tool persistent defaults!).
             if session.activeTool != .select && session.activeTool != .crop {
                 HStack(spacing: 6) {
-                    if session.activeTool != .redact {
+                    if session.activeTool == .redact {
+                        redactModeInlinePills
+                    } else {
                         colorDropdownPill
                     }
                     styleDropdownPill
                 }
             }
 
-            HStack(spacing: 2) {
+            HStack(spacing: 4) {
                 topIconPill(symbol: "arrow.uturn.backward", label: "Undo", disabled: !session.history.canUndo) {
                     session.undo()
                 }
@@ -108,9 +107,10 @@ struct AnnotateEditorView: View {
                     Text("Save")
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(Color.white.opacity(0.92))
-                        .padding(.horizontal, 13)
-                        .frame(height: 28)
+                        .padding(.horizontal, 14)
+                        .frame(height: 30)
                         .background(Capsule().fill(Color.white.opacity(0.14)))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .help(Text("Save (⌘S)"))
@@ -119,35 +119,72 @@ struct AnnotateEditorView: View {
                     Text("Done")
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 15)
-                        .frame(height: 28)
+                        .padding(.horizontal, 16)
+                        .frame(height: 30)
                         .background(Capsule().fill(Color.accentColor))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .help(Text("Copy & Close (⌘C)"))
             }
         }
-        .padding(.trailing, 14)
-        .frame(height: 46)
+        .padding(.horizontal, 14)
+        .frame(height: 48)
         .background(Color(white: 0.21))
+    }
+
+    private var redactModeInlinePills: some View {
+        HStack(spacing: 2) {
+            ForEach(AnnotateRedactMode.allCases) { mode in
+                let active = session.activeStyle.redactMode == mode
+                Button {
+                    var style = session.activeStyle
+                    style.redactMode = mode
+                    session.activeStyle = style
+                } label: {
+                    Text(mode.shortTitle)
+                        .font(.system(size: 11, weight: active ? .semibold : .medium))
+                        .foregroundStyle(active ? .white : Color.white.opacity(0.78))
+                        .padding(.horizontal, 8)
+                        .frame(height: 24)
+                        .background(
+                            Capsule().fill(active ? Color.accentColor : Color.white.opacity(0.001))
+                        )
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(Capsule().fill(Color.white.opacity(0.09)))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5))
     }
 
     private func toolButton(_ tool: AnnotateTool) -> some View {
         let active = session.activeTool == tool
+        let hovered = hoveredTool == tool && !active
         return Button {
             session.commitPendingText()
             session.activeTool = tool
             if tool != .select { session.selectedItemID = nil }
         } label: {
             Image(systemName: tool.systemImage)
-                .font(.system(size: 12.5, weight: active ? .semibold : .regular))
-                .foregroundStyle(active ? Color.white : Color.white.opacity(0.84))
-                .frame(width: 28, height: 24)
+                .font(.system(size: 13.5, weight: active ? .semibold : .regular))
+                .foregroundStyle(active ? Color.white : Color.white.opacity(hovered ? 0.98 : 0.84))
+                .frame(width: 34, height: 30)
                 .background(
-                    Capsule().fill(active ? Color.accentColor : Color.clear)
+                    Capsule().fill(
+                        active
+                            ? Color.accentColor
+                            : (hovered ? Color.white.opacity(0.14) : Color.white.opacity(0.001))
+                    )
                 )
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .onHover { isOver in
+            hoveredTool = isOver ? tool : (hoveredTool == tool ? nil : hoveredTool)
+        }
         .help(Text(verbatim: "\(tool.title) (\(tool.shortcutKey.uppercased()))"))
         .accessibilityLabel(Text(verbatim: tool.title))
     }
@@ -158,16 +195,17 @@ struct AnnotateEditorView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(
                     disabled
                         ? Color.white.opacity(0.28)
-                        : (isActive ? .white : Color.white.opacity(0.86))
+                        : (isActive ? .white : Color.white.opacity(0.88))
                 )
-                .frame(width: 30, height: 28)
+                .frame(width: 32, height: 30)
                 .background(
                     Circle().fill(isActive ? Color.accentColor : Color.white.opacity(0.10))
                 )
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .disabled(disabled)
@@ -186,9 +224,10 @@ struct AnnotateEditorView: View {
                     .font(.system(size: 8.5, weight: .bold))
                     .foregroundStyle(Color.white.opacity(0.7))
             }
-            .padding(.horizontal, 8)
-            .frame(height: 28)
+            .padding(.horizontal, 9)
+            .frame(height: 30)
             .background(Capsule().fill(Color.white.opacity(0.11)))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .popover(isPresented: $showsColorPopover, arrowEdge: .bottom) {
@@ -231,9 +270,10 @@ struct AnnotateEditorView: View {
                     .font(.system(size: 8.5, weight: .bold))
                     .foregroundStyle(Color.white.opacity(0.7))
             }
-            .padding(.horizontal, 8)
-            .frame(height: 28)
+            .padding(.horizontal, 9)
+            .frame(height: 30)
             .background(Capsule().fill(Color.white.opacity(0.11)))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .popover(isPresented: $showsStylePopover, arrowEdge: .bottom) {

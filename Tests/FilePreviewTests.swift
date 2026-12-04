@@ -16,6 +16,7 @@ struct FilePreviewTests {
         testArchiveInspectorModel()
         testHexDumpModel()
         testSQLitePreviewModel()
+        testFinderSpacePolicy()
 
         print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
@@ -395,5 +396,71 @@ struct FilePreviewTests {
               doc.initialPage?.columns == ["id", "name", "score", "note"]
               && doc.initialPage?.rows.count == 2
               && doc.initialPage?.rows[1].values[3] == "NULL")
+    }
+
+    // MARK: - Finder Space Policy
+
+    private static func testFinderSpacePolicy() {
+        check(
+            "Intercepts unmodified Space when Finder is frontmost",
+            FinderSpacePolicy.shouldInterceptKeyDown(
+                keyCode: FinderSpacePolicy.spaceKeyCode,
+                modifierFlags: 0,
+                isAutoRepeat: false,
+                isFinderFrontmost: true
+            )
+        )
+        check(
+            "Ignores Space when another app is frontmost",
+            !FinderSpacePolicy.shouldInterceptKeyDown(
+                keyCode: FinderSpacePolicy.spaceKeyCode,
+                modifierFlags: 0,
+                isAutoRepeat: false,
+                isFinderFrontmost: false
+            )
+        )
+        check(
+            "Ignores modified Space (Cmd+Space, Shift+Space)",
+            !FinderSpacePolicy.shouldInterceptKeyDown(
+                keyCode: FinderSpacePolicy.spaceKeyCode,
+                modifierFlags: 1 << 20,
+                isAutoRepeat: false,
+                isFinderFrontmost: true
+            )
+                && !FinderSpacePolicy.shouldInterceptKeyDown(
+                    keyCode: FinderSpacePolicy.spaceKeyCode,
+                    modifierFlags: 1 << 17,
+                    isAutoRepeat: false,
+                    isFinderFrontmost: true
+                )
+        )
+        check(
+            "Ignores auto-repeated Space and non-Space keys",
+            !FinderSpacePolicy.shouldInterceptKeyDown(
+                keyCode: FinderSpacePolicy.spaceKeyCode,
+                modifierFlags: 0,
+                isAutoRepeat: true,
+                isFinderFrontmost: true
+            )
+                && !FinderSpacePolicy.shouldInterceptKeyDown(
+                    keyCode: 36,
+                    modifierFlags: 0,
+                    isAutoRepeat: false,
+                    isFinderFrontmost: true
+                )
+        )
+        check(
+            "Blocks text editing and control roles in Finder",
+            FinderSpacePolicy.isEditableOrControlRole("AXTextField", subrole: nil)
+                && FinderSpacePolicy.isEditableOrControlRole("AXGroup", subrole: "AXSearchField")
+                && FinderSpacePolicy.isEditableOrControlRole("AXButton", subrole: nil)
+                && !FinderSpacePolicy.isEditableOrControlRole("AXOutline", subrole: nil)
+        )
+        check(
+            "Blocks modal sheets and dialogs",
+            FinderSpacePolicy.isModalWindowSubrole("AXDialog")
+                && FinderSpacePolicy.isModalWindowSubrole("AXSheet")
+                && !FinderSpacePolicy.isModalWindowSubrole("AXStandardWindow")
+        )
     }
 }

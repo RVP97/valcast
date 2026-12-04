@@ -1351,6 +1351,9 @@ final class AppCore {
         track(
             { _ = $0.filePreviewEnabled },
             reproject: { $0.filePreviewCoordinator.applyEnabled() })
+        track(
+            { _ = $0.filePreviewReplacesFinderSpace },
+            reproject: { $0.filePreviewCoordinator.applyFinderSpace() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

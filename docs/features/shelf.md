@@ -35,12 +35,13 @@ images, text snippets and links across spaces and windows.
 
 ### Summoning
 
-- **Shake cursor while dragging:** `ShelfShakeMonitor` observes global `leftMouseDown`,
-  `leftMouseDragged` and `leftMouseUp` events only when `shelfEnabled && shelfShakeToSummon`. A drag
-  is confirmed when `NSPasteboard(name: .drag).changeCount` advances past the pre-drag baseline and
-  carries types. `ShelfShakeDetector` requires rapid horizontal reversals tuned by
-  `shelfShakeSensitivity` (Low / Medium / High), rejects mostly vertical motion, enforces a cooldown
-  and optionally requires a modifier key (`shelfShakeModifier`).
+- **Shake or trigger key while dragging:** `ShelfShakeMonitor` observes global `leftMouseDown`,
+  `leftMouseDragged`, `leftMouseUp` and `flagsChanged` events only when
+  `shelfEnabled && shelfShakeToSummon`. A drag is confirmed when `NSPasteboard(name: .drag).changeCount`
+  advances past the pre-drag baseline and carries types. Pressing the configured trigger key
+  (`shelfShakeModifier`, e.g. Shift) after `mouseDown` summons a shelf immediately; shaking the
+  cursor (`ShelfShakeDetector`, tuned by `shelfShakeSensitivity`) summons one anytime during a drag
+  and enforces a cooldown.
 - **Commands & hotkeys:** `New Shelf`, `New Shelf from Clipboard`, `New Shelf from Finder Selection`
   (reading all selected Finder items via Apple Events off-main), `Shelves` (the `.shelves` palette
   screen for focusing, reopening and closing shelves), and `Close All Shelves`.

@@ -20,6 +20,7 @@ final class ScreenCaptureSelectionSession {
     private(set) var selection: CGRect?
     private(set) var pointer: CGPoint
     private(set) var hoveredWindow: ScreenCaptureWindow?
+    private(set) var isZooming = false
 
     @ObservationIgnored private let screens: [Screen]
     @ObservationIgnored private let desktop: CGRect
@@ -85,6 +86,10 @@ final class ScreenCaptureSelectionSession {
 
     func setMoving(_ moving: Bool) {
         isMoving = moving && isDragging
+    }
+
+    func setZooming(_ zooming: Bool) {
+        if isZooming != zooming { isZooming = zooming }
     }
 
     /// The target the release settled on; nil keeps the overlay up for another try.

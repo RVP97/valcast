@@ -829,6 +829,25 @@ final class ShelfCoordinator {
 
     private func handleShakeDetected(at location: CGPoint) {
         guard settings.shelfEnabled, settings.shelfShakeToSummon else { return }
+        if let emptyShelf = store.openShelves.first(where: { $0.isEmpty && !$0.isPinned }),
+            let controller = controllers[emptyShelf.id]
+        {
+            let screen = NSScreen.screens.first { $0.frame.contains(location) } ?? NSScreen.main
+            let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+            let frame = controller.panel.frame
+            let placed = ShelfEdgeSnap.placementNearCursor(
+                cursor: ShelfPoint(x: Double(location.x), y: Double(location.y)),
+                size: (width: Double(frame.width), height: Double(frame.height)),
+                visibleFrame: ShelfRect(
+                    x: Double(visible.minX), y: Double(visible.minY),
+                    width: Double(visible.width), height: Double(visible.height)),
+                existingOrigins: []
+            )
+            controller.panel.setFrameOrigin(NSPoint(x: placed.x, y: placed.y))
+            controller.show()
+            frontmostShelfID = emptyShelf.id
+            return
+        }
         newShelf(at: location)
     }
 

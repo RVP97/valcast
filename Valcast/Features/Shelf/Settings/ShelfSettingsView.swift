@@ -36,8 +36,8 @@ struct ShelfSettingsView: View {
                         Text(modifier.title).tag(modifier)
                     }
                 } label: {
-                    SettingsRowTitle(.shelfActivation, "Required Modifier")
-                    Text("Optionally require holding a modifier key while shaking.")
+                    SettingsRowTitle(.shelfActivation, "Trigger Key")
+                    Text("Press while dragging to summon a shelf immediately. Shaking works anytime.")
                 }
                 .settingsEnabled(settings.shelfEnabled && settings.shelfShakeToSummon)
 

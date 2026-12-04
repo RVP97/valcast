@@ -419,6 +419,8 @@ enum SettingsFileSchema {
             return bind(settings, \.filePreviewReplacesFileSearchQuickLook)
         case .filePreviewReplacesShelfQuickLook:
             return bind(settings, \.filePreviewReplacesShelfQuickLook)
+        case .filePreviewReplacesFinderSpace:
+            return bind(settings, \.filePreviewReplacesFinderSpace)
         case .filePreviewCodeFontSize: return bind(settings, \.filePreviewCodeFontSize)
         case .filePreviewWordWrap: return bind(settings, \.filePreviewWordWrap)
         case .filePreviewShowInspector: return bind(settings, \.filePreviewShowInspector)

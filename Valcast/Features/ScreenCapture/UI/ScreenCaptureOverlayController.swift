@@ -12,6 +12,7 @@ final class ScreenCaptureOverlayController {
     private var snapshotDisplay: CGDirectDisplayID?
     private var snapshotTask: Task<Void, Never>?
     private var continuation: CheckedContinuation<ScreenCaptureTarget?, Never>?
+    private lazy var precisionCrosshairCursor: NSCursor = Self.makeCrosshairCursor()
 
     var isPresenting: Bool { continuation != nil }
 
@@ -75,8 +76,9 @@ final class ScreenCaptureOverlayController {
                 .motionScope()
             let view = ScreenCaptureTrackingView(
                 content: content, accessory: loupe,
-                cursor: { [weak session] in
-                    session?.mode == .window ? NSCursor.pointingHand : NSCursor.crosshair
+                cursor: { [weak self, weak session] in
+                    guard session?.mode != .window else { return .pointingHand }
+                    return self?.precisionCrosshairCursor ?? .crosshair
                 },
                 onEvent: { [weak self] in self?.handle($0) })
             return ScreenCaptureOverlayPanel(screen: screen, content: view)
@@ -89,7 +91,8 @@ final class ScreenCaptureOverlayController {
         // A non-activating panel only takes Space/Esc from other apps via makeKeyAndOrderFront.
         key?.makeKeyAndOrderFront(nil)
         key?.makeFirstResponder(key?.contentView)
-        NSCursor.crosshair.set()
+        session.setZooming(NSEvent.modifierFlags.contains(.command))
+        precisionCrosshairCursor.set()
         refreshLoupes()
     }
 
@@ -107,27 +110,75 @@ final class ScreenCaptureOverlayController {
         case .up(let point):
             if let target = session.end(at: point) { finish(target) }
         case .shape(let shape): session.reshape(shape)
+        case .zoom(let zooming): session.setZooming(zooming)
         case .cancel: finish(nil)
         case .spaceDown where session.isDragging: session.setMoving(true)
         case .spaceDown:
             session.toggleMode()
-            (session.mode == .window ? NSCursor.pointingHand : NSCursor.crosshair).set()
+            (session.mode == .window ? NSCursor.pointingHand : precisionCrosshairCursor).set()
         case .spaceUp: session.setMoving(false)
         }
         refreshLoupes()
     }
 
-    /// The guides show on the display under the pointer only, and never while picking a window.
+    /// Guides follow the pointer in region mode; the magnifier loupe appears only while holding ⌘.
     private func refreshLoupes() {
         guard let session else { return }
         let region = session.mode == .region
+        let showCrosshair = region && !session.isDragging
+        let showLoupe = region && session.isZooming
         for (index, screen) in screens.enumerated() where loupes.indices.contains(index) {
             let inside = screen.frame.contains(session.pointer)
             loupes[index].update(
                 pointer: inside ? ScreenCaptureGeometry.local(session.pointer, in: screen.frame) : nil,
-                showsCrosshair: region && !session.isDragging, showsLoupe: region)
+                showsCrosshair: showCrosshair,
+                showsLoupe: showLoupe)
             if inside, region { requestSnapshot(of: screen, for: loupes[index]) }
         }
+    }
+
+    /// CleanShot-style thin crosshair with an open center pixel aperture and dark outer halo.
+    private static func makeCrosshairCursor() -> NSCursor {
+        let side: CGFloat = 25
+        let center = side / 2
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            let armStart: CGFloat = 4
+            let armEnd: CGFloat = 11.5
+            let segments: [(CGPoint, CGPoint)] = [
+                (CGPoint(x: center - armEnd, y: center), CGPoint(x: center - armStart, y: center)),
+                (CGPoint(x: center + armStart, y: center), CGPoint(x: center + armEnd, y: center)),
+                (CGPoint(x: center, y: center - armEnd), CGPoint(x: center, y: center - armStart)),
+                (CGPoint(x: center, y: center + armStart), CGPoint(x: center, y: center + armEnd))
+            ]
+
+            ctx.setLineCap(.round)
+            ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.75).cgColor)
+            ctx.setLineWidth(3)
+            for (from, to) in segments {
+                ctx.move(to: from)
+                ctx.addLine(to: to)
+            }
+            ctx.strokePath()
+
+            ctx.setStrokeColor(NSColor.white.cgColor)
+            ctx.setLineWidth(1.25)
+            for (from, to) in segments {
+                ctx.move(to: from)
+                ctx.addLine(to: to)
+            }
+            ctx.strokePath()
+
+            let ring = CGRect(x: center - 2.5, y: center - 2.5, width: 5, height: 5)
+            ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.6).cgColor)
+            ctx.setLineWidth(1.8)
+            ctx.strokeEllipse(in: ring)
+            ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.95).cgColor)
+            ctx.setLineWidth(0.9)
+            ctx.strokeEllipse(in: ring)
+            return true
+        }
+        return NSCursor(image: image, hotSpot: NSPoint(x: center, y: center))
     }
 
     /// Read once the panels are up, without Valcast's windows, so the overlay never reaches it.

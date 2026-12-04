@@ -193,10 +193,11 @@ final class AnnotateWindowController: NSObject, NSWindowDelegate {
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         window.title = baseName
-        window.titleVisibility = .hidden
+        window.titleVisibility = .visible
         window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
         window.isMovableByWindowBackground = false
-        window.backgroundColor = NSColor(white: 0.145, alpha: 1)
+        window.backgroundColor = NSColor(white: 0.21, alpha: 1)
         window.minSize = NSSize(width: 780, height: 460)
         window.isReleasedWhenClosed = false
         super.init()
@@ -213,7 +214,10 @@ final class AnnotateWindowController: NSObject, NSWindowDelegate {
         )
         .environment(\.metrics, metrics)
         .motionScope()
-        window.contentView = NSHostingView(rootView: root)
+        let hosting = NSHostingController(rootView: root)
+        hosting.sizingOptions = []
+        window.contentViewController = hosting
+        window.setContentSize(CGSize(width: width, height: height))
         installKeyMonitor()
     }
 

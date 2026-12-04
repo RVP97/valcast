@@ -239,6 +239,7 @@ final class ScreenCaptureCoordinator {
         do {
             try await Task.sleep(for: Self.overlayClearance)
             let image = try await ScreenCaptureRunner.captureDisplay(displayID, width: width, height: height)
+            ScreenCaptureSounds.play(.screenshot)
             let png = try await ScreenCaptureRunner.png(image)
             try Task.checkCancellation()
             await deliver(png)
@@ -252,6 +253,7 @@ final class ScreenCaptureCoordinator {
         do {
             try await Task.sleep(for: Self.overlayClearance)
             let image = try await ScreenCaptureRunner.capture(target)
+            if kind != .text { ScreenCaptureSounds.play(.screenshot) }
             let png = try await ScreenCaptureRunner.png(image)
             try Task.checkCancellation()
             switch kind {
@@ -311,6 +313,7 @@ final class ScreenCaptureCoordinator {
             includeAudio: settings.screenCaptureRecordingAudio)
         do {
             try await recorder.start(target: target)
+            ScreenCaptureSounds.play(.recordStart)
             activeRecorder = recorder
             recordingHUD.show(
                 format: format,
@@ -329,6 +332,7 @@ final class ScreenCaptureCoordinator {
         Task {
             do {
                 if let url = try await recorder.stop(discard: discard) {
+                    ScreenCaptureSounds.play(.recordStop)
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                     let folderName = FileManager.default.displayName(
                         atPath: url.deletingLastPathComponent().path)
@@ -458,6 +462,7 @@ final class ScreenCaptureCoordinator {
         switch reading {
         case .code(let payload):
             Paster.copyPlainText(payload)
+            ScreenCaptureSounds.play(.ocr)
             hud.show(.code(payload: payload))
         case .text(let raw):
             let text = ScreenCaptureReading.cleaned(raw)
@@ -465,6 +470,7 @@ final class ScreenCaptureCoordinator {
                 return core.showMessage(String(localized: "No text found"), tone: .neutral)
             }
             Paster.copyPlainText(text)
+            ScreenCaptureSounds.play(.ocr)
             hud.show(.text(preview: text))
         }
     }

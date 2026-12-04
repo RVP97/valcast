@@ -87,7 +87,15 @@ enum AnnotateRedactMode: String, CaseIterable, Codable, Identifiable, Sendable {
     case blur
     case solid
 
-    var id: String { rawValue }
+    var id: Self { self }
+
+    var shortTitle: String {
+        switch self {
+        case .pixelate: String(localized: "Pixelate")
+        case .blur: String(localized: "Blur")
+        case .solid: String(localized: "Solid")
+        }
+    }
 }
 
 enum AnnotateAspectRatio: String, CaseIterable, Codable, Identifiable, Sendable {

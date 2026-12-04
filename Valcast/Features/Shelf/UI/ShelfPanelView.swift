@@ -223,7 +223,7 @@ struct ShelfPanelView: View {
     }
 
     private func compactTopControls(for shelf: ShelfRecord) -> some View {
-        let revealControls = isCardHovered || shelf.isEmpty
+        let revealControls = isCardHovered
 
         return ZStack {
             ShelfDragGestureOverlay(isWindowMoveHandle: true)
@@ -530,41 +530,54 @@ struct ShelfPanelView: View {
 
     private func emptyDropArea(compact: Bool) -> some View {
         let active = windowState.isDragHovering && windowState.hoveredInstantAction == nil
-        let wellSize: CGFloat = compact ? 46 : 56
+        let wellSize: CGFloat = compact ? 54 : 62
         return ZStack {
             ShelfDragGestureOverlay(isWindowMoveHandle: true)
-            VStack(spacing: compact ? Theme.Spacing.sm : Theme.Spacing.md) {
+            VStack(spacing: compact ? Theme.Spacing.md : Theme.Spacing.lg) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: compact ? 13 : 15, style: .continuous)
-                        .fill(active ? Theme.Colors.dropGuideArmed.opacity(0.14) : ShelfChrome.pillFill)
-                        .frame(width: wellSize, height: wellSize)
-                    RoundedRectangle(cornerRadius: compact ? 13 : 15, style: .continuous)
-                        .strokeBorder(
-                            active ? Theme.Colors.dropGuideArmed : Theme.Colors.dropGuide,
-                            style: StrokeStyle(
-                                lineWidth: Theme.Size.dropHintStroke,
-                                lineCap: .round,
-                                dash: [5, 5]
-                            )
+                    Circle()
+                        .fill(
+                            active
+                                ? Theme.Colors.dropGuideArmed.opacity(0.18)
+                                : ShelfChrome.pillFill
                         )
                         .frame(width: wellSize, height: wellSize)
-                    SymbolImage(name: "arrow.down.doc", size: compact ? 19 : 22)
-                        .foregroundStyle(active ? Theme.Colors.dropGuideArmed : Theme.Colors.textSecondary)
+                    Circle()
+                        .strokeBorder(
+                            active
+                                ? Theme.Colors.dropGuideArmed.opacity(0.85)
+                                : ShelfChrome.pillStroke,
+                            lineWidth: active ? 1.5 : 0.75
+                        )
+                        .frame(width: wellSize, height: wellSize)
+                    SymbolImage(
+                        name: active ? "arrow.down.circle.fill" : "plus",
+                        size: compact ? 22 : 24
+                    )
+                    .foregroundStyle(
+                        active ? Theme.Colors.dropGuideArmed : Theme.Colors.textSecondary
+                    )
+                    .contentTransition(
+                        Motion.isEnabled && !reduceMotion ? .symbolEffect(.replace) : .identity
+                    )
                 }
-                .scaleEffect(active ? 1.07 : 1.0)
+                .scaleEffect(active ? 1.08 : 1.0)
                 .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: active)
 
                 VStack(spacing: 2) {
-                    Text("Drop items here")
-                        .font(compact ? .subheadline.weight(.medium) : Theme.Typography.rowTitle)
-                        .foregroundStyle(Theme.Colors.textPrimary)
-                    Text("Files, folders, images, text or links")
-                        .font(compact ? .caption2 : .caption)
-                        .foregroundStyle(Theme.Colors.textTertiary)
-                        .multilineTextAlignment(.center)
+                    Text(active ? "Release to add" : "Drop here")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(
+                            active ? Theme.Colors.dropGuideArmed : Theme.Colors.textPrimary
+                        )
+                    if !compact {
+                        Text("Files, folders, images, text or links")
+                            .font(.caption)
+                            .foregroundStyle(Theme.Colors.textTertiary)
+                            .multilineTextAlignment(.center)
+                    }
                 }
             }
-            .padding(.top, compact ? 12 : 0)
             .padding(.horizontal, compact ? Theme.Spacing.lg : Theme.Spacing.xl)
             .allowsHitTesting(false)
         }

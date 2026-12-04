@@ -550,6 +550,8 @@ enum SettingsBackupCoverage {
             "File Preview preferences stay local until backup supports them.",
         AppSettingsKey.filePreviewReplacesShelfQuickLook.rawValue:
             "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.filePreviewReplacesFinderSpace.rawValue:
+            "Finder Space interception is a local opt-in; a backup must not enable it.",
         AppSettingsKey.filePreviewCodeFontSize.rawValue:
             "File Preview preferences stay local until backup supports them.",
         AppSettingsKey.filePreviewWordWrap.rawValue:

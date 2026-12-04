@@ -15,25 +15,25 @@ enum ShelfShakeSensitivity: String, CaseIterable, Codable, Equatable, Sendable {
 
     var requiredReversals: Int {
         switch self {
-        case .low: return 5
-        case .medium: return 4
-        case .high: return 3
+        case .low: return 4
+        case .medium: return 3
+        case .high: return 2
         }
     }
 
     var minimumStrokeDistance: Double {
         switch self {
-        case .low: return 42
-        case .medium: return 30
-        case .high: return 20
+        case .low: return 36
+        case .medium: return 24
+        case .high: return 18
         }
     }
 
     var timeWindow: TimeInterval {
         switch self {
-        case .low: return 0.55
-        case .medium: return 0.65
-        case .high: return 0.75
+        case .low: return 0.65
+        case .medium: return 0.75
+        case .high: return 0.80
         }
     }
 }

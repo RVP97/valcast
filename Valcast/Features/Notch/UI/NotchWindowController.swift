@@ -183,6 +183,7 @@ final class NotchWindowController {
                 on: entry.metrics, nonNotchStyle: nonNotchStyle)
             if entry.panel.frame != hostFrame {
                 entry.panel.setFrame(hostFrame, display: false)
+                entry.panel.contentView?.layoutSubtreeIfNeeded()
             }
             let expandedFrame = NotchGeometry.expandedFrame(
                 on: entry.metrics, nonNotchStyle: nonNotchStyle)
@@ -208,7 +209,7 @@ final class NotchWindowController {
         entry.host.interactiveRect = localRect(
             localClosed.offsetBy(dx: targetFrame.minX, dy: targetFrame.minY), inside: currentFrame)
         entry.shrinkTask?.cancel()
-        let settleSeconds = Motion.duration(0.45)
+        let settleSeconds = Motion.duration(0.55)
         entry.shrinkTask = Task { [weak self, weak entry] in
             if settleSeconds > 0 {
                 try? await Task.sleep(for: .seconds(settleSeconds))

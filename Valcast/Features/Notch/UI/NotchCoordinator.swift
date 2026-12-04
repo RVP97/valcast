@@ -213,9 +213,10 @@ final class NotchCoordinator {
         }
         installOutsideClickMonitor()
 
-        // Run monitor startup and IOKit/EventKit refreshes after the first spring frame renders.
+        // Wait past the open spring's peak so IOKit/EventKit refreshes never hitch animation frames.
         let activeModule = state.selectedModuleID
         Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(220))
             guard let self, self.isRunning, self.state.expandedDisplayID == displayID else { return }
             self.reconcileOptionalMonitors()
             self.nowPlaying.setExpanded(true)
@@ -233,10 +234,19 @@ final class NotchCoordinator {
         state.hoveredDisplayID = nil
         state.expandedDisplayID = nil
         state.isDropTargeted = false
-        nowPlaying.setExpanded(false)
-        reconcileOptionalMonitors()
         windowController.updateFrames(
             nonNotchStyle: settings.notchNonNotchStyle, immediate: immediate)
+        if immediate {
+            nowPlaying.setExpanded(false)
+            reconcileOptionalMonitors()
+        } else {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(260))
+                guard let self, self.isRunning, self.state.expandedDisplayID == nil else { return }
+                self.nowPlaying.setExpanded(false)
+                self.reconcileOptionalMonitors()
+            }
+        }
     }
 
     func selectModule(id: String) {

@@ -292,6 +292,7 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case scratchpadCalcCommands = "scratchpadCalc.commands"
     case filePreviewReplacesFileSearchQuickLook = "filePreview.replacesFileSearchQuickLook"
     case filePreviewReplacesShelfQuickLook = "filePreview.replacesShelfQuickLook"
+    case filePreviewReplacesFinderSpace = "filePreview.replacesFinderSpace"
     case filePreviewCodeFontSize = "filePreview.codeFontSize"
     case filePreviewWordWrap = "filePreview.wordWrap"
     case filePreviewShowInspector = "filePreview.showInspector"

@@ -55,6 +55,16 @@ struct FilePreviewSettingsView: View {
                 SettingsRowTitle(.filePreviewIntegration, "Use Universal Preview in Shelf")
                 Text("Previewing files from a floating Shelf opens Universal File Preview.")
             }
+
+            Toggle(isOn: settings.filePreviewReplacesFinderSpace) {
+                SettingsRowTitle(.filePreviewIntegration, "Use Universal Preview on Space in Finder")
+                Text(
+                    """
+                    Pressing Space on a selected file in Finder opens Universal File Preview \
+                    instead of Quick Look. Skips text fields, renaming, and dialogs.
+                    """
+                )
+            }
         } header: {
             SettingsSectionHeader(.filePreviewIntegration)
         }

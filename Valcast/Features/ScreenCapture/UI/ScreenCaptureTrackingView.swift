@@ -9,6 +9,7 @@ final class ScreenCaptureTrackingView: NSView {
         case dragged(CGPoint)
         case up(CGPoint)
         case shape(ScreenCaptureGeometry.DragShape)
+        case zoom(Bool)
         case cancel
         case spaceDown
         case spaceUp
@@ -66,7 +67,10 @@ final class ScreenCaptureTrackingView: NSView {
     override func mouseDown(with event: NSEvent) { report(event, as: Event.down) }
     override func mouseDragged(with event: NSEvent) { report(event, as: Event.dragged) }
     override func mouseUp(with event: NSEvent) { report(event, as: Event.up) }
-    override func flagsChanged(with event: NSEvent) { onEvent(.shape(Self.shape(of: event))) }
+    override func flagsChanged(with event: NSEvent) {
+        onEvent(.shape(Self.shape(of: event)))
+        onEvent(.zoom(event.modifierFlags.contains(.command)))
+    }
     override func rightMouseDown(with event: NSEvent) { onEvent(.cancel) }
 
     override func keyDown(with event: NSEvent) {
@@ -88,6 +92,7 @@ final class ScreenCaptureTrackingView: NSView {
         guard let window else { return }
         cursor().set()
         onEvent(.shape(Self.shape(of: event)))
+        onEvent(.zoom(event.modifierFlags.contains(.command)))
         onEvent(make(window.convertPoint(toScreen: event.locationInWindow)))
     }
 

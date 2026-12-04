@@ -65,7 +65,10 @@ document, data, archive, notebook, image, PDF, audio/video, font, SQLite, and bi
   - `Preview Selected File` (`command:preview-selected-file`) — previews the frontmost Finder
     selection (or clipboard file URLs if Finder has no selection); bindable to a global hotkey.
   - `Preview File…` (`command:preview-file`) — opens a file picker for one or more files.
-- **File Search & Shelf:** Optional switches (`Use Universal Preview for ⌘Y in File Search` and
-  `Use Universal Preview in Shelf`, both on by default once enabled) route `⌘Y` in File Search and
-  Quick Look actions in Shelf into Universal File Preview, supporting `←`/`→` stepping across results
-  and `Esc`/`Space` to close.
+- **File Search, Shelf & Finder Space:** Optional switches (`Use Universal Preview for ⌘Y in File
+  Search`, `Use Universal Preview in Shelf`, and `Use Universal Preview on Space in Finder`) route
+  `⌘Y` in File Search, Quick Look in Shelf, and unmodified `Space` on a selected file in Finder into
+  Universal File Preview, supporting `←`/`→` stepping across results and `Esc`/`Space` to close.
+  The Finder Space monitor runs only when both File Preview and the Finder Space toggle are enabled,
+  checks Accessibility focus to skip text fields, renaming, and dialogs, and passes through whenever
+  Finder is not frontmost or nothing is selected.

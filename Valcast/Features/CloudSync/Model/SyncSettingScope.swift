@@ -139,6 +139,7 @@ enum SyncSettingScope {
             .scratchpadCalcPrecision, .scratchpadCalcGroupThousands,
             .scratchpadCalcCSSBaseFontSize, .scratchpadCalcScreenPPI,
             .filePreviewReplacesFileSearchQuickLook, .filePreviewReplacesShelfQuickLook,
+            .filePreviewReplacesFinderSpace,
             .filePreviewCodeFontSize, .filePreviewWordWrap, .filePreviewShowInspector,
             .filePreviewImageBackdrop:
             .otherSettings

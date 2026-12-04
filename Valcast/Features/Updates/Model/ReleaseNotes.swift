@@ -139,6 +139,59 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.9.2")!,
+            title: "Finder Space Preview, CleanShot Polish, Dropover Shelf & Fluid Notch",
+            date: "Dec 2026",
+            summary: """
+                Universal File Preview from Finder Spacebar, precision crosshair and ⌘-hold zoom \
+                loupe, instant Shift-or-shake Shelf summoning, and silky Notch enter/exit motion.
+                """,
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.9.2-finder-space",
+                    symbol: "eye.fill",
+                    title: "Finder Spacebar Universal Preview",
+                    detail: """
+                        Opt in from Settings → File Preview to open code, Markdown, JSON, CSV, \
+                        archives, PDFs, and media directly in Valcast when pressing Space in Finder.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.9.2-capture",
+                    symbol: "viewfinder",
+                    title: "CleanShot-Style Crosshair, ⌘ Zoom & Audio Cues",
+                    detail: """
+                        Hold ⌘ during area capture for the pixel zoom loupe, hear distinct macOS \
+                        audio cues for screenshots, OCR, and recordings, and pick Pixelate, Blur, \
+                        or Solid redaction directly in the Annotate toolbar.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.9.2-shelf",
+                    symbol: "tray.and.arrow.down.fill",
+                    title: "Dropover-Grade Shelf Summoning & Card Polish",
+                    detail: """
+                        Press Shift (or your trigger key) while dragging to summon a shelf right \
+                        away, or shake the cursor anytime, with a cleaner frosted drop well.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.9.2-notch",
+                    symbol: "rectangle.topthird.inset.filled",
+                    title: "Buttery Notch Enter & Exit Choreography",
+                    detail: """
+                        Kept expanded content smoothly fading out on collapse, timed closed wings \
+                        re-entry, dropped offscreen blur overhead, and deferred monitor refreshes \
+                        past the spring.
+                        """
+                )
+            ],
+            changes: [
+                "Fixed Annotate editor top toolbar buttons being obscured by the window titlebar.",
+                "Repositioned an existing empty unpinned shelf near the cursor instead of opening duplicates."
+            ]
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.9.1")!,
             title: "Fluid Notch Open Animation",
             date: "Dec 2026",

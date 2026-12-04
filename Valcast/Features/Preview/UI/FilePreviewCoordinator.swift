@@ -15,6 +15,7 @@ final class FilePreviewCoordinator {
 
     let session = FilePreviewSession()
     @ObservationIgnored private var windowController: FilePreviewWindowController?
+    @ObservationIgnored private var finderSpaceMonitor: FilePreviewFinderSpaceMonitor?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var hexTask: Task<Void, Never>?
     @ObservationIgnored private var sqliteTask: Task<Void, Never>?
@@ -36,6 +37,24 @@ final class FilePreviewCoordinator {
             teardown()
             return
         }
+        applyFinderSpace()
+    }
+
+    func applyFinderSpace() {
+        let shouldRun = settings.filePreviewEnabled && settings.filePreviewReplacesFinderSpace
+        guard shouldRun else {
+            finderSpaceMonitor?.stop()
+            finderSpaceMonitor = nil
+            return
+        }
+        if finderSpaceMonitor == nil {
+            let monitor = FilePreviewFinderSpaceMonitor()
+            monitor.onFinderSpacePressed = { [weak self] axURLs in
+                self?.handleFinderSpace(axURLs: axURLs)
+            }
+            finderSpaceMonitor = monitor
+        }
+        finderSpaceMonitor?.start()
     }
 
     func prepareForTermination() {
@@ -287,7 +306,25 @@ final class FilePreviewCoordinator {
         callback?()
     }
 
+    private func handleFinderSpace(axURLs: [URL]) {
+        guard settings.filePreviewEnabled, settings.filePreviewReplacesFinderSpace else { return }
+        if !axURLs.isEmpty {
+            preview(urls: axURLs, initialIndex: 0)
+            return
+        }
+        Task { @MainActor [weak self] in
+            guard let self, self.settings.filePreviewEnabled,
+                self.settings.filePreviewReplacesFinderSpace
+            else { return }
+            let urls = await FilePreviewFinderReader.selectedFinderURLs()
+            guard !urls.isEmpty else { return }
+            self.preview(urls: urls, initialIndex: 0)
+        }
+    }
+
     private func teardown() {
+        finderSpaceMonitor?.stop()
+        finderSpaceMonitor = nil
         cancelAllTasks()
         loadGeneration += 1
         onDismissCallback = nil

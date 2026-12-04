@@ -695,8 +695,8 @@ enum SettingsSearchCatalog {
             .shelfActivation, "Shake Sensitivity",
             keywords: ["shake", "low", "medium", "high"]),
         .init(
-            .shelfActivation, "Required Modifier",
-            keywords: ["shift", "option", "control", "command", "key"]),
+            .shelfActivation, "Trigger Key",
+            keywords: ["shift", "option", "control", "command", "key", "modifier"]),
         .init(
             .shelfActivation, "Show in Menu Bar",
             keywords: ["menubar", "status", "icon"]),
@@ -1511,6 +1511,9 @@ enum SettingsSearchCatalog {
         .init(
             .filePreviewIntegration, "Use Universal Preview in Shelf",
             keywords: ["shelf", "quick look", "replace"]),
+        .init(
+            .filePreviewIntegration, "Use Universal Preview on Space in Finder",
+            keywords: ["finder", "space", "spacebar", "quick look", "glance", "replace"]),
         .init(
             .filePreviewAppearance, "Code font size",
             keywords: ["font", "monospace", "text size", "compact", "large"]),

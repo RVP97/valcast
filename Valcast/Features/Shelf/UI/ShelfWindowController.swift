@@ -56,7 +56,7 @@ final class ShelfWindowState {
 /// Owns one floating shelf `ShelfPanel`, its drag bridge, size transitions and edge-snapped frame.
 @MainActor
 final class ShelfWindowController: NSObject, NSWindowDelegate {
-    static let compactSize = CGSize(width: 178, height: 178)
+    static let compactSize = CGSize(width: 168, height: 168)
     static let expandedWidth: CGFloat = 340
     static let expandedMinHeight: CGFloat = 240
     static let expandedMaxHeight: CGFloat = 460
@@ -136,6 +136,7 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
             .environment(coordinator.store)
         let hostingView = NSHostingView(rootView: rootView)
         hostingView.sizingOptions = []
+        hostingView.safeAreaRegions = []
         containerView.embed(hostingView)
 
         panel.delegate = self
@@ -171,8 +172,8 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
         panel.contentView?.layoutSubtreeIfNeeded()
         panel.displayIfNeeded()
         panel.orderFrontRegardless()
-        trackShadow(for: 0.4)
-        withAnimation(.spring(duration: 0.3, bounce: 0)) { state.isPresented = true }
+        trackShadow(for: 0.42)
+        withAnimation(.spring(duration: 0.32, bounce: 0.14)) { state.isPresented = true }
     }
 
     func focus() {
