@@ -226,12 +226,50 @@ final class ScreenCaptureQuickAccessController {
         card.swipeOffset = Layout.swipeOffset(for: translation, corner: stack.corner)
     }
 
+    func dismissBySwipe(_ card: ScreenCaptureQuickAccessCard) {
+        dismiss(card)
+    }
+
     func endSwipe(_ card: ScreenCaptureQuickAccessCard, velocity: CGFloat) {
         let dismisses = Layout.dismisses(
             offset: card.swipeOffset, velocity: velocity, cardWidth: card.size.width, corner: stack.corner)
         guard !dismisses else { return dismiss(card) }
         withAnimation(Self.animation) { card.swipeOffset = 0 }
         if !card.isHovered, !card.isPinned { scheduleDismissal(of: card) }
+    }
+
+    var stackCorner: ScreenCaptureQuickAccessCorner { stack.corner }
+
+    func cardForScrollSwipe() -> ScreenCaptureQuickAccessCard? {
+        stack.cards.first(where: \.isHovered) ?? stack.cards.first
+    }
+
+    func makeContextMenu(for card: ScreenCaptureQuickAccessCard) -> NSMenu {
+        let menu = NSMenu()
+        let saveTitle = card.savedURL == nil ? String(localized: "Save") : String(localized: "Reveal")
+        let entries: [(String, (() -> Void)?)] = [
+            (String(localized: "Copy"), { [weak self, weak card] in if let card { self?.copy(card) } }),
+            (saveTitle, { [weak self, weak card] in if let card { self?.save(card) } }),
+            (String(localized: "Annotate"), { [weak self, weak card] in if let card { self?.annotate(card) } }),
+            (String(localized: "Pin"), { [weak self, weak card] in if let card { self?.togglePin(card) } }),
+            (String(localized: "Copy Text"), { [weak self, weak card] in if let card { self?.copyText(card) } }),
+            ("", nil),
+            (String(localized: "Close"), { [weak self, weak card] in if let card { self?.close(card) } })
+        ]
+        for (title, action) in entries {
+            guard let action else {
+                menu.addItem(.separator())
+                continue
+            }
+            let item = NSMenuItem(
+                title: title,
+                action: #selector(QuickAccessMenuTarget.performAction(_:)),
+                keyEquivalent: "")
+            item.representedObject = action
+            item.target = QuickAccessMenuTarget.shared
+            menu.addItem(item)
+        }
+        return menu
     }
 
     func beginDragOut(_ card: ScreenCaptureQuickAccessCard) {
@@ -303,15 +341,91 @@ final class ScreenCaptureQuickAccessController {
         let host = ScreenCaptureQuickAccessHostingView(rootView: root)
         host.sizingOptions = []
         host.safeAreaRegions = []
+        host.controller = self
         let panel = ScreenCaptureQuickAccessPanel(content: host)
         self.panel = panel
         return panel
     }
 }
 
-/// Clicks land on the first try even though the panel never becomes key.
+@MainActor
+private final class QuickAccessMenuTarget: NSObject {
+    static let shared = QuickAccessMenuTarget()
+
+    @objc func performAction(_ sender: NSMenuItem) {
+        (sender.representedObject as? () -> Void)?()
+    }
+}
+
+/// Routes first clicks and two-finger trackpad swipes even when hovering over SwiftUI buttons.
 private final class ScreenCaptureQuickAccessHostingView<Content: View>: NSHostingView<Content> {
+    weak var controller: ScreenCaptureQuickAccessController?
+    private var scrollCard: ScreenCaptureQuickAccessCard?
+    private var scrollTranslation: CGFloat = 0
+    private var lastSample: (time: TimeInterval, x: CGFloat)?
+    private var lastVelocity: CGFloat = 0
+    private var peakOutwardSpeed: CGFloat = 0
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func scrollWheel(with event: NSEvent) {
+        guard event.hasPreciseScrollingDeltas, let controller else {
+            super.scrollWheel(with: event)
+            return
+        }
+        let corner = controller.stackCorner
+        let fingers = event.scrollingDeltaX * (event.isDirectionInvertedFromDevice ? 1 : -1)
+        if event.momentumPhase == .began {
+            if let card = scrollCard ?? controller.cardForScrollSwipe(),
+                fingers * corner.outward > 1.5, card.swipeOffset * corner.outward > 6
+            {
+                resetScroll()
+                controller.dismissBySwipe(card)
+            }
+            return
+        }
+        guard event.momentumPhase.isEmpty else { return }
+        switch event.phase {
+        case .began, .mayBegin:
+            scrollCard = controller.cardForScrollSwipe()
+            scrollTranslation = 0
+            lastSample = nil
+            lastVelocity = 0
+            peakOutwardSpeed = 0
+        case .changed:
+            let card = scrollCard ?? controller.cardForScrollSwipe()
+            guard let card else { return }
+            if scrollCard == nil {
+                guard abs(event.scrollingDeltaX) >= abs(event.scrollingDeltaY) * 0.75 else { return }
+                scrollCard = card
+            }
+            scrollTranslation += fingers
+            if let lastSample, event.timestamp > lastSample.time {
+                lastVelocity = (scrollTranslation - lastSample.x) / (event.timestamp - lastSample.time)
+                let outwardSpeed = lastVelocity * corner.outward
+                if outwardSpeed > peakOutwardSpeed { peakOutwardSpeed = outwardSpeed }
+            }
+            lastSample = (event.timestamp, scrollTranslation)
+            controller.swipe(card, translation: scrollTranslation)
+        case .ended, .cancelled:
+            if let card = scrollCard {
+                let peak = peakOutwardSpeed * corner.outward
+                let finalVel = abs(peak) > abs(lastVelocity) ? peak : lastVelocity
+                controller.endSwipe(card, velocity: finalVel)
+            }
+            resetScroll()
+        default:
+            break
+        }
+    }
+
+    private func resetScroll() {
+        scrollCard = nil
+        scrollTranslation = 0
+        lastSample = nil
+        lastVelocity = 0
+        peakOutwardSpeed = 0
+    }
 }
 
 /// Never key and never main, so a card can be used without the app in front losing focus.

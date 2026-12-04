@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// CleanShot-parity screenshot editor with unified top toolbar, left Background Studio sidebar, and Drag Me bottom dock.
+/// CleanShot X-grade screenshot editor with contextual tool inspector, live handles, Crop mode, and Background Studio.
 struct AnnotateEditorView: View {
     @Bindable var session: AnnotateSession
     let onCopy: (Bool) -> Void
@@ -12,51 +12,53 @@ struct AnnotateEditorView: View {
     let onShare: () -> Void
     let makeDragURL: () -> URL?
 
-    @State private var dragStartImagePoint: CGPoint?
-    @State private var movingItemStartPoint: CGPoint?
     @State private var showsColorPopover = false
-    @State private var showsStylePopover = false
+    @State private var showsStrokePopover = false
+    @State private var showsArrowStylePopover = false
+    @State private var showsTextStylePopover = false
+    @State private var showsTextSizePopover = false
     @State private var hoveredTool: AnnotateTool?
     @FocusState private var isEditingText: Bool
 
     private static let mainTools: [AnnotateTool] = [
-        .select, .rectangle, .ellipse, .line, .arrow, .text, .redact, .highlighter, .counter, .freehand
+        .select, .rectangle, .filledRectangle, .ellipse, .line, .arrow,
+        .text, .redact, .spotlight, .counter, .freehand, .highlighter
     ]
+
+    private static let fontSizes: [CGFloat] = [14, 16, 18, 22, 26, 32, 40, 48]
 
     var body: some View {
         VStack(spacing: 0) {
-            topToolbar
+            if session.activeTool == .crop {
+                cropToolbar
+            } else {
+                topToolbar
+            }
             Divider().overlay(Color.white.opacity(0.08))
             HStack(spacing: 0) {
-                if session.showsBackgroundBar {
+                if session.showsBackgroundBar && session.activeTool != .crop {
                     backgroundSidebar
                         .transition(.move(edge: .leading).combined(with: .opacity))
                     Divider().overlay(Color.white.opacity(0.08))
                 }
-                canvasArea
+                canvasContainer
             }
             Divider().overlay(Color.white.opacity(0.08))
             bottomBar
         }
         .background(Color(white: 0.145))
-        .animation(.easeOut(duration: 0.18), value: session.showsBackgroundBar)
+        .animation(.spring(duration: 0.24, bounce: 0), value: session.showsBackgroundBar)
+        .animation(.easeOut(duration: 0.16), value: session.activeTool == .crop)
     }
 
-    // MARK: - Unified Single-Row Top Toolbar (clear of NSTitlebarView so every button clicks cleanly)
+    // MARK: - Top Toolbar (CleanShot X layout)
 
     private var topToolbar: some View {
         HStack(spacing: 8) {
             HStack(spacing: 6) {
-                topIconPill(
-                    symbol: "crop",
-                    label: "Crop",
-                    isActive: session.activeTool == .crop
-                ) {
-                    session.commitPendingText()
-                    session.activeTool = session.activeTool == .crop ? .select : .crop
-                    session.selectedItemID = nil
+                topIconPill(symbol: "crop", label: "Crop (C)", isActive: false) {
+                    session.beginCropMode()
                 }
-
                 topIconPill(
                     symbol: "photo.on.rectangle.angled",
                     label: "Background",
@@ -66,49 +68,38 @@ struct AnnotateEditorView: View {
                 }
             }
 
-            Spacer(minLength: 6)
-
-            // Center frosted capsule tool strip.
-            HStack(spacing: 2) {
+            // Center frosted capsule tool strip matching CleanShot X's exact order.
+            HStack(spacing: 1) {
                 ForEach(Self.mainTools) { tool in
                     toolButton(tool)
                 }
             }
-            .padding(.horizontal, 5)
+            .padding(.horizontal, 4)
             .padding(.vertical, 3)
             .background(Capsule().fill(Color.white.opacity(0.09)))
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5))
 
-            // Compact inline Color & Style popovers (per-tool persistent defaults!).
-            if session.activeTool != .select && session.activeTool != .crop {
-                HStack(spacing: 6) {
-                    if session.activeTool == .redact {
-                        redactModeInlinePills
-                    } else {
-                        colorDropdownPill
-                    }
-                    styleDropdownPill
-                }
-            }
+            // Contextual inline inspector adapting to active tool OR selected annotation.
+            contextualInspector
+
+            Spacer(minLength: 6)
 
             HStack(spacing: 4) {
-                topIconPill(symbol: "arrow.uturn.backward", label: "Undo", disabled: !session.history.canUndo) {
+                topIconPill(symbol: "arrow.uturn.backward", label: "Undo (⌘Z)", disabled: !session.history.canUndo) {
                     session.undo()
                 }
-                topIconPill(symbol: "arrow.uturn.forward", label: "Redo", disabled: !session.history.canRedo) {
+                topIconPill(symbol: "arrow.uturn.forward", label: "Redo (⇧⌘Z)", disabled: !session.history.canRedo) {
                     session.redo()
                 }
             }
 
-            Spacer(minLength: 6)
-
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 Button(action: onSave) {
                     Text("Save")
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(Color.white.opacity(0.92))
-                        .padding(.horizontal, 14)
-                        .frame(height: 30)
+                        .padding(.horizontal, 13)
+                        .frame(height: 29)
                         .background(Capsule().fill(Color.white.opacity(0.14)))
                         .contentShape(Capsule())
                 }
@@ -119,8 +110,8 @@ struct AnnotateEditorView: View {
                     Text("Done")
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
-                        .frame(height: 30)
+                        .padding(.horizontal, 15)
+                        .frame(height: 29)
                         .background(Capsule().fill(Color.accentColor))
                         .contentShape(Capsule())
                 }
@@ -128,9 +119,203 @@ struct AnnotateEditorView: View {
                 .help(Text("Copy & Close (⌘C)"))
             }
         }
-        .padding(.horizontal, 14)
-        .frame(height: 48)
+        .padding(.horizontal, 12)
+        .frame(height: 46)
         .background(Color(white: 0.21))
+    }
+
+    // MARK: - Crop Mode Top Toolbar (CleanShot X cs2-crop.png)
+
+    private var cropToolbar: some View {
+        let cropSize: CGSize = {
+            if let r = session.draftCropRect?.standardized { return r.size }
+            return CGSize(width: session.source.width, height: session.source.height)
+        }()
+
+        return HStack(spacing: 10) {
+            topIconPill(symbol: "crop", label: "Crop", isActive: true) {
+                session.cancelCrop()
+            }
+
+            Menu {
+                ForEach(AnnotateAspectRatio.allCases) { ratio in
+                    Button {
+                        session.cropAspectRatio = ratio
+                    } label: {
+                        if session.cropAspectRatio == ratio {
+                            Label(ratio.label, systemImage: "checkmark")
+                        } else {
+                            Text(verbatim: ratio.label)
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    let ratioTitle = session.cropAspectRatio == .auto
+                        ? String(localized: "Freeform") : session.cropAspectRatio.label
+                    Text(verbatim: ratioTitle)
+                        .font(.system(size: 12, weight: .medium))
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundStyle(Color.white.opacity(0.65))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 11)
+                .frame(height: 29)
+                .background(Capsule().fill(Color.white.opacity(0.12)))
+                .contentShape(Capsule())
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+
+            Divider().frame(height: 18).overlay(Color.white.opacity(0.15))
+
+            HStack(spacing: 5) {
+                topIconPill(symbol: "rotate.right", label: "Rotate 90°") {
+                    session.rotateImageClockwise()
+                }
+                topIconPill(symbol: "arrow.left.and.right.righttriangle.left.righttriangle.right", label: "Flip Horizontal") {
+                    session.flipImageHorizontal()
+                }
+            }
+
+            Divider().frame(height: 18).overlay(Color.white.opacity(0.15))
+
+            Text(verbatim: "\(Int(cropSize.width.rounded())) × \(Int(cropSize.height.rounded())) px")
+                .font(.system(size: 12, weight: .medium).monospacedDigit())
+                .foregroundStyle(Color.white.opacity(0.75))
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(Capsule().fill(Color.white.opacity(0.08)))
+
+            Spacer()
+
+            HStack(spacing: 8) {
+                Button("Reset") { session.resetCrop() }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.78))
+                    .padding(.horizontal, 12)
+                    .frame(height: 29)
+                    .background(Capsule().fill(Color.white.opacity(0.10)))
+                    .contentShape(Capsule())
+
+                Button("Cancel") { session.cancelCrop() }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.92))
+                    .padding(.horizontal, 14)
+                    .frame(height: 29)
+                    .background(Capsule().fill(Color.white.opacity(0.14)))
+                    .contentShape(Capsule())
+
+                Button("Crop") { session.applyCrop() }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .frame(height: 29)
+                    .background(Capsule().fill(Color.accentColor))
+                    .contentShape(Capsule())
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 46)
+        .background(Color(white: 0.21))
+    }
+
+    // MARK: - Contextual Live Inspector (CleanShot X per-tool toolbar controls)
+
+    @ViewBuilder
+    private var contextualInspector: some View {
+        let tool = session.inspectorTool
+        switch tool {
+        case .select, .crop:
+            EmptyView()
+
+        case .redact:
+            HStack(spacing: 8) {
+                redactModeInlinePills
+                if session.activeStyle.redactMode != .solid {
+                    Slider(
+                        value: Binding(
+                            get: { session.activeStyle.redactIntensity },
+                            set: { value in
+                                var style = session.activeStyle
+                                style.redactIntensity = value
+                                session.activeStyle = style
+                            }),
+                        in: 6...44
+                    )
+                    .controlSize(.small)
+                    .frame(width: 82)
+                    .help(Text("Strength"))
+                }
+            }
+
+        case .spotlight:
+            HStack(spacing: 6) {
+                Image(systemName: "sun.min.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.white.opacity(0.65))
+                Slider(
+                    value: Binding(
+                        get: { session.activeStyle.spotlightDim },
+                        set: { value in
+                            var style = session.activeStyle
+                            style.spotlightDim = value
+                            session.activeStyle = style
+                        }),
+                    in: 0.25...0.85
+                )
+                .controlSize(.small)
+                .frame(width: 84)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 29)
+            .background(Capsule().fill(Color.white.opacity(0.09)))
+
+        case .arrow:
+            HStack(spacing: 6) {
+                colorDropdownPill
+                strokeDropdownPill
+                arrowStyleDropdownPill
+            }
+
+        case .text:
+            HStack(spacing: 6) {
+                colorDropdownPill
+                textSizeDropdownPill
+                textStyleDropdownPill
+            }
+
+        case .counter:
+            HStack(spacing: 6) {
+                colorDropdownPill
+                HStack(spacing: 6) {
+                    Text(verbatim: "#\(session.state.nextCounter)")
+                        .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Color.white.opacity(0.88))
+                    Button("Reset") {
+                        session.history.commit { $0.nextCounter = 1 }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Color.accentColor)
+                }
+                .padding(.horizontal, 10)
+                .frame(height: 29)
+                .background(Capsule().fill(Color.white.opacity(0.10)))
+            }
+
+        case .rectangle, .filledRectangle, .ellipse, .line, .freehand, .highlighter:
+            HStack(spacing: 6) {
+                colorDropdownPill
+                if tool != .filledRectangle {
+                    strokeDropdownPill
+                }
+            }
+        }
     }
 
     private var redactModeInlinePills: some View {
@@ -146,7 +331,7 @@ struct AnnotateEditorView: View {
                         .font(.system(size: 11, weight: active ? .semibold : .medium))
                         .foregroundStyle(active ? .white : Color.white.opacity(0.78))
                         .padding(.horizontal, 8)
-                        .frame(height: 24)
+                        .frame(height: 23)
                         .background(
                             Capsule().fill(active ? Color.accentColor : Color.white.opacity(0.001))
                         )
@@ -169,9 +354,9 @@ struct AnnotateEditorView: View {
             if tool != .select { session.selectedItemID = nil }
         } label: {
             Image(systemName: tool.systemImage)
-                .font(.system(size: 13.5, weight: active ? .semibold : .regular))
+                .font(.system(size: 13, weight: active ? .semibold : .regular))
                 .foregroundStyle(active ? Color.white : Color.white.opacity(hovered ? 0.98 : 0.84))
-                .frame(width: 34, height: 30)
+                .frame(width: 31, height: 28)
                 .background(
                     Capsule().fill(
                         active
@@ -195,13 +380,13 @@ struct AnnotateEditorView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(
                     disabled
                         ? Color.white.opacity(0.28)
                         : (isActive ? .white : Color.white.opacity(0.88))
                 )
-                .frame(width: 32, height: 30)
+                .frame(width: 30, height: 29)
                 .background(
                     Circle().fill(isActive ? Color.accentColor : Color.white.opacity(0.10))
                 )
@@ -221,92 +406,72 @@ struct AnnotateEditorView: View {
                     .frame(width: 14, height: 14)
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 1.2))
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8.5, weight: .bold))
+                    .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(Color.white.opacity(0.7))
             }
-            .padding(.horizontal, 9)
-            .frame(height: 30)
+            .padding(.horizontal, 8)
+            .frame(height: 29)
             .background(Capsule().fill(Color.white.opacity(0.11)))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .popover(isPresented: $showsColorPopover, arrowEdge: .bottom) {
-            colorPopoverContent
-        }
-    }
-
-    private var colorPopoverContent: some View {
-        HStack(spacing: 8) {
-            ForEach(AnnotateColor.palette, id: \.self) { color in
-                let selected = session.activeStyle.color == color
-                Button {
-                    var style = session.activeStyle
-                    style.color = color
-                    session.activeStyle = style
-                    showsColorPopover = false
-                } label: {
-                    Circle()
-                        .fill(swiftColor(color))
-                        .frame(width: 20, height: 20)
-                        .overlay(
-                            Circle().strokeBorder(
-                                selected ? Color.white : Color.white.opacity(0.28),
-                                lineWidth: selected ? 2.5 : 1)
-                        )
+            HStack(spacing: 8) {
+                ForEach(AnnotateColor.palette, id: \.self) { color in
+                    let selected = session.activeStyle.color == color
+                    Button {
+                        var style = session.activeStyle
+                        style.color = color
+                        session.activeStyle = style
+                        showsColorPopover = false
+                    } label: {
+                        Circle()
+                            .fill(swiftColor(color))
+                            .frame(width: 22, height: 22)
+                            .overlay(
+                                Circle().strokeBorder(
+                                    selected ? Color.white : Color.white.opacity(0.28),
+                                    lineWidth: selected ? 2.5 : 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
+            .padding(12)
         }
-        .padding(12)
     }
 
-    private var styleDropdownPill: some View {
-        Button { showsStylePopover.toggle() } label: {
+    private var strokeDropdownPill: some View {
+        Button { showsStrokePopover.toggle() } label: {
             HStack(spacing: 4) {
-                Image(systemName: stylePillSymbol)
-                    .font(.system(size: 11.5, weight: .medium))
+                Image(systemName: "line.diagonal")
+                    .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.9))
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8.5, weight: .bold))
+                    .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(Color.white.opacity(0.7))
             }
-            .padding(.horizontal, 9)
-            .frame(height: 30)
+            .padding(.horizontal, 8)
+            .frame(height: 29)
             .background(Capsule().fill(Color.white.opacity(0.11)))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .popover(isPresented: $showsStylePopover, arrowEdge: .bottom) {
-            stylePopoverContent
-        }
-    }
-
-    private var stylePillSymbol: String {
-        switch session.activeTool {
-        case .text: "textformat.size"
-        case .redact: "slider.horizontal.3"
-        case .counter: "1.circle"
-        default: "lineweight"
-        }
-    }
-
-    private var stylePopoverContent: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            switch session.activeTool {
-            case .arrow, .line, .rectangle, .ellipse, .freehand, .highlighter:
-                HStack(spacing: 8) {
-                    let widths: [CGFloat] = session.activeTool == .highlighter
-                        ? [14, 22, 32] : [2, 4, 7, 12]
+        .popover(isPresented: $showsStrokePopover, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 10) {
+                let widths: [CGFloat] = session.inspectorTool == .highlighter
+                    ? [14, 22, 32] : [2, 4, 6, 9, 13]
+                HStack(spacing: 7) {
                     ForEach(widths, id: \.self) { width in
-                        let selected = abs(session.activeStyle.strokeWidth - width) < 0.5
+                        let selected = abs(session.activeStyle.strokeWidth - width) < 0.6
                         Button {
                             var style = session.activeStyle
                             style.strokeWidth = width
                             session.activeStyle = style
                         } label: {
                             Circle()
-                                .fill(selected ? Color.accentColor : Color.primary.opacity(0.65))
-                                .frame(width: min(max(width + 4, 7), 18), height: min(max(width + 4, 7), 18))
+                                .fill(selected ? Color.accentColor : Color.primary.opacity(0.7))
+                                .frame(width: min(max(width + 3, 6), 17), height: min(max(width + 3, 6), 17))
                                 .frame(width: 26, height: 26)
                                 .background(
                                     Circle().fill(selected ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.08))
@@ -315,7 +480,7 @@ struct AnnotateEditorView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                if session.activeTool == .rectangle || session.activeTool == .ellipse {
+                if session.inspectorTool == .ellipse {
                     Toggle("Fill", isOn: Binding(
                         get: { session.activeStyle.filled },
                         set: { value in
@@ -326,89 +491,148 @@ struct AnnotateEditorView: View {
                     ))
                     .toggleStyle(.checkbox)
                 }
-
-            case .text:
-                HStack(spacing: 8) {
-                    Text("Size")
-                        .font(.system(size: 12))
-                    Slider(
-                        value: Binding(
-                            get: { session.activeStyle.fontSize },
-                            set: { value in
-                                var style = session.activeStyle
-                                style.fontSize = value
-                                session.activeStyle = style
-                            }),
-                        in: 14...48, step: 2
-                    )
-                    .frame(width: 120)
-                }
-                Toggle("Pill", isOn: Binding(
-                    get: { session.activeStyle.textBackground },
-                    set: { value in
-                        var style = session.activeStyle
-                        style.textBackground = value
-                        session.activeStyle = style
-                    }
-                ))
-                .toggleStyle(.checkbox)
-
-            case .counter:
-                HStack {
-                    Text(verbatim: "#\(session.state.nextCounter)")
-                        .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    Spacer()
-                    Button("Reset") {
-                        session.history.commit { $0.nextCounter = 1 }
-                    }
-                }
-                .frame(width: 140)
-
-            case .redact:
-                Picker(selection: Binding(
-                    get: { session.activeStyle.redactMode },
-                    set: { value in
-                        var style = session.activeStyle
-                        style.redactMode = value
-                        session.activeStyle = style
-                    }
-                )) {
-                    Text("Pixelate").tag(AnnotateRedactMode.pixelate)
-                    Text("Blur").tag(AnnotateRedactMode.blur)
-                    Text("Solid").tag(AnnotateRedactMode.solid)
-                } label: {
-                    EmptyView()
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(width: 196)
-
-                if session.activeStyle.redactMode != .solid {
-                    HStack(spacing: 8) {
-                        Text("Strength")
-                            .font(.system(size: 12))
-                        Slider(
-                            value: Binding(
-                                get: { session.activeStyle.redactIntensity },
-                                set: { value in
-                                    var style = session.activeStyle
-                                    style.redactIntensity = value
-                                    session.activeStyle = style
-                                }),
-                            in: 8...44
-                        )
-                        .frame(width: 120)
-                    }
-                }
-
-            default:
-                EmptyView()
             }
+            .padding(12)
         }
-        .padding(12)
     }
 
-    // MARK: - Left Background Studio Sidebar (CleanShot X layout)
+    private var arrowStyleDropdownPill: some View {
+        Button { showsArrowStylePopover.toggle() } label: {
+            HStack(spacing: 4) {
+                Image(systemName: session.activeStyle.arrowStyle.systemImage)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(Color.white.opacity(0.7))
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 29)
+            .background(Capsule().fill(Color.white.opacity(0.11)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $showsArrowStylePopover, arrowEdge: .bottom) {
+            HStack(spacing: 6) {
+                ForEach(AnnotateArrowStyle.allCases) { arrowStyle in
+                    let selected = session.activeStyle.arrowStyle == arrowStyle
+                    Button {
+                        var style = session.activeStyle
+                        style.arrowStyle = arrowStyle
+                        session.activeStyle = style
+                        showsArrowStylePopover = false
+                    } label: {
+                        VStack(spacing: 3) {
+                            Image(systemName: arrowStyle.systemImage)
+                                .font(.system(size: 13, weight: .semibold))
+                            Text(verbatim: arrowStyle.title)
+                                .font(.system(size: 10, weight: .medium))
+                        }
+                        .foregroundStyle(selected ? .white : .primary)
+                        .frame(width: 56, height: 42)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(selected ? Color.accentColor : Color.primary.opacity(0.08))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(10)
+        }
+    }
+
+    private var textSizeDropdownPill: some View {
+        Button { showsTextSizePopover.toggle() } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: "\(Int(session.activeStyle.fontSize)) pt")
+                    .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Color.white.opacity(0.9))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(Color.white.opacity(0.7))
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 29)
+            .background(Capsule().fill(Color.white.opacity(0.11)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $showsTextSizePopover, arrowEdge: .bottom) {
+            VStack(spacing: 4) {
+                ForEach(Self.fontSizes, id: \.self) { size in
+                    let selected = abs(session.activeStyle.fontSize - size) < 0.5
+                    Button {
+                        var style = session.activeStyle
+                        style.fontSize = size
+                        session.activeStyle = style
+                        showsTextSizePopover = false
+                    } label: {
+                        HStack {
+                            Text(verbatim: "\(Int(size)) pt")
+                                .font(.system(size: 12, weight: selected ? .semibold : .regular).monospacedDigit())
+                            Spacer()
+                            if selected { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+                        }
+                        .padding(.horizontal, 10)
+                        .frame(width: 92, height: 24)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(selected ? Color.accentColor.opacity(0.2) : .clear)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(8)
+        }
+    }
+
+    private var textStyleDropdownPill: some View {
+        Button { showsTextStylePopover.toggle() } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: session.activeStyle.textStyle.title)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(Color.white.opacity(0.7))
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 29)
+            .background(Capsule().fill(Color.white.opacity(0.11)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $showsTextStylePopover, arrowEdge: .bottom) {
+            HStack(spacing: 6) {
+                ForEach(AnnotateTextStyle.allCases) { tStyle in
+                    let selected = session.activeStyle.textStyle == tStyle
+                    Button {
+                        var style = session.activeStyle
+                        style.textStyle = tStyle
+                        style.textBackground = tStyle == .pill || tStyle == .box
+                        session.activeStyle = style
+                        showsTextStylePopover = false
+                    } label: {
+                        Text(verbatim: tStyle.title)
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(selected ? .white : .primary)
+                            .padding(.horizontal, 10)
+                            .frame(height: 28)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(selected ? Color.accentColor : Color.primary.opacity(0.08))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(10)
+        }
+    }
+
+    // MARK: - Left Background Studio Sidebar (CleanShot X cs2-bg.png)
 
     private var backgroundSidebar: some View {
         ScrollView {
@@ -431,13 +655,13 @@ struct AnnotateEditorView: View {
                 .buttonStyle(.plain)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Background")
+                    Text("Gradients")
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(Color.white.opacity(0.62))
 
                     LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5),
-                        spacing: 8
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 4),
+                        spacing: 7
                     ) {
                         ForEach(AnnotateBackgroundPreset.gradients, id: \.self) { preset in
                             gradientTile(preset)
@@ -458,7 +682,7 @@ struct AnnotateEditorView: View {
                             } label: {
                                 Circle()
                                     .fill(swiftColor(color))
-                                    .frame(width: 18, height: 18)
+                                    .frame(width: 19, height: 19)
                                     .overlay(
                                         Circle().strokeBorder(
                                             selected ? Color.accentColor : Color.white.opacity(0.22),
@@ -479,13 +703,13 @@ struct AnnotateEditorView: View {
                             value: Binding(
                                 get: { session.state.background.padding },
                                 set: { value in session.updateBackground { $0.padding = value } }),
-                            range: 16...140)
+                            range: 0...140)
 
                         sidebarSlider(
-                            title: "Corners",
+                            title: "Inset",
                             value: Binding(
-                                get: { session.state.background.cornerRadius },
-                                set: { value in session.updateBackground { $0.cornerRadius = value } }),
+                                get: { session.state.background.inset },
+                                set: { value in session.updateBackground { $0.inset = value } }),
                             range: 0...32)
 
                         sidebarSlider(
@@ -495,18 +719,52 @@ struct AnnotateEditorView: View {
                                 set: { value in session.updateBackground { $0.shadowRadius = value } }),
                             range: 0...56)
 
-                        Picker(selection: Binding(
-                            get: { session.state.background.aspectRatio },
-                            set: { value in session.updateBackground { $0.aspectRatio = value } }
-                        )) {
-                            ForEach(AnnotateAspectRatio.allCases) { ratio in
-                                Text(verbatim: ratio.label).tag(ratio)
+                        sidebarSlider(
+                            title: "Corners",
+                            value: Binding(
+                                get: { session.state.background.cornerRadius },
+                                set: { value in session.updateBackground { $0.cornerRadius = value } }),
+                            range: 0...36)
+
+                        HStack(alignment: .top, spacing: 14) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Alignment")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(Color.white.opacity(0.75))
+                                alignmentGrid
                             }
-                        } label: {
-                            EmptyView()
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Ratio")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(Color.white.opacity(0.75))
+                                Menu {
+                                    ForEach(AnnotateAspectRatio.allCases) { ratio in
+                                        Button {
+                                            session.updateBackground { $0.aspectRatio = ratio }
+                                        } label: {
+                                            Text(verbatim: ratio.label)
+                                        }
+                                    }
+                                } label: {
+                                    HStack {
+                                        Text(verbatim: session.state.background.aspectRatio.label)
+                                            .font(.system(size: 12, weight: .medium))
+                                        Spacer()
+                                        Image(systemName: "chevron.down")
+                                            .font(.system(size: 8.5, weight: .bold))
+                                            .foregroundStyle(Color.white.opacity(0.6))
+                                    }
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 9)
+                                    .frame(height: 26)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .fill(Color.white.opacity(0.11))
+                                    )
+                                }
+                                .menuStyle(.borderlessButton)
+                            }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
                     }
                 }
             }
@@ -514,6 +772,38 @@ struct AnnotateEditorView: View {
         }
         .frame(width: 224)
         .background(Color(white: 0.19))
+    }
+
+    private var alignmentGrid: some View {
+        let rows: [[AnnotateAlignment]] = [
+            [.topLeading, .top, .topTrailing],
+            [.leading, .center, .trailing],
+            [.bottomLeading, .bottom, .bottomTrailing]
+        ]
+        return VStack(spacing: 4) {
+            ForEach(0..<3, id: \.self) { r in
+                HStack(spacing: 4) {
+                    ForEach(0..<3, id: \.self) { c in
+                        let align = rows[r][c]
+                        let selected = session.state.background.alignment == align
+                        Button {
+                            session.updateBackground { $0.alignment = align }
+                        } label: {
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(selected ? Color.accentColor : Color.white.opacity(0.14))
+                                .frame(width: 16, height: 13)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                        .strokeBorder(
+                                            selected ? Color.white.opacity(0.75) : Color.white.opacity(0.12),
+                                            lineWidth: 0.75)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
     }
 
     private func gradientTile(_ preset: AnnotateBackgroundPreset) -> some View {
@@ -553,98 +843,45 @@ struct AnnotateEditorView: View {
         }
     }
 
-    // MARK: - Studio Canvas
+    // MARK: - Studio Canvas + Inline Text Input
 
-    private var canvasArea: some View {
+    private var canvasContainer: some View {
         GeometryReader { geo in
-            let rendered = session.rendered
-            let imgSize = CGSize(width: rendered.width, height: rendered.height)
-            let fitRect = fittedRect(imageSize: imgSize, in: geo.size.insetBy(dx: 28, dy: 28))
-            let displayRect = zoomedRect(fitRect: fitRect, imageSize: imgSize, in: geo.size)
-
             ZStack(alignment: .topLeading) {
-                Color(white: 0.145)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        session.commitPendingText()
-                        session.selectedItemID = nil
+                AnnotateCanvasView(
+                    session: session,
+                    renderToken: session.renderToken,
+                    onCommitTextIfNeeded: { session.commitPendingText() },
+                    onBeginTextEdit: { origin, editingID, text in
+                        session.beginTextEdit(at: origin, editingID: editingID, initialText: text)
                     }
+                )
 
-                Image(decorative: rendered, scale: 1)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: displayRect.width, height: displayRect.height)
-                    .shadow(color: .black.opacity(0.45), radius: 18, y: 6)
-                    .position(x: displayRect.midX, y: displayRect.midY)
-
-                if let selectedID = session.selectedItemID,
-                    let item = session.state.items.first(where: { $0.id == selectedID }),
-                    let selRect = viewRect(forImageRect: item.bounds, displayRect: displayRect)
-                {
-                    Rectangle()
-                        .strokeBorder(
-                            Color.accentColor,
-                            style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
-                        .frame(width: max(selRect.width + 8, 16), height: max(selRect.height + 8, 16))
-                        .position(x: selRect.midX, y: selRect.midY)
-                        .allowsHitTesting(false)
-                }
-
-                if let crop = session.draftCropRect?.standardized,
-                    let cropViewRect = viewRect(forImageRect: crop, displayRect: displayRect)
-                {
-                    Rectangle()
-                        .strokeBorder(Color.white, lineWidth: 1.5)
-                        .background(Color.accentColor.opacity(0.14))
-                        .frame(width: cropViewRect.width, height: cropViewRect.height)
-                        .position(x: cropViewRect.midX, y: cropViewRect.midY)
-                        .allowsHitTesting(false)
-                }
-
-                if session.activeTool == .crop && (session.draftCropRect != nil || session.state.cropRect != nil) {
-                    HStack(spacing: 8) {
-                        if session.draftCropRect != nil {
-                            Button("Apply Crop") { session.applyCrop() }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
-                        }
-                        Button("Reset") { session.resetCrop() }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                    }
-                    .padding(8)
-                    .background(Capsule().fill(Color(white: 0.18).opacity(0.95)))
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
-                    .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
-                    .position(x: geo.size.width / 2, y: geo.size.height - 28)
-                }
-
-                if let textOrigin = session.pendingTextOrigin,
-                    let viewPt = viewPoint(forImagePoint: textOrigin, displayRect: displayRect)
-                {
+                if let textOrigin = session.pendingTextOrigin {
+                    let viewPt = inlineTextViewPoint(for: textOrigin, in: geo.size)
                     TextField("Type text…", text: $session.pendingText)
                         .textFieldStyle(.plain)
-                        .font(.system(size: max(14, session.toolDefaults[.text].fontSize * 0.72), weight: .semibold))
+                        .font(.system(size: max(14, session.toolDefaults[.text].fontSize * 0.76), weight: .semibold))
                         .foregroundStyle(swiftColor(session.toolDefaults[.text].color))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
                         .background(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(Color.black.opacity(0.82))
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(Color.black.opacity(0.84))
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
                                 .strokeBorder(Color.accentColor, lineWidth: 1.5)
                         )
-                        .frame(width: 220)
+                        .frame(width: 240)
                         .focused($isEditingText)
                         .onSubmit { session.commitPendingText() }
-                        .position(x: min(max(viewPt.x + 110, 120), geo.size.width - 120),
-                            y: min(max(viewPt.y, 24), geo.size.height - 24))
+                        .position(
+                            x: min(max(viewPt.x + 120, 130), max(130, geo.size.width - 130)),
+                            y: min(max(viewPt.y, 26), max(26, geo.size.height - 26)))
                         .onAppear { isEditingText = true }
                 }
             }
-            .gesture(canvasDragGesture(displayRect: displayRect))
         }
     }
 
@@ -678,19 +915,25 @@ struct AnnotateEditorView: View {
 
                 Text(verbatim: "\(session.rendered.width) × \(session.rendered.height)")
                     .font(.system(size: 11.5).monospacedDigit())
-                    .foregroundStyle(Color.white.opacity(0.42))
+                    .foregroundStyle(Color.white.opacity(0.45))
+
+                if session.selectedItemID != nil {
+                    Text("⌫ Delete · ⌘D Duplicate")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.white.opacity(0.42))
+                        .padding(.leading, 4)
+                }
             }
 
             Spacer()
 
-            // Iconic CleanShot X "≡ Drag Me ≡" draggable export handle.
             HStack(spacing: 7) {
                 Image(systemName: "line.3.horizontal")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.45))
                 Text("Drag Me")
                     .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(Color.white.opacity(0.82))
+                    .foregroundStyle(Color.white.opacity(0.84))
                 Image(systemName: "line.3.horizontal")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.45))
@@ -710,7 +953,7 @@ struct AnnotateEditorView: View {
             HStack(spacing: 7) {
                 bottomCircleButton(symbol: "square.and.arrow.up", label: "Share", action: onShare)
                 bottomCircleButton(symbol: "pin.fill", label: "Pin to Screen", action: onPin)
-                bottomCircleButton(symbol: "doc.on.doc", label: "Copy") { onCopy(false) }
+                bottomCircleButton(symbol: "doc.on.doc", label: "Copy (⌘C)") { onCopy(false) }
                 bottomCircleButton(symbol: "text.viewfinder", label: "Copy Text", action: onCopyText)
             }
         }
@@ -728,238 +971,39 @@ struct AnnotateEditorView: View {
                 .foregroundStyle(Color.white.opacity(0.88))
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(Color.white.opacity(0.11)))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(Text(label))
         .accessibilityLabel(Text(label))
     }
 
-    // MARK: - Pointer & Coordinate Mapping
-
-    private func canvasDragGesture(displayRect: CGRect) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                guard let imgPt = imagePoint(forViewPoint: value.location, displayRect: displayRect) else { return }
-                let startPt = dragStartImagePoint ?? {
-                    dragStartImagePoint = imgPt
-                    session.commitPendingText()
-                    return imgPt
-                }()
-                let shift = NSEvent.modifierFlags.contains(.shift)
-
-                switch session.activeTool {
-                case .select:
-                    if movingItemStartPoint == nil {
-                        let hit = session.state.items.reversed().first { $0.hitTest(point: imgPt, tolerance: 14) }
-                        session.selectedItemID = hit?.id
-                        movingItemStartPoint = imgPt
-                    } else if let selectedID = session.selectedItemID,
-                        let prev = movingItemStartPoint,
-                        let index = session.state.items.firstIndex(where: { $0.id == selectedID })
-                    {
-                        let delta = CGSize(width: imgPt.x - prev.x, height: imgPt.y - prev.y)
-                        var items = session.history.current.items
-                        items[index] = items[index].translated(by: delta)
-                        session.draftItem = items[index]
-                        session.rerender()
-                    }
-                case .crop:
-                    session.draftCropRect = CGRect(
-                        x: min(startPt.x, imgPt.x), y: min(startPt.y, imgPt.y),
-                        width: abs(imgPt.x - startPt.x), height: abs(imgPt.y - startPt.y))
-                case .arrow, .line, .rectangle, .ellipse, .redact:
-                    session.draftItem = makeDragItem(
-                        tool: session.activeTool, start: startPt, current: imgPt, shift: shift)
-                    session.rerender()
-                case .freehand, .highlighter:
-                    var points: [CGPoint]
-                    if case .freehand(let existing, _, _, _) = session.draftItem?.kind {
-                        points = existing
-                    } else {
-                        points = [startPt]
-                    }
-                    if hypot(imgPt.x - (points.last?.x ?? 0), imgPt.y - (points.last?.y ?? 0)) >= 2 {
-                        points.append(imgPt)
-                    }
-                    let style = session.activeStyle
-                    session.draftItem = AnnotateItem(kind: .freehand(
-                        points: points, strokeWidth: style.strokeWidth,
-                        color: style.color, isHighlighter: session.activeTool == .highlighter))
-                    session.rerender()
-                case .text, .counter:
-                    break
-                }
-            }
-            .onEnded { value in
-                defer {
-                    dragStartImagePoint = nil
-                    movingItemStartPoint = nil
-                }
-                guard let imgPt = imagePoint(forViewPoint: value.location, displayRect: displayRect) else {
-                    session.draftItem = nil
-                    session.rerender()
-                    return
-                }
-                let startPt = dragStartImagePoint ?? imgPt
-                let shift = NSEvent.modifierFlags.contains(.shift)
-
-                switch session.activeTool {
-                case .select:
-                    if let prev = movingItemStartPoint {
-                        let delta = CGSize(width: imgPt.x - prev.x, height: imgPt.y - prev.y)
-                        session.draftItem = nil
-                        session.translateSelected(by: delta)
-                    }
-                case .crop:
-                    break
-                case .counter:
-                    let style = session.toolDefaults[.counter]
-                    session.commitItem(
-                        AnnotateItem(kind: .counter(
-                            center: imgPt, number: session.state.nextCounter,
-                            radius: 16, color: style.color)),
-                        incrementCounter: true)
-                case .text:
-                    session.pendingTextOrigin = imgPt
-                    session.pendingText = ""
-                case .arrow, .line, .rectangle, .ellipse, .redact:
-                    if hypot(imgPt.x - startPt.x, imgPt.y - startPt.y) >= 4 {
-                        session.commitItem(makeDragItem(
-                            tool: session.activeTool, start: startPt, current: imgPt, shift: shift))
-                    } else {
-                        session.draftItem = nil
-                        session.rerender()
-                    }
-                case .freehand, .highlighter:
-                    if let draft = session.draftItem {
-                        session.commitItem(draft)
-                    }
-                }
-            }
-    }
-
-    private func makeDragItem(
-        tool: AnnotateTool, start: CGPoint, current: CGPoint, shift: Bool
-    ) -> AnnotateItem {
-        let style = session.activeStyle
-        switch tool {
-        case .arrow:
-            let end = shift ? AnnotateItem.snappedEnd(from: start, to: current) : current
-            return AnnotateItem(kind: .arrow(
-                start: start, end: end, strokeWidth: style.strokeWidth, color: style.color))
-        case .line:
-            let end = shift ? AnnotateItem.snappedEnd(from: start, to: current) : current
-            return AnnotateItem(kind: .line(
-                start: start, end: end, strokeWidth: style.strokeWidth, color: style.color))
-        case .rectangle:
-            return AnnotateItem(kind: .rectangle(
-                rect: makeRect(from: start, to: current, square: shift),
-                strokeWidth: style.strokeWidth, color: style.color, filled: style.filled))
-        case .ellipse:
-            return AnnotateItem(kind: .ellipse(
-                rect: makeRect(from: start, to: current, square: shift),
-                strokeWidth: style.strokeWidth, color: style.color, filled: style.filled))
-        case .redact:
-            return AnnotateItem(kind: .redact(
-                rect: makeRect(from: start, to: current, square: shift),
-                mode: style.redactMode, intensity: style.redactIntensity))
-        default:
-            return AnnotateItem(kind: .line(
-                start: start, end: current, strokeWidth: style.strokeWidth, color: style.color))
-        }
-    }
-
-    private func makeRect(from start: CGPoint, to current: CGPoint, square: Bool) -> CGRect {
-        var dx = current.x - start.x
-        var dy = current.y - start.y
-        if square {
-            let side = max(abs(dx), abs(dy))
-            dx = dx >= 0 ? side : -side
-            dy = dy >= 0 ? side : -side
-        }
-        return CGRect(
-            x: min(start.x, start.x + dx), y: min(start.y, start.y + dy),
-            width: abs(dx), height: abs(dy))
-    }
-
-    private func fittedRect(imageSize: CGSize, in bounds: CGSize) -> CGRect {
-        guard imageSize.width > 0, imageSize.height > 0, bounds.width > 0, bounds.height > 0 else {
-            return .zero
-        }
-        let scale = min(bounds.width / imageSize.width, bounds.height / imageSize.height, 1.0)
-        let w = imageSize.width * scale
-        let h = imageSize.height * scale
-        return CGRect(
-            x: (bounds.width - w) / 2 + 28,
-            y: (bounds.height - h) / 2 + 28,
-            width: w, height: h)
-    }
-
-    private func zoomedRect(fitRect: CGRect, imageSize: CGSize, in container: CGSize) -> CGRect {
+    private func inlineTextViewPoint(for imgPt: CGPoint, in container: CGSize) -> CGPoint {
+        let imgSize = CGSize(width: session.rendered.width, height: session.rendered.height)
+        guard imgSize.width > 0, imgSize.height > 0 else { return CGPoint(x: container.width / 2, y: container.height / 2) }
+        let display: CGRect
         switch session.zoomMode {
         case .fit:
-            return fitRect
+            let inset = CGRect(origin: .zero, size: container).insetBy(dx: 28, dy: 28)
+            let scale = min(inset.width / imgSize.width, inset.height / imgSize.height, 1.0)
+            let w = imgSize.width * scale
+            let h = imgSize.height * scale
+            display = CGRect(x: (container.width - w) / 2, y: (container.height - h) / 2, width: w, height: h)
         case .scale(let factor):
             let backing = NSScreen.main?.backingScaleFactor ?? 2
-            let w = (imageSize.width / backing) * factor
-            let h = (imageSize.height / backing) * factor
-            return CGRect(
-                x: (container.width - w) / 2,
-                y: (container.height - h) / 2,
-                width: w, height: h)
+            let w = (imgSize.width / backing) * factor
+            let h = (imgSize.height / backing) * factor
+            display = CGRect(x: (container.width - w) / 2, y: (container.height - h) / 2, width: w, height: h)
         }
-    }
-
-    private func contentTransform(displayRect: CGRect) -> (origin: CGPoint, scale: CGFloat) {
-        let renderedSize = CGSize(width: session.rendered.width, height: session.rendered.height)
-        guard renderedSize.width > 0, renderedSize.height > 0 else { return (.zero, 1) }
-        let displayScale = displayRect.width / renderedSize.width
+        let scale = display.width / imgSize.width
         let cropOrigin = session.state.cropRect?.standardized.origin ?? .zero
-        if session.state.background.isEnabled {
-            let croppedSize: CGSize = {
-                if let crop = session.state.cropRect?.standardized, crop.width >= 4, crop.height >= 4 {
-                    return crop.size
-                }
-                return CGSize(width: session.source.width, height: session.source.height)
-            }()
-            let layout = session.state.background.layout(for: croppedSize)
-            let imageOriginInView = CGPoint(
-                x: displayRect.minX + layout.imageRect.minX * displayScale - cropOrigin.x * displayScale,
-                y: displayRect.minY + layout.imageRect.minY * displayScale - cropOrigin.y * displayScale)
-            return (imageOriginInView, displayScale)
-        }
-        let imageOriginInView = CGPoint(
-            x: displayRect.minX - cropOrigin.x * displayScale,
-            y: displayRect.minY - cropOrigin.y * displayScale)
-        return (imageOriginInView, displayScale)
-    }
-
-    private func imagePoint(forViewPoint pt: CGPoint, displayRect: CGRect) -> CGPoint? {
-        let (origin, scale) = contentTransform(displayRect: displayRect)
-        guard scale > 0 else { return nil }
-        return CGPoint(x: (pt.x - origin.x) / scale, y: (pt.y - origin.y) / scale)
-    }
-
-    private func viewPoint(forImagePoint pt: CGPoint, displayRect: CGRect) -> CGPoint? {
-        let (origin, scale) = contentTransform(displayRect: displayRect)
-        return CGPoint(x: origin.x + pt.x * scale, y: origin.y + pt.y * scale)
-    }
-
-    private func viewRect(forImageRect rect: CGRect, displayRect: CGRect) -> CGRect? {
-        let (origin, scale) = contentTransform(displayRect: displayRect)
-        return CGRect(
-            x: origin.x + rect.minX * scale, y: origin.y + rect.minY * scale,
-            width: rect.width * scale, height: rect.height * scale)
+        return CGPoint(
+            x: display.minX + (imgPt.x - cropOrigin.x) * scale,
+            y: display.minY + (imgPt.y - cropOrigin.y) * scale)
     }
 
     private func swiftColor(_ color: AnnotateColor) -> Color {
         Color(.sRGB, red: color.red, green: color.green, blue: color.blue, opacity: color.alpha)
-    }
-}
-
-private extension CGSize {
-    func insetBy(dx: CGFloat, dy: CGFloat) -> CGSize {
-        CGSize(width: max(width - dx * 2, 1), height: max(height - dy * 2, 1))
     }
 }
 
@@ -970,12 +1014,14 @@ private extension AnnotateTool {
         case .arrow: String(localized: "Arrow")
         case .line: String(localized: "Line")
         case .rectangle: String(localized: "Rectangle")
+        case .filledRectangle: String(localized: "Filled Rectangle")
         case .ellipse: String(localized: "Ellipse")
-        case .freehand: String(localized: "Pen")
+        case .freehand: String(localized: "Freehand")
         case .highlighter: String(localized: "Highlighter")
         case .text: String(localized: "Text")
         case .counter: String(localized: "Counter")
-        case .redact: String(localized: "Redact")
+        case .redact: String(localized: "Blur & Redact")
+        case .spotlight: String(localized: "Spotlight")
         case .crop: String(localized: "Crop")
         }
     }

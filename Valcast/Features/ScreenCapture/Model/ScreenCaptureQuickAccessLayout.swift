@@ -62,7 +62,7 @@ enum ScreenCaptureQuickAccessLayout {
 
     /// A first move toward the edge, mostly sideways, swipes; any other move drags the file out.
     static func isSwipe(_ translation: CGSize, corner: ScreenCaptureQuickAccessCorner) -> Bool {
-        translation.width * corner.outward > 0 && abs(translation.width) > abs(translation.height)
+        translation.width * corner.outward > 0 && abs(translation.width) >= abs(translation.height) * 0.75
     }
 
     /// Toward the edge the card tracks the pointer 1:1; away from it, it rubber-bands.
@@ -74,12 +74,12 @@ enum ScreenCaptureQuickAccessLayout {
         return -resisted * corner.outward
     }
 
-    /// A flick toward the edge, or a drag most of the way out, dismisses; less springs back.
+    /// A flick toward the edge, or a drag partway out, dismisses; less springs back.
     static func dismisses(
         offset: CGFloat, velocity: CGFloat, cardWidth: CGFloat, corner: ScreenCaptureQuickAccessCorner
     ) -> Bool {
         let distance = offset * corner.outward
         let speed = velocity * corner.outward
-        return distance > cardWidth * 0.4 || (speed > 500 && distance > dragThreshold)
+        return distance > cardWidth * 0.28 || (speed > 260 && distance > dragThreshold)
     }
 }

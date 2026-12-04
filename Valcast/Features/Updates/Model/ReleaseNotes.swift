@@ -139,6 +139,51 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.9.4")!,
+            title: "CleanShot X-Grade Annotate Studio & Effortless Quick Access Swipe",
+            date: "Dec 2026",
+            summary: """
+                Rebuilt the Annotate canvas with native 120Hz direct manipulation, blue circular \
+                handles, dynamic cursors, tapered arrows, Spotlight, Crop brackets, and fixed \
+                Quick Access swipe-to-dismiss.
+                """,
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.9.4-annotate-canvas",
+                    symbol: "pencil.and.outline",
+                    title: "Native AppKit Annotate Canvas & Live Handles",
+                    detail: """
+                        Resize corners, edges, and arrow endpoints directly with blue white-rimmed \
+                        handles and live cursors, edit text in place on double-click, nudge with \
+                        arrow keys, duplicate with ⌘D, and style selected items live.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.9.4-annotate-tools",
+                    symbol: "sparkles.rectangle.stack",
+                    title: "Tapered Arrows, Spotlight, Crop Mode & Background Studio",
+                    detail: """
+                        Added CleanShot-style tapered, curved, and double-headed arrows, Filled \
+                        Rectangle, Spotlight dimming, interactive rule-of-thirds Crop with Rotate \
+                        and Flip, plus Background Inset and 3×3 Alignment.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.9.4-quick-access-swipe",
+                    symbol: "hand.point.left.fill",
+                    title: "Effortless Quick Access Swipe-to-Dismiss",
+                    detail: """
+                        Two-finger trackpad swipes now work anywhere over a hovered Quick Access \
+                        card (even over buttons), track peak flick velocity, and support a full \
+                        right-click menu.
+                        """
+                )
+            ],
+            changes: [
+                "Eliminated duplicate ghost rendering while moving or resizing annotations."
+            ]
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.9.3")!,
             title: "CleanShot X & Dropover Parity Polish",
             date: "Dec 2026",

@@ -1088,6 +1088,7 @@
 		C5936C2D9303F1FF96B3954A /* ProcessesCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47D17D53182C8860741C59A3 /* ProcessesCoordinator.swift */; };
 		C5BE548EFB6CB2E0BD7775B4 /* ChatFind.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB82D401AAD1BE3575C6F8F6 /* ChatFind.swift */; };
 		C5DE883FF6480062B1A7F745 /* RecordSyncSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 272F408592B9EDFB6FFA673A /* RecordSyncSource.swift */; };
+		C6518B51A4EDD879A74D7E2D /* AnnotateCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6F720343EC88645326EA9CC /* AnnotateCanvasView.swift */; };
 		C65AC9583F4A427DDA2DD16C /* MCPOAuthListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A4A80DF38578AD9735D05D /* MCPOAuthListener.swift */; };
 		C6751192E865FA886E0BD299 /* MeetingCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B1E1EE1841BDDA425FC2C80 /* MeetingCardView.swift */; };
 		C68FF9446D033AFE3C4A626B /* JupyterNotebookDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B9315BC73F4762EE8D6E42B /* JupyterNotebookDocument.swift */; };
@@ -2716,6 +2717,7 @@
 		D635DB98A24F8E5C90FFAA3E /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		D6D0E1D540659AF023B63C30 /* DelimitedTableDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DelimitedTableDocument.swift; sourceTree = "<group>"; };
 		D6E9D744FD21192CA5E37C4F /* VolumeLevel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeLevel.swift; sourceTree = "<group>"; };
+		D6F720343EC88645326EA9CC /* AnnotateCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotateCanvasView.swift; sourceTree = "<group>"; };
 		D74F9E9A9EBCCAF2C4360CA4 /* WindowSnapMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowSnapMemory.swift; sourceTree = "<group>"; };
 		D77190F1035E096E2152C273 /* WindowLayoutArgumentField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowLayoutArgumentField.swift; sourceTree = "<group>"; };
 		D7840B7BF2981FF2540E43BB /* ModalActionButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModalActionButtonStyle.swift; sourceTree = "<group>"; };
@@ -6504,6 +6506,7 @@
 		E9F9666AD2C628B071BEBC3A /* UI */ = {
 			isa = PBXGroup;
 			children = (
+				D6F720343EC88645326EA9CC /* AnnotateCanvasView.swift */,
 				D1D784198CB8D04ABF077649 /* AnnotateEditorView.swift */,
 				55734487B56BB605B98613CB /* AnnotateWindowController.swift */,
 				BC74DBC6254F7E4DF1E5E6AC /* ScreenCaptureCoordinator.swift */,
@@ -7068,6 +7071,7 @@
 				B39EE8E22E89452005699720 /* AliasStore.swift in Sources */,
 				498FB7D7AF5D3974D01DAD36 /* AllowedDeepLinksSection.swift in Sources */,
 				010D44EBA044DDDDF77C2231 /* AnimatedPanel.swift in Sources */,
+				C6518B51A4EDD879A74D7E2D /* AnnotateCanvasView.swift in Sources */,
 				C02CC73824BD45B40E2E73CF /* AnnotateDocument.swift in Sources */,
 				84A9E8B82C880C671FAD0760 /* AnnotateEditorView.swift in Sources */,
 				8F3EC957B1EF596935F9BC9F /* AnnotateRenderer.swift in Sources */,

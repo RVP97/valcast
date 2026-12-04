@@ -35,6 +35,7 @@ final class ScreenCaptureQuickAccessSurfaceView: NSView, NSDraggingSource {
     private var gesture = Gesture.idle
     private var lastSample: (time: TimeInterval, x: CGFloat)?
     private var velocity: CGFloat = 0
+    private var peakOutwardSpeed: CGFloat = 0
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
@@ -57,6 +58,7 @@ final class ScreenCaptureQuickAccessSurfaceView: NSView, NSDraggingSource {
             if ScreenCaptureQuickAccessLayout.isSwipe(translation, corner: corner) {
                 gesture = .swiping(start: start)
                 lastSample = nil
+                peakOutwardSpeed = 0
                 track(translation.width, at: event.timestamp)
             } else {
                 beginDragOut(with: event)
@@ -69,29 +71,63 @@ final class ScreenCaptureQuickAccessSurfaceView: NSView, NSDraggingSource {
     }
 
     override func mouseUp(with event: NSEvent) {
-        if case .swiping = gesture, let card { controller?.endSwipe(card, velocity: velocity) }
+        if case .swiping = gesture, let card {
+            let effectiveVelocity = peakOutwardSpeed * corner.outward
+            controller?.endSwipe(card, velocity: abs(effectiveVelocity) > abs(velocity) ? effectiveVelocity : velocity)
+        }
         if case .draggingOut = gesture { return }
         gesture = .idle
+        peakOutwardSpeed = 0
     }
 
-    /// A trackpad swipe reads the fingers' direction, whichever way scrolling is set to go.
+    override func rightMouseDown(with event: NSEvent) {
+        guard let card, let controller else { return }
+        let menu = controller.makeContextMenu(for: card)
+        NSMenu.popUpContextMenu(menu, with: event, for: self)
+    }
+
+    /// Trackpad two-finger swipe is also routed from the hosting view so hovering buttons never blocks it.
     override func scrollWheel(with event: NSEvent) {
-        guard event.hasPreciseScrollingDeltas, event.momentumPhase.isEmpty, let card else { return }
+        guard let card else { return }
+        handleScrollSwipe(event, for: card)
+    }
+
+    func handleScrollSwipe(_ event: NSEvent, for card: ScreenCaptureQuickAccessCard) {
+        guard event.hasPreciseScrollingDeltas else { return }
         let fingers = event.scrollingDeltaX * (event.isDirectionInvertedFromDevice ? 1 : -1)
+        if event.momentumPhase == .began {
+            if fingers * corner.outward > 1.5, card.swipeOffset * corner.outward > 6 {
+                gesture = .idle
+                peakOutwardSpeed = 0
+                controller?.dismissBySwipe(card)
+            }
+            return
+        }
+        guard event.momentumPhase.isEmpty else { return }
         switch (event.phase, gesture) {
-        case (.began, .idle):
+        case (.began, .idle), (.mayBegin, .idle):
             gesture = .scrolling(translation: 0)
             lastSample = nil
+            peakOutwardSpeed = 0
+        case (.changed, .idle):
+            guard abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return }
+            gesture = .scrolling(translation: fingers)
+            lastSample = nil
+            peakOutwardSpeed = 0
+            track(fingers, at: event.timestamp)
         case (.changed, .scrolling(let translation)):
-            guard translation != 0 || abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else {
+            guard translation != 0 || abs(event.scrollingDeltaX) >= abs(event.scrollingDeltaY) * 0.75 else {
                 gesture = .idle
                 return
             }
-            gesture = .scrolling(translation: translation + fingers)
-            track(translation + fingers, at: event.timestamp)
+            let next = translation + fingers
+            gesture = .scrolling(translation: next)
+            track(next, at: event.timestamp)
         case (.ended, .scrolling), (.cancelled, .scrolling):
             gesture = .idle
-            controller?.endSwipe(card, velocity: velocity)
+            let effectiveVelocity = peakOutwardSpeed * corner.outward
+            controller?.endSwipe(card, velocity: abs(effectiveVelocity) > abs(velocity) ? effectiveVelocity : velocity)
+            peakOutwardSpeed = 0
         default:
             break
         }
@@ -100,6 +136,10 @@ final class ScreenCaptureQuickAccessSurfaceView: NSView, NSDraggingSource {
     private func track(_ translation: CGFloat, at time: TimeInterval) {
         if let lastSample, time > lastSample.time {
             velocity = (translation - lastSample.x) / (time - lastSample.time)
+            let outwardSpeed = velocity * corner.outward
+            if outwardSpeed > peakOutwardSpeed {
+                peakOutwardSpeed = outwardSpeed
+            }
         } else {
             velocity = 0
         }
