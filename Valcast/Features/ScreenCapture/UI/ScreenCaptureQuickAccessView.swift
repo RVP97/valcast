@@ -36,7 +36,9 @@ struct ScreenCaptureQuickAccessView: View {
     private var transition: AnyTransition {
         guard !reduceMotion else { return .opacity }
         let travel = Theme.Size.screenCaptureCardWidth + ScreenCaptureQuickAccessController.margin * 2
-        return .offset(x: stack.corner.outward * travel).combined(with: .opacity)
+        return .offset(x: stack.corner.outward * travel)
+            .combined(with: .scale(scale: 0.94))
+            .combined(with: .opacity)
     }
 }
 
@@ -55,21 +57,21 @@ private struct ScreenCaptureQuickAccessCardView: View {
                 .resizable()
                 .interpolation(.high)
                 .scaledToFit()
-                .blur(radius: card.isHovered && !card.isDraggingOut ? 6 : 0)
+                .blur(radius: card.isHovered && !card.isDraggingOut ? 3 : 0)
             ScreenCaptureQuickAccessSurface(card: card, corner: corner, controller: controller)
             if card.isHovered, !card.isDraggingOut {
-                controls.transition(.opacity)
+                controls.transition(.opacity.combined(with: .scale(scale: 0.97)))
             }
         }
         .frame(width: card.size.width, height: card.size.height)
         .background(Theme.Colors.screenCaptureCardBackdrop)
         .clipShape(shape)
         .overlay { shape.strokeBorder(Color.white.opacity(0.18), lineWidth: 0.75) }
-        .shadow(color: Color.black.opacity(0.38), radius: 18, y: 8)
-        .opacity(card.isDraggingOut ? 0.5 : 1)
+        .shadow(color: Color.black.opacity(0.42), radius: 20, y: 9)
+        .opacity(card.isDraggingOut ? 0.45 : 1)
         .offset(x: card.swipeOffset)
         .onHover { controller.hover(card, $0) }
-        .animation(.easeOut(duration: Theme.Duration.hover), value: card.isHovered)
+        .animation(.spring(duration: 0.22, bounce: 0), value: card.isHovered)
         .animation(.easeOut(duration: Theme.Duration.hover), value: card.isDraggingOut)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Screenshot preview"))
@@ -77,49 +79,72 @@ private struct ScreenCaptureQuickAccessCardView: View {
 
     private var controls: some View {
         ZStack {
-            Color.black.opacity(0.34)
+            Color.black.opacity(0.36)
                 .allowsHitTesting(false)
-            VStack(spacing: 8) {
-                centerPill("Copy") { controller.copy(card) }
-                centerPill(
-                    card.savedURL == nil
-                        ? LocalizedStringKey("Save")
-                        : LocalizedStringKey("Show in Finder")
-                ) { controller.save(card) }
-            }
+
             VStack {
                 HStack {
-                    cornerButton("xmark", label: "Close") { controller.close(card) }
+                    closeButton { controller.close(card) }
                     Spacer(minLength: 0)
-                    cornerButton("pin.fill", label: "Pin") { controller.togglePin(card) }
                 }
                 Spacer(minLength: 0)
-                HStack {
-                    cornerButton("pencil", label: "Annotate") { controller.annotate(card) }
-                    Spacer(minLength: 0)
-                    cornerButton("text.viewfinder", label: "Copy Text") { controller.copyText(card) }
-                }
             }
-            .padding(10)
+            .padding(9)
+
+            HStack(spacing: 8) {
+                centerPill("Copy", symbol: "doc.on.doc") { controller.copy(card) }
+                centerPill(
+                    card.savedURL == nil ? LocalizedStringKey("Save") : LocalizedStringKey("Reveal"),
+                    symbol: card.savedURL == nil ? "square.and.arrow.down" : "folder"
+                ) { controller.save(card) }
+            }
+
+            VStack {
+                Spacer(minLength: 0)
+                HStack(spacing: 2) {
+                    toolbarButton("pencil", label: "Annotate") { controller.annotate(card) }
+                    toolbarButton("pin.fill", label: "Pin") { controller.togglePin(card) }
+                    toolbarButton("text.viewfinder", label: "Copy Text") { controller.copyText(card) }
+                }
+                .padding(.horizontal, 5)
+                .padding(.vertical, 4)
+                .background(Color(white: 0.10, opacity: 0.80), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5))
+                .shadow(color: Color.black.opacity(0.32), radius: 8, y: 3)
+            }
+            .padding(.bottom, 9)
         }
     }
 
     private func centerPill(
-        _ title: LocalizedStringKey, action: @escaping () -> Void
+        _ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title)
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.system(size: 11, weight: .semibold))
+                Text(title)
+            }
         }
         .buttonStyle(QuickAccessCenterPillStyle())
     }
 
-    private func cornerButton(
+    private func closeButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+        }
+        .buttonStyle(QuickAccessCloseCircleStyle())
+        .help(Text("Close"))
+        .accessibilityLabel(Text("Close"))
+    }
+
+    private func toolbarButton(
         _ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
         }
-        .buttonStyle(QuickAccessCornerCircleStyle())
+        .buttonStyle(QuickAccessToolbarIconStyle())
         .help(Text(label))
         .accessibilityLabel(Text(label))
     }
@@ -136,26 +161,26 @@ private struct QuickAccessCenterPillStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: 13.5, weight: .semibold))
+                .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Color(white: 0.1))
                 .lineLimit(1)
-                .padding(.horizontal, 18)
-                .frame(minWidth: 78, minHeight: 32)
+                .padding(.horizontal, 13)
+                .frame(minHeight: 30)
                 .background(
                     Capsule().fill(
-                        Color.white.opacity(configuration.isPressed ? 0.78 : (hovered ? 0.98 : 0.88))
+                        Color.white.opacity(configuration.isPressed ? 0.78 : (hovered ? 0.99 : 0.90))
                     )
                 )
-                .shadow(color: Color.black.opacity(0.22), radius: 6, y: 2)
+                .shadow(color: Color.black.opacity(0.24), radius: 6, y: 2)
                 .contentShape(Capsule())
-                .scaleEffect(configuration.isPressed ? 0.96 : (hovered ? 1.03 : 1))
-                .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
+                .scaleEffect(configuration.isPressed ? 0.95 : (hovered ? 1.04 : 1))
+                .animation(.spring(duration: 0.2, bounce: 0.15), value: hovered)
                 .onHover { hovered = $0 }
         }
     }
 }
 
-private struct QuickAccessCornerCircleStyle: ButtonStyle {
+private struct QuickAccessCloseCircleStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         StyleBody(configuration: configuration)
     }
@@ -166,17 +191,47 @@ private struct QuickAccessCornerCircleStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color(white: 0.1))
-                .frame(width: 28, height: 28)
+                .font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(Color.white.opacity(hovered ? 1 : 0.88))
+                .frame(width: 24, height: 24)
                 .background(
                     Circle().fill(
-                        Color.white.opacity(configuration.isPressed ? 0.78 : (hovered ? 0.98 : 0.88))
+                        hovered
+                            ? Color.red.opacity(configuration.isPressed ? 0.72 : 0.86)
+                            : Color(white: 0.12, opacity: 0.78)
                     )
                 )
-                .shadow(color: Color.black.opacity(0.22), radius: 5, y: 2)
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5))
+                .shadow(color: Color.black.opacity(0.26), radius: 4, y: 1.5)
                 .contentShape(Circle())
-                .scaleEffect(configuration.isPressed ? 0.94 : (hovered ? 1.06 : 1))
+                .scaleEffect(configuration.isPressed ? 0.92 : (hovered ? 1.08 : 1))
+                .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
+                .onHover { hovered = $0 }
+        }
+    }
+}
+
+private struct QuickAccessToolbarIconStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        StyleBody(configuration: configuration)
+    }
+
+    private struct StyleBody: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hovered = false
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(hovered ? 1 : 0.82))
+                .frame(width: 30, height: 26)
+                .background(
+                    Capsule().fill(
+                        hovered ? Color.white.opacity(configuration.isPressed ? 0.14 : 0.22) : .clear
+                    )
+                )
+                .contentShape(Capsule())
+                .scaleEffect(configuration.isPressed ? 0.92 : 1)
                 .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
                 .onHover { hovered = $0 }
         }

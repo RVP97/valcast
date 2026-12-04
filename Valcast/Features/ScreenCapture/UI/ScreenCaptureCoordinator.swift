@@ -161,9 +161,7 @@ final class ScreenCaptureCoordinator {
                 core.showMessage(String(localized: "No previous capture area yet"), tone: .neutral)
                 return
             }
-            await runWithOptionalHideIcons {
-                await captureAndDeliver(.region(region), kind: .screenshot)
-            }
+            await captureAndDeliver(.region(region), kind: .screenshot)
             return
         }
 
@@ -173,9 +171,7 @@ final class ScreenCaptureCoordinator {
                 let completed = await countdownHUD.run(seconds: delay)
                 guard completed else { return }
             }
-            await runWithOptionalHideIcons {
-                await captureActiveDisplay()
-            }
+            await captureActiveDisplay()
             return
         }
 
@@ -209,22 +205,7 @@ final class ScreenCaptureCoordinator {
             guard completed else { return }
         }
 
-        await runWithOptionalHideIcons {
-            await captureAndDeliver(target, kind: kind)
-        }
-    }
-
-    private func runWithOptionalHideIcons(_ work: () async -> Void) async {
-        let shouldHide = settings.screenCaptureHideDesktopIcons
-        var hidIcons = false
-        if shouldHide {
-            hidIcons = await ScreenCaptureRunner.setDesktopIconsHidden(true)
-            if hidIcons { try? await Task.sleep(for: .milliseconds(250)) }
-        }
-        await work()
-        if hidIcons {
-            _ = await ScreenCaptureRunner.setDesktopIconsHidden(false)
-        }
+        await captureAndDeliver(target, kind: kind)
     }
 
     private func captureActiveDisplay() async {
@@ -236,9 +217,11 @@ final class ScreenCaptureCoordinator {
         let displayID = CGDirectDisplayID(num.uint32Value)
         let width = Int((screen.frame.width * screen.backingScaleFactor).rounded())
         let height = Int((screen.frame.height * screen.backingScaleFactor).rounded())
+        let hideIcons = settings.screenCaptureHideDesktopIcons
         do {
             try await Task.sleep(for: Self.overlayClearance)
-            let image = try await ScreenCaptureRunner.captureDisplay(displayID, width: width, height: height)
+            let image = try await ScreenCaptureRunner.captureDisplay(
+                displayID, width: width, height: height, hideDesktopIcons: hideIcons)
             ScreenCaptureSounds.play(.screenshot)
             let png = try await ScreenCaptureRunner.png(image)
             try Task.checkCancellation()
@@ -250,9 +233,10 @@ final class ScreenCaptureCoordinator {
     }
 
     private func captureAndDeliver(_ target: ScreenCaptureTarget, kind: Kind) async {
+        let hideIcons = kind != .text && settings.screenCaptureHideDesktopIcons
         do {
             try await Task.sleep(for: Self.overlayClearance)
-            let image = try await ScreenCaptureRunner.capture(target)
+            let image = try await ScreenCaptureRunner.capture(target, hideDesktopIcons: hideIcons)
             if kind != .text { ScreenCaptureSounds.play(.screenshot) }
             let png = try await ScreenCaptureRunner.png(image)
             try Task.checkCancellation()

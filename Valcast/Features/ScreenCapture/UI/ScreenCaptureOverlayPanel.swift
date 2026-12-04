@@ -9,7 +9,8 @@ final class ScreenCaptureOverlayPanel: NSPanel {
         level = .screenCaptureOverlay
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         isOpaque = false
-        backgroundColor = .clear
+        // A 1/255 alpha tint stays invisible while preventing WindowServer click-through.
+        backgroundColor = NSColor(white: 0, alpha: 0.005)
         hasShadow = false
         hidesOnDeactivate = false
         isReleasedWhenClosed = false

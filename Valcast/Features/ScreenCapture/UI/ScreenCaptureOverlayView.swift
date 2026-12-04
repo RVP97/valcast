@@ -18,6 +18,10 @@ struct ScreenCaptureOverlayView: View {
             }
             if session.mode == .window {
                 windowDim
+            } else if let highlight {
+                ScreenCaptureCutout(hole: highlight)
+                    .fill(Color.black.opacity(0.24), style: FillStyle(eoFill: true))
+                    .transition(.identity)
             }
             if let highlight {
                 if session.mode == .window {
@@ -32,12 +36,8 @@ struct ScreenCaptureOverlayView: View {
                         .offset(x: highlight.minX, y: highlight.minY)
                 } else {
                     Rectangle()
-                        .fill(Color.black.opacity(0.08))
-                        .overlay {
-                            Rectangle().strokeBorder(
-                                Color.white.opacity(0.92), lineWidth: 1)
-                        }
-                        .shadow(color: Color.black.opacity(0.35), radius: 1.5, y: 0)
+                        .strokeBorder(Color.white.opacity(0.95), lineWidth: 1)
+                        .shadow(color: Color.black.opacity(0.55), radius: 1.5, y: 0)
                         .frame(width: highlight.width, height: highlight.height)
                         .offset(x: highlight.minX, y: highlight.minY)
                 }
@@ -100,19 +100,16 @@ struct ScreenCaptureOverlayView: View {
 
 private struct ScreenCaptureReadout: View {
     let text: String
-    @Environment(\.metrics) private var metrics
 
     var body: some View {
         Text(verbatim: text)
-            .font(metrics.typography.bar.monospacedDigit())
-            .foregroundStyle(Theme.Colors.textPrimary)
-            .padding(.horizontal, metrics.spacing.md)
-            .padding(.vertical, metrics.spacing.xs)
-            .background(Theme.Colors.panelScrim)
-            .background(GlassEffectView())
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
-            .shadow(color: Theme.Colors.screenCaptureStrokeShadow, radius: 6, y: 2)
+            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+            .foregroundStyle(Color.white.opacity(0.96))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(Color(white: 0.08, opacity: 0.84), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.20), lineWidth: 0.5))
+            .shadow(color: Color.black.opacity(0.42), radius: 6, y: 2)
             .fixedSize()
     }
 }

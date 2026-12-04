@@ -566,6 +566,7 @@ struct ShelfMicroIconButton: View {
     var size: CGFloat = 22
     var glyphSize: CGFloat = 11
     var isActive = false
+    var usesRestingCircle = false
     var tooltipEdge: VerticalEdge = .top
     var tooltipAlignment: HorizontalAlignment = .center
     let action: () -> Void
@@ -587,7 +588,9 @@ struct ShelfMicroIconButton: View {
                     Circle().fill(
                         isActive
                             ? Theme.Colors.selection
-                            : (isHovered ? ShelfChrome.microHoverFill : .clear)
+                            : (isHovered
+                                ? ShelfChrome.pillHoverFill
+                                : (usesRestingCircle ? ShelfChrome.pillFill : .clear))
                     )
                 )
                 .contentShape(Circle())
@@ -606,6 +609,7 @@ struct ShelfMicroMenuButton<MenuContent: View>: View {
     let label: String
     var size: CGFloat = 26
     var glyphSize: CGFloat = 11
+    var usesRestingCircle = false
     @ViewBuilder let menuContent: MenuContent
 
     @State private var isHovered = false
@@ -619,7 +623,13 @@ struct ShelfMicroMenuButton<MenuContent: View>: View {
             SymbolImage(name: symbol, size: glyphSize)
                 .foregroundStyle(isHovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
                 .frame(width: size, height: size)
-                .background(Circle().fill(isHovered ? ShelfChrome.microHoverFill : .clear))
+                .background(
+                    Circle().fill(
+                        isHovered
+                            ? ShelfChrome.pillHoverFill
+                            : (usesRestingCircle ? ShelfChrome.pillFill : .clear)
+                    )
+                )
                 .contentShape(Circle())
         }
         .menuStyle(.button)
@@ -699,66 +709,90 @@ struct ShelfGlassCapsuleMenu<MenuContent: View>: View {
     }
 }
 
-struct ShelfInstantActionsBar: View {
+/// Dropover-style floating lightning pill below the card that fans out Instant Actions on hover.
+struct ShelfInstantTriggerBadge: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 8)
+            ZStack {
+                Circle()
+                    .fill(ShelfChrome.cardScrim)
+                    .background(GlassEffectView().clipShape(Circle()))
+                Circle()
+                    .strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5)
+                SymbolImage(name: "bolt.fill", size: 14)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+            }
+            .frame(width: 34, height: 34)
+            .shadow(color: Color.black.opacity(0.32), radius: 8, y: 3)
+            Spacer(minLength: 2)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Spacious floating grid of Instant Action targets revealed when dragging over the ⚡ trigger.
+struct ShelfInstantActionsTray: View {
     let actions: [ShelfInstantActionID]
     let hoveredAction: ShelfInstantActionID?
-    var isCompact = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: ShelfChrome.instantPillRadius, style: .continuous)
-        HStack(spacing: isCompact ? 5 : Theme.Spacing.sm) {
-            ForEach(actions) { action in
-                let active = hoveredAction == action
-                let accent = action.isDestructive ? Theme.Colors.destructive : Theme.Colors.dropGuideArmed
-                VStack(spacing: 3) {
-                    SymbolImage(name: action.systemImage, size: isCompact ? 12 : 13)
-                        .foregroundStyle(
-                            active
-                                ? .white
-                                : (action.isDestructive ? Theme.Colors.destructive : Theme.Colors.textPrimary)
-                        )
-                    Text(action.shortTitle)
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(active ? .white : Theme.Colors.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                }
-                .padding(.horizontal, isCompact ? 3 : 6)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background {
-                    if active {
-                        shape.fill(accent)
-                            .overlay(
-                                shape.fill(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(0.22), .clear],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    )
-                                )
+        let trayShape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let tileShape = RoundedRectangle(cornerRadius: ShelfChrome.instantPillRadius, style: .continuous)
+        let colCount = ShelfDropContainerView.instantTrayColumns(for: actions.count)
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: ShelfDropContainerView.instantTraySpacing),
+            count: colCount
+        )
+
+        VStack(spacing: 0) {
+            Spacer(minLength: ShelfDropContainerView.instantTrayTopGap)
+            LazyVGrid(columns: columns, spacing: ShelfDropContainerView.instantTraySpacing) {
+                ForEach(actions) { action in
+                    let active = hoveredAction == action
+                    let accent = action.isDestructive ? Theme.Colors.destructive : Color.accentColor
+                    VStack(spacing: 4) {
+                        SymbolImage(name: action.systemImage, size: 15)
+                            .foregroundStyle(
+                                active
+                                    ? .white
+                                    : (action.isDestructive ? Theme.Colors.destructive : Theme.Colors.textPrimary)
                             )
-                    } else {
-                        shape.fill(ShelfChrome.pillFill)
+                        Text(action.shortTitle)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(active ? .white : Theme.Colors.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
-                }
-                .frosted(in: shape)
-                .overlay(
-                    shape.strokeBorder(
-                        active ? Color.white.opacity(0.42) : ShelfChrome.pillStroke,
-                        lineWidth: active ? 1 : 0.5
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: ShelfDropContainerView.instantTrayTileHeight)
+                    .background {
+                        if active {
+                            tileShape.fill(accent)
+                        } else {
+                            tileShape.fill(ShelfChrome.pillFill)
+                        }
+                    }
+                    .overlay(
+                        tileShape.strokeBorder(
+                            active ? Color.white.opacity(0.38) : ShelfChrome.pillStroke,
+                            lineWidth: active ? 1 : 0.5
+                        )
                     )
-                )
-                .shadow(color: active ? accent.opacity(0.42) : .clear, radius: 7, y: 2)
-                .scaleEffect(active ? 1.04 : 1.0)
-                .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: active)
+                    .shadow(color: active ? accent.opacity(0.38) : .clear, radius: 6, y: 2)
+                    .scaleEffect(active ? 1.03 : 1.0)
+                    .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: active)
+                }
             }
+            .padding(ShelfDropContainerView.instantTrayPadding)
+            .background(ShelfChrome.cardScrim, in: trayShape)
+            .background(GlassEffectView().clipShape(trayShape))
+            .overlay(trayShape.strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
+            .shadow(color: Color.black.opacity(0.34), radius: 14, y: 6)
         }
-        .padding(.horizontal, isCompact ? 8 : 12)
-        .padding(.top, 4)
-        .padding(.bottom, 10)
-        .frame(height: ShelfDropContainerView.instantActionsStripHeight)
+        .allowsHitTesting(false)
     }
 }
 

@@ -32,6 +32,7 @@ final class ScreenCaptureTrackingView: NSView {
         super.init(frame: .zero)
         let host = NSHostingView(rootView: content)
         host.sizingOptions = []
+        host.safeAreaRegions = []
         host.autoresizingMask = [.width, .height]
         addSubview(host)
         addSubview(accessory)

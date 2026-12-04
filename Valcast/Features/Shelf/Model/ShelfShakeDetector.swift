@@ -63,9 +63,9 @@ struct ShelfShakeDetector: Equatable, Sendable {
         case right
     }
 
-    private static let idleResetGap: TimeInterval = 0.28
-    private static let verticalNoiseRatio: Double = 1.35
-    private static let cooldownDuration: TimeInterval = 1.1
+    private static let idleResetGap: TimeInterval = 0.32
+    private static let verticalNoiseRatio: Double = 1.55
+    private static let cooldownDuration: TimeInterval = 1.0
 
     private var activeDragChangeCount: Int?
     private var lastX: Double?

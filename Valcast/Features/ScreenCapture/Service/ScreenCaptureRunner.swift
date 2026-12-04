@@ -13,14 +13,40 @@ enum ScreenCaptureRunner {
     }
 
     @concurrent
-    static func capture(_ target: ScreenCaptureTarget) async throws -> CGImage {
+    static func capture(_ target: ScreenCaptureTarget, hideDesktopIcons: Bool = false) async throws -> CGImage {
         let configuration = SCScreenshotConfiguration()
         configuration.showsCursor = false
         let output: SCScreenshotOutput
         switch target {
         case .region(let rect):
-            output = try await SCScreenshotManager.captureScreenshot(
-                rect: rect, configuration: configuration)
+            if hideDesktopIcons {
+                let content = try await SCShareableContent.excludingDesktopWindows(
+                    false, onScreenWindowsOnly: true)
+                let center = CGPoint(x: rect.midX, y: rect.midY)
+                let display = content.displays.first(where: { $0.frame.contains(center) })
+                    ?? content.displays.first(where: { $0.frame.intersects(rect) })
+                let iconWindows = desktopIconWindows(in: content)
+                if let display, !iconWindows.isEmpty, display.frame.contains(rect) {
+                    let filter = SCContentFilter(display: display, excludingWindows: iconWindows)
+                    let sourceRect = CGRect(
+                        x: rect.minX - display.frame.minX,
+                        y: rect.minY - display.frame.minY,
+                        width: rect.width,
+                        height: rect.height)
+                    let scale = CGFloat(filter.pointPixelScale)
+                    configuration.sourceRect = sourceRect
+                    configuration.width = max(1, Int((sourceRect.width * scale).rounded()))
+                    configuration.height = max(1, Int((sourceRect.height * scale).rounded()))
+                    output = try await SCScreenshotManager.captureScreenshot(
+                        contentFilter: filter, configuration: configuration)
+                } else {
+                    output = try await SCScreenshotManager.captureScreenshot(
+                        rect: rect, configuration: configuration)
+                }
+            } else {
+                output = try await SCScreenshotManager.captureScreenshot(
+                    rect: rect, configuration: configuration)
+            }
         case .window(let window):
             let content = try await SCShareableContent.excludingDesktopWindows(
                 false, onScreenWindowsOnly: true)
@@ -36,25 +62,37 @@ enum ScreenCaptureRunner {
         return image
     }
 
-    /// The whole display as it is now, minus Valcast's own windows, so the selector is not in it.
+    /// The whole display as it is now, minus Valcast's own windows (and optionally desktop icons).
     @concurrent
-    static func snapshot(of displayID: CGDirectDisplayID, width: Int, height: Int) async throws -> CGImage {
+    static func snapshot(
+        of displayID: CGDirectDisplayID, width: Int, height: Int, hideDesktopIcons: Bool = false
+    ) async throws -> CGImage {
         let content = try await SCShareableContent.excludingDesktopWindows(
             false, onScreenWindowsOnly: true)
         guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
             throw Failure.noImage
         }
         let ownPID = ProcessInfo.processInfo.processIdentifier
-        let own = content.applications.filter { $0.processID == ownPID }
+        var excluded = content.windows.filter { $0.owningApplication?.processID == ownPID }
+        if hideDesktopIcons {
+            excluded.append(contentsOf: desktopIconWindows(in: content))
+        }
         let configuration = SCScreenshotConfiguration()
         configuration.showsCursor = false
         configuration.width = width
         configuration.height = height
         let output = try await SCScreenshotManager.captureScreenshot(
-            contentFilter: SCContentFilter(display: display, excludingApplications: own, exceptingWindows: []),
+            contentFilter: SCContentFilter(display: display, excludingWindows: excluded),
             configuration: configuration)
         guard let image = output.sdrImage else { throw Failure.noImage }
         return image
+    }
+
+    private static func desktopIconWindows(in content: SCShareableContent) -> [SCWindow] {
+        let iconLayer = Int(CGWindowLevelForKey(.desktopIconWindow))
+        return content.windows.filter {
+            $0.owningApplication?.bundleIdentifier == "com.apple.finder" && $0.windowLayer == iconLayer
+        }
     }
 
     @concurrent
@@ -112,8 +150,10 @@ enum ScreenCaptureRunner {
 
     /// Captures an entire display cleanly without Valcast's own windows.
     @concurrent
-    static func captureDisplay(_ displayID: CGDirectDisplayID, width: Int, height: Int) async throws -> CGImage {
-        try await snapshot(of: displayID, width: width, height: height)
+    static func captureDisplay(
+        _ displayID: CGDirectDisplayID, width: Int, height: Int, hideDesktopIcons: Bool = false
+    ) async throws -> CGImage {
+        try await snapshot(of: displayID, width: width, height: height, hideDesktopIcons: hideDesktopIcons)
     }
 
     @concurrent
@@ -133,7 +173,7 @@ enum ScreenCaptureRunner {
         return url
     }
 
-    /// Temporarily hides Finder desktop icons for a clean capture and restores them on finish.
+    /// Toggles Finder desktop icons on the live desktop (used by Toolbox Presentation Mode).
     @concurrent
     static func setDesktopIconsHidden(_ hidden: Bool) async -> Bool {
         let defaults = UserDefaults(suiteName: "com.apple.finder")

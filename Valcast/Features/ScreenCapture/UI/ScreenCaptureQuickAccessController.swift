@@ -48,7 +48,7 @@ final class ScreenCaptureQuickAccessController {
     /// Twice the card's longest side, so the preview stays sharp on a Retina display.
     static let thumbnailPixels = Int(
         max(Theme.Size.screenCaptureCardWidth, Theme.Size.screenCaptureCardMaxHeight) * 2)
-    private static let lifetime: Duration = .seconds(10)
+    private static let lifetime: Duration = .seconds(15)
     private static let maximumCards = 5
     /// Long enough for a leaving card's spring to settle before the panel shrinks under it.
     private static let settle: Duration = .milliseconds(600)
@@ -72,7 +72,7 @@ final class ScreenCaptureQuickAccessController {
 
     static var animation: Animation {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            ? .easeOut(duration: Theme.Duration.enter) : .spring(response: 0.3, dampingFraction: 1)
+            ? .easeOut(duration: Theme.Duration.enter) : .spring(duration: 0.38, bounce: 0.14)
     }
 
     func show(
@@ -302,6 +302,7 @@ final class ScreenCaptureQuickAccessController {
             .motionScope()
         let host = ScreenCaptureQuickAccessHostingView(rootView: root)
         host.sizingOptions = []
+        host.safeAreaRegions = []
         let panel = ScreenCaptureQuickAccessPanel(content: host)
         self.panel = panel
         return panel

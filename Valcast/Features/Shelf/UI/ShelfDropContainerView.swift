@@ -4,10 +4,29 @@ import SwiftUI
 /// AppKit drag-in, drag-out and window-move host wrapping a shelf's SwiftUI content.
 @MainActor
 final class ShelfDropContainerView: NSView, NSDraggingSource {
-    static let instantActionsStripHeight: CGFloat = 62
+    static let instantTriggerHeight: CGFloat = 44
+    static let instantTrayWidth: CGFloat = 300
+    static let instantTrayTileHeight: CGFloat = 54
+    static let instantTraySpacing: CGFloat = 6
+    static let instantTrayTopGap: CGFloat = 8
+    static let instantTrayPadding: CGFloat = 8
+
+    static func instantTrayColumns(for count: Int) -> Int {
+        min(max(count, 1), 3)
+    }
+
+    static func instantTrayHeight(for count: Int) -> CGFloat {
+        guard count > 0 else { return 0 }
+        let cols = instantTrayColumns(for: count)
+        let rows = (count + cols - 1) / cols
+        return instantTrayTopGap
+            + instantTrayPadding * 2
+            + CGFloat(rows) * instantTrayTileHeight
+            + CGFloat(max(rows - 1, 0)) * instantTraySpacing
+    }
 
     var enabledInstantActions: () -> [ShelfInstantActionID] = { [] }
-    var onDragHoverChanged: ((Bool, ShelfInstantActionID?) -> Void)?
+    var onDragHoverChanged: ((Bool, Bool, ShelfInstantActionID?) -> Void)?
     var onDrop: ((NSDraggingInfo, ShelfInstantActionID?) -> Bool)?
     var onDragOutEnded: ((Set<UUID>, NSDragOperation) -> Void)?
     var onWindowMoveEnded: ((NSPoint) -> Void)?
@@ -16,6 +35,7 @@ final class ShelfDropContainerView: NSView, NSDraggingSource {
     private var windowDragStartScreenPoint: NSPoint?
     private var windowDragStartOrigin: NSPoint?
     private var isInternalDrag = false
+    private var isInstantTrayExpanded = false
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -97,43 +117,89 @@ final class ShelfDropContainerView: NSView, NSDraggingSource {
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         if isInternalDrag, (sender.draggingSource as? NSView) === self { return [] }
-        let action = instantAction(at: convert(sender.draggingLocation, from: nil))
-        onDragHoverChanged?(true, action)
+        let point = convert(sender.draggingLocation, from: nil)
+        let action = updateInstantHover(at: point)
+        onDragHoverChanged?(true, isInstantTrayExpanded, action)
         return .copy
     }
 
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
         if isInternalDrag, (sender.draggingSource as? NSView) === self { return [] }
-        let action = instantAction(at: convert(sender.draggingLocation, from: nil))
-        onDragHoverChanged?(true, action)
+        let point = convert(sender.draggingLocation, from: nil)
+        let action = updateInstantHover(at: point)
+        onDragHoverChanged?(true, isInstantTrayExpanded, action)
         return .copy
     }
 
     override func draggingExited(_ sender: (any NSDraggingInfo)?) {
-        onDragHoverChanged?(false, nil)
+        isInstantTrayExpanded = false
+        onDragHoverChanged?(false, false, nil)
     }
 
     override func draggingEnded(_ sender: any NSDraggingInfo) {
-        onDragHoverChanged?(false, nil)
+        isInstantTrayExpanded = false
+        onDragHoverChanged?(false, false, nil)
     }
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         if isInternalDrag, (sender.draggingSource as? NSView) === self { return false }
-        let action = instantAction(at: convert(sender.draggingLocation, from: nil))
-        onDragHoverChanged?(false, nil)
+        let point = convert(sender.draggingLocation, from: nil)
+        let action = isInstantTrayExpanded ? instantActionInTray(at: point) : nil
+        isInstantTrayExpanded = false
+        onDragHoverChanged?(false, false, nil)
         return onDrop?(sender, action) ?? false
     }
 
-    private func instantAction(at point: NSPoint) -> ShelfInstantActionID? {
+    private func updateInstantHover(at point: NSPoint) -> ShelfInstantActionID? {
+        let actions = enabledInstantActions()
+        guard !actions.isEmpty else {
+            isInstantTrayExpanded = false
+            return nil
+        }
+        if !isInstantTrayExpanded {
+            // Dragging onto the floating ⚡ circle below the card fans out the full Instant Actions tray.
+            if point.y >= 0, point.y <= Self.instantTriggerHeight,
+                abs(point.x - bounds.midX) <= 34
+            {
+                isInstantTrayExpanded = true
+                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                return instantActionInTray(at: point)
+            }
+            return nil
+        }
+
+        let trayHeight = Self.instantTrayHeight(for: actions.count)
+        if point.y > trayHeight + 16 {
+            isInstantTrayExpanded = false
+            return nil
+        }
+        return instantActionInTray(at: point)
+    }
+
+    private func instantActionInTray(at point: NSPoint) -> ShelfInstantActionID? {
         let actions = enabledInstantActions()
         guard !actions.isEmpty else { return nil }
-        guard point.y >= 0, point.y <= Self.instantActionsStripHeight else { return nil }
-        let horizontalPadding: CGFloat = bounds.width < 220 ? 8 : 12
-        let usableWidth = max(bounds.width - horizontalPadding * 2, 1)
-        let localX = point.x - horizontalPadding
+        let trayHeight = Self.instantTrayHeight(for: actions.count)
+        let trayInnerHeight = trayHeight - Self.instantTrayTopGap
+        guard point.y >= 0, point.y <= trayInnerHeight else { return nil }
+
+        let trayWidth = min(bounds.width, Self.instantTrayWidth)
+        let trayMinX = (bounds.width - trayWidth) / 2 + Self.instantTrayPadding
+        let usableWidth = max(trayWidth - Self.instantTrayPadding * 2, 1)
+        let localX = point.x - trayMinX
         guard localX >= 0, localX <= usableWidth else { return nil }
-        let slotWidth = usableWidth / CGFloat(actions.count)
-        let index = min(max(Int(localX / slotWidth), 0), actions.count - 1)
+
+        let cols = Self.instantTrayColumns(for: actions.count)
+        let rows = (actions.count + cols - 1) / cols
+        let colWidth = (usableWidth - CGFloat(cols - 1) * Self.instantTraySpacing) / CGFloat(cols)
+        let col = min(max(Int(localX / (colWidth + Self.instantTraySpacing)), 0), cols - 1)
+
+        // AppKit y=0 sits at the bottom of the tray, while SwiftUI row 0 sits at the top.
+        let fromTop = trayInnerHeight - Self.instantTrayPadding - point.y
+        let rowPitch = Self.instantTrayTileHeight + Self.instantTraySpacing
+        let row = min(max(Int(fromTop / rowPitch), 0), rows - 1)
+        let index = row * cols + col
+        guard actions.indices.contains(index) else { return nil }
         return actions[index]
     }
 

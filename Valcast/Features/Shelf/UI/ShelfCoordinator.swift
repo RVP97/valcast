@@ -26,6 +26,9 @@ final class ShelfCoordinator {
     @ObservationIgnored private var menuBarController: ShelfMenuBarController?
     @ObservationIgnored private var shakeMonitor: ShelfShakeMonitor?
     @ObservationIgnored private var activeTasks: [UUID: Task<Void, Never>] = [:]
+    /// A shelf summoned mid-drag closes automatically if the drag finishes without a drop.
+    @ObservationIgnored private var transientSummonedShelfID: UUID?
+    @ObservationIgnored private var transientDragWatchdog: Task<Void, Never>?
 
     init(
         store: ShelfStore,
@@ -77,9 +80,13 @@ final class ShelfCoordinator {
         let shouldRun = settings.shelfEnabled && settings.shelfShakeToSummon
         if shouldRun {
             if shakeMonitor == nil {
-                shakeMonitor = ShelfShakeMonitor { [weak self] location in
+                let monitor = ShelfShakeMonitor { [weak self] location in
                     self?.handleShakeDetected(at: location)
                 }
+                monitor.onDragEnded = { [weak self] in
+                    self?.scheduleTransientDismissIfEmpty()
+                }
+                shakeMonitor = monitor
             }
             shakeMonitor?.update(
                 enabled: true,
@@ -94,6 +101,9 @@ final class ShelfCoordinator {
 
     /// Full zero-overhead teardown whenever Shelf is toggled off.
     private func teardownAll() {
+        transientDragWatchdog?.cancel()
+        transientDragWatchdog = nil
+        transientSummonedShelfID = nil
         for task in activeTasks.values { task.cancel() }
         activeTasks.removeAll()
         quickLookController.dismiss()
@@ -232,6 +242,7 @@ final class ShelfCoordinator {
     }
 
     func recordShelfOrigin(_ origin: NSPoint, for shelfID: UUID) {
+        clearTransientSummoned(ifMatches: shelfID)
         store.updateShelf(id: shelfID) { shelf in
             shelf.origin = ShelfPoint(x: Double(origin.x), y: Double(origin.y))
         }
@@ -257,11 +268,20 @@ final class ShelfCoordinator {
 
     func syncWindowSize(for shelfID: UUID, animated: Bool = true) {
         guard let shelf = store.shelf(id: shelfID), let controller = controllers[shelfID] else { return }
-        let showsStrip = controller.state.isDragHovering && !enabledInstantActions.isEmpty
-        controller.updateSize(for: shelf, showsInstantActions: showsStrip, animated: animated)
+        let actionCount = enabledInstantActions.count
+        let showsTray = controller.state.isDragHovering && controller.state.isInstantActionsExpanded && actionCount > 0
+        let showsTrigger = controller.state.isDragHovering && !showsTray && actionCount > 0
+        controller.updateSize(
+            for: shelf,
+            showsInstantTrigger: showsTrigger,
+            showsInstantTray: showsTray,
+            instantActionCount: actionCount,
+            animated: animated
+        )
     }
 
     func togglePinned(shelfID: UUID) {
+        clearTransientSummoned(ifMatches: shelfID)
         store.updateShelf(id: shelfID) { $0.isPinned.toggle() }
     }
 
@@ -338,6 +358,7 @@ final class ShelfCoordinator {
             requestCloseShelf(id: id)
             return
         }
+        clearTransientSummoned(ifMatches: id)
         activeTasks[id]?.cancel()
         activeTasks.removeValue(forKey: id)
         controllers[id]?.close()
@@ -369,6 +390,7 @@ final class ShelfCoordinator {
         into shelfID: UUID,
         instantAction: ShelfInstantActionID?
     ) -> Bool {
+        clearTransientSummoned(ifMatches: shelfID)
         ShelfDropIngestor.ingest(draggingInfo: info, stagingDirectory: store.stagingDirectory) {
             [weak self] items in
             guard let self, !items.isEmpty else { return }
@@ -846,9 +868,51 @@ final class ShelfCoordinator {
             controller.panel.setFrameOrigin(NSPoint(x: placed.x, y: placed.y))
             controller.show()
             frontmostShelfID = emptyShelf.id
+            beginTransientDragWatch(for: emptyShelf.id)
             return
         }
-        newShelf(at: location)
+        let id = newShelf(at: location)
+        beginTransientDragWatch(for: id)
+    }
+
+    private func beginTransientDragWatch(for shelfID: UUID) {
+        transientSummonedShelfID = shelfID
+        transientDragWatchdog?.cancel()
+        transientDragWatchdog = Task { [weak self] in
+            // CoreDrag can swallow global mouseUp, so poll pressedMouseButtons only while a summoned shelf is empty.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(120))
+                guard !Task.isCancelled, let self, self.transientSummonedShelfID == shelfID else { return }
+                if (NSEvent.pressedMouseButtons & 1) == 0 {
+                    self.scheduleTransientDismissIfEmpty()
+                    return
+                }
+            }
+        }
+    }
+
+    private func scheduleTransientDismissIfEmpty() {
+        guard let shelfID = transientSummonedShelfID else { return }
+        transientDragWatchdog?.cancel()
+        transientDragWatchdog = Task { [weak self] in
+            // Wait briefly so an in-flight performDragOperation on the shelf clears the transient flag first.
+            try? await Task.sleep(for: .milliseconds(260))
+            guard !Task.isCancelled, let self, self.transientSummonedShelfID == shelfID else { return }
+            self.transientSummonedShelfID = nil
+            self.transientDragWatchdog = nil
+            guard let shelf = self.store.shelf(id: shelfID),
+                shelf.isEmpty, !shelf.isPinned,
+                self.controllers[shelfID]?.state.isDragHovering != true
+            else { return }
+            self.closeShelf(id: shelfID, force: true)
+        }
+    }
+
+    private func clearTransientSummoned(ifMatches shelfID: UUID) {
+        guard transientSummonedShelfID == shelfID else { return }
+        transientSummonedShelfID = nil
+        transientDragWatchdog?.cancel()
+        transientDragWatchdog = nil
     }
 
     private func resolvedFrontmostShelfID() -> UUID? {
@@ -866,7 +930,7 @@ final class ShelfCoordinator {
         let cursor = cursorPoint ?? NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(cursor) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let preferred = ShelfWindowController.preferredSize(for: shelf, showsInstantActions: false)
+        let preferred = ShelfWindowController.preferredSize(for: shelf)
         let size = (width: Double(preferred.width), height: Double(preferred.height))
         let origin: NSPoint
         if let saved = shelf.origin {

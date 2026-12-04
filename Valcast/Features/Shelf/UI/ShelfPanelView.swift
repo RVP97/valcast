@@ -56,12 +56,17 @@ struct ShelfPanelView: View {
 
     var body: some View {
         let panelShape = RoundedRectangle(cornerRadius: ShelfChrome.panelRadius, style: .continuous)
-        let showsDropHighlight = windowState.isDragHovering && windowState.hoveredInstantAction == nil
-        let showsInstantStrip = windowState.isDragHovering && !coordinator.enabledInstantActions.isEmpty
+        let actions = coordinator.enabledInstantActions
+        let showsInstantTrigger =
+            windowState.isDragHovering && !windowState.isInstantActionsExpanded && !actions.isEmpty
+        let showsInstantTray =
+            windowState.isDragHovering && windowState.isInstantActionsExpanded && !actions.isEmpty
+        let showsDropHighlight = windowState.isDragHovering && !showsInstantTray
+        let cardSize = ShelfWindowController.cardSize(for: shelf, overlay: windowState.overlay)
 
-        ZStack {
-            if let shelf {
-                VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            ZStack {
+                if let shelf {
                     ZStack(alignment: .top) {
                         if shelf.isExpanded {
                             expandedBody(for: shelf)
@@ -72,69 +77,68 @@ struct ShelfPanelView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                    if showsInstantStrip {
-                        ShelfInstantActionsBar(
-                            actions: coordinator.enabledInstantActions,
-                            hoveredAction: windowState.hoveredInstantAction,
-                            isCompact: !shelf.isExpanded
-                        )
-                        .transition(
-                            Motion.isEnabled && !reduceMotion
-                                ? .move(edge: .bottom).combined(with: .opacity)
-                                : .identity
-                        )
-                    }
-                }
-                .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: showsInstantStrip)
-                .overlay {
-                    if let overlay = windowState.overlay {
-                        inlineOverlayBackdrop(overlay)
+                    .overlay {
+                        if let overlay = windowState.overlay {
+                            inlineOverlayBackdrop(overlay)
+                        }
                     }
                 }
             }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            ZStack {
-                ShelfChrome.cardScrim
-                if let tint = shelf?.colorTag.swiftUIColor {
-                    RadialGradient(
-                        colors: [tint.opacity(0.24), tint.opacity(0.06), .clear],
-                        center: .top,
-                        startRadius: 4,
-                        endRadius: shelf?.isExpanded == true ? 180 : 120
-                    )
+            .frame(width: cardSize.width, height: cardSize.height)
+            .background {
+                ZStack {
+                    ShelfChrome.cardScrim
+                    if let tint = shelf?.colorTag.swiftUIColor {
+                        RadialGradient(
+                            colors: [tint.opacity(0.24), tint.opacity(0.06), .clear],
+                            center: .top,
+                            startRadius: 4,
+                            endRadius: shelf?.isExpanded == true ? 180 : 120
+                        )
+                    }
+                    if showsDropHighlight {
+                        Color.accentColor.opacity(0.07)
+                    }
                 }
+            }
+            .background(GlassEffectView())
+            .overlay {
                 if showsDropHighlight {
-                    Theme.Colors.dropGuideArmed.opacity(0.08)
+                    panelShape
+                        .strokeBorder(Color.accentColor, lineWidth: 3)
+                        .allowsHitTesting(false)
+                } else {
+                    specularRim(for: shelf?.colorTag.swiftUIColor)
                 }
             }
-        }
-        .background(GlassEffectView())
-        .overlay {
-            specularRim(for: shelf?.colorTag.swiftUIColor)
-        }
-        .overlay {
-            if showsDropHighlight {
-                RoundedRectangle(
-                    cornerRadius: ShelfChrome.panelRadius - ShelfChrome.dropBorderInset,
-                    style: .continuous
-                )
-                .strokeBorder(
-                    Theme.Colors.dropGuideArmed,
-                    style: StrokeStyle(
-                        lineWidth: Theme.Size.dropHintStroke,
-                        lineCap: .round,
-                        dash: [Theme.Size.dropHintDash, Theme.Size.dropHintDash]
+            .clipShape(panelShape)
+            .scaleEffect(showsDropHighlight && Motion.isEnabled && !reduceMotion ? 1.015 : 1.0)
+            .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: showsDropHighlight)
+
+            if showsInstantTrigger {
+                ShelfInstantTriggerBadge()
+                    .frame(height: ShelfDropContainerView.instantTriggerHeight)
+                    .transition(
+                        Motion.isEnabled && !reduceMotion
+                            ? .scale(scale: 0.72, anchor: .top).combined(with: .opacity)
+                            : .identity
                     )
+            } else if showsInstantTray {
+                ShelfInstantActionsTray(
+                    actions: actions,
+                    hoveredAction: windowState.hoveredInstantAction
                 )
-                .padding(ShelfChrome.dropBorderInset)
-                .allowsHitTesting(false)
+                .frame(width: ShelfDropContainerView.instantTrayWidth)
+                .transition(
+                    Motion.isEnabled && !reduceMotion
+                        ? .scale(scale: 0.88, anchor: .top).combined(with: .opacity)
+                        : .identity
+                )
             }
         }
-        .animation(ShelfChrome.quick(reduceMotion: reduceMotion), value: showsDropHighlight)
-        .clipShape(panelShape)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: showsInstantTrigger)
+        .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: showsInstantTray)
         .scaleEffect(windowState.isPresented ? 1 : 0.86, anchor: windowState.presentAnchor)
         .opacity(windowState.isPresented ? 1 : 0)
         .padding(windowState.cardInsets)
@@ -223,17 +227,28 @@ struct ShelfPanelView: View {
     }
 
     private func compactTopControls(for shelf: ShelfRecord) -> some View {
-        let revealControls = isCardHovered
+        let revealControls = isCardHovered && !windowState.isDragHovering
 
         return ZStack {
             ShelfDragGestureOverlay(isWindowMoveHandle: true)
 
-            HStack(spacing: 2) {
+            if revealControls {
+                Capsule()
+                    .fill(ShelfChrome.dragGrip)
+                    .frame(width: 28, height: 3.5)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 9)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+
+            HStack(spacing: 4) {
                 ShelfMicroIconButton(
                     symbol: "xmark",
                     label: String(localized: "Close Shelf"),
-                    size: 26,
+                    size: 28,
                     glyphSize: 11,
+                    usesRestingCircle: true,
                     tooltipEdge: .bottom,
                     tooltipAlignment: .leading
                 ) {
@@ -247,28 +262,23 @@ struct ShelfPanelView: View {
                     Circle()
                         .fill(tint)
                         .frame(width: 6, height: 6)
-                        .padding(.trailing, 7)
+                        .padding(.trailing, 4)
                         .transition(.opacity)
                 }
 
-                ShelfMicroIconButton(
-                    symbol: shelf.isPinned ? "pin.fill" : "pin",
-                    label: shelf.isPinned ? String(localized: "Unpin Shelf") : String(localized: "Pin Shelf"),
-                    size: 26,
-                    glyphSize: 11,
-                    isActive: shelf.isPinned,
-                    tooltipEdge: .bottom,
-                    tooltipAlignment: .trailing
-                ) {
-                    coordinator.togglePinned(shelfID: shelfID)
+                if shelf.isPinned, !revealControls {
+                    SymbolImage(name: "pin.fill", size: 10)
+                        .foregroundStyle(Theme.Colors.textTertiary)
+                        .padding(.trailing, 6)
+                        .transition(.opacity)
                 }
-                .shelfRevealed(revealControls || shelf.isPinned)
 
                 ShelfMicroMenuButton(
-                    symbol: "ellipsis",
+                    symbol: "chevron.down",
                     label: String(localized: "Shelf Options"),
-                    size: 26,
-                    glyphSize: 11
+                    size: 28,
+                    glyphSize: 10.5,
+                    usesRestingCircle: true
                 ) {
                     if !shelf.isEmpty {
                         itemContextMenu(for: shelf.items, in: shelf)
@@ -278,12 +288,12 @@ struct ShelfPanelView: View {
                 }
                 .shelfRevealed(revealControls)
             }
-            .padding(.horizontal, 6)
-            .padding(.top, 6)
+            .padding(.horizontal, 8)
+            .padding(.top, 8)
             .frame(maxHeight: .infinity, alignment: .top)
-            .allowsHitTesting(revealControls || shelf.isPinned)
+            .allowsHitTesting(revealControls)
         }
-        .frame(height: 36)
+        .frame(height: 40)
     }
 
     /// The card's one label, and its door: Dropover's "5 Files ›".
@@ -468,6 +478,15 @@ struct ShelfPanelView: View {
     @ViewBuilder
     private func shelfOptionsMenuItems(for shelf: ShelfRecord) -> some View {
         Button {
+            coordinator.togglePinned(shelfID: shelfID)
+        } label: {
+            Label(
+                shelf.isPinned ? "Unpin Shelf" : "Pin Shelf",
+                systemImage: shelf.isPinned ? "pin.slash" : "pin"
+            )
+        }
+        Divider()
+        Button {
             coordinator.addClipboardItems(to: shelfID)
         } label: {
             Label("Add from Clipboard", systemImage: "doc.on.clipboard")
@@ -529,53 +548,18 @@ struct ShelfPanelView: View {
     }
 
     private func emptyDropArea(compact: Bool) -> some View {
-        let active = windowState.isDragHovering && windowState.hoveredInstantAction == nil
-        let wellSize: CGFloat = compact ? 54 : 62
+        let active = windowState.isDragHovering && !windowState.isInstantActionsExpanded
         return ZStack {
             ShelfDragGestureOverlay(isWindowMoveHandle: true)
-            VStack(spacing: compact ? Theme.Spacing.md : Theme.Spacing.lg) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            active
-                                ? Theme.Colors.dropGuideArmed.opacity(0.18)
-                                : ShelfChrome.pillFill
-                        )
-                        .frame(width: wellSize, height: wellSize)
-                    Circle()
-                        .strokeBorder(
-                            active
-                                ? Theme.Colors.dropGuideArmed.opacity(0.85)
-                                : ShelfChrome.pillStroke,
-                            lineWidth: active ? 1.5 : 0.75
-                        )
-                        .frame(width: wellSize, height: wellSize)
-                    SymbolImage(
-                        name: active ? "arrow.down.circle.fill" : "plus",
-                        size: compact ? 22 : 24
-                    )
-                    .foregroundStyle(
-                        active ? Theme.Colors.dropGuideArmed : Theme.Colors.textSecondary
-                    )
-                    .contentTransition(
-                        Motion.isEnabled && !reduceMotion ? .symbolEffect(.replace) : .identity
-                    )
-                }
-                .scaleEffect(active ? 1.08 : 1.0)
-                .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: active)
-
-                VStack(spacing: 2) {
-                    Text(active ? "Release to add" : "Drop here")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(
-                            active ? Theme.Colors.dropGuideArmed : Theme.Colors.textPrimary
-                        )
-                    if !compact {
-                        Text("Files, folders, images, text or links")
-                            .font(.caption)
-                            .foregroundStyle(Theme.Colors.textTertiary)
-                            .multilineTextAlignment(.center)
-                    }
+            VStack(spacing: Theme.Spacing.xs) {
+                Text("Drop files here")
+                    .font(.system(size: compact ? 13 : 14, weight: .medium))
+                    .foregroundStyle(active ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                if !compact {
+                    Text("Files, folders, images, text or links")
+                        .font(.caption)
+                        .foregroundStyle(Theme.Colors.textTertiary)
+                        .multilineTextAlignment(.center)
                 }
             }
             .padding(.horizontal, compact ? Theme.Spacing.lg : Theme.Spacing.xl)

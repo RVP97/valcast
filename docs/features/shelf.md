@@ -58,7 +58,8 @@ images, text snippets and links across spaces and windows.
 - Drops accept files, folders, `NSFilePromiseReceiver` promises, browser image data, web URLs, rich
   text (RTF) and plain text. Multiple shelves can stay open simultaneously.
 - A populated shelf opens as a compact fan of aspect-fit page thumbnails (icons stay unframed) over
-  a title pill; hovering spreads the fan and reveals close, colour, pin and the options menu.
+  a title pill; hovering spreads the fan and reveals the drag grip, close button and options menu.
+  Drag-summoned empty shelves dismiss automatically if the drag ends without a drop.
   Clicking the stack or pill expands it to a scrollable List or Grid view (back button, title and
   total size in the header; grid cells show the page, name and size) with `QuickLookThumbnailing`
   previews (bounded by `ShelfThumbnailCache` in two shared tiers, 96 px and 224 px),
@@ -79,9 +80,10 @@ images, text snippets and links across spaces and windows.
   custom dimensions via `ImageIO`), Convert Images (PNG, JPEG, HEIC, TIFF via `ImageIO`), Remove
   Background (out-of-process Vision foreground instance mask), Copy Text from Image (out-of-process
   Vision OCR), Combine into PDF (`PDFKit`), Remove from Shelf (`⌫`) and Move to Trash (`⌘⌫`).
-- **Instant Actions:** dragging over an open shelf reveals a configurable bottom strip of direct
-  drop targets (`shelfInstantActions`, default: AirDrop, ZIP, Copy to Folder, Resize). Dropping on a
-  target runs that action directly on the dropped items with in-shelf progress and cancellation.
+- **Instant Actions:** dragging over an open shelf shows a solid accent drop ring and a floating
+  lightning trigger below the card (`shelfInstantActions`, default: AirDrop, ZIP, Copy to Folder,
+  Resize). Hovering the trigger fans out a spacious floating grid of targets; dropping on any target
+  runs that action directly on the dropped items with in-shelf progress and cancellation.
 
 ## Files
 

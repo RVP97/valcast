@@ -12,6 +12,7 @@ final class ShelfShakeMonitor {
     private var sensitivity: ShelfShakeSensitivity = .medium
     private var triggerModifier: ShelfShakeModifier = .none
     private let onShake: (CGPoint) -> Void
+    var onDragEnded: (() -> Void)?
 
     var isRunning: Bool { globalMonitor != nil }
 
@@ -77,6 +78,7 @@ final class ShelfShakeMonitor {
             modifierTriggeredForDragCount = nil
             modifierWasHeldOnMouseDown = false
             detector.reset()
+            onDragEnded?()
         case .flagsChanged:
             guard triggerModifier != .none else { return }
             let pressed = matchesModifier(event.modifierFlags)

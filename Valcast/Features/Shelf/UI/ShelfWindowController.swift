@@ -10,6 +10,7 @@ enum ShelfInlineOverlay: Equatable {
 @Observable
 final class ShelfWindowState {
     var isDragHovering = false
+    var isInstantActionsExpanded = false
     var hoveredInstantAction: ShelfInstantActionID?
     var selectedItemIDs: Set<UUID> = []
     var lastSelectedItemID: UUID?
@@ -65,13 +66,7 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
     private static let gridRowPitch: CGFloat = 116
     private static let gridColumnCount = 3
 
-    static func preferredSize(
-        for shelf: ShelfRecord?,
-        showsInstantActions: Bool,
-        overlay: ShelfInlineOverlay? = nil
-    ) -> CGSize {
-        let extraHeight: CGFloat = showsInstantActions
-            ? ShelfDropContainerView.instantActionsStripHeight : 0
+    static func cardSize(for shelf: ShelfRecord?, overlay: ShelfInlineOverlay? = nil) -> CGSize {
         guard let shelf, shelf.isExpanded else {
             var base = compactSize
             if let overlay {
@@ -83,7 +78,7 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
                     base.height = max(base.height, 390)
                 }
             }
-            return CGSize(width: base.width, height: base.height + extraHeight)
+            return base
         }
 
         let contentHeight: CGFloat
@@ -100,7 +95,29 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
         if case .resize = overlay {
             height = max(height, 390)
         }
-        return CGSize(width: expandedWidth, height: height + extraHeight)
+        return CGSize(width: expandedWidth, height: height)
+    }
+
+    static func preferredSize(
+        for shelf: ShelfRecord?,
+        showsInstantTrigger: Bool = false,
+        showsInstantTray: Bool = false,
+        instantActionCount: Int = 0,
+        overlay: ShelfInlineOverlay? = nil
+    ) -> CGSize {
+        let base = cardSize(for: shelf, overlay: overlay)
+        if showsInstantTray, instantActionCount > 0 {
+            let trayHeight = ShelfDropContainerView.instantTrayHeight(for: instantActionCount)
+            return CGSize(
+                width: max(base.width, ShelfDropContainerView.instantTrayWidth),
+                height: base.height + trayHeight)
+        }
+        if showsInstantTrigger, instantActionCount > 0 {
+            return CGSize(
+                width: base.width,
+                height: base.height + ShelfDropContainerView.instantTriggerHeight)
+        }
+        return base
     }
 
     let shelfID: UUID
@@ -206,10 +223,18 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    func updateSize(for shelf: ShelfRecord?, showsInstantActions: Bool, animated: Bool = true) {
+    func updateSize(
+        for shelf: ShelfRecord?,
+        showsInstantTrigger: Bool = false,
+        showsInstantTray: Bool = false,
+        instantActionCount: Int = 0,
+        animated: Bool = true
+    ) {
         let targetSize = Self.preferredSize(
             for: shelf,
-            showsInstantActions: showsInstantActions,
+            showsInstantTrigger: showsInstantTrigger,
+            showsInstantTray: showsInstantTray,
+            instantActionCount: instantActionCount,
             overlay: state.overlay
         )
         let current = cardFrame
@@ -219,19 +244,29 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
 
         let visible = (panel.screen ?? NSScreen.main)?.visibleFrame
             ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        // Grow toward the roomier side, and remember that edge so collapsing lands back home.
-        let growsLeft: Bool
-        if targetSize.width > current.width + 0.5 {
-            growsLeft = current.midX > visible.midX
-            expandedFromRight = growsLeft
-        } else if targetSize.width < current.width - 0.5 {
-            growsLeft = expandedFromRight ?? (current.midX > visible.midX)
-            expandedFromRight = nil
+        let cardBaseWidth = Self.cardSize(for: shelf, overlay: state.overlay).width
+        let centerHorizontally = showsInstantTray || abs(current.width - ShelfDropContainerView.instantTrayWidth) < 0.5
+            && abs(targetSize.width - cardBaseWidth) < 0.5
+        let proposedX: Double
+        if centerHorizontally {
+            // Keep the compact card anchored in place while the wider tray opens centered below it.
+            proposedX = Double(current.midX - targetSize.width / 2)
         } else {
-            growsLeft = current.midX > visible.midX
+            // Grow toward the roomier side, and remember that edge so collapsing lands back home.
+            let growsLeft: Bool
+            if targetSize.width > current.width + 0.5 {
+                growsLeft = current.midX > visible.midX
+                expandedFromRight = growsLeft
+            } else if targetSize.width < current.width - 0.5 {
+                growsLeft = expandedFromRight ?? (current.midX > visible.midX)
+                expandedFromRight = nil
+            } else {
+                growsLeft = current.midX > visible.midX
+            }
+            proposedX = Double(growsLeft ? current.maxX - targetSize.width : current.minX)
         }
         let proposedOrigin = ShelfPoint(
-            x: Double(growsLeft ? current.maxX - targetSize.width : current.minX),
+            x: proposedX,
             y: Double(current.maxY - targetSize.height)
         )
         let clamped = ShelfEdgeSnap.snappedOrigin(
@@ -243,6 +278,14 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
             threshold: 0
         )
         let target = NSRect(origin: NSPoint(x: clamped.x, y: clamped.y), size: targetSize)
+        let footerOnlyChange = showsInstantTrigger || showsInstantTray
+            || abs(current.width - ShelfDropContainerView.instantTrayWidth) < 0.5
+            || current.height > Self.cardSize(for: shelf, overlay: state.overlay).height + 0.5
+        if footerOnlyChange {
+            settle(at: target)
+            trackShadow(for: 0.35)
+            return
+        }
         let morph = ShelfChrome.morph(
             reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         guard animated, panel.isVisible, let morph else {
@@ -313,14 +356,25 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
         containerView.enabledInstantActions = { [weak coordinator] in
             coordinator?.enabledInstantActions ?? []
         }
-        containerView.onDragHoverChanged = { [weak self] hovering, action in
+        containerView.onDragHoverChanged = { [weak self] hovering, trayExpanded, action in
             guard let self else { return }
-            let hadStrip = self.state.isDragHovering && !self.coordinator.enabledInstantActions.isEmpty
+            let actionCount = self.coordinator.enabledInstantActions.count
+            let hadTrigger = self.state.isDragHovering && !self.state.isInstantActionsExpanded && actionCount > 0
+            let hadTray = self.state.isDragHovering && self.state.isInstantActionsExpanded && actionCount > 0
             self.state.isDragHovering = hovering
+            self.state.isInstantActionsExpanded = hovering && trayExpanded && actionCount > 0
             self.state.hoveredInstantAction = action
-            let hasStrip = hovering && !self.coordinator.enabledInstantActions.isEmpty
-            if hadStrip != hasStrip, let shelf = self.coordinator.store.shelf(id: self.shelfID) {
-                self.updateSize(for: shelf, showsInstantActions: hasStrip)
+            let hasTrigger = hovering && !self.state.isInstantActionsExpanded && actionCount > 0
+            let hasTray = self.state.isInstantActionsExpanded
+            if hadTrigger != hasTrigger || hadTray != hasTray,
+                let shelf = self.coordinator.store.shelf(id: self.shelfID)
+            {
+                self.updateSize(
+                    for: shelf,
+                    showsInstantTrigger: hasTrigger,
+                    showsInstantTray: hasTray,
+                    instantActionCount: actionCount
+                )
             }
         }
         containerView.onDrop = { [weak self] info, instantAction in

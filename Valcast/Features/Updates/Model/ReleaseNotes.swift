@@ -139,6 +139,41 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.9.3")!,
+            title: "CleanShot X & Dropover Parity Polish",
+            date: "Dec 2026",
+            summary: """
+                Fixed area screenshot click-through, removed Finder restarts when hiding desktop \
+                icons, and redesigned Shelf drag-over and Instant Actions to match Dropover.
+                """,
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.9.3-capture-fix",
+                    symbol: "viewfinder",
+                    title: "Reliable Area Capture & Zero-Flicker Desktop Hiding",
+                    detail: """
+                        Fixed unobstructed overlays passing clicks through on macOS WindowServer, \
+                        excluded desktop icons directly via ScreenCaptureKit without restarting \
+                        Finder, and refined outside-dimmed selection + Quick Access controls.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.9.3-dropover-shelf",
+                    symbol: "bolt.circle.fill",
+                    title: "Dropover-Style Shelf Drop Ring & Floating Instant Actions",
+                    detail: """
+                        Dragging over a shelf now shows a crisp blue focus ring and a single \
+                        floating ⚡ trigger below the card that fans out into a spacious grid \
+                        only when hovered, and drag-summoned shelves auto-dismiss if unused.
+                        """
+                )
+            ],
+            changes: [
+                "Refined Quick Access hover layout with side-by-side Copy/Save pills and floating Annotate, Pin, and OCR bar.",
+                "Simplified compact Shelf top chrome to a clean 2-button bar with centered drag grip."
+            ]
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.9.2")!,
             title: "Finder Space Preview, CleanShot Polish, Dropover Shelf & Fluid Notch",
             date: "Dec 2026",
