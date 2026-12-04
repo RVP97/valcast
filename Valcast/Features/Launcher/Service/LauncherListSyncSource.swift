@@ -9,8 +9,6 @@ final class LauncherListSyncSource: SyncSource {
 
     private static let favoritesKey = "favorites"
     private static let fallbacksKey = "fallbacks"
-    /// A synced list may turn it off, never on: it runs what the query says.
-    private static let shellFallback = Fallback.builtin(.runShellCommand).id
 
     let id = SyncSourceID.launcherLists
     private let favorites: FavoritesStore
@@ -51,9 +49,7 @@ final class LauncherListSyncSource: SyncSource {
         if let data = changes.upserts[Self.fallbacksKey],
             let incoming = SyncPayload.decode(Fallbacks.self, from: data)
         {
-            var disabled = Set(incoming.disabled)
-            if fallbacks.disabledIDs.contains(Self.shellFallback) { disabled.insert(Self.shellFallback) }
-            fallbacks.replace(order: incoming.order, disabled: disabled)
+            fallbacks.replace(order: incoming.order, disabled: Set(incoming.disabled))
         }
         return []
     }

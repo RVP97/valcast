@@ -206,24 +206,44 @@ struct CloudSyncTests {
         let enabledKeys = SettingsFileKey.allCases.filter {
             $0.name == "enabled" || $0.name == "builtInEnabled"
         }
-        let syncedSwitches = enabledKeys.filter { SyncSettingScope.category(of: $0) != nil }
-        check("every feature switch stays on its Mac — \(syncedSwitches)", syncedSwitches.isEmpty)
-        let local: [SettingsFileKey] = [
-            .language, .notesFolder, .snippetsFolder, .dictationModel, .dictationMicrophone,
-            .fileSearchScopes, .searchScopes
+        let nonFeatureSwitch = enabledKeys.filter {
+            SyncSettingScope.category(of: $0) != .featureSwitches
+        }
+        check(
+            "every feature switch syncs under .featureSwitches — \(nonFeatureSwitch)",
+            nonFeatureSwitch.isEmpty)
+        let syncedPortable: [SettingsFileKey] = [
+            .language, .notesFolder, .snippetsFolder, .fileSearchScopes, .searchScopes
         ]
         check(
-            "folders, scopes, language and devices stay on their Mac",
-            local.allSatisfy { SyncSettingScope.category(of: $0) == nil })
+            "folders, scopes and language sync under .otherSettings",
+            syncedPortable.allSatisfy { SyncSettingScope.category(of: $0) == .otherSettings })
+        check(
+            "dictation model syncs under .dictation",
+            SyncSettingScope.category(of: .dictationModel) == .dictation)
+        check(
+            "hardware microphone stays on its Mac",
+            SyncSettingScope.category(of: .dictationMicrophone) == nil)
         check(
             "Open at Login has its own category",
             SyncSettingScope.category(of: SyncSettingScope.launchAtLoginKey) == .launchAtLogin)
+        check(
+            "extra non-settings.json preferences sync under .otherSettings",
+            SyncSettingScope.extraOtherSettingKeys.allSatisfy {
+                SyncSettingScope.category(of: $0) == .otherSettings
+            })
         check("an unknown key belongs to nothing", SyncSettingScope.category(of: "future.key") == nil)
         check(
             "window layouts travel together",
             [.customWindowSizes, .windowLayouts, .windowRooms].allSatisfy {
                 SyncSettingScope.category(of: $0) == .windowLayouts
             })
+        check(
+            "featureSwitches and settings apply before content sources",
+            SyncSourceID.allCases.firstIndex(of: .featureSwitches)!
+                < SyncSourceID.allCases.firstIndex(of: .settings)!
+                && SyncSourceID.allCases.firstIndex(of: .settings)!
+                    < SyncSourceID.allCases.firstIndex(of: .extensions)!)
 
         // MARK: Entry keys
 

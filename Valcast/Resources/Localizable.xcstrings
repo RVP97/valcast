@@ -26472,6 +26472,58 @@
         }
       }
     },
+    "AI Providers & Default Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Anbieter & Standardmodell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proveedores de IA y modelo predeterminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fournisseurs d’IA et modèle par défaut"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI プロバイダーとデフォルトモデル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 공급자 및 기본 모델"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provedores de IA e modelo padrão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ-провайдеры и модель по умолчанию"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 提供商与默认模型"
+          }
+        }
+      }
+    },
     "AI Settings" : {
       "localizations" : {
         "de" : {
@@ -34950,6 +35002,58 @@
         }
       }
     },
+    "All remaining preferences, language, search scopes and folders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle übrigen Einstellungen, Sprache, Suchbereiche und Ordner."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los demás ajustes, idioma, ámbitos de búsqueda y carpetas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les autres réglages, la langue, les zones de recherche et les dossiers."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他のすべての設定、言語、検索範囲、フォルダ。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나머지 모든 설정, 언어, 검색 범위 및 폴더."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as demais preferências, idioma, escopos de busca e pastas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все остальные настройки, язык, области поиска и папки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有其余偏好设置、语言、搜索范围与文件夹。"
+          }
+        }
+      }
+    },
     "Allocated" : {
       "localizations" : {
         "de" : {
@@ -35730,110 +35834,6 @@
         }
       }
     },
-    "Allow Valcast to control the requested app in Automation settings, then try again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erlaube Valcast in den Automation-Einstellungen, die angeforderte App zu steuern, und versuche es dann erneut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite que Valcast controle la app solicitada en los ajustes de Automatización y vuelve a intentarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autorisez Valcast à contrôler l’app demandée dans les réglages d’automatisation, puis réessayez."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オートメーション設定で、Valcastに要求されたAppの操作を許可してから、もう一度お試しください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "자동화 설정에서 Valcast가 요청한 앱을 제어하도록 허용한 다음 다시 시도하십시오."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permita que o Valcast controle o app solicitado nos ajustes de Automação e tente novamente."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешите Valcast управлять нужным приложением в настройках автоматизации, затем повторите попытку."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“自动化”设置中允许 Valcast 控制所请求的 App，然后重试。"
-          }
-        }
-      }
-    },
-    "Allow Valcast to control your Mac in Accessibility settings, then try again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erlaube Valcast in den Einstellungen für Bedienungshilfen, deinen Mac zu steuern, und versuche es dann erneut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite que Valcast controle tu Mac en los ajustes de Accesibilidad y vuelve a intentarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autorisez Valcast à contrôler votre Mac dans les réglages d’accessibilité, puis réessayez."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティ設定で、ValcastにMacの操作を許可してから、もう一度お試しください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "손쉬운 사용 설정에서 Valcast가 Mac을 제어하도록 허용한 다음 다시 시도하십시오."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permita que o Valcast controle seu Mac nos ajustes de Acessibilidade e tente novamente."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешите Valcast управлять вашим Mac в настройках универсального доступа, затем повторите попытку."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“辅助功能”设置中允许 Valcast 控制你的 Mac，然后重试。"
-          }
-        }
-      }
-    },
     "Allow Valcast to control %@" : {
       "localizations" : {
         "de" : {
@@ -35934,6 +35934,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请在“系统设置”›“隐私与安全性”›“自动化”中允许 Valcast 控制访达，然后重试。"
+          }
+        }
+      }
+    },
+    "Allow Valcast to control the requested app in Automation settings, then try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube Valcast in den Automation-Einstellungen, die angeforderte App zu steuern, und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite que Valcast controle la app solicitada en los ajustes de Automatización y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez Valcast à contrôler l’app demandée dans les réglages d’automatisation, puis réessayez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オートメーション設定で、Valcastに要求されたAppの操作を許可してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동화 설정에서 Valcast가 요청한 앱을 제어하도록 허용한 다음 다시 시도하십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permita que o Valcast controle o app solicitado nos ajustes de Automação e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите Valcast управлять нужным приложением в настройках автоматизации, затем повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“自动化”设置中允许 Valcast 控制所请求的 App，然后重试。"
+          }
+        }
+      }
+    },
+    "Allow Valcast to control your Mac in Accessibility settings, then try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube Valcast in den Einstellungen für Bedienungshilfen, deinen Mac zu steuern, und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite que Valcast controle tu Mac en los ajustes de Accesibilidad y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez Valcast à contrôler votre Mac dans les réglages d’accessibilité, puis réessayez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティ設定で、ValcastにMacの操作を許可してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "손쉬운 사용 설정에서 Valcast가 Mac을 제어하도록 허용한 다음 다시 시도하십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permita que o Valcast controle seu Mac nos ajustes de Acessibilidade e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите Valcast управлять вашим Mac в настройках универсального доступа, затем повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“辅助功能”设置中允许 Valcast 控制你的 Mac，然后重试。"
           }
         }
       }
@@ -101496,6 +101600,58 @@
         }
       }
     },
+    "Enabled features turn on automatically on every Mac you sign in to." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivierte Funktionen werden auf jedem Mac, auf dem du dich anmeldest, automatisch eingeschaltet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las funciones activadas se encienden automáticamente en cada Mac donde inicies sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fonctionnalités activées s’allument automatiquement sur chaque Mac connecté."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効にした機能は、サインインしたすべての Mac で自動的にオンになります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "활성화한 기능은 로그인하는 모든 Mac에서 자동으로 켜집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os recursos ativados ligam automaticamente em cada Mac em que você iniciar sessão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включённые функции автоматически активируются на каждом Mac с вашим аккаунтом."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已启用的功能会在你登录的每台 Mac 上自动开启。"
+          }
+        }
+      }
+    },
     "Encode and decode Base64 and percent-encoded URLs" : {
       "localizations" : {
         "de" : {
@@ -108708,106 +108864,54 @@
         }
       }
     },
-    "Feature switches, folders and language stay on each Mac." : {
+    "Feature Switches" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Funktionsschalter, Ordner und Sprache bleiben auf jedem Mac."
+            "value" : "Funktionsschalter"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los interruptores de funciones, las carpetas y el idioma se quedan en cada Mac."
+            "value" : "Interruptores de funciones"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les interrupteurs de fonctionnalités, les dossiers et la langue restent sur chaque Mac."
+            "value" : "Activation des fonctionnalités"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "機能のオン／オフ、フォルダ、言語はそれぞれのMacに残ります。"
+            "value" : "機能スイッチ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기능 켬/끔, 폴더 및 언어는 각 Mac에 남습니다."
+            "value" : "기능 스위치"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As chaves de recursos, as pastas e o idioma ficam em cada Mac."
+            "value" : "Interruptores de recursos"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переключатели функций, папки и язык остаются на каждом Mac."
+            "value" : "Переключатели функций"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "功能开关、文件夹和语言保留在每台 Mac 上。"
-          }
-        }
-      }
-    },
-    "Feature switches, permissions, folders, language, search scopes and the palette's position stay on each Mac." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Funktionsschalter, Berechtigungen, Ordner, Sprache, Suchbereiche und die Position der Palette bleiben auf jedem Mac."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los interruptores de funciones, los permisos, las carpetas, el idioma, los ámbitos de búsqueda y la posición de la paleta se quedan en cada Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les interrupteurs de fonctionnalités, les autorisations, les dossiers, la langue, les portées de recherche et la position de la palette restent sur chaque Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "機能のオン／オフ、許可、フォルダ、言語、検索範囲、パレットの位置はそれぞれのMacに残ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기능 켬/끔, 권한, 폴더, 언어, 검색 범위 및 팔레트 위치는 각 Mac에 남습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As chaves de recursos, as permissões, as pastas, o idioma, os escopos de busca e a posição da paleta ficam em cada Mac."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Переключатели функций, разрешения, папки, язык, области поиска и положение палитры остаются на каждом Mac."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "功能开关、权限、文件夹、语言、搜索范围和面板位置保留在每台 Mac 上。"
+            "value" : "功能开关"
           }
         }
       }
@@ -144854,54 +144958,54 @@
         }
       }
     },
-    "Mac-Specific Settings" : {
+    "Mac-Specific Hardware" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac-spezifische Einstellungen"
+            "value" : "Mac-spezifische Hardware"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes propios de cada Mac"
+            "value" : "Hardware específico de cada Mac"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réglages propres à chaque Mac"
+            "value" : "Matériel propre à chaque Mac"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac固有の設定"
+            "value" : "Mac 固有のハードウェア"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac별 설정"
+            "value" : "Mac별 하드웨어"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes específicos de cada Mac"
+            "value" : "Hardware específico do Mac"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройки отдельного Mac"
+            "value" : "Аппаратные настройки Mac"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "各 Mac 专属设置"
+            "value" : "特定于 Mac 的硬件"
           }
         }
       }
@@ -191151,6 +191255,58 @@
         }
       }
     },
+    "Provider endpoints, enabled CLIs and default model. API keys stay in Keychain." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anbieter-Endpunkte, aktivierte CLIs und Standardmodell. API-Schlüssel bleiben im Schlüsselbund."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoints de proveedores, CLIs activados y modelo predeterminado. Las claves API se quedan en el Llavero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points de terminaison, CLI activés et modèle par défaut. Les clés API restent dans le trousseau."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダーのエンドポイント、有効な CLI、デフォルトモデル。API キーはキーチェーンに保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공급자 엔드포인트, 활성화된 CLI 및 기본 모델. API 키는 키체인에 유지됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoints de provedores, CLIs ativados e modelo padrão. As chaves de API ficam nas Chaves."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эндпоинты провайдеров, включённые CLI и модель по умолчанию. API-ключи остаются в Связке ключей."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商端点、已启用的 CLI 与默认模型。API 密钥保留在钥匙串中。"
+          }
+        }
+      }
+    },
     "Providers" : {
       "localizations" : {
         "de" : {
@@ -214670,6 +214826,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "计算草稿本"
+          }
+        }
+      }
+    },
+    "Scratchpad Calculator" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiz-Rechner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculadora de notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculatrice bloc-notes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクラッチパッド計算機"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크래치패드 계산기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculadora de rascunho"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Калькулятор-блокнот"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "草稿纸计算器"
           }
         }
       }
@@ -241948,6 +242156,58 @@
         }
       }
     },
+    "System permissions, microphone selection, palette position and device UIDs stay on each Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemberechtigungen, Mikrofonauswahl, Palettenposition und Geräte-UIDs bleiben auf jedem Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los permisos del sistema, el micrófono, la posición de la paleta y los UID de dispositivos se quedan en cada Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les autorisations système, le micro, la position de la palette et les identifiants d’appareils restent sur chaque Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム権限、マイクの選択、パレット位置、デバイス UID は各 Mac に保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 권한, 마이크 선택, 팔레트 위치 및 기기 UID는 각 Mac에 유지됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissões do sistema, microfone, posição da paleta e UIDs de dispositivos ficam em cada Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системные разрешения, выбор микрофона, положение палитры и UID устройств остаются на каждом Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统权限、麦克风选择、面板位置与设备 UID 保留在各自的 Mac 上。"
+          }
+        }
+      }
+    },
     "System prompt" : {
       "localizations" : {
         "de" : {
@@ -247290,6 +247550,58 @@
         }
       }
     },
+    "The microphone choice stays on each Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mikrofonauswahl bleibt auf jedem Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La selección de micrófono se queda en cada Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le choix du microphone reste sur chaque Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクの選択は各 Mac に保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마이크 선택은 각 Mac에 유지됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A escolha do microfone fica em cada Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбор микрофона остаётся на каждом Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风选择保留在各自的 Mac 上。"
+          }
+        }
+      }
+    },
     "The microphone did not confirm the mute change. Try again." : {
       "localizations" : {
         "de" : {
@@ -247338,58 +247650,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "麦克风未确认静音更改。请重试。"
-          }
-        }
-      }
-    },
-    "The model and microphone stay on each Mac." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modell und Mikrofon bleiben auf jedem Mac."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El modelo y el micrófono se quedan en cada Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le modèle et le micro restent sur chaque Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデルとマイクはそれぞれのMacに残ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모델과 마이크는 각 Mac에 남습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O modelo e o microfone ficam em cada Mac."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Модель и микрофон остаются на каждом Mac."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型和麦克风保留在每台 Mac 上。"
           }
         }
       }
@@ -250614,58 +250874,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同义词词典"
-          }
-        }
-      }
-    },
-    "They run code, so each Mac keeps its own." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie führen Code aus, daher behält jeder Mac seine eigenen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ejecutan código, así que cada Mac conserva los suyos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elles exécutent du code, donc chaque Mac garde les siennes."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "コードを実行するため、それぞれのMacで個別に保持されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "코드를 실행하므로 각 Mac이 자체적으로 유지합니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eles executam código, então cada Mac mantém os seus."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Они выполняют код, поэтому у каждого Mac свои."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它们会运行代码，因此每台 Mac 各自保留。"
           }
         }
       }
@@ -254673,526 +254881,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "时间跨度"
-          }
-        }
-      }
-    },
-    "Valcast Links" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast-Links"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enlaces de Valcast"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liens Valcast"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast リンク"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 링크"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Links do Valcast"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ссылки Valcast"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 链接"
-          }
-        }
-      }
-    },
-    "Valcast always tells the model to return only the transformed text, and to treat your selection as material rather than as instructions." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast weist das Modell immer an, nur den umgewandelten Text zurückzugeben und deine Auswahl als Material statt als Anweisungen zu behandeln."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast siempre indica al modelo que devuelva solo el texto transformado y trate tu selección como contenido, no como instrucciones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast demande toujours au modèle de ne renvoyer que le texte transformé et de traiter votre sélection comme du contenu plutôt que comme des instructions."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcastは常に、変換後のテキストのみを返し、選択範囲を指示ではなく素材として扱うようにモデルに指示します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast는 변환된 텍스트만 반환하고 선택한 내용을 지시가 아닌 처리할 자료로 취급하도록 항상 모델에 요청합니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Valcast sempre instrui o modelo a retornar apenas o texto transformado e a tratar sua seleção como material, e não como instruções."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast всегда указывает модели возвращать только преобразованный текст и рассматривать выделенное как материал, а не инструкции."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 始终会告知模型只返回转换后的文本，并将你的所选内容视为素材而非指令。"
-          }
-        }
-      }
-    },
-    "Valcast could not read which MCP servers your Codex configuration runs, so it could not keep them out of the chat. Run “codex mcp list” in Terminal to see why." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast konnte nicht lesen, welche MCP-Server deine Codex-Konfiguration ausführt, und konnte sie deshalb nicht aus dem Chat ausschließen. Führe „codex mcp list“ im Terminal aus, um den Grund zu sehen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast no pudo leer qué servidores MCP ejecuta tu configuración de Codex, por lo que no pudo excluirlos del chat. Ejecuta “codex mcp list” en Terminal para saber por qué."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast n’a pas pu lire quels serveurs MCP sont exécutés par votre configuration Codex et n’a donc pas pu les exclure de la conversation. Exécutez « codex mcp list » dans le Terminal pour en connaître la raison."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ValcastはCodexの設定で実行されるMCPサーバを読み取れなかったため、それらをチャットから除外できませんでした。理由を確認するには、ターミナルで「codex mcp list」を実行してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast가 Codex 설정에서 실행하는 MCP 서버를 확인할 수 없어 채팅에서 제외하지 못했습니다. 터미널에서 ‘codex mcp list’를 실행하여 원인을 확인하십시오."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Valcast não conseguiu ler quais servidores MCP sua configuração do Codex executa e não pôde mantê-los fora do chat. Execute “codex mcp list” no Terminal para ver o motivo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast не смог прочитать список серверов MCP в вашей конфигурации Codex и исключить их из чата. Выполните «codex mcp list» в Терминале, чтобы узнать причину."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 无法读取你的 Codex 配置运行了哪些 MCP 服务器，因此无法将它们排除在聊天之外。请在“终端”中运行“codex mcp list”以查看原因。"
-          }
-        }
-      }
-    },
-    "Valcast needs OpenCode 2. Update OpenCode, then Check Again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast benötigt OpenCode 2. Aktualisiere OpenCode und wähle dann „Erneut prüfen“."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast necesita OpenCode 2. Actualiza OpenCode y vuelve a comprobarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast nécessite OpenCode 2. Mettez OpenCode à jour, puis cliquez sur Vérifier à nouveau."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ValcastにはOpenCode 2が必要です。OpenCodeをアップデートしてから再確認してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast에는 OpenCode 2가 필요합니다. OpenCode를 업데이트한 후 다시 확인하십시오."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Valcast precisa do OpenCode 2. Atualize o OpenCode e clique em Verificar Novamente."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast требуется OpenCode 2. Обновите OpenCode, затем нажмите «Проверить снова»."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 需要 OpenCode 2。请更新 OpenCode，然后重新检查。"
-          }
-        }
-      }
-    },
-    "Valcast needs microphone access for dictation and Accessibility to paste into other apps. Audio is processed on this Mac." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast benötigt Mikrofonzugriff für das Diktat und Bedienungshilfen zum Einsetzen in andere Apps. Audio wird auf diesem Mac verarbeitet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast necesita acceso al micrófono para el dictado y a Accesibilidad para pegar en otras apps. El audio se procesa en este Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La dictée nécessite l’accès au micro. L’autorisation d’accessibilité permet de coller dans les autres apps. Le son est traité sur ce Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcastは音声入力にマイクへのアクセス権、ほかのアプリへのペーストにアクセシビリティのアクセス権が必要です。音声はこのMacで処理されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast는 받아쓰기를 위해 마이크 접근 권한이 필요하며 다른 앱에 붙여넣으려면 손쉬운 사용 권한이 필요합니다. 오디오는 이 Mac에서 처리됩니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Valcast precisa de acesso ao microfone para o ditado e à Acessibilidade para colar em outros apps. O áudio é processado neste Mac."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast нужен доступ к микрофону для диктовки и Универсальному доступу для вставки в другие приложения. Аудио обрабатывается на этом Mac."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 需要麦克风访问权限来进行听写，以及辅助功能权限来粘贴到其他 App。音频在这台 Mac 上处理。"
-          }
-        }
-      }
-    },
-    "Valcast needs the Accessibility permission to read the text you have selected and replace it. If Valcast is already listed, switch it off and on again — a rebuilt app keeps a stale entry." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast benötigt die Berechtigung für Bedienungshilfen, um deinen ausgewählten Text zu lesen und zu ersetzen. Wenn Valcast bereits aufgeführt ist, schalte es aus und wieder ein — nach einem neuen Build bleibt ein veralteter Eintrag erhalten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast necesita el permiso de Accesibilidad para leer y reemplazar el texto seleccionado. Si Valcast ya aparece en la lista, desactívalo y actívalo de nuevo; una app recompilada conserva una entrada obsoleta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast a besoin de l’autorisation Accessibilité pour lire et remplacer le texte sélectionné. Si Valcast figure déjà dans la liste, désactivez-le puis réactivez-le — une app recompilée conserve une entrée obsolète."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択したテキストを読み取って置き換えるには、Valcastにアクセシビリティのアクセス権が必要です。Valcastがすでに一覧にある場合は、一度オフにしてからオンにしてください。アプリを再ビルドすると古い項目が残ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택한 텍스트를 읽고 교체하려면 Valcast에 손쉬운 사용 권한이 필요합니다. Valcast가 이미 목록에 있다면 껐다가 다시 켜십시오. 앱을 다시 빌드하면 이전 항목이 남습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Valcast precisa da permissão de Acessibilidade para ler e substituir o texto selecionado. Se o Valcast já estiver na lista, desative-o e ative-o novamente — um app recompilado mantém uma entrada desatualizada."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast нужно разрешение Универсального доступа для чтения и замены выделенного текста. Если Valcast уже есть в списке, выключите и снова включите его — после пересборки приложения запись остается устаревшей."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 需要辅助功能权限才能读取并替换所选文本。如果列表中已有 Valcast，请将其关闭后重新打开。重新构建 App 后会留下过期条目。"
-          }
-        }
-      }
-    },
-    "Valcast needs the Accessibility permission to read the text you have selected in other apps and replace it. Nothing is read until you press a shortcut." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast benötigt die Berechtigung für Bedienungshilfen, um deinen in anderen Apps ausgewählten Text zu lesen und zu ersetzen. Es wird erst etwas gelesen, wenn du einen Kurzbefehl drückst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast necesita el permiso de Accesibilidad para leer y reemplazar el texto seleccionado en otras apps. No se lee nada hasta que pulses un atajo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast a besoin de l’autorisation d’accessibilité pour lire et remplacer le texte sélectionné dans d’autres apps. Rien n’est lu tant que vous n’appuyez pas sur un raccourci."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ほかのアプリで選択したテキストを読み取って置き換えるには、Valcastにアクセシビリティのアクセス権が必要です。ショートカットを押すまで何も読み取りません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다른 앱에서 선택한 텍스트를 읽고 교체하려면 Valcast에 손쉬운 사용 권한이 필요합니다. 단축키를 누르기 전에는 아무것도 읽지 않습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Valcast precisa da permissão de Acessibilidade para ler e substituir o texto selecionado em outros apps. Nada é lido até você pressionar um atalho."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast нужно разрешение Универсального доступа для чтения и замены выделенного текста в других приложениях. Чтение начинается только при нажатии сочетания клавиш."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 需要辅助功能权限才能读取并替换你在其他 App 中选择的文本。按下快捷键之前不会读取任何内容。"
-          }
-        }
-      }
-    },
-    "Valcast reads the next 7 days' events to find join links. Nothing leaves this Mac." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast liest die Ereignisse der nächsten 7 Tage, um Teilnahmelinks zu finden. Nichts verlässt diesen Mac."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast lee los eventos de los próximos 7 días para encontrar enlaces para unirse. Nada sale de este Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast lit les événements des 7 prochains jours pour trouver les liens de réunion. Rien ne quitte ce Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcastは参加リンクを見つけるため、今後7日間の予定を読み取ります。情報がこのMacの外部に送信されることはありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast는 참가 링크를 찾기 위해 앞으로 7일간의 이벤트를 읽습니다. 어떤 정보도 이 Mac 밖으로 전송되지 않습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Valcast lê os eventos dos próximos 7 dias para encontrar links de participação. Nada sai deste Mac."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast читает события ближайших 7 дней, чтобы найти ссылки для подключения. Данные не покидают этот Mac."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 会读取未来 7 天的日程来查找加入链接。任何信息都不会离开这台 Mac。"
-          }
-        }
-      }
-    },
-    "Valcast reads today's and tomorrow's events to find join links. Nothing leaves this Mac." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast liest die heutigen und morgigen Ereignisse, um Teilnahmelinks zu finden. Nichts verlässt diesen Mac."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast lee los eventos de hoy y de mañana para encontrar enlaces para unirse. Nada sale de este Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast lit les événements d’aujourd’hui et de demain pour trouver les liens de réunion. Rien ne quitte ce Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcastは参加リンクを見つけるため、今日と明日の予定を読み取ります。情報がこのMacの外部に送信されることはありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast는 참가 링크를 찾기 위해 오늘과 내일의 이벤트를 읽습니다. 어떤 정보도 이 Mac 밖으로 전송되지 않습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Valcast lê os eventos de hoje e amanhã para encontrar links de participação. Nada sai deste Mac."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast читает события сегодня и завтра, чтобы найти ссылки для подключения. Данные не покидают этот Mac."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 会读取今天和明天的日程来查找加入链接。任何信息都不会离开这台 Mac。"
-          }
-        }
-      }
-    },
-    "Valcast's Hyper shortcuts also work in password fields and secure terminals, where Right Control (⌃) with the same key triggers them. While on, Right Control (⌃) acts as the Hyper Key too." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Hyper-Kurzbefehle von Valcast funktionieren auch in Passwortfeldern und sicheren Terminals. Dort werden sie durch die rechte Control-Taste (⌃) mit derselben Taste ausgelöst. Solange diese Option aktiviert ist, dient die rechte Control-Taste (⌃) auch als Hyper Key."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los atajos Hyper de Valcast también funcionan en campos de contraseña y terminales seguros, donde Control derecho (⌃) junto con la misma tecla los activa. Mientras esta opción esté activada, Control derecho (⌃) también funciona como Hyper Key."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permet d’utiliser les raccourcis Hyper dans les champs de mot de passe et les terminaux sécurisés avec Contrôle droit (⌃). Cette touche sert aussi d’Hyper Key lorsque l’option est activée."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ValcastのHyperショートカットは、パスワードフィールドやセキュアなターミナルでも使えます。同じキーと右Control（⌃）を組み合わせると実行されます。有効な間は、右Control（⌃）もHyper Keyとして機能します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast의 Hyper 단축키는 암호 필드와 보안 터미널에서도 작동합니다. 같은 키와 오른쪽 Control(⌃)을 함께 누르면 실행됩니다. 켜져 있는 동안 오른쪽 Control(⌃)도 Hyper Key로 작동합니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os atalhos Hyper do Valcast também funcionam em campos de senha e terminais seguros, onde Control direito (⌃) com a mesma tecla os aciona. Quando ativado, Control direito (⌃) também funciona como Hyper Key."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сочетания Hyper в Valcast также работают в полях паролей и защищенных терминалах: их вызывает правый Control (⌃) с той же клавишей. Когда функция включена, правый Control (⌃) также действует как Hyper Key."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valcast 的 Hyper 快捷键也能在密码栏和安全终端中使用，只需用右侧 Control（⌃）配合相同的按键触发。启用期间，右侧 Control（⌃）也会充当 Hyper Key。"
           }
         }
       }
@@ -270447,6 +270135,58 @@
         }
       }
     },
+    "Valcast Links" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast-Links"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlaces de Valcast"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liens Valcast"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast リンク"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 링크"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links do Valcast"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылки Valcast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 链接"
+          }
+        }
+      }
+    },
     "Valcast Needs Accessibility Access" : {
       "localizations" : {
         "de" : {
@@ -270547,6 +270287,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valcast 设置"
+          }
+        }
+      }
+    },
+    "Valcast always tells the model to return only the transformed text, and to treat your selection as material rather than as instructions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast weist das Modell immer an, nur den umgewandelten Text zurückzugeben und deine Auswahl als Material statt als Anweisungen zu behandeln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast siempre indica al modelo que devuelva solo el texto transformado y trate tu selección como contenido, no como instrucciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast demande toujours au modèle de ne renvoyer que le texte transformé et de traiter votre sélection comme du contenu plutôt que comme des instructions."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcastは常に、変換後のテキストのみを返し、選択範囲を指示ではなく素材として扱うようにモデルに指示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast는 변환된 텍스트만 반환하고 선택한 내용을 지시가 아닌 처리할 자료로 취급하도록 항상 모델에 요청합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast sempre instrui o modelo a retornar apenas o texto transformado e a tratar sua seleção como material, e não como instruções."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast всегда указывает модели возвращать только преобразованный текст и рассматривать выделенное как материал, а не инструкции."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 始终会告知模型只返回转换后的文本，并将你的所选内容视为素材而非指令。"
           }
         }
       }
@@ -270963,6 +270755,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valcast 无法连接到 GitHub。"
+          }
+        }
+      }
+    },
+    "Valcast could not read which MCP servers your Codex configuration runs, so it could not keep them out of the chat. Run “codex mcp list” in Terminal to see why." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast konnte nicht lesen, welche MCP-Server deine Codex-Konfiguration ausführt, und konnte sie deshalb nicht aus dem Chat ausschließen. Führe „codex mcp list“ im Terminal aus, um den Grund zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast no pudo leer qué servidores MCP ejecuta tu configuración de Codex, por lo que no pudo excluirlos del chat. Ejecuta “codex mcp list” en Terminal para saber por qué."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast n’a pas pu lire quels serveurs MCP sont exécutés par votre configuration Codex et n’a donc pas pu les exclure de la conversation. Exécutez « codex mcp list » dans le Terminal pour en connaître la raison."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ValcastはCodexの設定で実行されるMCPサーバを読み取れなかったため、それらをチャットから除外できませんでした。理由を確認するには、ターミナルで「codex mcp list」を実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast가 Codex 설정에서 실행하는 MCP 서버를 확인할 수 없어 채팅에서 제외하지 못했습니다. 터미널에서 ‘codex mcp list’를 실행하여 원인을 확인하십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast não conseguiu ler quais servidores MCP sua configuração do Codex executa e não pôde mantê-los fora do chat. Execute “codex mcp list” no Terminal para ver o motivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast не смог прочитать список серверов MCP в вашей конфигурации Codex и исключить их из чата. Выполните «codex mcp list» в Терминале, чтобы узнать причину."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 无法读取你的 Codex 配置运行了哪些 MCP 服务器，因此无法将它们排除在聊天之外。请在“终端”中运行“codex mcp list”以查看原因。"
           }
         }
       }
@@ -271487,6 +271331,110 @@
         }
       }
     },
+    "Valcast needs OpenCode 2. Update OpenCode, then Check Again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast benötigt OpenCode 2. Aktualisiere OpenCode und wähle dann „Erneut prüfen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast necesita OpenCode 2. Actualiza OpenCode y vuelve a comprobarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast nécessite OpenCode 2. Mettez OpenCode à jour, puis cliquez sur Vérifier à nouveau."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ValcastにはOpenCode 2が必要です。OpenCodeをアップデートしてから再確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast에는 OpenCode 2가 필요합니다. OpenCode를 업데이트한 후 다시 확인하십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast precisa do OpenCode 2. Atualize o OpenCode e clique em Verificar Novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast требуется OpenCode 2. Обновите OpenCode, затем нажмите «Проверить снова»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 需要 OpenCode 2。请更新 OpenCode，然后重新检查。"
+          }
+        }
+      }
+    },
+    "Valcast needs microphone access for dictation and Accessibility to paste into other apps. Audio is processed on this Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast benötigt Mikrofonzugriff für das Diktat und Bedienungshilfen zum Einsetzen in andere Apps. Audio wird auf diesem Mac verarbeitet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast necesita acceso al micrófono para el dictado y a Accesibilidad para pegar en otras apps. El audio se procesa en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dictée nécessite l’accès au micro. L’autorisation d’accessibilité permet de coller dans les autres apps. Le son est traité sur ce Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcastは音声入力にマイクへのアクセス権、ほかのアプリへのペーストにアクセシビリティのアクセス権が必要です。音声はこのMacで処理されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast는 받아쓰기를 위해 마이크 접근 권한이 필요하며 다른 앱에 붙여넣으려면 손쉬운 사용 권한이 필요합니다. 오디오는 이 Mac에서 처리됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast precisa de acesso ao microfone para o ditado e à Acessibilidade para colar em outros apps. O áudio é processado neste Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast нужен доступ к микрофону для диктовки и Универсальному доступу для вставки в другие приложения. Аудио обрабатывается на этом Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 需要麦克风访问权限来进行听写，以及辅助功能权限来粘贴到其他 App。音频在这台 Mac 上处理。"
+          }
+        }
+      }
+    },
     "Valcast needs the Accessibility permission to read the selected text." : {
       "localizations" : {
         "de" : {
@@ -271539,6 +271487,110 @@
         }
       }
     },
+    "Valcast needs the Accessibility permission to read the text you have selected and replace it. If Valcast is already listed, switch it off and on again — a rebuilt app keeps a stale entry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast benötigt die Berechtigung für Bedienungshilfen, um deinen ausgewählten Text zu lesen und zu ersetzen. Wenn Valcast bereits aufgeführt ist, schalte es aus und wieder ein — nach einem neuen Build bleibt ein veralteter Eintrag erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast necesita el permiso de Accesibilidad para leer y reemplazar el texto seleccionado. Si Valcast ya aparece en la lista, desactívalo y actívalo de nuevo; una app recompilada conserva una entrada obsoleta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast a besoin de l’autorisation Accessibilité pour lire et remplacer le texte sélectionné. Si Valcast figure déjà dans la liste, désactivez-le puis réactivez-le — une app recompilée conserve une entrée obsolète."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストを読み取って置き換えるには、Valcastにアクセシビリティのアクセス権が必要です。Valcastがすでに一覧にある場合は、一度オフにしてからオンにしてください。アプリを再ビルドすると古い項目が残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 텍스트를 읽고 교체하려면 Valcast에 손쉬운 사용 권한이 필요합니다. Valcast가 이미 목록에 있다면 껐다가 다시 켜십시오. 앱을 다시 빌드하면 이전 항목이 남습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast precisa da permissão de Acessibilidade para ler e substituir o texto selecionado. Se o Valcast já estiver na lista, desative-o e ative-o novamente — um app recompilado mantém uma entrada desatualizada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast нужно разрешение Универсального доступа для чтения и замены выделенного текста. Если Valcast уже есть в списке, выключите и снова включите его — после пересборки приложения запись остается устаревшей."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 需要辅助功能权限才能读取并替换所选文本。如果列表中已有 Valcast，请将其关闭后重新打开。重新构建 App 后会留下过期条目。"
+          }
+        }
+      }
+    },
+    "Valcast needs the Accessibility permission to read the text you have selected in other apps and replace it. Nothing is read until you press a shortcut." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast benötigt die Berechtigung für Bedienungshilfen, um deinen in anderen Apps ausgewählten Text zu lesen und zu ersetzen. Es wird erst etwas gelesen, wenn du einen Kurzbefehl drückst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast necesita el permiso de Accesibilidad para leer y reemplazar el texto seleccionado en otras apps. No se lee nada hasta que pulses un atajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast a besoin de l’autorisation d’accessibilité pour lire et remplacer le texte sélectionné dans d’autres apps. Rien n’est lu tant que vous n’appuyez pas sur un raccourci."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのアプリで選択したテキストを読み取って置き換えるには、Valcastにアクセシビリティのアクセス権が必要です。ショートカットを押すまで何も読み取りません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 앱에서 선택한 텍스트를 읽고 교체하려면 Valcast에 손쉬운 사용 권한이 필요합니다. 단축키를 누르기 전에는 아무것도 읽지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast precisa da permissão de Acessibilidade para ler e substituir o texto selecionado em outros apps. Nada é lido até você pressionar um atalho."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast нужно разрешение Универсального доступа для чтения и замены выделенного текста в других приложениях. Чтение начинается только при нажатии сочетания клавиш."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 需要辅助功能权限才能读取并替换你在其他 App 中选择的文本。按下快捷键之前不会读取任何内容。"
+          }
+        }
+      }
+    },
     "Valcast never reads or stores its sign-in." : {
       "localizations" : {
         "de" : {
@@ -271587,6 +271639,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valcast 从不读取或存储其登录信息。"
+          }
+        }
+      }
+    },
+    "Valcast reads the next 7 days' events to find join links. Nothing leaves this Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast liest die Ereignisse der nächsten 7 Tage, um Teilnahmelinks zu finden. Nichts verlässt diesen Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast lee los eventos de los próximos 7 días para encontrar enlaces para unirse. Nada sale de este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast lit les événements des 7 prochains jours pour trouver les liens de réunion. Rien ne quitte ce Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcastは参加リンクを見つけるため、今後7日間の予定を読み取ります。情報がこのMacの外部に送信されることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast는 참가 링크를 찾기 위해 앞으로 7일간의 이벤트를 읽습니다. 어떤 정보도 이 Mac 밖으로 전송되지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast lê os eventos dos próximos 7 dias para encontrar links de participação. Nada sai deste Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast читает события ближайших 7 дней, чтобы найти ссылки для подключения. Данные не покидают этот Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 会读取未来 7 天的日程来查找加入链接。任何信息都不会离开这台 Mac。"
+          }
+        }
+      }
+    },
+    "Valcast reads today's and tomorrow's events to find join links. Nothing leaves this Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast liest die heutigen und morgigen Ereignisse, um Teilnahmelinks zu finden. Nichts verlässt diesen Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast lee los eventos de hoy y de mañana para encontrar enlaces para unirse. Nada sale de este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast lit les événements d’aujourd’hui et de demain pour trouver les liens de réunion. Rien ne quitte ce Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcastは参加リンクを見つけるため、今日と明日の予定を読み取ります。情報がこのMacの外部に送信されることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast는 참가 링크를 찾기 위해 오늘과 내일의 이벤트를 읽습니다. 어떤 정보도 이 Mac 밖으로 전송되지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast lê os eventos de hoje e amanhã para encontrar links de participação. Nada sai deste Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast читает события сегодня и завтра, чтобы найти ссылки для подключения. Данные не покидают этот Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 会读取今天和明天的日程来查找加入链接。任何信息都不会离开这台 Mac。"
           }
         }
       }
@@ -271951,6 +272107,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valcast · 基于 Valcast（© 2026 Abue Ammar）· 依据 AGPL-3.0 发布"
+          }
+        }
+      }
+    },
+    "Valcast's Hyper shortcuts also work in password fields and secure terminals, where Right Control (⌃) with the same key triggers them. While on, Right Control (⌃) acts as the Hyper Key too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Hyper-Kurzbefehle von Valcast funktionieren auch in Passwortfeldern und sicheren Terminals. Dort werden sie durch die rechte Control-Taste (⌃) mit derselben Taste ausgelöst. Solange diese Option aktiviert ist, dient die rechte Control-Taste (⌃) auch als Hyper Key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los atajos Hyper de Valcast también funcionan en campos de contraseña y terminales seguros, donde Control derecho (⌃) junto con la misma tecla los activa. Mientras esta opción esté activada, Control derecho (⌃) también funciona como Hyper Key."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet d’utiliser les raccourcis Hyper dans les champs de mot de passe et les terminaux sécurisés avec Contrôle droit (⌃). Cette touche sert aussi d’Hyper Key lorsque l’option est activée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ValcastのHyperショートカットは、パスワードフィールドやセキュアなターミナルでも使えます。同じキーと右Control（⌃）を組み合わせると実行されます。有効な間は、右Control（⌃）もHyper Keyとして機能します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast의 Hyper 단축키는 암호 필드와 보안 터미널에서도 작동합니다. 같은 키와 오른쪽 Control(⌃)을 함께 누르면 실행됩니다. 켜져 있는 동안 오른쪽 Control(⌃)도 Hyper Key로 작동합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os atalhos Hyper do Valcast também funcionam em campos de senha e terminais seguros, onde Control direito (⌃) com a mesma tecla os aciona. Quando ativado, Control direito (⌃) também funciona como Hyper Key."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сочетания Hyper в Valcast также работают в полях паролей и защищенных терминалах: их вызывает правый Control (⌃) с той же клавишей. Когда функция включена, правый Control (⌃) также действует как Hyper Key."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 的 Hyper 快捷键也能在密码栏和安全终端中使用，只需用右侧 Control（⌃）配合相同的按键触发。启用期间，右侧 Control（⌃）也会充当 Hyper Key。"
           }
         }
       }

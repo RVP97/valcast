@@ -2,9 +2,10 @@ import Foundation
 
 /// What the iCloud Sync pane lists; each optional one is a per-Mac choice, on unless `isOptIn`.
 enum SyncCategory: String, CaseIterable, Codable, Sendable {
-    case aiCommands, aiChats, dictation, mcpServers, quicklinks, notes, snippets
-    case clipboardText, clipboardImages, windowLayouts, extensions
-    case launchAtLogin, showInMenuBar, appearance, interfaceSize, windowMode
+    case aiProviders, aiCommands, aiChats, dictation, mcpServers, customCommands, quicklinks, notes
+    case snippets, folderRules, scratchpadCalc, clipboardText, clipboardImages, windowLayouts
+    case extensions
+    case featureSwitches, launchAtLogin, showInMenuBar, appearance, interfaceSize, windowMode
     case hotkeysAndAliases, favoritesAndFallbacks, otherSettings
 
     enum Group: CaseIterable, Sendable {
@@ -13,10 +14,13 @@ enum SyncCategory: String, CaseIterable, Codable, Sendable {
 
     var group: Group {
         switch self {
-        case .aiCommands, .aiChats, .dictation, .mcpServers, .quicklinks, .notes, .snippets,
-            .clipboardText, .clipboardImages, .windowLayouts, .extensions:
+        case .aiProviders, .aiCommands, .aiChats, .dictation, .mcpServers, .customCommands,
+            .quicklinks, .notes, .snippets, .folderRules, .scratchpadCalc, .clipboardText,
+            .clipboardImages, .windowLayouts, .extensions:
             .content
-        case .launchAtLogin, .showInMenuBar, .appearance, .interfaceSize, .windowMode: .general
+        case .featureSwitches, .launchAtLogin, .showInMenuBar, .appearance, .interfaceSize,
+            .windowMode:
+            .general
         case .hotkeysAndAliases, .favoritesAndFallbacks, .otherSettings: .always
         }
     }
@@ -29,8 +33,8 @@ enum SyncCategory: String, CaseIterable, Codable, Sendable {
     /// Whether the pane counts its items; a setting is one value, not a collection.
     var isCounted: Bool {
         switch self {
-        case .aiCommands, .aiChats, .mcpServers, .quicklinks, .notes, .snippets, .clipboardText,
-            .clipboardImages, .extensions:
+        case .aiCommands, .aiChats, .mcpServers, .customCommands, .quicklinks, .notes, .snippets,
+            .folderRules, .scratchpadCalc, .clipboardText, .clipboardImages, .extensions:
             true
         default: false
         }
@@ -38,17 +42,22 @@ enum SyncCategory: String, CaseIterable, Codable, Sendable {
 
     var title: String {
         switch self {
+        case .aiProviders: String(localized: "AI Providers & Default Model")
         case .aiCommands: String(localized: "AI Commands & Presets")
         case .aiChats: String(localized: "AI Chat History")
         case .dictation: String(localized: "Dictation")
         case .mcpServers: String(localized: "MCP Servers")
+        case .customCommands: String(localized: "Custom Commands")
         case .quicklinks: String(localized: "Quicklinks")
         case .notes: String(localized: "Notes")
         case .snippets: String(localized: "Snippets")
+        case .folderRules: String(localized: "Folder Rules")
+        case .scratchpadCalc: String(localized: "Scratchpad Calculator")
         case .clipboardText: String(localized: "Clipboard Text")
         case .clipboardImages: String(localized: "Clipboard Images")
         case .windowLayouts: String(localized: "Window Layouts")
         case .extensions: String(localized: "Extensions")
+        case .featureSwitches: String(localized: "Feature Switches")
         case .launchAtLogin: String(localized: "Open at Login")
         case .showInMenuBar: String(localized: "Show in Menu Bar")
         case .appearance: String(localized: "Appearance")
@@ -63,17 +72,22 @@ enum SyncCategory: String, CaseIterable, Codable, Sendable {
     /// A whole feature's row is that feature's tab icon; a part of one takes only its tint.
     var symbol: String {
         switch self {
+        case .aiProviders: "cpu.fill"
         case .aiCommands: "sparkles"
         case .aiChats: "bubble.left.fill"
         case .dictation: "waveform"
         case .mcpServers: "server.rack"
+        case .customCommands: "terminal.fill"
         case .quicklinks: "link"
         case .notes: "text.page.fill"
         case .snippets: "curlybraces"
+        case .folderRules: "folder.badge.gearshape"
+        case .scratchpadCalc: "plus.forwardslash.minus"
         case .clipboardText: "text.alignleft"
         case .clipboardImages: "photo.fill"
         case .windowLayouts: "rectangle.split.2x2.fill"
         case .extensions: "puzzlepiece.extension.fill"
+        case .featureSwitches: "switch.2"
         case .launchAtLogin: "power"
         case .showInMenuBar: "menubar.rectangle"
         case .appearance: "paintbrush.fill"
@@ -87,14 +101,17 @@ enum SyncCategory: String, CaseIterable, Codable, Sendable {
 
     var tint: IconTint {
         switch self {
-        case .aiCommands, .aiChats, .mcpServers: .purple
+        case .aiProviders, .aiCommands, .aiChats, .mcpServers: .purple
         case .dictation: .pink
-        case .quicklinks: .blue
+        case .customCommands: .graphite
+        case .quicklinks, .folderRules: .blue
         case .notes: .yellow
         case .snippets: .brown
+        case .scratchpadCalc: .orange
         case .clipboardText, .clipboardImages: .indigo
         case .windowLayouts: .mint
         case .extensions: .green
+        case .featureSwitches: .cyan
         case .hotkeysAndAliases: .graphite
         case .launchAtLogin, .showInMenuBar, .appearance, .interfaceSize, .windowMode,
             .favoritesAndFallbacks, .otherSettings:
@@ -105,6 +122,8 @@ enum SyncCategory: String, CaseIterable, Codable, Sendable {
     /// The pane's info tip; nil where the title says it all.
     var detail: String? {
         switch self {
+        case .aiProviders:
+            String(localized: "Provider endpoints, enabled CLIs and default model. API keys stay in Keychain.")
         case .aiChats:
             String(localized: "Attachments stay on the Mac they were added on.")
         case .mcpServers:
@@ -116,7 +135,9 @@ enum SyncCategory: String, CaseIterable, Codable, Sendable {
                     paths in their preferences stay on each Mac.
                     """)
         case .dictation:
-            String(localized: "The model and microphone stay on each Mac.")
+            String(localized: "The microphone choice stays on each Mac.")
+        case .featureSwitches:
+            String(localized: "Enabled features turn on automatically on every Mac you sign in to.")
         case .clipboardImages:
             String(localized: "Images count toward your iCloud storage.")
         case .hotkeysAndAliases:
@@ -126,7 +147,7 @@ enum SyncCategory: String, CaseIterable, Codable, Sendable {
                     clashes there keeps that Mac's choice.
                     """)
         case .otherSettings:
-            String(localized: "Feature switches, folders and language stay on each Mac.")
+            String(localized: "All remaining preferences, language, search scopes and folders.")
         default: nil
         }
     }

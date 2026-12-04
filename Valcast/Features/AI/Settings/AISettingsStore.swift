@@ -198,6 +198,20 @@ final class AISettingsStore {
         defaultModel = selection
     }
 
+    func applySyncedRouting(
+        defaultModel incomingDefault: AIModelSelection?,
+        installedProviders: Set<InstalledAIKind>,
+        disabledRoutes incomingDisabled: Set<String>,
+        shownModels incomingShown: [String: [String]]
+    ) {
+        if enabledInstalledProviders != installedProviders {
+            enabledInstalledProviders = installedProviders
+        }
+        if disabledRoutes != incomingDisabled { disabledRoutes = incomingDisabled }
+        if shownModels != incomingShown { shownModels = incomingShown }
+        if defaultModel != incomingDefault { defaultModel = incomingDefault }
+    }
+
     func save(_ connection: AIConnection) {
         let connection = normalized(connection)
         if let index = connections.firstIndex(where: { $0.id == connection.id }) {

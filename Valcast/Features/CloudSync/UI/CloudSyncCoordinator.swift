@@ -330,22 +330,31 @@ final class CloudSyncCoordinator {
         let aiIsOn = { core.settings.aiEnabled }
         let rows = {
             Set(core.appIndex.apps.map(\.id))
+                .union(core.customCommands.commands.map(\.entryID))
                 .union(core.quicklinks.quicklinks.map(\.entryID))
                 .union(core.snippetsStore.snippets.map(\.entryID))
                 .union(core.extensions.installed.flatMap(\.commandEntryIDs))
         }
         return [
             devices,
+            FeatureSwitchSyncSource(settings: core.settings),
             SettingsSyncSource(
                 bindings: core.settingsBindings.bindings, commit: core.settingsBindings.commit,
                 settings: core.settings),
+            AIProvidersSyncSource(
+                aiSettings: core.aiSettings, quickActionSettings: core.quickActionSettings),
             EntryShortcutSyncSource(
                 aliases: core.aliases, hotKeys: core.hotKeys, rows: rows, entryKeys: entryKeys),
             LauncherListSyncSource(
                 favorites: core.favorites, fallbacks: core.fallbacks, entryKeys: entryKeys),
+            RecordSyncSource.customCommands(core.customCommands),
+            QuicklinkSyncSource(store: core.quicklinks),
             SnippetSyncSource(store: core.snippetsStore),
             NoteSyncSource(store: core.notesStore),
-            QuicklinkSyncSource(store: core.quicklinks),
+            RecordSyncSource.folderRules(core.folderRulesStore),
+            RecordSyncSource.scratchpadCalc(
+                core.scratchpadCalcCoordinator.store,
+                isActive: { core.settings.scratchpadCalcEnabled }),
             ChatSyncSource(
                 store: core.chatHistory, isActive: aiIsOn, answering: { core.aiChats.answeringIDs }),
             RecordSyncSource.chatPresets(core.chatPresets, isActive: aiIsOn),

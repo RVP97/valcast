@@ -32,10 +32,11 @@ writes its own data.
 - **Last write wins per item.** `modifiedAt` is stamped when a change is detected, and ties go to
   the server. An edit beats a remote delete and is uploaded again. The open note with unsaved
   edits keeps them.
-- **No executable and no grant crosses.** Custom commands never sync. An MCP server's trust is
-  each Mac's own. A synced fallback list can turn Run Shell Command off, never on. An extension
-  installs only where Extensions is on, since that switch is the consent to run third-party code.
-  Every feature switch (`*.enabled`) stays per Mac.
+- **Full setup travels across your Macs; secrets and hardware stay local.** Feature switches,
+  settings, language, search scopes, AI providers/default model, custom commands, folder rules,
+  scratchpad sheets, and store extensions all sync by default (toggleable per category). On a new
+  Mac, `featureSwitches` and `settings` apply first in `SyncSourceID` order so every enabled feature
+  comes up before its content arrives. An MCP server's trust stays per Mac.
 - **Secrets never sync.** AI keys, MCP credentials, extension passwords, OAuth tokens and anything
   in the Keychain stay where they are. User content travels in `encryptedValues`.
 - **A delegate callback never awaits `fetchChanges` or `sendChanges`.** CKSyncEngine traps on it.
@@ -55,23 +56,25 @@ writes its own data.
 
 ## What syncs
 
-| Group   | Category                                                                     | Data                                                                  |
-| ------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Content | AI Commands & Presets                                                        | chat presets, custom quick actions, the system prompt                 |
-| Content | AI Chat History                                                              | chats without attachments, and the retention setting                  |
-| Content | Dictation                                                                    | `dictation.*` but the model and microphone                            |
-| Content | MCP Servers                                                                  | the server list, without credentials or trust                         |
-| Content | Quicklinks · Notes · Snippets                                                | the items; notes and snippets by file name                            |
-| Content | Clipboard Text · Clipboard Images                                            | text by its content, owned images; off until a Mac opts in            |
-| Content | Window Layouts                                                               | custom sizes, layouts and rooms                                       |
-| Content | Extensions                                                                   | store installs and their text, checkbox and dropdown preferences      |
-| General | Open at Login · Show in Menu Bar · Appearance · Interface Size · Window Mode | one setting each                                                      |
-| Always  | Hotkeys & Aliases                                                            | every `*.commands`, app, pane and action record, plus content rows'   |
-| Always  | Favorites & Fallback Order                                                   | both lists                                                            |
-| Always  | Other Settings                                                               | every other `settings.json` key `SyncSettingScope` doesn't keep local |
+| Group   | Category                                                                                                | Data                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Content | AI Providers & Default Model                                                                            | API connections (no keys), enabled CLIs, default & Quick Action models    |
+| Content | AI Commands & Presets                                                                                   | chat presets, custom quick actions, the system prompt                     |
+| Content | AI Chat History                                                                                         | chats without attachments, and the retention setting                      |
+| Content | Dictation                                                                                               | `dictation.*` including model (microphone stays per Mac)                  |
+| Content | MCP Servers                                                                                             | the server list, without credentials or trust                             |
+| Content | Custom Commands · Quicklinks · Notes · Snippets                                                         | all items; notes and snippets by file name                                |
+| Content | Folder Rules · Scratchpad Calculator                                                                    | watched folders (portable `~/` paths), rules, and calculation sheets      |
+| Content | Clipboard Text · Clipboard Images                                                                       | text by its content, owned images; off until a Mac opts in                |
+| Content | Window Layouts                                                                                          | custom sizes, layouts and rooms                                           |
+| Content | Extensions                                                                                              | store installs and their text, checkbox and dropdown preferences          |
+| General | Feature Switches · Open at Login · Show in Menu Bar · Appearance · Interface Size · Window Mode         | every feature toggle plus core appearance/shell switches                  |
+| Always  | Hotkeys & Aliases                                                                                       | every `*.commands`, app, pane and action record, plus content rows'       |
+| Always  | Favorites & Fallback Order                                                                              | both lists                                                                |
+| Always  | Other Settings                                                                                          | all remaining settings, language, search scopes, folders and deep links   |
 
-Never: copied files, custom commands, search ranking and frecency, credentials, and
-Mac-specific settings (feature switches, folders, language, search scopes, palette position).
+Never: copied files, search ranking and frecency, Keychain credentials, and Mac-specific hardware
+state (macOS TCC permissions, microphone selection, palette position, audio/Bluetooth device UIDs).
 
 ## Layout
 

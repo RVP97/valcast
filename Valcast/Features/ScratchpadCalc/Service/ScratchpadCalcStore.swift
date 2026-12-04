@@ -123,6 +123,33 @@ final class ScratchpadCalcStore {
         scheduleSave()
     }
 
+    func upsertSynced(_ sheet: ScratchpadSheet) {
+        ensureLoaded()
+        if let index = sheets.firstIndex(where: { $0.id == sheet.id }) {
+            guard sheets[index] != sheet else { return }
+            sheets[index] = sheet
+        } else {
+            sheets.insert(sheet, at: 0)
+        }
+        editorEpoch &+= 1
+        writeToDiskNow()
+    }
+
+    func removeSynced(id: UUID) {
+        ensureLoaded()
+        guard let index = sheets.firstIndex(where: { $0.id == id }) else { return }
+        sheets.remove(at: index)
+        if sheets.isEmpty {
+            let fresh = ScratchpadSheet(title: String(localized: "Sheet 1"))
+            sheets = [fresh]
+            activeSheetID = fresh.id
+        } else if activeSheetID == id {
+            activeSheetID = sheets[min(index, sheets.count - 1)].id
+        }
+        editorEpoch &+= 1
+        writeToDiskNow()
+    }
+
     func filteredSheets(matching query: String) -> [ScratchpadSheet] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return sheets }

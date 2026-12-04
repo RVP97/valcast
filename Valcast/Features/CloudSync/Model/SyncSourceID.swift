@@ -1,21 +1,27 @@
 import CryptoKit
 import Foundation
 
-/// One kind of synced item; the raw value prefixes every record name, so it never changes.
+/// One kind of synced item; order here is also the apply order on a new Mac.
 enum SyncSourceID: String, CaseIterable, Codable, Sendable {
-    case device, settings, launcherShortcuts, launcherLists, snippets, notes, quicklinks, chats
-    case chatPresets, quickActions, mcpServers, extensions, clipboardText, clipboardImages
+    case device, featureSwitches, settings, aiProviders, launcherShortcuts, launcherLists
+    case customCommands, quicklinks, snippets, notes, folderRules, scratchpadCalc
+    case chats, chatPresets, quickActions, mcpServers, extensions, clipboardText, clipboardImages
 
     /// The category a key belongs to; nil for a device, which every Mac always shares.
     func category(of key: String) -> SyncCategory? {
         switch self {
         case .device: nil
+        case .featureSwitches: .featureSwitches
         case .settings: SyncSettingScope.category(of: key)
+        case .aiProviders: .aiProviders
         case .launcherShortcuts: .hotkeysAndAliases
         case .launcherLists: .favoritesAndFallbacks
+        case .customCommands: .customCommands
         case .snippets: .snippets
         case .notes: .notes
         case .quicklinks: .quicklinks
+        case .folderRules: .folderRules
+        case .scratchpadCalc: .scratchpadCalc
         case .chats: .aiChats
         case .chatPresets, .quickActions: .aiCommands
         case .mcpServers: .mcpServers

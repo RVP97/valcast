@@ -5,34 +5,49 @@ enum SyncSettingScope {
     /// Open at Login has no settings.json key: `LaunchAtLogin` owns it, not `UserDefaults`.
     static let launchAtLoginKey = "general.launchAtLogin"
 
+    /// Extra settings outside settings.json that sync under `.otherSettings`.
+    static let extraOtherSettingKeys: [String] = [
+        "colorPicker.format",
+        "extensions.packageManager",
+        "extensions.customSearchPaths",
+        "scriptCommands.directories",
+        "keepAwake.closedLidDefault",
+        "general.allowedDeepLinks"
+    ]
+
     static func category(of key: String) -> SyncCategory? {
         if key == launchAtLoginKey { return .launchAtLogin }
+        if extraOtherSettingKeys.contains(key) { return .otherSettings }
         return SettingsFileKey(rawValue: key).flatMap(category)
     }
 
     static var syncedKeys: [String] {
-        [launchAtLoginKey] + SettingsFileKey.allCases.filter { category(of: $0) != nil }.map(\.rawValue)
+        [launchAtLoginKey]
+            + extraOtherSettingKeys
+            + SettingsFileKey.allCases.filter { category(of: $0) != nil }.map(\.rawValue)
     }
 
     static func category(of key: SettingsFileKey) -> SyncCategory? {
         switch key {
-        // A feature's switch is enabled per Mac, and a folder, scope or device names this Mac.
-        case .language, .applicationsEnabled, .searchScopes, .systemSettingsEnabled,
-            .systemActionsEnabled, .builtInCommandsEnabled, .customCommandsEnabled,
-            .quicklinksEnabled, .appleShortcutsEnabled, .aiEnabled, .dictationModel,
-            .dictationMicrophone, .fileSearchEnabled, .fileSearchScopes, .notesEnabled,
-            .notesFolder, .snippetsFolder, .navigationEnabled, .windowManagementEnabled,
-            .clipboardEnabled, .screenCaptureFolder, .notchEnabled,
-            .keepAwakeEnabled, .keepAwakeTriggers:
+        // Hardware-specific audio device UID stays on each Mac.
+        case .dictationMicrophone:
             nil
+        case .applicationsEnabled, .systemSettingsEnabled, .systemActionsEnabled,
+            .builtInCommandsEnabled, .customCommandsEnabled, .quicklinksEnabled,
+            .appleShortcutsEnabled, .aiEnabled, .fileSearchEnabled, .notesEnabled,
+            .navigationEnabled, .windowManagementEnabled, .clipboardEnabled, .notchEnabled,
+            .keepAwakeEnabled:
+            .featureSwitches
         case .showInMenuBar: .showInMenuBar
-        case .showInDock: .otherSettings
+        case .showInDock, .language, .searchScopes, .fileSearchScopes, .notesFolder,
+            .snippetsFolder, .screenCaptureFolder, .keepAwakeTriggers:
+            .otherSettings
         case .appearance, .animationsEnabled, .iconStyle: .appearance
         case .interfaceSize: .interfaceSize
         case .compactMode, .compactBarCommands: .windowMode
         case .aiSystemPrompt, .aiSystemPromptEnabled: .aiCommands
         case .aiRetention: .aiChats
-        case .dictationMode, .dictationPlaysSounds, .dictationDestination,
+        case .dictationMode, .dictationPlaysSounds, .dictationModel, .dictationDestination,
             .dictationAdaptsCapitalization, .dictationLiveInsertion, .dictationIdleRelease,
             .dictationLanguage:
             .dictation

@@ -235,7 +235,10 @@ final class CloudSyncSession: CKSyncEngineDelegate {
             }
         }
         store.clearDeferred(superseded)
-        for (id, changes) in arrivals where !changes.isEmpty { await apply(changes, to: id) }
+        for id in SyncSourceID.allCases {
+            guard let changes = arrivals[id], !changes.isEmpty else { continue }
+            await apply(changes, to: id)
+        }
     }
 
     private func apply(_ arrivals: SyncChanges, to id: SyncSourceID) async {

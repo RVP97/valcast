@@ -53,6 +53,13 @@ final class QuickActionSettingsStore {
         model = selection
     }
 
+    func applySyncedModels(
+        model incomingModel: AIModelSelection?, overrides incomingOverrides: [String: AIModelSelection]
+    ) {
+        if model != incomingModel { model = incomingModel }
+        if modelOverrides != incomingOverrides { modelOverrides = incomingOverrides }
+    }
+
     func model(for action: QuickAction) -> AIModelSelection? {
         modelOverride(for: action) ?? model
     }
