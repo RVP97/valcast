@@ -92,6 +92,18 @@ struct NotchTests {
         let fauxClosed = NotchGeometry.closedFrame(on: external, nonNotchStyle: .fauxNotch)
         check("faux notch sits flush at top edge", fauxClosed.maxY == external.frame.maxY)
         check("faux notch adapts height to menu bar", fauxClosed.height == 24)
+
+        let closedSafe = NotchGeometry.safeZoneRect(
+            on: external, nonNotchStyle: .pill, expanded: false, isDraggingFiles: false)
+        let dragSafe = NotchGeometry.safeZoneRect(
+            on: external, nonNotchStyle: .pill, expanded: false, isDraggingFiles: true)
+        let expandedSafe = NotchGeometry.safeZoneRect(
+            on: external, nonNotchStyle: .pill, expanded: true, isDraggingFiles: false)
+        check("closed safe zone pads notch horizontally", closedSafe.width > pillClosed.width)
+        check("file drag safe zone matches drag activation rect",
+            dragSafe == NotchGeometry.dragActivationRect(on: external, nonNotchStyle: .pill))
+        check("expanded safe zone encloses hover keep-open rect",
+            expandedSafe.contains(NotchGeometry.hoverKeepOpenRect(on: external, nonNotchStyle: .pill)))
     }
 
     private static func testScreenSelection() {

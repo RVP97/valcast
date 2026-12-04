@@ -121,6 +121,8 @@ extension SettingsTab {
             [.scratchpadCalc, .newCalculationSheet]
         case .filePreview:
             [.previewSelectedFile, .previewFile]
+        case .onePassword:
+            [.searchOnePassword, .generateOnePassword]
         default: []
         }
     }

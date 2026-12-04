@@ -103,6 +103,7 @@ enum AgentMCPFeatureRegistry {
         flag("windowGestures", "Window Gestures", "window-gestures", "accessibility", \.windowGesturesEnabled),
         flag("scratchpadCalc", "Scratchpad Calculator", "scratchpad-calc", nil, \.scratchpadCalcEnabled),
         flag("filePreview", "Universal File Preview", "file-preview", nil, \.filePreviewEnabled),
+        flag("onePassword", "1Password", "one-password", nil, \.onePasswordEnabled),
         flag("agentMCP", "Local Agent MCP Server", "general", nil, \.agentMCPEnabled),
         flag("agentMCPHTTP", "Local Agent MCP HTTP Endpoint", "general", nil, \.agentMCPHTTPEnabled)
     ]
@@ -203,7 +204,8 @@ enum AgentMCPFeatureRegistry {
         boolBinding("keyboardClean.enabled", \.keyboardCleanEnabled),
         boolBinding("windowGestures.enabled", \.windowGesturesEnabled),
         boolBinding("scratchpadCalc.enabled", \.scratchpadCalcEnabled),
-        boolBinding("filePreview.enabled", \.filePreviewEnabled)
+        boolBinding("filePreview.enabled", \.filePreviewEnabled),
+        boolBinding("onePassword.enabled", \.onePasswordEnabled)
     ]
 
     static let featuresByKey: [String: FeatureEntry] = Dictionary(

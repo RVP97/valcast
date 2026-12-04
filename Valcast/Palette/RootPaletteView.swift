@@ -178,6 +178,8 @@ struct RootPaletteView: View {
         case .defaultAppPicker:
             return DefaultAppPickerScreen(
                 coordinator: core.defaultAppsCoordinator, query: vm.query, select: { vm.selection = $0 })
+        case .onePassword:
+            return OnePasswordScreen(coordinator: core.onePasswordCoordinator, query: vm.query)
         }
     }
 
@@ -497,6 +499,9 @@ struct RootPaletteView: View {
                     if menuOpen { closeMenus() }
                     if settings.defaultAppsEnabled {
                         core.defaultAppsCoordinator.releasePaletteCache()
+                    }
+                    if settings.onePasswordEnabled {
+                        core.onePasswordCoordinator.clearInspectedDetail()
                     }
                 })
             .onChange(of: vm.query) {
@@ -1714,6 +1719,10 @@ struct RootPaletteView: View {
         }
         if vm.mode == .extensionCommand {
             core.extensionCoordinator.exitExtensionScreen()
+            return
+        }
+        if vm.mode == .onePassword, core.onePasswordCoordinator.inspectedDetail != nil {
+            core.onePasswordCoordinator.clearInspectedDetail()
             return
         }
         if !vm.pop() {

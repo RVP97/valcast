@@ -43,8 +43,13 @@ enum WindowGestureTargetClassifier {
         dockRects: [CGRect],
         modifierFlags: UInt64,
         config: WindowGestureConfig,
-        ownBundleID: String? = nil
+        ownBundleID: String? = nil,
+        excludedRects: [CGRect] = []
     ) -> WindowGestureTargetZone {
+        if excludedRects.contains(where: { $0.contains(cursor) }) {
+            return .none
+        }
+
         if config.menuBarEnabled, let screen = menuBarScreen(at: cursor, in: screens) {
             return .menuBar(screenID: screen.id)
         }

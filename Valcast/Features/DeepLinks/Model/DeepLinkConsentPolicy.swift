@@ -60,7 +60,8 @@ enum DeepLinkConsentPolicy {
             .toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly,
             .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp,
             .cleanKeyboard, .cleanKeyboardAndTrackpad,
-            .toggleWindowGestures, .pauseWindowGesturesForFrontmostApp, .presentationMode:
+            .toggleWindowGestures, .pauseWindowGesturesForFrontmostApp, .presentationMode,
+            .generateOnePassword:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,
@@ -86,6 +87,8 @@ enum DeepLinkConsentPolicy {
         case .previewSelectedFile, .previewFile:
             false
         case .openToolbox, .networkSpeedTest, .removeImageBackground, .batchRenameFiles, .pdfStudio, .deadPixelTest:
+            false
+        case .searchOnePassword:
             false
         }
     }

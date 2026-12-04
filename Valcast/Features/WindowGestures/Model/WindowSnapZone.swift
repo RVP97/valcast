@@ -31,7 +31,10 @@ enum WindowSnapZone: Equatable, Sendable, CaseIterable {
 
     /// AX space, +Y down. An edge shared with another display is crossed, never snapped to.
     static func zone(
-        at cursor: CGPoint, screens: [CGRect], current: WindowSnapZone? = nil
+        at cursor: CGPoint,
+        screens: [CGRect],
+        current: WindowSnapZone? = nil,
+        topExclusionRects: [CGRect] = []
     ) -> WindowSnapZone? {
         guard let screen = screens.first(where: { contains($0, cursor) }) else { return nil }
         let reach = current == nil ? entryDistance : releaseDistance
@@ -57,7 +60,7 @@ enum WindowSnapZone: Equatable, Sendable, CaseIterable {
         }
         if atLeft { return .leftHalf }
         if atRight { return .rightHalf }
-        if atTop { return .maximize }
+        if atTop && !topExclusionRects.contains(where: { $0.contains(cursor) }) { return .maximize }
         return nil
     }
 

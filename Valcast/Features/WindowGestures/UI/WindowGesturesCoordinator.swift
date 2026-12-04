@@ -49,7 +49,9 @@ final class WindowGesturesCoordinator {
     )
     @ObservationIgnored private lazy var dragSnap = WindowDragSnapController(
         settings: settings, windowMover: windowMover,
-        preview: { [unowned self] in self.ensurePreviewController() })
+        preview: { [unowned self] in self.ensurePreviewController() },
+        topExclusionRects: { [unowned self] in self.currentExcludedRects() })
+    @ObservationIgnored private var excludedRects: [CGRect] = []
     @ObservationIgnored private var activeGesture: ActiveGesture?
     @ObservationIgnored private var pinchRecognizer = WindowGesturePinchRecognizer()
     @ObservationIgnored private var bundleIDsByPID: [Int32: String] = [:]
@@ -94,6 +96,15 @@ final class WindowGesturesCoordinator {
             return
         }
         tap?.update(config: currentConfig())
+    }
+
+    func updateExcludedRects(_ rects: [CGRect]) {
+        excludedRects = rects
+        tap?.updateExcludedRects(rects)
+    }
+
+    private func currentExcludedRects() -> [CGRect] {
+        excludedRects
     }
 
     func prepareForTermination() {
@@ -161,7 +172,8 @@ final class WindowGesturesCoordinator {
                 config: currentConfig(),
                 screens: screens,
                 bundleIDsByPID: bundleIDsByPID,
-                ownBundleID: Bundle.main.bundleIdentifier
+                ownBundleID: Bundle.main.bundleIdentifier,
+                excludedRects: excludedRects
             )
         else {
             logger.warning(
@@ -777,7 +789,8 @@ final class WindowGesturesCoordinator {
             dockRects: snapshot.dockRects,
             modifierFlags: modifierFlags,
             config: config,
-            ownBundleID: Bundle.main.bundleIdentifier
+            ownBundleID: Bundle.main.bundleIdentifier,
+            excludedRects: excludedRects
         )
     }
 

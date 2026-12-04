@@ -262,6 +262,10 @@ extension SettingsAnchor {
     static let filePreviewCommands = Self(tab: .filePreview, title: "Commands")
     static let filePreviewIntegration = Self(tab: .filePreview, title: "Integration")
     static let filePreviewAppearance = Self(tab: .filePreview, title: "Appearance")
+    static let onePasswordGeneral = Self(tab: .onePassword, title: "1Password")
+    static let onePasswordConnection = Self(tab: .onePassword, title: "Connection")
+    static let onePasswordBehavior = Self(tab: .onePassword, title: "Behavior & Security")
+    static let onePasswordCommands = Self(tab: .onePassword, title: "Commands")
 }
 
 enum SettingsTarget: Hashable, Codable, Sendable {

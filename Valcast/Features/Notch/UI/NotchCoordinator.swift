@@ -9,6 +9,7 @@ final class NotchCoordinator {
     let nowPlaying = NotchNowPlayingService()
     /// Assignable so ShelfCoordinator can replace the built-in self-contained drop tray.
     var dropTarget: any NotchDropTarget
+    var onSafeZonesChanged: (([CGRect]) -> Void)?
 
     @ObservationIgnored private let defaultDropTray = NotchDropTrayStore()
     @ObservationIgnored private let batteryMonitor = NotchBatteryMonitor()
@@ -54,6 +55,29 @@ final class NotchCoordinator {
         if isRunning { recomputePresentation() }
     }
 
+    /// Active notch safe zones in AX coordinates (+Y down) so Window Gestures stay clear.
+    var safeZoneRectsAX: [CGRect] {
+        guard isRunning else { return [] }
+        let geometry = AXGeometry(screens: NSScreen.screens)
+        return windowController.activeDisplayIDs.compactMap { displayID in
+            guard let metrics = windowController.metrics(for: displayID) else { return nil }
+            let appKitRect = NotchGeometry.safeZoneRect(
+                on: metrics,
+                nonNotchStyle: settings.notchNonNotchStyle,
+                expanded: state.expandedDisplayID == displayID,
+                isDraggingFiles: state.isDraggingFiles)
+            return CGRect(
+                x: appKitRect.minX,
+                y: geometry.anchorHeight - appKitRect.maxY,
+                width: appKitRect.width,
+                height: appKitRect.height)
+        }
+    }
+
+    private func notifySafeZonesChanged() {
+        onSafeZonesChanged?(safeZoneRectsAX)
+    }
+
     // MARK: - Lifecycle
 
     func applyEnabled() {
@@ -73,6 +97,7 @@ final class NotchCoordinator {
             nonNotchStyle: settings.notchNonNotchStyle,
             allowsFullScreen: settings.notchShowInFullScreen)
         recomputePresentation()
+        notifySafeZonesChanged()
     }
 
     func prepareForTermination() {
@@ -111,6 +136,7 @@ final class NotchCoordinator {
                 mode: self.settings.notchScreenMode,
                 nonNotchStyle: self.settings.notchNonNotchStyle,
                 allowsFullScreen: self.settings.notchShowInFullScreen)
+            self.notifySafeZonesChanged()
         }
         screenMonitor.onSpaceOrAppChange = { [weak self] in
             guard let self, self.isRunning else { return }
@@ -146,6 +172,7 @@ final class NotchCoordinator {
             nonNotchStyle: settings.notchNonNotchStyle,
             allowsFullScreen: settings.notchShowInFullScreen)
         recomputePresentation()
+        notifySafeZonesChanged()
     }
 
     private func stop() {
@@ -175,6 +202,7 @@ final class NotchCoordinator {
         state.isDropTargeted = false
         state.closedPresentation = .idle
         windowController.teardown()
+        notifySafeZonesChanged()
     }
 
     // MARK: - User Actions & Commands
@@ -208,6 +236,7 @@ final class NotchCoordinator {
         let wasExpanded = state.expandedDisplayID == displayID
         state.expandedDisplayID = displayID
         windowController.updateFrames(nonNotchStyle: settings.notchNonNotchStyle)
+        notifySafeZonesChanged()
         if !wasExpanded, haptic, settings.notchHapticsEnabled {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
@@ -236,6 +265,7 @@ final class NotchCoordinator {
         state.isDropTargeted = false
         windowController.updateFrames(
             nonNotchStyle: settings.notchNonNotchStyle, immediate: immediate)
+        notifySafeZonesChanged()
         if immediate {
             nowPlaying.setExpanded(false)
             reconcileOptionalMonitors()
@@ -357,6 +387,7 @@ final class NotchCoordinator {
         if !state.isDraggingFiles {
             state.isDraggingFiles = true
             recomputePresentation()
+            notifySafeZonesChanged()
         }
         for displayID in windowController.activeDisplayIDs {
             guard let metrics = windowController.metrics(for: displayID) else { continue }
@@ -377,6 +408,7 @@ final class NotchCoordinator {
         state.isDraggingFiles = false
         state.isDropTargeted = false
         recomputePresentation()
+        notifySafeZonesChanged()
         if let expandedID = state.expandedDisplayID {
             scheduleCollapseIfPointerLeft(displayID: expandedID)
         }

@@ -565,6 +565,14 @@ enum SettingsBackupCoverage {
         AppSettingsKey.agentMCPHTTPEnabled.rawValue:
             "Local Agent MCP HTTP listener opens a loopback port; a backup must never enable it.",
         AppSettingsKey.agentMCPHTTPPort.rawValue:
-            "Local Agent MCP HTTP port is machine-local configuration."
+            "Local Agent MCP HTTP port is machine-local configuration.",
+        AppSettingsKey.onePasswordEnabled.rawValue:
+            "1Password vault access is an opt-in capability on this Mac; a backup must never enable it.",
+        AppSettingsKey.onePasswordDefaultAction.rawValue:
+            "1Password preferences stay local until backup supports them.",
+        AppSettingsKey.onePasswordClipboardClearDelay.rawValue:
+            "1Password preferences stay local until backup supports them.",
+        AppSettingsKey.onePasswordCLIPath.rawValue:
+            "Machine-local executable path; a backup must never redirect the op binary."
     ]
 }

@@ -478,6 +478,10 @@ final class LauncherCoordinator {
         case .deadPixelTest:
             dismissPalette()
             core.toolboxCoordinator.startDeadPixelTest()
+        case .searchOnePassword:
+            core.onePasswordCoordinator.show()
+        case .generateOnePassword:
+            core.onePasswordCoordinator.generateStrongPassword()
         }
     }
 

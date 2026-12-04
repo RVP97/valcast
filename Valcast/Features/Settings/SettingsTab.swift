@@ -7,7 +7,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         browser, screenCapture
     case utilities, contacts, notch, menuBar, keepAwake, shelf, folderRules, mouseScroll, diskUsage,
     bluetooth, systemStats, audio, keystrokeOverlay, idleApps, defaultApps, keyboardClean,
-    windowGestures, scratchpadCalc, filePreview
+    windowGestures, scratchpadCalc, filePreview, onePassword
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -66,6 +66,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .windowGestures: "window-gestures"
         case .scratchpadCalc: "scratchpad-calc"
         case .filePreview: "file-preview"
+        case .onePassword: "one-password"
         }
     }
 
@@ -118,6 +119,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .windowGestures: return String(localized: "Window Gestures")
         case .scratchpadCalc: return String(localized: "Scratchpad Calc")
         case .filePreview: return String(localized: "File Preview")
+        case .onePassword: return String(localized: "1Password")
         }
     }
 
@@ -170,6 +172,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .windowGestures: return "hand.draw.fill"
         case .scratchpadCalc: return "plus.forwardslash.minus"
         case .filePreview: return "doc.viewfinder.fill"
+        case .onePassword: return "key.fill"
         }
     }
 
@@ -210,6 +213,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .windowGestures: return .mint
         case .scratchpadCalc: return .orange
         case .filePreview: return .indigo
+        case .onePassword: return .blue
         }
     }
 }
@@ -245,7 +249,7 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .extensions, .browser, .utilities, .contacts, .notch, .menuBar, .keepAwake, .shelf,
                 .folderRules, .mouseScroll, .diskUsage, .bluetooth, .systemStats, .audio,
                 .keystrokeOverlay, .idleApps, .defaultApps, .keyboardClean, .windowGestures,
-                .scratchpadCalc, .filePreview
+                .scratchpadCalc, .filePreview, .onePassword
             ]
         case .advanced: return [.backup, .about]
         }

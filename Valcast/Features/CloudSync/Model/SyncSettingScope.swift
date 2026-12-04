@@ -63,7 +63,7 @@ enum SyncSettingScope {
             .mouseScrollCommands, .diskUsageCommands, .bluetoothCommands, .systemStatsCommands,
             .audioCommands, .keystrokeOverlayCommands, .idleAppsCommands, .defaultAppsCommands,
             .keyboardCleanCommands, .windowGesturesCommands, .scratchpadCalcCommands,
-            .filePreviewCommands:
+            .filePreviewCommands, .onePasswordCommands:
             .hotkeysAndAliases
         case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
@@ -141,7 +141,8 @@ enum SyncSettingScope {
             .filePreviewReplacesFileSearchQuickLook, .filePreviewReplacesShelfQuickLook,
             .filePreviewReplacesFinderSpace,
             .filePreviewCodeFontSize, .filePreviewWordWrap, .filePreviewShowInspector,
-            .filePreviewImageBackdrop:
+            .filePreviewImageBackdrop,
+            .onePasswordDefaultAction, .onePasswordClipboardClearDelay:
             .otherSettings
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases

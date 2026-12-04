@@ -318,4 +318,8 @@ enum AppSettingsKey: String, CaseIterable {
     case agentMCPEnabled = "agentMCPEnabled"
     case agentMCPHTTPEnabled = "agentMCPHTTPEnabled"
     case agentMCPHTTPPort = "agentMCPHTTPPort"
+    case onePasswordEnabled = "onePasswordEnabled"
+    case onePasswordDefaultAction = "onePasswordDefaultAction"
+    case onePasswordClipboardClearDelay = "onePasswordClipboardClearDelay"
+    case onePasswordCLIPath = "onePasswordCLIPath"
 }

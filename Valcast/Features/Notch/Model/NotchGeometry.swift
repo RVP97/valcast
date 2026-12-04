@@ -201,4 +201,29 @@ enum NotchGeometry {
             width: expanded.width + hoverExitMargin * 2,
             height: screen.frame.maxY - (expanded.minY - hoverExitMargin))
     }
+
+    /// Screen-space safe zone that Window Gestures and drag-to-snap stay out of around the notch.
+    static func safeZoneRect(
+        on screen: NotchScreenMetrics,
+        nonNotchStyle: NotchNonNotchStyle,
+        expanded: Bool,
+        isDraggingFiles: Bool
+    ) -> CGRect {
+        if expanded {
+            let keep = hoverKeepOpenRect(on: screen, nonNotchStyle: nonNotchStyle)
+            let drag = dragActivationRect(on: screen, nonNotchStyle: nonNotchStyle)
+            return keep.union(drag)
+        }
+        if isDraggingFiles {
+            return dragActivationRect(on: screen, nonNotchStyle: nonNotchStyle)
+        }
+        let closed = closedFrame(on: screen, nonNotchStyle: nonNotchStyle)
+        let padX: CGFloat = 44
+        let height = max(closed.height, screen.menuBarHeight) + 6
+        return CGRect(
+            x: closed.minX - padX,
+            y: screen.frame.maxY - height,
+            width: closed.width + padX * 2,
+            height: height)
+    }
 }

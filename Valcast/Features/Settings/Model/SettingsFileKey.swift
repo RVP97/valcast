@@ -298,6 +298,9 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case filePreviewShowInspector = "filePreview.showInspector"
     case filePreviewImageBackdrop = "filePreview.imageBackdrop"
     case filePreviewCommands = "filePreview.commands"
+    case onePasswordDefaultAction = "onePassword.defaultAction"
+    case onePasswordClipboardClearDelay = "onePassword.clipboardClearDelay"
+    case onePasswordCommands = "onePassword.commands"
 
     var section: String { String(rawValue.prefix { $0 != "." }) }
 

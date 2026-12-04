@@ -1795,6 +1795,30 @@ final class AppSettings {
         didSet { defaults.set(agentMCPHTTPPort, forKey: Key.agentMCPHTTPPort.rawValue) }
     }
 
+    var onePasswordEnabled: Bool {
+        didSet { defaults.set(onePasswordEnabled, forKey: Key.onePasswordEnabled.rawValue) }
+    }
+
+    var onePasswordDefaultAction: OnePasswordDefaultAction {
+        didSet {
+            defaults.set(
+                onePasswordDefaultAction.rawValue,
+                forKey: Key.onePasswordDefaultAction.rawValue)
+        }
+    }
+
+    var onePasswordClipboardClearDelay: OnePasswordClipboardClearDelay {
+        didSet {
+            defaults.set(
+                onePasswordClipboardClearDelay.rawValue,
+                forKey: Key.onePasswordClipboardClearDelay.rawValue)
+        }
+    }
+
+    var onePasswordCLIPath: String? {
+        didSet { defaults.set(onePasswordCLIPath, forKey: Key.onePasswordCLIPath.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -2111,6 +2135,10 @@ final class AppSettings {
         case .agentMCPEnabled: adopt(\.agentMCPEnabled, from: stored)
         case .agentMCPHTTPEnabled: adopt(\.agentMCPHTTPEnabled, from: stored)
         case .agentMCPHTTPPort: adopt(\.agentMCPHTTPPort, from: stored)
+        case .onePasswordEnabled: adopt(\.onePasswordEnabled, from: stored)
+        case .onePasswordDefaultAction: adopt(\.onePasswordDefaultAction, from: stored)
+        case .onePasswordClipboardClearDelay: adopt(\.onePasswordClipboardClearDelay, from: stored)
+        case .onePasswordCLIPath: adopt(\.onePasswordCLIPath, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2841,5 +2869,13 @@ final class AppSettings {
         } else {
             agentMCPHTTPPort = defaultMCPPort
         }
+        onePasswordEnabled = defaults.bool(forKey: Key.onePasswordEnabled.rawValue)
+        onePasswordDefaultAction =
+            defaults.string(forKey: Key.onePasswordDefaultAction.rawValue)
+            .flatMap(OnePasswordDefaultAction.init(rawValue:)) ?? .copyPassword
+        onePasswordClipboardClearDelay =
+            defaults.string(forKey: Key.onePasswordClipboardClearDelay.rawValue)
+            .flatMap(OnePasswordClipboardClearDelay.init(rawValue:)) ?? .seconds30
+        onePasswordCLIPath = defaults.string(forKey: Key.onePasswordCLIPath.rawValue)
     }
 }

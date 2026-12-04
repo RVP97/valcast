@@ -267,6 +267,41 @@ struct WindowGesturesTests {
         )
         check("cursor in menu bar band classifies as menuBar", menuBar == .menuBar(screenID: 1))
 
+        let notchSafeZone = CGRect(x: 720, y: 0, width: 288, height: 43)
+        let inNotch = WindowGestureTargetClassifier.classify(
+            cursor: CGPoint(x: 864, y: 16),
+            screens: [primary],
+            windows: [safariWindow],
+            dockRects: [dockRect],
+            modifierFlags: 0,
+            config: config,
+            excludedRects: [notchSafeZone]
+        )
+        check("cursor inside notch safe zone passes through", inNotch == .none)
+
+        let besideNotch = WindowGestureTargetClassifier.classify(
+            cursor: CGPoint(x: 500, y: 16),
+            screens: [primary],
+            windows: [safariWindow],
+            dockRects: [dockRect],
+            modifierFlags: 0,
+            config: config,
+            excludedRects: [notchSafeZone]
+        )
+        check("cursor beside notch still classifies as menuBar", besideNotch == .menuBar(screenID: 1))
+
+        let expandedNotchZone = CGRect(x: 580, y: 0, width: 568, height: 230)
+        let behindNotch = WindowGestureTargetClassifier.classify(
+            cursor: CGPoint(x: 800, y: 120),
+            screens: [primary],
+            windows: [safariWindow],
+            dockRects: [dockRect],
+            modifierFlags: 0,
+            config: config,
+            excludedRects: [expandedNotchZone]
+        )
+        check("cursor over expanded notch ignores titlebar behind it", behindNotch == .none)
+
         let dock = WindowGestureTargetClassifier.classify(
             cursor: CGPoint(x: 600, y: 1080),
             screens: [primary],
@@ -545,6 +580,14 @@ struct WindowGesturesTests {
         let lowered = CGRect(x: 1728, y: 200, width: 1920, height: 1080)
         let staggered = WindowSnapZone.zone(at: CGPoint(x: 1727, y: 100), screens: [main, lowered])
         check("Snap: an edge is open where no display sits beside it", staggered == .rightHalf)
+
+        let notchTopZone = CGRect(x: 700, y: 0, width: 328, height: 48)
+        let blockedAtNotch = WindowSnapZone.zone(
+            at: CGPoint(x: 864, y: 2), screens: [main], topExclusionRects: [notchTopZone])
+        check("Snap: top center inside notch safe zone does not maximize", blockedAtNotch == nil)
+        let openBesideNotch = WindowSnapZone.zone(
+            at: CGPoint(x: 400, y: 2), screens: [main], topExclusionRects: [notchTopZone])
+        check("Snap: top edge outside notch safe zone still maximizes", openBesideNotch == .maximize)
     }
 
     private static func testDragSnapRestore() {

@@ -427,6 +427,12 @@ enum SettingsFileSchema {
         case .filePreviewImageBackdrop: return bind(settings, \.filePreviewImageBackdrop)
         case .filePreviewCommands:
             return launcher.commandsBinding(for: key, owner: .filePreview)
+        case .onePasswordDefaultAction:
+            return bind(settings, \.onePasswordDefaultAction)
+        case .onePasswordClipboardClearDelay:
+            return bind(settings, \.onePasswordClipboardClearDelay)
+        case .onePasswordCommands:
+            return launcher.commandsBinding(for: key, owner: .onePassword)
         }
     }
 
@@ -762,6 +768,8 @@ extension KeystrokeOverlayTheme: SettingsFileRawValue {}
 extension KeystrokeOverlaySize: SettingsFileRawValue {}
 extension KeystrokeOverlayAnchor: SettingsFileRawValue {}
 extension KeystrokeOverlayDisplayTarget: SettingsFileRawValue {}
+extension OnePasswordDefaultAction: SettingsFileRawValue {}
+extension OnePasswordClipboardClearDelay: SettingsFileRawValue {}
 
 extension SystemStatsSensorConfig: SettingsFileValue {
     init?(settingsJSON: SettingsFileJSON) {

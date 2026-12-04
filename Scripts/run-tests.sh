@@ -1084,6 +1084,7 @@ run WindowGesturesTests    Valcast/Features/WindowManagement/Model/WindowCommand
 run ScratchpadCalcTests    Valcast/Features/ScratchpadCalc/Model/*.swift
 run FilePreviewTests       Valcast/Features/Preview/Model/*.swift
 run ToolboxTests           Valcast/Features/Toolbox/Model/*.swift
+run OnePasswordTests       Valcast/Features/OnePassword/Model/*.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"

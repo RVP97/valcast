@@ -41,12 +41,14 @@ final class WindowGesturesTap {
         config: WindowGestureConfig,
         screens: [WindowPlacementEngine.Screen],
         bundleIDsByPID: [Int32: String],
-        ownBundleID: String?
+        ownBundleID: String?,
+        excludedRects: [CGRect] = []
     ) -> Bool {
         if let session {
             session.update(config: config)
             session.updateScreens(screens)
             session.updateBundleIDs(bundleIDsByPID)
+            session.updateExcludedRects(excludedRects)
             installGestureMonitorsIfNeeded()
             return true
         }
@@ -57,6 +59,7 @@ final class WindowGesturesTap {
             screens: screens,
             bundleIDsByPID: bundleIDsByPID,
             ownBundleID: ownBundleID,
+            excludedRects: excludedRects,
             onSwipeEvent: onSwipeEvent
         )
         guard session != nil else { return false }
@@ -74,6 +77,10 @@ final class WindowGesturesTap {
 
     func updateBundleIDs(_ bundleIDsByPID: [Int32: String]) {
         session?.updateBundleIDs(bundleIDsByPID)
+    }
+
+    func updateExcludedRects(_ rects: [CGRect]) {
+        session?.updateExcludedRects(rects)
     }
 
     func tearDown() {
@@ -197,6 +204,7 @@ final class WindowGesturesTap {
             var config: WindowGestureConfig
             var screens: [WindowPlacementEngine.Screen]
             var bundleIDsByPID: [Int32: String]
+            var excludedRects: [CGRect]
             let ownBundleID: String?
             var captureMode: GestureCaptureMode = .idle
             var suppressMomentum = false
@@ -214,6 +222,7 @@ final class WindowGesturesTap {
             screens: [WindowPlacementEngine.Screen],
             bundleIDsByPID: [Int32: String],
             ownBundleID: String?,
+            excludedRects: [CGRect],
             onSwipeEvent: @escaping @MainActor @Sendable (TapEvent) -> Void
         ) {
             self.state = Mutex(
@@ -221,6 +230,7 @@ final class WindowGesturesTap {
                     config: config,
                     screens: screens,
                     bundleIDsByPID: bundleIDsByPID,
+                    excludedRects: excludedRects,
                     ownBundleID: ownBundleID
                 )
             )
@@ -259,6 +269,10 @@ final class WindowGesturesTap {
 
         func updateBundleIDs(_ bundleIDsByPID: [Int32: String]) {
             state.withLock { $0.bundleIDsByPID = bundleIDsByPID }
+        }
+
+        func updateExcludedRects(_ rects: [CGRect]) {
+            state.withLock { $0.excludedRects = rects }
         }
 
         func stop() {
@@ -382,13 +396,18 @@ final class WindowGesturesTap {
         ) -> Unmanaged<CGEvent>? {
             let cursor = event.location
             let modifierFlags = event.flags.rawValue
-            let params = state.withLock {
-                state -> (WindowGestureConfig, [WindowPlacementEngine.Screen], [Int32: String], String?)? in
+            let params: (
+                WindowGestureConfig, [WindowPlacementEngine.Screen], [Int32: String],
+                String?, [CGRect]
+            )? = state.withLock { state in
                 guard state.isRunning else { return nil }
                 state.suppressMomentum = false
-                return (state.config, state.screens, state.bundleIDsByPID, state.ownBundleID)
+                return (
+                    state.config, state.screens, state.bundleIDsByPID,
+                    state.ownBundleID, state.excludedRects
+                )
             }
-            guard let (config, screens, bundleIDsByPID, ownBundleID) = params else {
+            guard let (config, screens, bundleIDsByPID, ownBundleID, excludedRects) = params else {
                 return unchanged
             }
 
@@ -400,7 +419,8 @@ final class WindowGesturesTap {
                 dockRects: snapshot.dockRects,
                 modifierFlags: modifierFlags,
                 config: config,
-                ownBundleID: ownBundleID
+                ownBundleID: ownBundleID,
+                excludedRects: excludedRects
             )
 
             guard zone.isActive else {

@@ -112,7 +112,7 @@ enum SettingsSearchCatalog {
         + quickActions + dictation + extensions + permissions + backup + about + browser + utilities
         + contacts + notch + menuBar + keepAwake + shelf + folderRules + mouseScroll + diskUsage
         + bluetooth + audio + keystrokeOverlay + idleApps + defaultApps + keyboardClean
-        + windowGestures + scratchpadCalc + filePreview
+        + windowGestures + scratchpadCalc + filePreview + onePassword
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -1526,5 +1526,26 @@ enum SettingsSearchCatalog {
         .init(
             .filePreviewAppearance, "Default image backdrop",
             keywords: ["checkerboard", "transparency", "svg", "dark", "light"])
+    ]
+
+    private static let onePassword: [SettingsSearchEntry] = [
+        .init(
+            pane: .onePassword,
+            keywords: [
+                "1password", "password", "vault", "otp", "totp", "2fa", "passkey",
+                "credentials", "secrets", "login", "cli", "touch id"
+            ]),
+        .init(
+            .onePasswordGeneral, "Enable 1Password",
+            keywords: ["1password", "vault", "passwords", "turn on"]),
+        .init(
+            .onePasswordBehavior, "Default Action",
+            keywords: ["copy", "paste", "username", "password", "url", "return"]),
+        .init(
+            .onePasswordBehavior, "Auto-Clear Copied Secrets",
+            keywords: ["clipboard", "clear", "timeout", "concealed", "security", "leak"]),
+        .init(
+            group: .onePasswordCommands, "Commands",
+            keywords: ["shortcut", "hotkey", "search 1password", "generate strong password"])
     ]
 }

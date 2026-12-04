@@ -133,6 +133,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case pdfStudio = "command:pdf-studio"
     case presentationMode = "command:presentation-mode"
     case deadPixelTest = "command:dead-pixel-test"
+    case searchOnePassword = "command:search-1password"
+    case generateOnePassword = "command:generate-password"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -293,6 +295,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pdfStudio: return "PDF Studio"
         case .presentationMode: return "Toggle Presentation Mode"
         case .deadPixelTest: return "Dead Pixel Display Test"
+        case .searchOnePassword: return "Search 1Password"
+        case .generateOnePassword: return "Generate Strong Password"
         }
     }
 
@@ -423,6 +427,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .pdfStudio: return "doc.richtext.fill"
         case .presentationMode: return "play.display"
         case .deadPixelTest: return "display"
+        case .searchOnePassword: return "key.fill"
+        case .generateOnePassword: return "wand.and.stars"
         }
     }
 
@@ -497,6 +503,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .openToolbox, .networkSpeedTest, .removeImageBackground, .batchRenameFiles,
             .pdfStudio, .presentationMode, .deadPixelTest:
             return .cyan
+        case .searchOnePassword, .generateOnePassword:
+            return .blue
         }
     }
 

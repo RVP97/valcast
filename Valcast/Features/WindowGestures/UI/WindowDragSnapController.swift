@@ -32,18 +32,23 @@ final class WindowDragSnapController {
     private let settings: AppSettings
     private let windowMover: WindowMover
     private let preview: () -> WindowGesturePreviewController
+    private let topExclusionRects: () -> [CGRect]
     private var monitor: Any?
     private var terminations: NotificationToken?
     private var drag: Drag?
+    private var dragPasteboardChangeCount: Int = 0
     private var memory = WindowSnapMemory()
 
     init(
-        settings: AppSettings, windowMover: WindowMover,
-        preview: @escaping () -> WindowGesturePreviewController
+        settings: AppSettings,
+        windowMover: WindowMover,
+        preview: @escaping () -> WindowGesturePreviewController,
+        topExclusionRects: @escaping () -> [CGRect] = { [] }
     ) {
         self.settings = settings
         self.windowMover = windowMover
         self.preview = preview
+        self.topExclusionRects = topExclusionRects
     }
 
     var isInstalled: Bool { monitor != nil }
@@ -79,6 +84,7 @@ final class WindowDragSnapController {
         switch event.type {
         case .leftMouseDown:
             endDrag()
+            dragPasteboardChangeCount = NSPasteboard(name: .drag).changeCount
             // macOS tiles the same drag itself, so Valcast stands aside rather than double-snap.
             drag = SystemWindowTiling.tilesAtScreenEdges ? .ignored : .pending(start: axCursor())
         case .leftMouseDragged:
@@ -92,6 +98,12 @@ final class WindowDragSnapController {
 
     private func dragged(modifiers: NSEvent.ModifierFlags) {
         guard let drag else { return }
+        // A file or item drag writes to the drag pasteboard; moving a window never does.
+        if NSPasteboard(name: .drag).changeCount != dragPasteboardChangeCount {
+            endDrag()
+            self.drag = .ignored
+            return
+        }
         let cursor = axCursor()
         switch drag {
         case .ignored:
@@ -110,7 +122,10 @@ final class WindowDragSnapController {
                 self.drag = .tracking(target, zone: current, isMoving: isMoving)
             }
             let zone = WindowSnapZone.zone(
-                at: cursor, screens: target.screens.map(\.frame), current: current)
+                at: cursor,
+                screens: target.screens.map(\.frame),
+                current: current,
+                topExclusionRects: topExclusionRects())
             guard zone != current else { return }
             var moving = isMoving
             if zone != nil, moving == nil { moving = hasMoved(target) }

@@ -44,6 +44,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case idleApps
     case defaultApps
     case defaultAppPicker
+    case onePassword
 
     var id: String { rawValue }
 
@@ -92,6 +93,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .idleApps: return "app.badge.clock.fill"
         case .defaultApps: return "app.badge.checkmark.fill"
         case .defaultAppPicker: return "arrow.triangle.2.circlepath"
+        case .onePassword: return "key.fill"
         }
     }
     var placeholder: String {
@@ -139,6 +141,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .idleApps: return String(localized: "Filter idle app rules…")
         case .defaultApps: return String(localized: "Search extensions (.json), schemes (mailto), or roles…")
         case .defaultAppPicker: return String(localized: "Choose a default application…")
+        case .onePassword: return String(localized: "Search 1Password…")
         }
     }
 }

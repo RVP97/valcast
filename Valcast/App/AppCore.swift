@@ -326,6 +326,8 @@ final class AppCore {
         settings: settings, appIndex: appIndex, currencyRates: currencyRates, core: self)
     @ObservationIgnored private(set) lazy var filePreviewCoordinator = FilePreviewCoordinator(
         settings: settings, appIndex: appIndex, core: self)
+    @ObservationIgnored private(set) lazy var onePasswordCoordinator = OnePasswordCoordinator(
+        settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -589,6 +591,12 @@ final class AppCore {
                 } else {
                     hiddenAtLaunch.formUnion(SettingsTab.windowGestures.ownedCommands)
                 }
+                notchCoordinator.onSafeZonesChanged = { [weak self] rects in
+                    self?.windowGesturesCoordinator.updateExcludedRects(rects)
+                }
+                if settings.notchEnabled {
+                    windowGesturesCoordinator.updateExcludedRects(notchCoordinator.safeZoneRectsAX)
+                }
                 if settings.scratchpadCalcEnabled {
                     scratchpadCalcCoordinator.applyEnabled()
                 } else {
@@ -598,6 +606,11 @@ final class AppCore {
                     filePreviewCoordinator.applyEnabled()
                 } else {
                     hiddenAtLaunch.formUnion(SettingsTab.filePreview.ownedCommands)
+                }
+                if settings.onePasswordEnabled {
+                    onePasswordCoordinator.applyEnabled()
+                } else {
+                    hiddenAtLaunch.formUnion(SettingsTab.onePassword.ownedCommands)
                 }
                 if !hiddenAtLaunch.isEmpty {
                     appIndex.setCommandsVisible(hiddenAtLaunch, false)
@@ -1354,6 +1367,9 @@ final class AppCore {
         track(
             { _ = $0.filePreviewReplacesFinderSpace },
             reproject: { $0.filePreviewCoordinator.applyFinderSpace() })
+        track(
+            { _ = $0.onePasswordEnabled },
+            reproject: { $0.onePasswordCoordinator.applyEnabled() })
         track({ _ = $0.keepAwakeMode }, reproject: { $0.keepAwakeCoordinator.applyMode() })
         track(
             {

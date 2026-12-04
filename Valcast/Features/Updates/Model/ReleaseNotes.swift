@@ -139,17 +139,28 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
-            version: AppVersion("0.9.4")!,
-            title: "CleanShot X-Grade Annotate Studio & Effortless Quick Access Swipe",
+            version: AppVersion("0.10.0")!,
+            title: "Native 1Password, CleanShot X Annotate Studio & Quick Access Swipe",
             date: "Dec 2026",
             summary: """
-                Rebuilt the Annotate canvas with native 120Hz direct manipulation, blue circular \
-                handles, dynamic cursors, tapered arrows, Spotlight, Crop brackets, and fixed \
-                Quick Access swipe-to-dismiss.
+                Added a native, zero-leak 1Password integration backed by the official CLI and \
+                Touch ID, rebuilt the Annotate canvas with native 120Hz direct manipulation, and \
+                made Quick Access swipe-to-dismiss effortless.
                 """,
             highlights: [
                 ReleaseNoteHighlight(
-                    id: "0.9.4-annotate-canvas",
+                    id: "0.10.0-one-password",
+                    symbol: "key.fill",
+                    title: "Native Zero-Leak 1Password Integration",
+                    detail: """
+                        Search vaults, copy or paste passwords and live 2FA codes, inspect fields, \
+                        and generate strong passwords directly from Valcast. Backed by the official \
+                        1Password CLI + Touch ID with concealed clipboard writes, auto-clear timer, \
+                        and zero secrets written to disk or Clipboard History.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.10.0-annotate-canvas",
                     symbol: "pencil.and.outline",
                     title: "Native AppKit Annotate Canvas & Live Handles",
                     detail: """
@@ -159,7 +170,7 @@ enum ReleaseNotesCatalog {
                         """
                 ),
                 ReleaseNoteHighlight(
-                    id: "0.9.4-annotate-tools",
+                    id: "0.10.0-annotate-tools",
                     symbol: "sparkles.rectangle.stack",
                     title: "Tapered Arrows, Spotlight, Crop Mode & Background Studio",
                     detail: """
@@ -169,7 +180,7 @@ enum ReleaseNotesCatalog {
                         """
                 ),
                 ReleaseNoteHighlight(
-                    id: "0.9.4-quick-access-swipe",
+                    id: "0.10.0-quick-access-swipe",
                     symbol: "hand.point.left.fill",
                     title: "Effortless Quick Access Swipe-to-Dismiss",
                     detail: """
@@ -180,6 +191,10 @@ enum ReleaseNotesCatalog {
                 )
             ],
             changes: [
+                """
+                Added a dynamic Notch safe zone and file-drag guard so dropping files into or \
+                interacting with the Notch never triggers Window Gestures or top-edge drag-to-snap.
+                """,
                 "Eliminated duplicate ghost rendering while moving or resizing annotations."
             ]
         ),

@@ -54,6 +54,7 @@ struct SettingsDetailView: View {
             case .windowGestures: WindowGesturesSettingsView()
             case .scratchpadCalc: ScratchpadCalcSettingsView()
             case .filePreview: FilePreviewSettingsView()
+            case .onePassword: OnePasswordSettingsView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
