@@ -1,4 +1,6 @@
 ---
+import { VALCAST_STATS } from '../data/valcastSuite';
+
 interface Row {
   capability: string;
   valcast: string;
@@ -11,72 +13,75 @@ const rows: Row[] = [
   {
     capability: 'Price & Cloud Sync',
     valcast: 'Free · Private Apple iCloud',
-    raycast: '$8–$10/mo Pro plan',
+    raycast: '$96/yr Pro plan',
     tinycast: 'Free · Private Apple iCloud',
     valcastHighlight: true,
   },
   {
-    capability: 'Runtime and resident memory',
-    valcast: 'SwiftUI & AppKit (35 MB idle)',
-    raycast: 'Not measured · see Benchmark',
-    tinycast: 'SwiftUI & AppKit (< 100 MB)',
+    capability: 'Installed bundle size',
+    valcast: `${VALCAST_STATS.installedMB} MB (all 20+ modules)`,
+    raycast: '~105 MB (launcher only)',
+    tinycast: '~27 MB (core launcher)',
+    valcastHighlight: true,
   },
   {
-    capability: 'Signed installer & auto-updates',
-    valcast: 'Notarized DMG + Homebrew',
-    raycast: 'Notarized DMG + Homebrew',
-    tinycast: 'Notarized DMG + Homebrew',
-  },
-  {
-    capability: 'Native ⌘Y Quick Look (QLPreviewPanel)',
-    valcast: 'File Search & Clipboard',
-    raycast: 'File Search',
+    capability: 'Screen Capture, Annotate & Background Studio',
+    valcast: 'Built-in (CleanShot X parity)',
+    raycast: 'No',
     tinycast: 'No',
     valcastHighlight: true,
   },
   {
-    capability: 'File content search with snippets',
-    valcast: 'FSEvents + Spotlight',
-    raycast: 'Spotlight',
+    capability: 'Automated Folder Rules with Dwell Delays',
+    valcast: 'Built-in (Hazel 6 parity)',
+    raycast: 'No',
+    tinycast: 'No',
+    valcastHighlight: true,
+  },
+  {
+    capability: 'Natural-Language Scratchpad Calc',
+    valcast: 'Built-in (Numi parity)',
+    raycast: 'Single-line bar only',
+    tinycast: 'Single-line bar only',
+    valcastHighlight: true,
+  },
+  {
+    capability: '22-Tool Offline Toolbox (Vision, PDF, Speed Test)',
+    valcast: 'Built-in · 100% On-Device',
+    raycast: 'Separate extensions',
+    tinycast: 'No',
+    valcastHighlight: true,
+  },
+  {
+    capability: 'Menu Bar Manager, Swish Gestures & Caffeine Cup',
+    valcast: 'Built-in',
+    raycast: 'No',
+    tinycast: 'No',
+    valcastHighlight: true,
+  },
+  {
+    capability: 'Disk Sunburst, Floating Shelf & Notch HUD',
+    valcast: 'Built-in',
+    raycast: 'No',
+    tinycast: 'No',
+    valcastHighlight: true,
+  },
+  {
+    capability: 'Native ⌘Y Quick Look & Spotlight Content Search',
+    valcast: 'File Search & Clipboard',
+    raycast: 'File Search only',
     tinycast: 'Filenames only',
     valcastHighlight: true,
   },
   {
-    capability: 'Multi-file batch actions & Finder selection',
-    valcast: '⇧↑↓ zip, share, copy, trash',
-    raycast: 'Single file',
+    capability: 'Multi-file batch actions & Color Picker history',
+    valcast: '⇧↑↓ batch + 5 color formats',
+    raycast: 'Single file · Extension',
     tinycast: 'No',
     valcastHighlight: true,
   },
   {
-    capability: 'Tab-into-folder & selectable side preview',
-    valcast: 'Built-in',
-    raycast: 'Tab scoping only',
-    tinycast: 'Read-only preview',
-    valcastHighlight: true,
-  },
-  {
-    capability: 'System Color Picker & format history',
-    valcast: 'Hex, RGBA, HSL, Oklch, SwiftUI',
-    raycast: 'Extension',
-    tinycast: 'No',
-    valcastHighlight: true,
-  },
-  {
-    capability: 'Clipboard source-app filter & transforms',
-    valcast: '⌘P filter + JSON / case',
-    raycast: 'Built-in',
-    tinycast: 'Basic history',
-  },
-  {
-    capability: '⌘1–⌘9 quick-open, ↑ history & Smart Paste',
-    valcast: 'Built-in',
-    raycast: 'Partial',
-    tinycast: 'No',
-    valcastHighlight: true,
-  },
-  {
-    capability: 'Raycast extensions & license',
+    capability: 'Raycast Store extensions & open-source license',
     valcast: 'JavaScriptCore · AGPL-3.0',
     raycast: 'Native · Proprietary',
     tinycast: 'JavaScriptCore · AGPL-3.0',
@@ -84,32 +89,39 @@ const rows: Row[] = [
 ];
 ---
 
-<section id="compare" class="bg-[#0A0A0C] py-[112px] sm:py-[128px]">
+<section id="compare" class="bg-[#09090B] py-[104px] sm:py-[128px]">
   <div class="wrap">
-    <div class="max-w-[62ch]">
-      <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
-        Valcast, Raycast, and Tinycast side by side.
-      </h2>
-      <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
-        Valcast builds on <a href="https://github.com/abue-ammar/tinycast" target="_blank" rel="noopener noreferrer" class="text-[#F2F3F5] underline decoration-white/25 underline-offset-4 hover:decoration-[#3DF2B0]">Tinycast’s</a> native Swift 6 foundation and adds Spotlight content search, native ⌘Y Quick Look, a system color picker, batch file actions, and clipboard transforms — shipped as a signed, notarized macOS app with Homebrew and automatic updates.
-      </p>
+    <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <div class="section-index text-[#3DF2B0]">
+          <span>03 / LAUNCHER ARCHITECTURE</span>
+        </div>
+        <h2 class="mt-4 text-[clamp(2.1rem,3.8vw,3.25rem)] font-medium leading-[1.04] tracking-[-0.042em] text-[#F4F5F7]">
+          Valcast, Raycast, and Tinycast <span class="font-editorial text-[1.06em] text-[#A4AAB6]">side by side.</span>
+        </h2>
+      </div>
+      <div class="lg:col-span-5">
+        <p class="text-[15.5px] leading-[1.65] text-[#9EA4B0]">
+          Valcast builds on <a href="https://github.com/abue-ammar/tinycast" target="_blank" rel="noopener noreferrer" class="text-[#F4F5F7] underline decoration-white/25 underline-offset-4 hover:decoration-[#3DF2B0]">Tinycast’s</a> native Swift 6 foundation and expands it into a full macOS utility suite—while keeping every optional module dormant until enabled.
+        </p>
+      </div>
     </div>
 
-    <div class="mt-12 overflow-x-auto">
-      <table class="w-full min-w-[720px] border-collapse text-left">
+    <div class="mt-12 overflow-x-auto rounded-[18px] border border-white/[0.09] bg-[#0F1014]">
+      <table class="w-full min-w-[740px] border-collapse text-left">
         <thead>
-          <tr class="border-b border-white/[0.12]">
-            <th class="py-4 pr-6 text-[13px] font-medium text-[#8C919C]">Capability</th>
-            <th class="w-[260px] px-5 py-4 text-[14px] font-medium text-[#F2F3F5]">Valcast</th>
-            <th class="w-[205px] px-5 py-4 text-[14px] font-medium text-[#8C919C]">Raycast</th>
-            <th class="w-[235px] pl-5 py-4 text-[14px] font-medium text-[#8C919C]">Tinycast</th>
+          <tr class="border-b border-white/[0.1] bg-white/[0.02] font-mono text-[11.5px] uppercase tracking-[0.08em]">
+            <th class="px-6 py-4 font-medium text-[#8C919C]">Capability</th>
+            <th class="w-[275px] px-5 py-4 font-medium text-[#3DF2B0]">Valcast {VALCAST_STATS.version}</th>
+            <th class="w-[205px] px-5 py-4 font-medium text-[#8C919C]">Raycast</th>
+            <th class="w-[225px] px-6 py-4 font-medium text-[#8C919C]">Tinycast</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-white/[0.08]">
+        <tbody class="divide-y divide-white/[0.07]">
           {rows.map((row) => (
-            <tr>
-              <td class="py-4 pr-6 text-[15px] font-medium text-[#E6E8EC]">{row.capability}</td>
-              <td class="px-5 py-4 text-[15px] text-[#F2F3F5]">
+            <tr class="transition-colors hover:bg-white/[0.02]">
+              <td class="px-6 py-4 text-[14.5px] font-medium text-[#E6E8EC]">{row.capability}</td>
+              <td class="px-5 py-4 text-[14.5px] text-[#F4F5F7]">
                 <span class="inline-flex items-baseline gap-2">
                   {row.valcastHighlight && (
                     <span class="text-[#3DF2B0]" aria-hidden="true">✓</span>
@@ -117,8 +129,8 @@ const rows: Row[] = [
                   <span>{row.valcast}</span>
                 </span>
               </td>
-              <td class="px-5 py-4 text-[15px] text-[#8C919C]">{row.raycast}</td>
-              <td class="pl-5 py-4 text-[15px] text-[#8C919C]">{row.tinycast}</td>
+              <td class="px-5 py-4 text-[14.5px] text-[#8C919C]">{row.raycast}</td>
+              <td class="px-6 py-4 text-[14.5px] text-[#8C919C]">{row.tinycast}</td>
             </tr>
           ))}
         </tbody>

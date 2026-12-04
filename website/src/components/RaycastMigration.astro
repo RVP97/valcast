@@ -8,12 +8,12 @@ const steps = [
   {
     num: '02',
     title: 'Drop it into Valcast',
-    body: 'Select the file during Valcast’s onboarding or in Settings › Backup, enter your passphrase, and pick what to import.',
+    body: 'Select the file during onboarding or in Settings › Backup, enter your passphrase, and pick what to import.',
   },
   {
     num: '03',
     title: 'Keep your extensions too',
-    body: 'Install extensions straight from the Raycast Store — Valcast runs them natively in JavaScriptCore with SwiftUI views and no Node runtime.',
+    body: 'Install extensions directly from the Raycast Store — Valcast runs them natively in JavaScriptCore with SwiftUI views and no Node runtime.',
   },
 ];
 
@@ -31,28 +31,29 @@ const transfers = [
 ];
 ---
 
-<section id="migrate" class="border-y border-white/[0.08] bg-[#0A0A0C] py-[112px] sm:py-[128px]">
+<section id="migrate" class="border-t border-white/[0.08] bg-[#09090B] py-[104px] sm:py-[128px]">
   <div class="wrap">
     <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
-      <!-- Left: strong headline + direct CTA -->
       <div class="lg:col-span-5">
-        <span class="font-mono text-[12px] uppercase tracking-[0.12em] text-[#3DF2B0]">
-          60-second migration
-        </span>
-        <h2 class="mt-3 text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.06] tracking-[-0.038em] text-[#F2F3F5]">
-          Bring your entire Raycast setup.
+        <div class="section-index text-[#3DF2B0]">
+          <span>05 / 60-SECOND MIGRATION</span>
+        </div>
+        <h2 class="mt-4 text-[clamp(2rem,3.6vw,3.1rem)] font-medium leading-[1.04] tracking-[-0.04em] text-[#F4F5F7]">
+          Bring your entire <span class="font-editorial text-[1.06em] text-[#A4AAB6]">Raycast setup.</span>
         </h2>
-        <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
-          Switching shouldn’t mean rebuilding years of muscle memory. Valcast reads Raycast
-          <code class="font-mono text-[14px] text-[#E6E8EC]">.rayconfig</code> exports natively and
+        <p class="mt-4 text-[15.5px] leading-[1.65] text-[#9EA4B0]">
+          Switching shouldn’t erase years of muscle memory. Valcast reads Raycast
+          <code class="font-mono text-[13.5px] text-[#E6E8EC]">.rayconfig</code> exports natively and
           syncs everything across your Macs for free with Apple iCloud.
         </p>
 
-        <div class="mt-8">
-          <div class="text-[13px] font-medium text-[#8C919C]">What comes across automatically</div>
+        <div class="mt-7">
+          <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-[#7D8390]">
+            Transferred automatically
+          </div>
           <ul class="mt-3 flex flex-wrap gap-2">
             {transfers.map((item) => (
-              <li class="rounded-[8px] border border-white/[0.09] bg-[#141519] px-3 py-1.5 text-[13px] text-[#D4D7DD]">
+              <li class="rounded-full border border-white/[0.09] bg-[#131419] px-3 py-1 text-[12.5px] text-[#D4D7DD]">
                 {item}
               </li>
             ))}
@@ -63,25 +64,24 @@ const transfers = [
           <a href="/download" class="btn btn--primary" data-download-cta>
             Download &amp; import now
           </a>
-          <a href="#compare" class="btn btn--secondary">
-            Compare with Raycast
+          <a href="#replace" class="btn btn--secondary">
+            See full savings
           </a>
         </div>
       </div>
 
-      <!-- Right: crisp numbered architectural steps -->
       <div class="lg:col-span-7">
         <ol class="space-y-4">
           {steps.map((step) => (
             <li class="matte-card flex items-start gap-5 p-6 sm:p-7">
-              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#3DF2B0]/25 bg-[#3DF2B0]/10 font-mono text-[13px] font-medium text-[#3DF2B0]">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#3DF2B0]/25 bg-[#3DF2B0]/10 font-mono text-[12.5px] font-medium text-[#3DF2B0]">
                 {step.num}
               </span>
               <div>
-                <h3 class="text-[18px] font-medium tracking-[-0.02em] text-[#F2F3F5]">
+                <h3 class="text-[17.5px] font-medium tracking-[-0.02em] text-[#F4F5F7]">
                   {step.title}
                 </h3>
-                <p class="mt-1.5 text-[15.5px] leading-[1.6] text-[#A4A9B4]">
+                <p class="mt-1.5 text-[15px] leading-[1.6] text-[#9EA4B0]">
                   {step.body}
                 </p>
               </div>

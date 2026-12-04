@@ -5,90 +5,93 @@ const syncScope = [
     where: 'Private iCloud (CloudKit)',
   },
   {
-    item: 'Favorites, Hotkeys & Window Layouts',
+    item: 'Favorites, Hotkeys & Window Rooms',
     where: 'Private iCloud (CloudKit)',
   },
   {
-    item: 'Floating Notes & Workspace Rooms',
+    item: 'Floating Notes & Folder Rule Configs',
     where: 'Private iCloud (CloudKit)',
   },
   {
-    item: 'Dotfiles & Git-tracked config',
+    item: 'Dotfiles & Git-tracked settings',
     where: 'Optional settings.json mirror',
   },
   {
-    item: 'Clipboard History & Keychain exclusions',
-    where: 'Local Mac only (1 day to forever)',
+    item: 'Clipboard History, Screenshots & Keychain exclusions',
+    where: 'Local Mac only',
   },
   {
-    item: 'AI chat, Calendar & Snippets listener',
-    where: 'Off by default until enabled',
+    item: 'Toolbox Vision, PDF, Audio & Dictation',
+    where: '100% On-Device (zero uploads)',
   },
 ];
 
-const integrations = [
+const promises = [
   {
-    group: 'macOS system APIs',
-    items: 'Spotlight metadata, QLPreviewPanel, NSColorSampler, Finder selection, Apple Shortcuts, Calendar, System Settings, and Apple Intelligence.',
+    title: 'Your own AI keys',
+    body: 'Connect Claude, Codex, Cursor, Grok, OpenCode, or any API key directly. Zero markup or usage credits.',
   },
   {
-    group: 'AI providers & MCP',
-    items: 'Apple Intelligence, Claude, Codex, Cursor, Grok, OpenCode, or your own API key, paired with Model Context Protocol servers.',
+    title: 'Apple Intelligence on your Mac',
+    body: 'On-device Apple Intelligence models run free forever—what you send never leaves your Mac.',
   },
   {
-    group: 'Raycast Store extensions',
-    items: 'Runs community extensions directly in JavaScriptCore and renders them in native SwiftUI with no Node runtime.',
+    title: 'No account. No telemetry.',
+    body: 'Nothing to sign up for, nothing phoning home. Sync runs straight through your Apple ID.',
   },
   {
-    group: 'One-click Raycast import',
-    items: 'Reads Raycast v2.0+ .rayconfig exports: shortcuts, favorites, snippets, quicklinks, aliases, clipboard history, and preferences.',
+    title: 'Opt-in permissions only',
+    body: 'Every module stays off until needed; importing a backup can never silently grant keystroke listening.',
   },
 ];
 ---
 
-<section id="sync" class="bg-[#0E0F12] py-[112px] sm:py-[128px]">
+<section id="sync" class="bg-[#09090B] py-[104px] sm:py-[128px]">
   <div class="wrap">
-    <div class="max-w-[62ch]">
-      <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
-        Private iCloud Sync and deep macOS integration.
-      </h2>
-      <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
-        Valcast syncs across your Macs through your own Apple ID and CloudKit container with no
-        third-party accounts or subscription servers. Permissions are requested only when a module
-        first needs them, and restoring a backup can never auto-enable keystroke listening or
-        extensions.
-      </p>
+    <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <div class="section-index text-[#3DF2B0]">
+          <span>07 / PRIVACY &amp; OPEN SOURCE</span>
+        </div>
+        <h2 class="mt-4 text-[clamp(2.1rem,3.8vw,3.25rem)] font-medium leading-[1.04] tracking-[-0.042em] text-[#F4F5F7]">
+          Private by architecture. <span class="font-editorial text-[1.06em] text-[#3DF2B0]">Free forever.</span>
+        </h2>
+      </div>
+      <div class="lg:col-span-5">
+        <p class="text-[15.5px] leading-[1.65] text-[#9EA4B0]">
+          Published under GNU AGPL-3.0 with zero third-party dependencies. Inspect every line,
+          verify every entitlement, or compile it yourself in Xcode.
+        </p>
+      </div>
     </div>
 
-    <div class="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
-      <!-- Left: iCloud & Privacy Boundary Table -->
+    <div class="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <!-- Left: Data Boundary Ledger -->
       <div class="lg:col-span-6">
-        <div class="border-b border-white/[0.12] pb-3.5 text-[15px] font-medium text-[#F2F3F5]">
+        <div class="border-b border-white/[0.12] pb-3.5 font-mono text-[12px] uppercase tracking-[0.08em] text-[#8C919C]">
           Where your data lives
         </div>
         <dl class="divide-y divide-white/[0.08]">
           {syncScope.map((row) => (
             <div class="flex flex-col justify-between gap-1 py-4 sm:flex-row sm:items-baseline sm:gap-4">
-              <dt class="text-[15px] font-medium text-[#E6E8EC]">{row.item}</dt>
-              <dd class="font-mono text-[13px] text-[#9CA1AC] sm:text-right">{row.where}</dd>
+              <dt class="text-[14.5px] font-medium text-[#E6E8EC]">{row.item}</dt>
+              <dd class="font-mono text-[12.5px] text-[#3DF2B0] sm:text-right">{row.where}</dd>
             </div>
           ))}
         </dl>
       </div>
 
-      <!-- Right: Integrations & Raycast Migration -->
-      <div class="lg:col-span-6">
-        <div class="border-b border-white/[0.12] pb-3.5 text-[15px] font-medium text-[#F2F3F5]">
-          Connects with your existing setup
-        </div>
-        <div class="divide-y divide-white/[0.08]">
-          {integrations.map((entry) => (
-            <div class="py-4">
-              <h3 class="text-[15.5px] font-medium text-[#F2F3F5]">{entry.group}</h3>
-              <p class="mt-1.5 text-[15px] leading-[1.6] text-[#9CA1AC]">{entry.items}</p>
-            </div>
-          ))}
-        </div>
+      <!-- Right: 4 Architectural Guarantees -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-6">
+        {promises.map((p) => (
+          <div class="matte-card p-6">
+            <h3 class="flex items-baseline gap-2 text-[16px] font-medium text-[#F4F5F7]">
+              <span class="text-[#3DF2B0]" aria-hidden="true">✓</span>
+              <span>{p.title}</span>
+            </h3>
+            <p class="mt-2 text-[14.5px] leading-[1.6] text-[#9EA4B0]">{p.body}</p>
+          </div>
+        ))}
       </div>
     </div>
   </div>

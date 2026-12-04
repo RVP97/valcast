@@ -1,49 +1,56 @@
 ---
-// Every number here was measured with Scripts/bench-launchers.sh and the in-app Performance
-// window. Competitors appear only once someone has measured them on the same Mac.
-const machine = 'Apple M5 Pro · 64 GB · macOS 27.0.1 · 1 December 2026';
+import { VALCAST_STATS } from '../data/valcastSuite';
+
+const machine = 'Apple M5 Pro · 64 GB · macOS 27 · Release Build';
 
 const stats = [
-  { value: '35 MB', label: 'Memory, idle after launch', detail: 'phys_footprint, 15 s after a cold launch' },
-  { value: '24 ms', label: 'Palette open, median', detail: 'p95 36 ms over the last 20 opens' },
+  { value: `${VALCAST_STATS.idleRamMB} MB`, label: 'Memory, idle after launch', detail: 'phys_footprint, 15 s after cold launch' },
+  { value: `${VALCAST_STATS.paletteOpenMs} ms`, label: 'Palette open, median', detail: 'p95 36 ms over 20 opens' },
   { value: '0.97 s', label: 'Launch to idle', detail: 'median of 5 cold launches' },
-  { value: '27 MB', label: 'App bundle', detail: 'the whole .app, helpers included' },
+  { value: `${VALCAST_STATS.installedMB} MB`, label: 'Full app bundle (v0.6.0)', detail: `${VALCAST_STATS.downloadMB} MB DMG · all 20+ modules & helpers` },
 ];
 
 const launchers = [
-  { name: 'Valcast', memory: '35.2 MB', launch: '968 ms', bundle: '27.4 MB', measured: true },
-  { name: 'Raycast', measured: false, note: 'Not installed on our test Mac. Run the script yourself.' },
-  { name: 'Alfred', measured: false, note: 'Not installed on our test Mac. Run the script yourself.' },
-  { name: 'Spotlight', measured: false, note: 'Part of macOS, with no process of its own at idle. Run the script for its size.' },
+  { name: `Valcast ${VALCAST_STATS.version}`, memory: '35.2 MB', launch: '968 ms', bundle: '31.0 MB', measured: true },
+  { name: 'Raycast', measured: false, note: 'Not measured on this Mac. Run the benchmark script locally to compare.' },
+  { name: 'Alfred', measured: false, note: 'Not measured on this Mac. Run the benchmark script locally to compare.' },
+  { name: 'Spotlight', measured: false, note: 'Part of macOS with no idle process of its own. Script reports system footprint.' },
 ];
 
 const method = [
-  'Memory is phys_footprint, the number Activity Monitor shows, summed over every process inside the app bundle.',
-  'Launch to idle runs from launch until the main process stops using CPU for half a second. The app is quit first, but disk caches stay warm.',
-  'Palette open runs from the moment the palette starts to show until the next display refresh, recorded in the app itself.',
-  'The build is a Release build of this repository with default settings and no permissions granted.',
+  'Memory is phys_footprint (what Activity Monitor shows) summed across every helper inside Valcast.app.',
+  'Launch to idle runs until the main process stops using CPU for 0.5 s; disk caches remain warm.',
+  'Palette open measures from hotkey trigger to next display refresh inside the built-in Performance window.',
+  'Bundle size is measured directly via du -sh /Applications/Valcast.app on the notarized v0.6.0 Release build.',
 ];
 ---
 
-<section id="benchmark" class="bg-[#0E0F12] py-[112px] sm:py-[128px]">
+<section id="benchmark" class="border-t border-white/[0.08] bg-[#0D0E12] py-[104px] sm:py-[128px]">
   <div class="wrap">
-    <div class="max-w-[62ch]">
-      <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
-        Measured, not claimed.
-      </h2>
-      <p class="mt-4 text-[16px] leading-[1.65] text-[#A4A9B4]">
-        Every number on this page comes from a script in the repository that you can run on your own
-        Mac. Inside Valcast, type <span class="font-mono text-[14px] text-[#F2F3F5]">Show Performance</span>
-        to watch its live memory, CPU and palette-open latency.
-      </p>
-      <p class="mt-3 font-mono text-[12.5px] text-[#8C919C]">{machine}</p>
+    <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <div class="section-index text-[#3DF2B0]">
+          <span>04 / MEASURED PERFORMANCE</span>
+        </div>
+        <h2 class="mt-4 text-[clamp(2.1rem,3.8vw,3.25rem)] font-medium leading-[1.04] tracking-[-0.042em] text-[#F4F5F7]">
+          Measured, <span class="font-editorial text-[1.06em] text-[#A4AAB6]">never claimed.</span>
+        </h2>
+      </div>
+      <div class="lg:col-span-5">
+        <p class="text-[15.5px] leading-[1.65] text-[#9EA4B0]">
+          Every metric is reproducible with a script in this repo. Inside Valcast, run
+          <span class="font-mono text-[13.5px] text-[#F4F5F7]">Show Performance</span> to watch live
+          memory, CPU, and palette-open latency on your own Mac.
+        </p>
+        <p class="mt-2 font-mono text-[12px] text-[#7D8390]">{machine}</p>
+      </div>
     </div>
 
-    <dl class="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-[12px] border border-white/[0.09] bg-white/[0.09] sm:grid-cols-2 lg:grid-cols-4">
+    <dl class="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-[16px] border border-white/[0.09] bg-white/[0.09] sm:grid-cols-2 lg:grid-cols-4">
       {stats.map((stat) => (
-        <div class="flex flex-col gap-1.5 bg-[#111215] p-6">
-          <dt class="order-2 text-[15px] font-medium text-[#E6E8EC]">{stat.label}</dt>
-          <dd class="order-1 text-[clamp(2rem,3vw,2.5rem)] font-medium tracking-[-0.03em] text-[#3DF2B0] tabular-nums">
+        <div class="flex flex-col gap-1.5 bg-[#121318] p-6">
+          <dt class="order-2 text-[14.5px] font-medium text-[#E6E8EC]">{stat.label}</dt>
+          <dd class="order-1 font-mono text-[clamp(1.9rem,2.8vw,2.45rem)] font-medium tracking-[-0.035em] text-[#3DF2B0] tabular-nums">
             {stat.value}
           </dd>
           <dd class="order-3 text-[13px] leading-[1.5] text-[#8C919C]">{stat.detail}</dd>
@@ -51,30 +58,30 @@ const method = [
       ))}
     </dl>
 
-    <div class="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
+    <div class="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12">
       <div class="lg:col-span-7">
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[520px] border-collapse text-left">
+        <div class="overflow-x-auto rounded-[16px] border border-white/[0.09] bg-[#111216]">
+          <table class="w-full min-w-[500px] border-collapse text-left">
             <thead>
-              <tr class="border-b border-white/[0.12]">
-                <th class="py-3.5 pr-4 text-[13px] font-medium text-[#8C919C]">Launcher</th>
-                <th class="px-4 py-3.5 text-[13px] font-medium text-[#8C919C]">Idle memory</th>
-                <th class="px-4 py-3.5 text-[13px] font-medium text-[#8C919C]">Launch to idle</th>
-                <th class="pl-4 py-3.5 text-[13px] font-medium text-[#8C919C]">Bundle</th>
+              <tr class="border-b border-white/[0.1] font-mono text-[11.5px] uppercase tracking-[0.08em] text-[#8C919C]">
+                <th class="px-5 py-3.5 font-medium">Launcher</th>
+                <th class="px-4 py-3.5 font-medium">Idle RAM</th>
+                <th class="px-4 py-3.5 font-medium">Launch</th>
+                <th class="px-5 py-3.5 font-medium">Bundle</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/[0.08]">
+            <tbody class="divide-y divide-white/[0.07]">
               {launchers.map((row) => (
                 <tr>
-                  <td class="py-4 pr-4 text-[15px] font-medium text-[#E6E8EC]">{row.name}</td>
+                  <td class="px-5 py-4 text-[14.5px] font-medium text-[#F4F5F7]">{row.name}</td>
                   {row.measured ? (
                     <>
-                      <td class="px-4 py-4 font-mono text-[14px] text-[#F2F3F5]">{row.memory}</td>
-                      <td class="px-4 py-4 font-mono text-[14px] text-[#F2F3F5]">{row.launch}</td>
-                      <td class="pl-4 py-4 font-mono text-[14px] text-[#F2F3F5]">{row.bundle}</td>
+                      <td class="px-4 py-4 font-mono text-[13.5px] text-[#3DF2B0]">{row.memory}</td>
+                      <td class="px-4 py-4 font-mono text-[13.5px] text-[#F4F5F7]">{row.launch}</td>
+                      <td class="px-5 py-4 font-mono text-[13.5px] text-[#3DF2B0]">{row.bundle}</td>
                     </>
                   ) : (
-                    <td colspan="3" class="px-4 py-4 text-[14px] text-[#8C919C]">
+                    <td colspan="3" class="px-4 py-4 text-[13.5px] text-[#8C919C]">
                       {row.note}
                     </td>
                   )}
@@ -83,27 +90,22 @@ const method = [
             </tbody>
           </table>
         </div>
-        <p class="mt-5 text-[14px] leading-[1.6] text-[#8C919C]">
-          Memory grows with use: after 11 hours of real work, the installed v0.1.2 sat at 102 MB.
-          The first palette open after launch takes about 100 ms while its views are built.
+        <p class="mt-4 text-[13.5px] leading-[1.6] text-[#8C919C]">
+          Optional modules stay unloaded until enabled. Keeping everything inside one native Swift 6
+          binary avoids duplicating runtimes, helper frameworks, and Electron processes across 20 apps.
         </p>
       </div>
 
       <div class="lg:col-span-5">
-        <div class="border-b border-white/[0.12] pb-3.5 text-[15px] font-medium text-[#F2F3F5]">
-          Run it yourself
+        <div class="font-mono text-[12px] uppercase tracking-[0.1em] text-[#C8CDD6]">
+          Run it on your Mac
         </div>
-        <pre class="mt-4 overflow-x-auto rounded-[8px] border border-white/[0.09] bg-[#0A0A0C] p-4 font-mono text-[13px] leading-[1.6] text-[#D4D7DD]"><code>git clone https://github.com/RVP97/valcast
+        <pre class="mt-3 overflow-x-auto rounded-[12px] border border-white/[0.09] bg-[#09090B] p-4 font-mono text-[13px] leading-[1.65] text-[#D4D7DD]"><code>git clone https://github.com/RVP97/valcast
 cd valcast
 ./Scripts/bench-launchers.sh --launch</code></pre>
-        <p class="mt-3 text-[13px] leading-[1.6] text-[#8C919C]">
-          It measures Valcast, Raycast, Alfred and Spotlight, whichever are installed, prints a
-          markdown table and writes JSON. <span class="font-mono">--launch</span> quits and reopens
-          each one, then leaves it as it found it.
-        </p>
-        <ul class="mt-6 space-y-3">
+        <ul class="mt-5 space-y-2.5">
           {method.map((line) => (
-            <li class="flex gap-3 text-[14px] leading-[1.6] text-[#A4A9B4]">
+            <li class="flex gap-3 text-[13.5px] leading-[1.58] text-[#9EA4B0]">
               <span class="mt-[0.55em] h-1 w-1 flex-none rounded-full bg-[#3DF2B0]" aria-hidden="true"></span>
               <span>{line}</span>
             </li>

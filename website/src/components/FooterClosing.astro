@@ -1,70 +1,47 @@
 ---
+import { FULL_STACK_TOTALS, VALCAST_STATS } from '../data/valcastSuite';
+
 const homebrewCommand = `brew install --cask rvp97/valcast/valcast`;
 const buildCommands = `git clone https://github.com/RVP97/valcast.git
 cd valcast
 xcodegen generate
 open Tinycast.xcodeproj`;
-
-const ethosPillars = [
-  {
-    title: 'Native Swift 6',
-    body: 'Built purely with SwiftUI and AppKit and zero third-party dependencies. Opens in about 24 ms and idles at about 35 MB of memory.',
-  },
-  {
-    title: 'Local & private',
-    body: 'Your files, clipboard, notes, and snippets stay on your Mac — or sync directly through your own Apple iCloud container.',
-  },
-  {
-    title: 'Open source',
-    body: 'Full source on GitHub under GNU AGPL-3.0. Inspect every line, verify permissions, or build it yourself in Xcode.',
-  },
-  {
-    title: 'Free forever',
-    body: 'Every feature ships unlocked with no account sign-in, no telemetry, and no monthly Pro tier.',
-  },
-];
 ---
 
-<footer id="install" class="border-t border-white/[0.08] bg-[#0A0A0C] pb-14">
-  <!-- Ethos Statement Band -->
-  <div class="border-b border-white/[0.08] bg-[#0E0F12] py-[88px] sm:py-[104px]">
+<footer id="install" class="border-t border-white/[0.08] bg-[#0B0C0F] pb-14">
+  <!-- Closing Monumental Statement Band -->
+  <div class="border-b border-white/[0.08] bg-[#0F1014] py-[88px] sm:py-[112px]">
     <div class="wrap">
-      <div class="mx-auto max-w-[44ch] text-center">
-        <p class="text-[clamp(2rem,4vw,3.25rem)] font-medium leading-[1.08] tracking-[-0.04em] text-[#F2F3F5]">
+      <div class="mx-auto max-w-[54ch] text-center">
+        <div class="font-mono text-[11.5px] uppercase tracking-[0.14em] text-[#3DF2B0]">
+          ${FULL_STACK_TOTALS.year1USD} of apps · {(FULL_STACK_TOTALS.totalSizeMB / 1000).toFixed(2)} GB → {VALCAST_STATS.installedMB} MB
+        </div>
+        <p class="mt-4 text-[clamp(2.25rem,4.6vw,3.9rem)] font-medium leading-[1.03] tracking-[-0.045em] text-[#F4F5F7]">
           No account. No telemetry.<br />
-          <span class="text-[#3DF2B0]">No subscription.</span>
+          <span class="font-editorial text-[1.08em] text-[#3DF2B0]">No subscription.</span>
         </p>
-        <p class="mt-4 text-[15px] text-[#8C919C]">
-          The entire privacy policy, more or less.
+        <p class="mt-4 text-[15.5px] text-[#9EA4B0]">
+          One notarized {VALCAST_STATS.downloadMB} MB download for Apple Silicon on macOS 26+.
         </p>
-      </div>
-
-      <div class="mt-14 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-        {ethosPillars.map((pillar) => (
-          <div class="border-t border-white/[0.09] pt-5">
-            <h3 class="text-[16px] font-medium text-[#F2F3F5]">{pillar.title}</h3>
-            <p class="mt-2 text-[14.5px] leading-[1.6] text-[#9CA1AC]">{pillar.body}</p>
-          </div>
-        ))}
       </div>
     </div>
   </div>
 
-  <div class="wrap pt-[96px] sm:pt-[112px]">
-    <!-- Row 1: Download & Install Close -->
-    <div class="grid grid-cols-1 items-start gap-12 pb-20 lg:grid-cols-12">
+  <div class="wrap pt-[88px] sm:pt-[104px]">
+    <div class="grid grid-cols-1 items-start gap-12 pb-16 lg:grid-cols-12">
       <div class="lg:col-span-6">
-        <h2 class="text-[clamp(1.95rem,3.2vw,2.75rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#F2F3F5]">
-          Download Valcast for macOS&nbsp;26+.
+        <h2 class="text-[clamp(1.95rem,3.2vw,2.75rem)] font-medium leading-[1.06] tracking-[-0.038em] text-[#F4F5F7]">
+          Download Valcast {VALCAST_STATS.version}.
         </h2>
-        <p class="mt-4 max-w-[50ch] text-[16px] leading-[1.65] text-[#A4A9B4]">
-          Signed and notarized for Apple Silicon on macOS 26+, with built-in auto-updates and
-          private iCloud Sync. Zero dependencies, zero telemetry, published under GNU AGPL-3.0.
+        <p class="mt-4 max-w-[50ch] text-[15.5px] leading-[1.65] text-[#9EA4B0]">
+          Signed and notarized for Apple Silicon on macOS 26+, with built-in Ed25519 + ML-DSA-65
+          verified auto-updates and private Apple iCloud Sync. Zero dependencies, zero telemetry,
+          GNU AGPL-3.0.
         </p>
 
-        <div class="mt-8 flex flex-wrap items-center gap-3">
+        <div class="mt-7 flex flex-wrap items-center gap-3">
           <a href="/download" class="btn btn--primary" data-download-cta>
-            <span>Download .dmg</span>
+            <span>Download .dmg ({VALCAST_STATS.downloadMB} MB)</span>
             <span
               data-release-version
               class="hidden font-mono text-[12px] opacity-75"
@@ -79,7 +56,7 @@ const ethosPillars = [
             All releases
           </a>
         </div>
-        <p class="mt-3 font-mono text-[12.5px] text-[#7A808D]" data-release-meta>
+        <p class="mt-3 font-mono text-[12px] text-[#7D8390]" data-release-meta>
           Apple Silicon · macOS 26 (Tahoe) or later · GNU AGPL-3.0
         </p>
       </div>
@@ -93,7 +70,7 @@ const ethosPillars = [
                 role="tab"
                 aria-selected="true"
                 data-install-tab="brew"
-                class="rounded-[7px] bg-white/[0.1] px-2.5 py-1 font-mono text-[12.5px] text-[#F2F3F5] transition-colors cursor-pointer"
+                class="rounded-full bg-white/[0.1] px-3 py-1 font-mono text-[12px] text-[#F4F5F7] transition-colors cursor-pointer"
               >
                 Homebrew
               </button>
@@ -102,7 +79,7 @@ const ethosPillars = [
                 role="tab"
                 aria-selected="false"
                 data-install-tab="source"
-                class="rounded-[7px] px-2.5 py-1 font-mono text-[12.5px] text-[#8C919C] transition-colors hover:text-[#D4D7DD] cursor-pointer"
+                class="rounded-full px-3 py-1 font-mono text-[12px] text-[#8C919C] transition-colors hover:text-[#D4D7DD] cursor-pointer"
               >
                 Build from source
               </button>
@@ -111,7 +88,7 @@ const ethosPillars = [
               type="button"
               id="copy-install-cmd"
               data-code={homebrewCommand}
-              class="rounded-[7px] border border-white/[0.12] px-3 py-1 font-mono text-[12px] text-[#D4D7DD] transition-colors hover:border-white/30 hover:text-white cursor-pointer"
+              class="rounded-full border border-white/[0.12] px-3 py-1 font-mono text-[11.5px] text-[#D4D7DD] transition-colors hover:border-white/30 hover:text-white cursor-pointer"
             >
               Copy
             </button>
@@ -128,7 +105,7 @@ const ethosPillars = [
       </div>
     </div>
 
-    <!-- Row 2: Directory & Legal -->
+    <!-- Directory & Legal -->
     <div class="flex flex-col justify-between gap-8 border-t border-white/[0.08] pt-10 md:flex-row md:items-center">
       <a href="#top" class="inline-flex items-center">
         <img
@@ -140,17 +117,18 @@ const ethosPillars = [
         />
       </a>
 
-      <div class="flex flex-wrap items-center gap-x-7 gap-y-2 text-[14px] text-[#9CA1AC]">
-        <a href="#files" class="transition-colors hover:text-[#F2F3F5]">Tour</a>
-        <a href="#workflows" class="transition-colors hover:text-[#F2F3F5]">Features</a>
-        <a href="#migrate" class="transition-colors hover:text-[#F2F3F5]">Migrate</a>
-        <a href="#sync" class="transition-colors hover:text-[#F2F3F5]">Privacy</a>
-        <a href="#compare" class="transition-colors hover:text-[#F2F3F5]">Compare</a>
+      <div class="flex flex-wrap items-center gap-x-7 gap-y-2 text-[13.5px] text-[#9EA4B0]">
+        <a href="#showcase" class="transition-colors hover:text-[#F4F5F7]">Showcase</a>
+        <a href="#suite" class="transition-colors hover:text-[#F4F5F7]">All 20+ Tools</a>
+        <a href="#replace" class="transition-colors hover:text-[#F4F5F7]">Cost &amp; Size</a>
+        <a href="#compare" class="transition-colors hover:text-[#F4F5F7]">vs Raycast</a>
+        <a href="#benchmark" class="transition-colors hover:text-[#F4F5F7]">Benchmarks</a>
+        <a href="#sync" class="transition-colors hover:text-[#F4F5F7]">Privacy</a>
         <a
           href="https://github.com/RVP97/valcast/releases"
           target="_blank"
           rel="noopener noreferrer"
-          class="transition-colors hover:text-[#F2F3F5]"
+          class="transition-colors hover:text-[#F4F5F7]"
         >
           Releases
         </a>
@@ -158,7 +136,7 @@ const ethosPillars = [
           href="https://github.com/RVP97/valcast"
           target="_blank"
           rel="noopener noreferrer"
-          class="transition-colors hover:text-[#F2F3F5]"
+          class="transition-colors hover:text-[#F4F5F7]"
         >
           GitHub
         </a>
@@ -166,7 +144,7 @@ const ethosPillars = [
           href="https://github.com/RVP97/valcast/blob/main/LICENSE"
           target="_blank"
           rel="noopener noreferrer"
-          class="transition-colors hover:text-[#F2F3F5]"
+          class="transition-colors hover:text-[#F4F5F7]"
         >
           AGPL-3.0
         </a>
@@ -174,15 +152,15 @@ const ethosPillars = [
           href="https://github.com/abue-ammar/tinycast"
           target="_blank"
           rel="noopener noreferrer"
-          class="transition-colors hover:text-[#F2F3F5]"
+          class="transition-colors hover:text-[#F4F5F7]"
         >
           Tinycast
         </a>
       </div>
     </div>
 
-    <div class="mt-8 text-[13px] text-[#7A808D]">
-      © 2026 Valcast. Modified from Tinycast (© 2026 Abue Ammar) under GNU AGPL-3.0.
+    <div class="mt-8 text-[12.5px] text-[#7A808D]">
+      © 2026 Valcast. Built on Tinycast (© 2026 Abue Ammar) under GNU AGPL-3.0.
     </div>
   </div>
 </footer>
@@ -201,7 +179,7 @@ const ethosPillars = [
         const active = btn.getAttribute('data-install-tab') === target;
         btn.setAttribute('aria-selected', String(active));
         btn.classList.toggle('bg-white/[0.1]', active);
-        btn.classList.toggle('text-[#F2F3F5]', active);
+        btn.classList.toggle('text-[#F4F5F7]', active);
         btn.classList.toggle('text-[#8C919C]', !active);
       });
       panels.forEach((panel) => {
@@ -228,8 +206,7 @@ const ethosPillars = [
     }
   });
 
-  // Hydrate latest GitHub Release tag and fall back gracefully before the first release publishes.
-  const RELEASE_CACHE_KEY = 'valcast_latest_release_v1';
+  const RELEASE_CACHE_KEY = 'valcast_latest_release_v2';
   const RELEASE_CACHE_TTL_MS = 10 * 60 * 1000;
 
   function applyRelease(info) {
