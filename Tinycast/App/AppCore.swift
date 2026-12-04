@@ -320,6 +320,7 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var windowGesturesCoordinator = WindowGesturesCoordinator(
         settings: settings, appIndex: appIndex, windowMover: windowMover,
         spaceSwitcher: spaceSwitcher, core: self)
+    @ObservationIgnored private(set) lazy var toolboxCoordinator = ToolboxCoordinator(core: self)
     @ObservationIgnored private(set) lazy var scratchpadCalcCoordinator = ScratchpadCalcCoordinator(
         settings: settings, appIndex: appIndex, currencyRates: currencyRates, core: self)
     @ObservationIgnored private(set) lazy var filePreviewCoordinator = FilePreviewCoordinator(
@@ -965,6 +966,7 @@ final class AppCore {
             if settings.keyboardCleanEnabled { keyboardCleanCoordinator.prepareForTermination() }
             if settings.windowGesturesEnabled { windowGesturesCoordinator.prepareForTermination() }
             if settings.scratchpadCalcEnabled { scratchpadCalcCoordinator.prepareForTermination() }
+            toolboxCoordinator.prepareForTermination()
             if settings.filePreviewEnabled { filePreviewCoordinator.prepareForTermination() }
         }
         inputSourceSwitcher.endSession()

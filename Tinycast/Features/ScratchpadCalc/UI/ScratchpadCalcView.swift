@@ -9,6 +9,7 @@ struct ScratchpadCalcView: View {
     @State private var renamingSheetID: UUID?
     @State private var renameDraft = ""
     @State private var isRatesHovered = false
+    @State private var copiedTotal = false
     @State private var hoveredSheetID: UUID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -311,6 +312,27 @@ struct ScratchpadCalcView: View {
         }
     }
 
+
+    /// Sums all compatible numeric results on the active sheet, like Numi's bottom total bar.
+    private var computedSheetTotal: String? {
+        let values = coordinator.sheetResult.lines.compactMap(\.value)
+        guard values.count >= 2 else { return nil }
+        var sum = 0.0
+        var commonUnit: ScratchpadUnit?
+        for val in values {
+            guard case .number(let amount, let unit, let isPercent, _) = val, !isPercent else {
+                return nil
+            }
+            if let unit {
+                if let existing = commonUnit, existing != unit { return nil }
+                commonUnit = unit
+            }
+            sum += amount
+        }
+        let total = ScratchpadValue.number(sum, unit: commonUnit, isPercent: false, display: .standard)
+        return ScratchpadFormatter.format(total, config: ScratchpadCalcConfig())
+    }
+
     private var footerBar: some View {
         let calculatedCount = coordinator.sheetResult.lines.reduce(0) {
             $0 + ($1.formatted != nil ? 1 : 0)
@@ -328,6 +350,36 @@ struct ScratchpadCalcView: View {
                 Text("\(coordinator.sheetResult.variableCount) vars")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(Theme.Colors.textSecondary)
+            }
+
+            Spacer()
+
+            if let sheetTotal = computedSheetTotal {
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(sheetTotal, forType: .string)
+                    copiedTotal = true
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(900))
+                        copiedTotal = false
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        if copiedTotal {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.caption2)
+                                .foregroundStyle(Theme.Colors.success)
+                        }
+                        Text(copiedTotal ? String(localized: "Copied") : String(localized: "Total: \(sheetTotal)"))
+                            .font(.caption.weight(.medium).monospacedDigit())
+                            .foregroundStyle(copiedTotal ? Theme.Colors.success : Theme.Colors.textSecondary)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Theme.Colors.controlSurface.opacity(0.65)))
+                }
+                .buttonStyle(.plain)
+                .help("Click to copy sheet total")
             }
 
             Spacer()

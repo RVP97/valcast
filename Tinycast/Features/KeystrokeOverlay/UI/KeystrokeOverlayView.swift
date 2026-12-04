@@ -54,7 +54,7 @@ struct KeystrokeOverlayView: View {
                     .transition(lineTransition)
             }
         }
-        .padding(state.isPositionUnlocked ? 12 : 8)
+        .padding(22)
         .background {
             if state.isPositionUnlocked {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -64,7 +64,7 @@ struct KeystrokeOverlayView: View {
             }
         }
         .opacity(KeystrokeOverlayConfig.clampOpacity(state.opacity))
-        .animation(.smooth(duration: Self.exitDuration), value: state.lines)
+        .animation(reduceMotion ? nil : .smooth(duration: Self.exitDuration), value: state.lines)
         .fixedSize()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: contentAlignment)
     }

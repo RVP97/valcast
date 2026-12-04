@@ -126,11 +126,19 @@ struct FolderPreviewSheet: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer()
-            Text(item.proposedDestination ?? item.actionSummary)
+            Text(item.actionSummary)
                 .font(.caption)
                 .foregroundStyle(item.isWarning ? Color.orange : Color.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
+            if let remaining = item.pendingDelaySeconds {
+                Text("In \(RuleDelayPreset.formatRemaining(remaining))")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(Color.orange.opacity(0.14)))
+            }
         }
         .contextMenu { revealButton(path: item.filePath) }
     }

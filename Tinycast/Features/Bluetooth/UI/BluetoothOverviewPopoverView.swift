@@ -526,8 +526,8 @@ private struct SplitBatteryRingCell: View {
                 lineWidth: 3.2,
                 showBoltBadge: false
             ) {
-                Text(verbatim: "\(level)")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                Text(verbatim: "\(level)%")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.Colors.textPrimary)
             }
 

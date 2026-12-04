@@ -457,6 +457,27 @@ final class LauncherCoordinator {
         case .previewFile:
             dismissPalette()
             core.filePreviewCoordinator.previewChosenFile()
+        case .openToolbox:
+            dismissPalette()
+            core.toolboxCoordinator.open()
+        case .networkSpeedTest:
+            dismissPalette()
+            core.toolboxCoordinator.open(tool: .networkSpeedTest)
+        case .removeImageBackground:
+            dismissPalette()
+            core.toolboxCoordinator.open(tool: .removeBackground)
+        case .batchRenameFiles:
+            dismissPalette()
+            core.toolboxCoordinator.open(tool: .batchRename)
+        case .pdfStudio:
+            dismissPalette()
+            core.toolboxCoordinator.open(tool: .mergePDF)
+        case .presentationMode:
+            dismissPalette()
+            core.toolboxCoordinator.togglePresentationMode()
+        case .deadPixelTest:
+            dismissPalette()
+            core.toolboxCoordinator.startDeadPixelTest()
         }
     }
 

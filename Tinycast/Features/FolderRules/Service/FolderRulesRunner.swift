@@ -13,6 +13,8 @@ struct RulePreviewItem: Identifiable, Equatable, Sendable {
     var proposedDestination: String?
     var captures: [String] = []
     var isWarning = false
+    /// Non-nil when the file matches conditions now but is still waiting on the rule's dwell delay.
+    var pendingDelaySeconds: TimeInterval?
 }
 
 struct FolderRunReport: Sendable {
@@ -20,6 +22,8 @@ struct FolderRunReport: Sendable {
     var notifications: [String]
     var filesTouched: Int
     var errors: Int
+    var hadUnstableFiles = false
+    var matchedKeys: Set<String> = []
 }
 
 struct FileStabilityMark: Sendable {
@@ -61,6 +65,7 @@ nonisolated enum FolderRulesRunner {
             let match = FolderRuleEngine.evaluate(group: rule.conditionGroup, file: file, context: context)
             guard match.matched else { continue }
 
+            let pending = FolderRuleEngine.remainingDelay(for: file, rule: rule, now: now)
             let summary = await previewActionsSummary(
                 rule.actions, for: file, rootURL: rootURL, captures: match.captures,
                 existingSubfolders: subfolders)
@@ -72,7 +77,8 @@ nonisolated enum FolderRulesRunner {
                     actionSummary: summary.description,
                     proposedDestination: summary.destination,
                     captures: match.captures,
-                    isWarning: summary.isWarning))
+                    isWarning: summary.isWarning,
+                    pendingDelaySeconds: pending))
         }
         return results
     }
@@ -176,6 +182,7 @@ nonisolated enum FolderRulesRunner {
                 let match = FolderRuleEngine.evaluate(
                     group: rule.conditionGroup, file: file, context: context)
                 guard match.matched else { continue }
+                let pending = FolderRuleEngine.remainingDelay(for: file, rule: rule, now: now)
                 let summary = await previewActionsSummary(
                     rule.actions, for: file, rootURL: rootURL, captures: match.captures,
                     existingSubfolders: subfolders)
@@ -187,7 +194,8 @@ nonisolated enum FolderRulesRunner {
                         actionSummary: summary.description,
                         proposedDestination: summary.destination,
                         captures: match.captures,
-                        isWarning: summary.isWarning))
+                        isWarning: summary.isWarning,
+                        pendingDelaySeconds: pending))
                 if !rule.continueMatching { break }
             }
         }
@@ -220,6 +228,10 @@ nonisolated enum FolderRulesRunner {
         allowPermanentDelete: Bool,
         stability: [String: FileStabilityMark],
         enforceStability: Bool,
+        suppressedPaths: Set<String> = [],
+        alreadyMatchedKeys: Set<String> = [],
+        onlyRuleID: UUID? = nil,
+        respectDelays: Bool = true,
         now: Date = .now
     ) async -> (report: FolderRunReport, updatedStability: [String: FileStabilityMark]) {
         guard !Task.isCancelled else {
@@ -244,6 +256,8 @@ nonisolated enum FolderRulesRunner {
         var activityEntries: [FolderRuleActivityEntry] = []
         var notifications: [String] = []
         var errors = 0
+        var hadUnstableFiles = false
+        var matchedKeys = alreadyMatchedKeys
 
         let entries = FileContentInspector.scanEntries(in: rootURL, maxDepth: folder.includeSubfoldersDepth)
         var consumedPaths = Set<String>()
@@ -328,7 +342,11 @@ nonisolated enum FolderRulesRunner {
         }
 
         // 5. Custom Rules
-        let enabledRules = folder.rules.filter(\.isEnabled)
+        let enabledRules: [FolderRule] = if let onlyRuleID {
+            folder.rules.filter { $0.id == onlyRuleID }
+        } else {
+            folder.rules.filter(\.isEnabled)
+        }
         if !Task.isCancelled, !enabledRules.isEmpty {
             let freshEntries = FileContentInspector.scanEntries(
                 in: rootURL, maxDepth: folder.includeSubfoldersDepth)
@@ -342,7 +360,9 @@ nonisolated enum FolderRulesRunner {
                 if file.fullName == ".DS_Store" || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName) {
                     continue
                 }
+                if suppressedPaths.contains(file.url.path) { continue }
                 if enforceStability, !checkStable(file, stability: &nextStability, now: now) {
+                    hadUnstableFiles = true
                     continue
                 }
 
@@ -353,9 +373,15 @@ nonisolated enum FolderRulesRunner {
                 for rule in enabledRules {
                     if Task.isCancelled { break }
                     guard !fileGone else { break }
+                    let matchKey = "\(rule.id.uuidString)|\(currentFile.url.path)|\(Int(currentFile.dateModified.timeIntervalSince1970))"
+                    if onlyRuleID == nil, matchedKeys.contains(matchKey) { continue }
                     let match = FolderRuleEngine.evaluate(
                         group: rule.conditionGroup, file: currentFile, context: context)
                     guard match.matched else { continue }
+                    if respectDelays, FolderRuleEngine.remainingDelay(for: currentFile, rule: rule, now: now) != nil {
+                        continue
+                    }
+                    matchedKeys.insert(matchKey)
 
                     for action in rule.actions {
                         if Task.isCancelled { break }
@@ -427,7 +453,9 @@ nonisolated enum FolderRulesRunner {
             entries: activityEntries,
             notifications: notifications,
             filesTouched: activityEntries.filter { $0.errorMessage == nil }.count,
-            errors: errors)
+            errors: errors,
+            hadUnstableFiles: hadUnstableFiles,
+            matchedKeys: matchedKeys)
         return (report, nextStability)
     }
 
@@ -1122,6 +1150,7 @@ nonisolated enum FolderRulesRunner {
     ) async -> (description: String, destination: String?, isWarning: Bool) {
         var parts: [String] = []
         var destination: String?
+        var currentName = file.fullName
         var isWarning = false
 
         for action in actions {
@@ -1129,26 +1158,30 @@ nonisolated enum FolderRulesRunner {
             case .autoCategorize(let config):
                 if let subpath = SmartCategorizer.resolveSubfolder(for: file, config: config) {
                     parts.append(String(localized: "Categorize → \(subpath)"))
-                    destination = "\(subpath)/\(file.fullName)"
+                    destination = "\(subpath)/\(currentName)"
                 }
             case .sortIntoSubfolder(let pattern, _):
                 let subpath = PatternTokenExpander.expandSubfolder(
                     pattern: pattern, file: file, captures: captures)
                 if !subpath.isEmpty {
                     parts.append(String(localized: "Sort → \(subpath)"))
-                    destination = "\(subpath)/\(file.fullName)"
+                    destination = "\(subpath)/\(currentName)"
                 }
             case .move(let dest, _):
                 parts.append(String(localized: "Move → \(dest)"))
-                destination = "\(dest)/\(file.fullName)"
+                destination = "\(dest)/\(currentName)"
             case .copy(let dest, _):
                 parts.append(String(localized: "Copy → \(dest)"))
-                destination = "\(dest)/\(file.fullName)"
+                destination = "\(dest)/\(currentName)"
             case .rename(let pattern, _):
                 let renamed = PatternTokenExpander.expandFileName(
                     pattern: pattern, file: file, captures: captures)
+                currentName = renamed
                 parts.append(String(localized: "Rename → \(renamed)"))
-                destination = renamed
+                destination = destination.map {
+                    let parent = ($0 as NSString).deletingLastPathComponent
+                    return parent.isEmpty ? renamed : "\(parent)/\(renamed)"
+                } ?? renamed
             case .sortWithAI(let config):
                 if let suggestion = await FolderAISortService.suggestSubfolder(
                     for: file, existingSubfolders: existingSubfolders, config: config)

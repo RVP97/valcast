@@ -36,6 +36,8 @@ final class KeyboardCleanOverlayController {
     }
 
     private var panels: [HostedPanel] = []
+    private var blackoutWindows: [NSWindow] = []
+    private var activePlacement: KeyboardCleanOverlayPlacement = .primaryDisplay
     private var screenChangeToken: NotificationToken?
     private var onAllowedRectsChanged: (([KeyboardCleanRect]) -> Void)?
 
@@ -47,6 +49,8 @@ final class KeyboardCleanOverlayController {
     ) -> [KeyboardCleanRect] {
         close()
         self.onAllowedRectsChanged = onAllowedRectsChanged
+        self.activePlacement = placement
+        displayState.isBlackout = false
 
         let screens = targetScreens(for: placement)
         for screen in screens {
@@ -55,6 +59,7 @@ final class KeyboardCleanOverlayController {
                 state: displayState,
                 onUnlock: onUnlock,
                 onExtend: onExtend,
+                onToggleBlackout: { [weak self] in self?.toggleBlackout() },
                 onControlsFrameChange: { [weak self] rect in
                     self?.updateControlsRect(rect, for: panelID)
                 }
@@ -92,6 +97,48 @@ final class KeyboardCleanOverlayController {
             hosted.panel.close()
         }
         panels.removeAll()
+        removeBlackoutWindows()
+        displayState.isBlackout = false
+    }
+
+    private func toggleBlackout() {
+        displayState.isBlackout.toggle()
+        if displayState.isBlackout {
+            showBlackoutWindows()
+        } else {
+            removeBlackoutWindows()
+        }
+    }
+
+    private func showBlackoutWindows() {
+        removeBlackoutWindows()
+        for screen in targetScreens(for: activePlacement) {
+            let win = NSWindow(
+                contentRect: screen.frame,
+                styleMask: [.borderless],
+                backing: .buffered,
+                defer: false)
+            win.backgroundColor = .black
+            win.isOpaque = true
+            win.hasShadow = false
+            win.ignoresMouseEvents = true
+            win.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)))
+            win.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+            win.isReleasedWhenClosed = false
+            win.orderFrontRegardless()
+            blackoutWindows.append(win)
+        }
+        for hosted in panels {
+            hosted.panel.orderFrontRegardless()
+        }
+    }
+
+    private func removeBlackoutWindows() {
+        for win in blackoutWindows {
+            win.orderOut(nil)
+            win.close()
+        }
+        blackoutWindows.removeAll()
     }
 
     func currentAllowedPointerRects() -> [KeyboardCleanRect] {

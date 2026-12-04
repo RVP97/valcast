@@ -31,6 +31,8 @@ final class FolderRulesCoordinator {
     @ObservationIgnored private let monitor = FolderRulesMonitor()
     @ObservationIgnored private var activeTasks: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var stabilityByFolder: [UUID: [String: FileStabilityMark]] = [:]
+    @ObservationIgnored private var matchedKeysByFolder: [UUID: Set<String>] = [:]
+    @ObservationIgnored private var suppressedUndoPaths: [String: Date] = [:]
     @ObservationIgnored private var dedupeTask: Task<Void, Never>?
     @ObservationIgnored private var runAllTask: Task<Void, Never>?
 
@@ -198,6 +200,8 @@ final class FolderRulesCoordinator {
         activeTasks[id]?.cancel()
         let allowPermanentDelete = store.library.allowPermanentDelete
         let priorStability = stabilityByFolder[id] ?? [:]
+        let priorMatched = manual ? Set<String>() : (matchedKeysByFolder[id] ?? [])
+        let suppressed = activeSuppressedPaths()
         isRunning = true
 
         activeTasks[id] = Task(priority: .utility) { [weak self] in
@@ -205,7 +209,10 @@ final class FolderRulesCoordinator {
                 folder,
                 allowPermanentDelete: allowPermanentDelete,
                 stability: priorStability,
-                enforceStability: !manual)
+                enforceStability: !manual,
+                suppressedPaths: suppressed,
+                alreadyMatchedKeys: priorMatched,
+                respectDelays: !manual)
 
             guard let self else { return }
             if !result.report.entries.isEmpty {
@@ -215,6 +222,10 @@ final class FolderRulesCoordinator {
             self.activeTasks[id] = nil
             self.isRunning = !self.activeTasks.isEmpty || self.runAllTask != nil
             self.stabilityByFolder[id] = result.updatedStability
+            self.matchedKeysByFolder[id] = result.report.matchedKeys
+            if !manual, result.report.hadUnstableFiles {
+                self.monitor.scheduleStabilityRetry(for: id)
+            }
 
             if let firstNotice = result.report.notifications.first {
                 self.core.showMessage(firstNotice)
@@ -237,12 +248,54 @@ final class FolderRulesCoordinator {
         }
     }
 
+
+    func runRuleNow(folderID: UUID, ruleID: UUID) {
+        guard settings.folderRulesEnabled else { return }
+        guard let folder = store.folder(id: folderID),
+            let rule = folder.rules.first(where: { $0.id == ruleID })
+        else { return }
+        let allowPermanentDelete = store.library.allowPermanentDelete
+        isRunning = true
+
+        Task(priority: .utility) { [weak self] in
+            let result = await FolderRulesRunner.runFolder(
+                folder,
+                allowPermanentDelete: allowPermanentDelete,
+                stability: [:],
+                enforceStability: false,
+                onlyRuleID: ruleID,
+                respectDelays: false)
+            guard let self else { return }
+            if !result.report.entries.isEmpty {
+                self.store.recordActivity(result.report.entries)
+            }
+            self.isRunning = !self.activeTasks.isEmpty || self.runAllTask != nil
+            if let firstNotice = result.report.notifications.first {
+                self.core.showMessage(firstNotice)
+            } else if result.report.filesTouched > 0 {
+                self.core.showMessage(
+                    String(localized: "“\(rule.name)” processed \(result.report.filesTouched) items"))
+            } else {
+                self.core.showMessage(
+                    String(localized: "No items matched “\(rule.name)”"), tone: .neutral)
+            }
+        }
+    }
+
+    private func activeSuppressedPaths() -> Set<String> {
+        let now = Date.now
+        suppressedUndoPaths = suppressedUndoPaths.filter { $0.value > now }
+        return Set(suppressedUndoPaths.keys)
+    }
+
     func undoActivity(id: UUID) {
         store.loadActivityIfNeeded()
         guard let entry = store.activity.entries.first(where: { $0.id == id }), entry.canUndo else {
             return
         }
         do {
+            // Suppress re-matching the restored path for 10 minutes so FSEvents won't move it right back.
+            suppressedUndoPaths[entry.sourcePath] = Date.now.addingTimeInterval(600)
             try FolderRulesRunner.undo(entry)
             store.markActivityUndone(id: id)
             core.showMessage(String(localized: "Undid action on \(entry.fileName)"))

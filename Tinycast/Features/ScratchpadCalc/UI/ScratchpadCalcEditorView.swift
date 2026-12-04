@@ -211,6 +211,8 @@ final class ScratchpadCalcSplitView: NSView {
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         updateDividerAppearance()
+        styledLines.removeAll()
+        applySyntaxHighlighting(result: lastResult, fontSize: currentFontSize)
         documentView.needsDisplay = true
         resultsView.needsDisplay = true
     }
@@ -417,7 +419,7 @@ private struct SyntaxPalette {
             let range = NSRange(location: location, length: length)
             switch span.kind {
             case .heading:
-                storage.addAttributes([.font: headingFont, .foregroundColor: NSColor.labelColor], range: range)
+                storage.addAttributes([.font: headingFont, .foregroundColor: Self.color(.heading)], range: range)
             case .comment:
                 storage.addAttributes(
                     [.font: commentFont, .foregroundColor: NSColor.tertiaryLabelColor], range: range)
@@ -427,18 +429,30 @@ private struct SyntaxPalette {
         }
     }
 
+    /// Numi-inspired high-contrast palette tuned for matte dark and crisp light canvases.
     private static func color(_ kind: ScratchpadSyntaxKind) -> NSColor {
+        let dark = NSApp.effectiveAppearance.isDark
         switch kind {
-        case .variableDeclaration: .systemIndigo
-        case .variableReference: .systemPurple
-        case .number: .systemBlue
-        case .unit: .systemTeal
-        case .currency: .systemGreen
-        case .operator, .prose: .secondaryLabelColor
-        case .keyword: .systemOrange
-        case .function: .systemCyan
-        case .color: .systemPink
-        case .heading, .comment: .labelColor
+        case .heading:
+            return dark
+                ? NSColor(srgbRed: 0.90, green: 0.66, blue: 0.23, alpha: 1)
+                : NSColor(srgbRed: 0.72, green: 0.46, blue: 0.06, alpha: 1)
+        case .comment:
+            return NSColor.secondaryLabelColor.withAlphaComponent(0.75)
+        case .variableDeclaration, .variableReference, .keyword, .function:
+            return dark
+                ? NSColor(srgbRed: 0.42, green: 0.71, blue: 0.93, alpha: 1)
+                : NSColor(srgbRed: 0.10, green: 0.44, blue: 0.80, alpha: 1)
+        case .number, .unit, .currency:
+            return dark
+                ? NSColor(srgbRed: 0.90, green: 0.91, blue: 0.93, alpha: 1)
+                : NSColor(srgbRed: 0.12, green: 0.14, blue: 0.18, alpha: 1)
+        case .operator, .prose:
+            return dark
+                ? NSColor(srgbRed: 0.74, green: 0.77, blue: 0.82, alpha: 0.85)
+                : NSColor.secondaryLabelColor
+        case .color:
+            return .systemPink
         }
     }
 }
@@ -669,7 +683,10 @@ final class ScratchpadResultsColumnView: NSView {
             let showPill = isCopied || isHovered
 
             let displayString: String = isCopied ? String(localized: "Copied") : formatted
-            let textColor: NSColor = isCopied ? .systemGreen : .controlAccentColor
+            let numiGreen = isDark
+                ? NSColor(srgbRed: 0.59, green: 0.85, blue: 0.36, alpha: 1)
+                : NSColor(srgbRed: 0.16, green: 0.56, blue: 0.24, alpha: 1)
+            let textColor: NSColor = isCopied ? .systemGreen : numiGreen
             let drawFont = isCopied ? badgeFont : resultFont
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: drawFont,
@@ -682,7 +699,7 @@ final class ScratchpadResultsColumnView: NSView {
                 ? symbolIcon(
                     name: isCopied ? "checkmark.circle.fill" : "doc.on.doc",
                     pointSize: symbolPointSize,
-                    tint: isCopied ? .systemGreen : NSColor.controlAccentColor.withAlphaComponent(0.82))
+                    tint: isCopied ? .systemGreen : numiGreen.withAlphaComponent(0.85))
                 : nil
             let symbolWidth = symbolImage.map { $0.size.width + iconGap } ?? 0
 
@@ -690,11 +707,12 @@ final class ScratchpadResultsColumnView: NSView {
             let swatchSize: CGFloat = max(10, fontSize * 0.72)
             let swatchWidth: CGFloat = hasSwatch ? (swatchSize + 6) : 0
 
-            let maxContentWidth = max(24, bounds.width - leftPad - rightPad - (showPill ? pillPadX * 2 : 0))
+            let maxContentWidth = max(24, bounds.width - leftPad - rightPad - pillPadX * 2)
             let drawWidth = min(textSize.width, max(20, maxContentWidth - symbolWidth - swatchWidth))
             let contentWidth = symbolWidth + swatchWidth + drawWidth
 
-            let textX = bounds.width - rightPad - (showPill ? pillPadX : 0) - drawWidth
+            // Anchor right edge so hovering expands the pill smoothly without shifting digits.
+            let textX = bounds.width - rightPad - pillPadX - drawWidth
             let textY = baseline - drawFont.ascender
 
             if showPill {
@@ -713,8 +731,8 @@ final class ScratchpadResultsColumnView: NSView {
                     stroke = NSColor.systemGreen.withAlphaComponent(isDark ? 0.48 : 0.36)
                 } else {
                     let boost: CGFloat = isPointerInsideColumn ? 0.04 : 0
-                    fill = NSColor.controlAccentColor.withAlphaComponent((isDark ? 0.15 : 0.10) + boost)
-                    stroke = NSColor.controlAccentColor.withAlphaComponent((isDark ? 0.32 : 0.24) + boost)
+                    fill = numiGreen.withAlphaComponent((isDark ? 0.14 : 0.10) + boost)
+                    stroke = numiGreen.withAlphaComponent((isDark ? 0.32 : 0.24) + boost)
                 }
                 fill.setFill()
                 pillPath.fill()

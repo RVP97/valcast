@@ -6,7 +6,8 @@ import Foundation
 @MainActor
 final class FolderRulesMonitor {
     private static let debounceNanoseconds: UInt64 = 1_200_000_000
-    private static let periodicIntervalSeconds: UInt64 = 3_600
+    private static let fastPeriodicIntervalSeconds: UInt64 = 60
+    private static let hourlyPeriodicIntervalSeconds: UInt64 = 3_600
 
     private let queue = DispatchQueue(label: "com.rovapin.valcast.folder-rules", qos: .utility)
     private var watcher: FileSystemWatcher?
@@ -43,9 +44,17 @@ final class FolderRulesMonitor {
             }
         }
 
+        let needsFastCadence = active.contains { folder in
+            folder.rules.contains { rule in
+                rule.isEnabled && (rule.delaySeconds > 0 && rule.delaySeconds <= 3_600)
+                    || Self.hasSubHourCondition(rule.conditionGroup)
+            }
+        }
+        let interval = needsFastCadence
+            ? Self.fastPeriodicIntervalSeconds : Self.hourlyPeriodicIntervalSeconds
         periodicTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(Self.periodicIntervalSeconds))
+                try? await Task.sleep(for: .seconds(interval))
                 guard !Task.isCancelled else { break }
                 self?.onPeriodicTick?()
             }
@@ -98,5 +107,29 @@ final class FolderRulesMonitor {
             self?.debounceTasks[folderID] = nil
             self?.onFolderDirty?(folderID)
         }
+    }
+
+    func scheduleStabilityRetry(for folderID: UUID) {
+        debounceTasks[folderID]?.cancel()
+        debounceTasks[folderID] = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            self?.debounceTasks[folderID] = nil
+            self?.onFolderDirty?(folderID)
+        }
+    }
+
+    private static func hasSubHourCondition(_ group: RuleConditionGroup) -> Bool {
+        for item in group.items {
+            switch item {
+            case .condition(let c):
+                if [.dateAdded, .dateCreated, .dateModified, .dateLastOpened].contains(c.attribute), (c.dateUnit == .minutes || c.dateUnit == .hours) {
+                    return true
+                }
+            case .group(let sub):
+                if hasSubHourCondition(sub) { return true }
+            }
+        }
+        return false
     }
 }

@@ -126,6 +126,13 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case newCalculationSheet = "command:new-calculation-sheet"
     case previewSelectedFile = "command:preview-selected-file"
     case previewFile = "command:preview-file"
+    case openToolbox = "command:open-toolbox"
+    case networkSpeedTest = "command:network-speed-test"
+    case removeImageBackground = "command:remove-image-background"
+    case batchRenameFiles = "command:batch-rename-files"
+    case pdfStudio = "command:pdf-studio"
+    case presentationMode = "command:presentation-mode"
+    case deadPixelTest = "command:dead-pixel-test"
 
     static let defaultCompactBarCommands: [CommandID] = [
         .clipboardHistory, .searchEmoji, .searchFiles, .searchQuicklinks
@@ -279,6 +286,13 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .newCalculationSheet: return "New Calculation Sheet"
         case .previewSelectedFile: return "Preview Selected File"
         case .previewFile: return "Preview File…"
+        case .openToolbox: return "Toolbox"
+        case .networkSpeedTest: return "Network Speed Test"
+        case .removeImageBackground: return "Remove Image Background"
+        case .batchRenameFiles: return "Batch Rename Files"
+        case .pdfStudio: return "PDF Studio"
+        case .presentationMode: return "Toggle Presentation Mode"
+        case .deadPixelTest: return "Dead Pixel Display Test"
         }
     }
 
@@ -402,6 +416,13 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .newCalculationSheet: return "doc.badge.plus"
         case .previewSelectedFile: return "doc.viewfinder.fill"
         case .previewFile: return "eye.fill"
+        case .openToolbox: return "wrench.and.screwdriver.fill"
+        case .networkSpeedTest: return "speedometer"
+        case .removeImageBackground: return "person.crop.rectangle.badge.plus"
+        case .batchRenameFiles: return "pencil.and.list.clipboard"
+        case .pdfStudio: return "doc.richtext.fill"
+        case .presentationMode: return "play.display"
+        case .deadPixelTest: return "display"
         }
     }
 
@@ -473,6 +494,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .orange
         case .previewSelectedFile, .previewFile:
             return .indigo
+        case .openToolbox, .networkSpeedTest, .removeImageBackground, .batchRenameFiles,
+            .pdfStudio, .presentationMode, .deadPixelTest:
+            return .cyan
         }
     }
 

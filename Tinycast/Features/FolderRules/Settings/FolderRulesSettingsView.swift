@@ -76,10 +76,15 @@ struct FolderRulesSettingsView: View {
                     folder: folder,
                     initialRule: target.rule,
                     isNew: target.isNew,
-                    allowPermanentDelete: store.library.allowPermanentDelete
-                ) { saved in
-                    saveRule(saved, inFolderID: target.folderID, isNew: target.isNew)
-                }
+                    allowPermanentDelete: store.library.allowPermanentDelete,
+                    onSave: { saved in
+                        saveRule(saved, inFolderID: target.folderID, isNew: target.isNew)
+                    },
+                    onSaveAndRun: { saved in
+                        saveRule(saved, inFolderID: target.folderID, isNew: target.isNew)
+                        mainApp.send(.runFolderRule(folderID: target.folderID, ruleID: saved.id))
+                    }
+                )
             }
         }
         .sheet(item: $previewTarget) { mode in
@@ -292,6 +297,17 @@ struct FolderRulesSettingsView: View {
             .buttonStyle(.borderless)
             .help("Preview what rules will do")
 
+            Button(
+                folder.isPaused ? "Resume" : "Pause",
+                systemImage: folder.isPaused ? "play.circle" : "pause.circle"
+            ) {
+                toggleFolderPaused(folder.id)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .foregroundStyle(folder.isPaused ? Color.orange : Color.secondary)
+            .help(folder.isPaused ? "Resume watching this folder" : "Pause watching this folder")
+
             Button("Run Now", systemImage: "play.fill") {
                 runFolder(id: folder.id)
             }
@@ -443,6 +459,14 @@ struct FolderRulesSettingsView: View {
                     Text(rule.name)
                         .fontWeight(.medium)
                         .foregroundStyle(rule.isEnabled ? .primary : .secondary)
+                    if rule.delaySeconds > 0 {
+                        Text(RuleDelayPreset.nearest(for: rule.delaySeconds).shortBadge)
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                            .padding(.horizontal, Theme.Spacing.xs)
+                            .padding(.vertical, 1)
+                            .background(Color.orange.opacity(0.14), in: Capsule())
+                    }
                     if rule.continueMatching {
                         Text("Continues")
                             .font(.caption2)
@@ -466,6 +490,13 @@ struct FolderRulesSettingsView: View {
                     .help(issue.message)
                     .accessibilityLabel(issue.message)
             }
+
+            Button("Run Now", systemImage: "play.fill") {
+                mainApp.send(.runFolderRule(folderID: folder.id, ruleID: rule.id))
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .help("Run this rule now")
 
             Button("Edit…") { editRule(rule, in: folder) }
                 .buttonStyle(.borderless)
@@ -501,6 +532,9 @@ struct FolderRulesSettingsView: View {
     @ViewBuilder
     private func ruleMenuItems(_ rule: FolderRule, in folder: WatchedFolder) -> some View {
         let index = folder.rules.firstIndex { $0.id == rule.id } ?? 0
+        Button("Run Now", systemImage: "play.fill") {
+            mainApp.send(.runFolderRule(folderID: folder.id, ruleID: rule.id))
+        }
         Button("Edit…", systemImage: "pencil") { editRule(rule, in: folder) }
         Button("Duplicate", systemImage: "plus.square.on.square") { duplicateRule(rule, in: folder.id) }
         Divider()
@@ -743,10 +777,25 @@ struct FolderRulesSettingsView: View {
     }
 
     private func addFolder(from template: FolderRuleTemplate) {
-        let folder = FolderRuleTemplates.makeWatchedFolder(from: template, startEnabled: false)
+        let templateFolder = FolderRuleTemplates.makeWatchedFolder(from: template, startEnabled: false)
+        if let existing = watchedFolder(atPath: templateFolder.path) {
+            store.updateLibrary { library in
+                guard let idx = library.folders.firstIndex(where: { $0.id == existing.id }) else { return }
+                library.folders[idx].rules.append(contentsOf: templateFolder.rules)
+            }
+            selectedFolderID = existing.id
+            return
+        }
         withAnimation(FolderRulesMotion.reflow(reduceMotion: reduceMotion)) {
-            store.addFolder(folder)
-            selectedFolderID = folder.id
+            store.addFolder(templateFolder)
+            selectedFolderID = templateFolder.id
+        }
+    }
+
+    private func toggleFolderPaused(_ folderID: UUID) {
+        store.updateLibrary { library in
+            guard let idx = library.folders.firstIndex(where: { $0.id == folderID }) else { return }
+            library.folders[idx].isPaused.toggle()
         }
     }
 

@@ -78,6 +78,59 @@ struct TrashManagementConfig: Codable, Equatable, Sendable {
     var maxSizeGB: Double?
 }
 
+/// Preset wait times before a matched file triggers a rule (Hazel-style dwell delay).
+enum RuleDelayPreset: TimeInterval, CaseIterable, Identifiable, Sendable {
+    case immediate = 0
+    case minutes5 = 300
+    case minutes15 = 900
+    case hour1 = 3_600
+    case hours6 = 21_600
+    case hours24 = 86_400
+    case days7 = 604_800
+
+    var id: TimeInterval { rawValue }
+
+    var title: String {
+        switch self {
+        case .immediate: String(localized: "Immediately")
+        case .minutes5: String(localized: "After 5 minutes")
+        case .minutes15: String(localized: "After 15 minutes")
+        case .hour1: String(localized: "After 1 hour")
+        case .hours6: String(localized: "After 6 hours")
+        case .hours24: String(localized: "After 24 hours")
+        case .days7: String(localized: "After 7 days")
+        }
+    }
+
+    var shortBadge: String {
+        switch self {
+        case .immediate: String(localized: "Immediate")
+        case .minutes5: String(localized: "After 5m")
+        case .minutes15: String(localized: "After 15m")
+        case .hour1: String(localized: "After 1h")
+        case .hours6: String(localized: "After 6h")
+        case .hours24: String(localized: "After 24h")
+        case .days7: String(localized: "After 7d")
+        }
+    }
+
+    static func nearest(for seconds: TimeInterval) -> Self {
+        allCases.min(by: { abs($0.rawValue - seconds) < abs($1.rawValue - seconds) }) ?? .immediate
+    }
+
+    static func formatRemaining(_ seconds: TimeInterval) -> String {
+        let clamped = max(1, Int(ceil(seconds)))
+        if clamped < 60 { return "\(clamped)s" }
+        let minutes = clamped / 60
+        if minutes < 60 { return "\(minutes)m" }
+        let hours = minutes / 60
+        let remMin = minutes % 60
+        if hours < 24 { return remMin > 0 ? "\(hours)h \(remMin)m" : "\(hours)h" }
+        let days = hours / 24
+        return "\(days)d"
+    }
+}
+
 struct FolderRule: Identifiable, Codable, Equatable, Sendable {
     var id = UUID()
     var name: String
@@ -85,6 +138,41 @@ struct FolderRule: Identifiable, Codable, Equatable, Sendable {
     var conditionGroup = RuleConditionGroup()
     var actions: [RuleAction] = []
     var continueMatching = false
+    /// Minimum dwell time (seconds) since a file was added/modified before automatic runs fire.
+    var delaySeconds: TimeInterval = 0
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        isEnabled: Bool = true,
+        conditionGroup: RuleConditionGroup = RuleConditionGroup(),
+        actions: [RuleAction] = [],
+        continueMatching: Bool = false,
+        delaySeconds: TimeInterval = 0
+    ) {
+        self.id = id
+        self.name = name
+        self.isEnabled = isEnabled
+        self.conditionGroup = conditionGroup
+        self.actions = actions
+        self.continueMatching = continueMatching
+        self.delaySeconds = delaySeconds
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, isEnabled, conditionGroup, actions, continueMatching, delaySeconds
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try c.decode(String.self, forKey: .name)
+        isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        conditionGroup = try c.decodeIfPresent(RuleConditionGroup.self, forKey: .conditionGroup) ?? RuleConditionGroup()
+        actions = try c.decodeIfPresent([RuleAction].self, forKey: .actions) ?? []
+        continueMatching = try c.decodeIfPresent(Bool.self, forKey: .continueMatching) ?? false
+        delaySeconds = try c.decodeIfPresent(TimeInterval.self, forKey: .delaySeconds) ?? 0
+    }
 }
 
 enum ConditionMatchMode: String, Codable, CaseIterable, Sendable {
