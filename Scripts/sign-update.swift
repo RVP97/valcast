@@ -35,7 +35,7 @@ let encodedPQ = ProcessInfo.processInfo.environment["UPDATE_SIGNING_PQ_KEY"]?
 let output: String
 if let encodedPQ, !encodedPQ.isEmpty {
     guard let pqSeed = Data(base64Encoded: encodedPQ),
-        let pqKey = try? MLDSA65.PrivateKey(seedRepresentation: pqSeed)
+        let pqKey = try? MLDSA65.PrivateKey(seedRepresentation: pqSeed, publicKey: nil)
     else { fail("UPDATE_SIGNING_PQ_KEY is not a valid base64 ML-DSA-65 seed") }
     if let trustedPQ, !trustedPQ.isEmpty,
         trustedPQ != pqKey.publicKey.rawRepresentation.base64EncodedString()
