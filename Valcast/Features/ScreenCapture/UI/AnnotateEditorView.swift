@@ -953,7 +953,7 @@ struct AnnotateEditorView: View {
             HStack(spacing: 7) {
                 bottomCircleButton(symbol: "square.and.arrow.up", label: "Share", action: onShare)
                 bottomCircleButton(symbol: "pin.fill", label: "Pin to Screen", action: onPin)
-                bottomCircleButton(symbol: "doc.on.doc", label: "Copy (⌘C)") { onCopy(false) }
+                bottomCircleButton(symbol: "doc.on.doc", label: "Copy & Close (⌘C)") { onCopy(true) }
                 bottomCircleButton(symbol: "text.viewfinder", label: "Copy Text", action: onCopyText)
             }
         }

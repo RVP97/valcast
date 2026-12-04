@@ -139,6 +139,36 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.10.1")!,
+            title: "Copy-to-Close Annotate & Earlier Notch Drop Activation",
+            date: "Dec 2026",
+            summary: """
+                Copying from the Annotate editor now closes the window right away, and dragging a \
+                file toward the Notch opens the drop tray earlier below the menu bar.
+                """,
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.10.1-annotate-copy-close",
+                    symbol: "doc.on.doc",
+                    title: "Copy & Close in Annotate",
+                    detail: """
+                        Clicking Copy or pressing ⌘C in the Annotate editor now copies the \
+                        annotated screenshot to the clipboard and closes the editor immediately.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.10.1-notch-drag-approach",
+                    symbol: "tray.and.arrow.down.fill",
+                    title: "Earlier Notch Drop Tray Opening",
+                    detail: """
+                        Widened the Notch file-drag approach zone below the menu bar so the drop \
+                        tray opens before your cursor reaches the top screen edge.
+                        """
+                )
+            ],
+            changes: []
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.10.0")!,
             title: "Native 1Password, CleanShot X Annotate Studio & Quick Access Swipe",
             date: "Dec 2026",

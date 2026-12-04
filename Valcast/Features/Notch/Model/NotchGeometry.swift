@@ -33,8 +33,8 @@ enum NotchGeometry {
     static let expandedWidth: CGFloat = 520
     static let expandedHeight: CGFloat = 206
     static let expandedPillTopInset: CGFloat = 6
-    static let dragZonePaddingX: CGFloat = 64
-    static let dragZonePaddingBottom: CGFloat = 44
+    static let dragZonePaddingX: CGFloat = 104
+    static let dragZonePaddingBottom: CGFloat = 96
     static let hoverExitMargin: CGFloat = 18
     static let hostPaddingX: CGFloat = 40
     static let hostPaddingBottom: CGFloat = 40

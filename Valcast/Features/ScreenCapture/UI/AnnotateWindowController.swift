@@ -417,7 +417,7 @@ final class AnnotateWindowController: NSObject, NSWindowDelegate {
         if mods == .command {
             switch chars {
             case "z": session.undo(); return true
-            case "c": copyFlattened(closeAfter: false); return true
+            case "c": copyFlattened(closeAfter: true); return true
             case "s": saveFlattened(); return true
             case "p": pinFlattened(); return true
             case "d": session.duplicateSelected(); return true
