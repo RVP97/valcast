@@ -242,11 +242,13 @@ final class NotchWindowController {
         let hover = coordinator.state.isHovered(on: metrics.displayID)
         let padX = shadowPad + (hover ? NotchHoverLift.padX : 0)
         let padBottom = shadowPad + (hover ? NotchHoverLift.padBottom : 0)
+        let minY = base.minY - padBottom
+        // Pin maxY to screen.maxY just like expandedHostFrame so open/close never shifts vertically.
         return CGRect(
             x: base.minX - padX,
-            y: base.minY - padBottom,
+            y: minY,
             width: base.width + padX * 2,
-            height: base.height + shadowPad + padBottom)
+            height: metrics.frame.maxY - minY)
     }
 
     private func isHovered(_ entry: Entry) -> Bool {

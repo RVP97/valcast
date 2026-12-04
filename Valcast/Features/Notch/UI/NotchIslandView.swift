@@ -10,13 +10,19 @@ enum NotchHoverLift {
 }
 
 private enum NotchMotion {
-    /// The one deliberate overshoot, Dynamic Island's settle; the host frame covers its bulge.
-    static let open = Animation.spring(response: 0.42, dampingFraction: 0.78)
-    static let close = Animation.spring(response: 0.32, dampingFraction: 0.92)
-    static let hover = Animation.spring(response: 0.24, dampingFraction: 0.86)
+    /// Dynamic Island spring: lively settle without sluggish lag or wobble.
+    static let open = Animation.spring(response: 0.36, dampingFraction: 0.80)
+    static let close = Animation.spring(response: 0.27, dampingFraction: 0.90)
+    static let hover = Animation.spring(response: 0.22, dampingFraction: 0.84)
     static let presentation = Animation.spring(response: 0.28, dampingFraction: 0.84)
-    static let contentIn = Animation.easeOut(duration: 0.24).delay(0.06)
-    static let contentOut = Animation.easeIn(duration: 0.1)
+    static let contentIn = Animation.spring(response: 0.32, dampingFraction: 0.86).delay(0.035)
+    static let contentOut = Animation.easeOut(duration: 0.09)
+}
+
+private struct NotchShellAnimationKey: Equatable {
+    let expanded: Bool
+    let hovered: Bool
+    let presentation: NotchClosedPresentation
 }
 
 struct NotchIslandView: View {
@@ -26,13 +32,16 @@ struct NotchIslandView: View {
 
     @Namespace private var tabNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Trails `isExpanded` by one frame on open, so the costly mount never eats the spring's start.
+    /// Trails `isExpanded` by one frame on open so the panel host expands before the spring begins.
     @State private var presented = false
+    /// Tracks the single active shell curve so hover never hijacks an open or close spring.
+    @State private var shellAnimation: Animation = NotchMotion.open
 
     var body: some View {
         let state = coordinator.state
         let isExpanded = state.isExpanded(on: screen.displayID)
         let expanded = presented
+        // Keep hover swell on the 1-frame host-prep tick so opening never recoils before expanding.
         let hovered = state.hoveredDisplayID == screen.displayID && !expanded
         let silhouette = NotchGeometry.silhouette(for: screen, nonNotchStyle: nonNotchStyle)
             ?? .attachedNotch
@@ -63,33 +72,48 @@ struct NotchIslandView: View {
             topCornerRadius: corners.top,
             bottomCornerRadius: corners.bottom,
             isFloatingPill: isPill)
+        let shellKey = NotchShellAnimationKey(
+            expanded: expanded,
+            hovered: hovered,
+            presentation: state.closedPresentation)
+        let motionAllowed = Motion.isEnabled && !reduceMotion
 
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
-                if isExpanded || expanded {
-                    expandedContent(
-                        topClearance: topClearance(isPill: isPill),
-                        sideInset: isPill ? 14 : openCorners.top + 14)
-                        .frame(width: openWidth, height: expandedSize.height)
-                        .opacity(expanded ? 1 : 0)
-                        .scaleEffect(expanded ? 1 : 0.94, anchor: .top)
-                        .animation(
-                            Motion.isEnabled
-                                ? (expanded ? NotchMotion.contentIn : NotchMotion.contentOut) : nil,
-                            value: expanded)
-                        .transition(.opacity)
-                } else if state.closedPresentation != .idle {
+                if state.closedPresentation != .idle {
                     NotchClosedWingsView(
                         presentation: state.closedPresentation,
                         artwork: coordinator.nowPlaying.artwork,
                         artworkTint: coordinator.nowPlaying.artworkTint,
                         centerGapWidth: isPill ? 24 : closedBase.width)
                         .padding(.horizontal, isPill ? 4 : corners.top)
-                        .frame(width: width, height: height)
+                        .frame(width: closedTotalWidth, height: closedBase.height)
+                        .opacity(expanded ? 0 : 1)
+                        .scaleEffect(expanded && motionAllowed ? 0.88 : 1, anchor: .top)
+                        .blur(radius: expanded && motionAllowed ? 4 : 0)
+                        .allowsHitTesting(!expanded)
+                        .animation(
+                            motionAllowed ? NotchMotion.contentOut : nil,
+                            value: expanded)
                         .transition(reduceMotion ? .opacity : AnyTransition(NotchWingsTransition()))
                 }
+                if isExpanded || expanded {
+                    expandedContent(
+                        topClearance: topClearance(isPill: isPill),
+                        sideInset: isPill ? 14 : openCorners.top + 14)
+                        .frame(width: openWidth, height: expandedSize.height)
+                        .opacity(expanded ? 1 : 0)
+                        .scaleEffect(expanded || !motionAllowed ? 1 : 0.90, anchor: .top)
+                        .offset(y: expanded || !motionAllowed ? 0 : -6)
+                        .blur(radius: expanded || !motionAllowed ? 0 : 6)
+                        .animation(
+                            motionAllowed
+                                ? (expanded ? NotchMotion.contentIn : NotchMotion.contentOut)
+                                : nil,
+                            value: expanded)
+                }
             }
-            .frame(width: width, height: height)
+            .frame(width: width, height: height, alignment: .top)
             .clipShape(shape)
             .background {
                 shape
@@ -117,17 +141,27 @@ struct NotchIslandView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(Motion.isEnabled ? NotchMotion.hover : nil, value: hovered)
-        .animation(Motion.isEnabled ? NotchMotion.presentation : nil, value: state.closedPresentation)
+        .animation(motionAllowed ? shellAnimation : nil, value: shellKey)
         .onAppear { presented = isExpanded }
+        .onChange(of: hovered) { _, _ in
+            guard !isExpanded, !presented else { return }
+            shellAnimation = NotchMotion.hover
+        }
+        .onChange(of: state.closedPresentation) { _, _ in
+            guard !isExpanded, !presented else { return }
+            shellAnimation = NotchMotion.presentation
+        }
         .onChange(of: isExpanded) { _, open in
             guard open else {
-                withAnimation(Motion.isEnabled ? NotchMotion.close : nil) { presented = false }
+                shellAnimation = NotchMotion.close
+                presented = false
                 return
             }
-            Task {
+            // Start on the next display tick so the expanded panel frame is already committed.
+            DispatchQueue.main.async {
                 guard coordinator.state.isExpanded(on: screen.displayID) else { return }
-                withAnimation(Motion.isEnabled ? NotchMotion.open : nil) { presented = true }
+                shellAnimation = NotchMotion.open
+                presented = true
             }
         }
         .accessibilityElement(children: .contain)

@@ -139,6 +139,35 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.9.1")!,
+            title: "Fluid Notch Open Animation",
+            date: "Dec 2026",
+            summary: "Eliminated frame-0 stalls and conflicting hover springs when opening the Notch.",
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.9.1-notch-motion",
+                    symbol: "rectangle.topthird.inset.filled",
+                    title: "Single-Spring Notch Expansion",
+                    detail: """
+                        Hover transitions no longer override the Dynamic Island open spring, \
+                        and closed wings cross-fade smoothly as expanded content blooms in.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.9.1-notch-frame",
+                    symbol: "bolt.fill",
+                    title: "Zero-Stall First Frame",
+                    detail: """
+                        Deferred battery, calendar, and media monitor refreshes past the \
+                        initial spring frame and aligned floating-pill vertical anchoring.
+                        """
+                )
+            ],
+            changes: [
+                "Removed the 1-frame hover recoil when opening the Notch on click or hover delay."
+            ]
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.9.0")!,
             title: "In-App What’s New, Finder Services & Swish-Grade Gestures",
             date: "Dec 2026",

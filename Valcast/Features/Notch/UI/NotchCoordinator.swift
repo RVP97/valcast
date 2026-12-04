@@ -207,15 +207,20 @@ final class NotchCoordinator {
         }
         let wasExpanded = state.expandedDisplayID == displayID
         state.expandedDisplayID = displayID
+        windowController.updateFrames(nonNotchStyle: settings.notchNonNotchStyle)
         if !wasExpanded, haptic, settings.notchHapticsEnabled {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
-
-        reconcileOptionalMonitors()
-        nowPlaying.setExpanded(true)
-        onModuleBecameVisible(state.selectedModuleID)
         installOutsideClickMonitor()
-        windowController.updateFrames(nonNotchStyle: settings.notchNonNotchStyle)
+
+        // Run monitor startup and IOKit/EventKit refreshes after the first spring frame renders.
+        let activeModule = state.selectedModuleID
+        Task { @MainActor [weak self] in
+            guard let self, self.isRunning, self.state.expandedDisplayID == displayID else { return }
+            self.reconcileOptionalMonitors()
+            self.nowPlaying.setExpanded(true)
+            self.onModuleBecameVisible(activeModule)
+        }
     }
 
     func collapse(immediate: Bool) {
@@ -225,6 +230,7 @@ final class NotchCoordinator {
         collapseTask = nil
         removeOutsideClickMonitor()
         guard state.expandedDisplayID != nil else { return }
+        state.hoveredDisplayID = nil
         state.expandedDisplayID = nil
         state.isDropTargeted = false
         nowPlaying.setExpanded(false)
