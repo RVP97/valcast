@@ -4,6 +4,7 @@ import SwiftUI
 struct ScreenCaptureOverlayView: View {
     let session: ScreenCaptureSelectionSession
     let screenFrame: CGRect
+    var safeTop: CGFloat = 0
     @Environment(\.metrics) private var metrics
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -11,21 +12,34 @@ struct ScreenCaptureOverlayView: View {
         ZStack(alignment: .topLeading) {
             dim
             if let highlight {
-                Rectangle()
-                    .fill(session.mode == .window ? Theme.Colors.screenCaptureWindow : .clear)
-                    .overlay {
-                        Rectangle().strokeBorder(
-                            Theme.Colors.screenCaptureStroke, lineWidth: Theme.Size.hairline)
-                    }
-                    .frame(width: highlight.width, height: highlight.height)
-                    .offset(x: highlight.minX, y: highlight.minY)
+                if session.mode == .window {
+                    let windowShape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    windowShape
+                        .fill(Theme.Colors.screenCaptureWindow)
+                        .overlay {
+                            windowShape.strokeBorder(Theme.Colors.screenCaptureStroke, lineWidth: 2)
+                        }
+                        .shadow(color: Theme.Colors.screenCaptureStrokeShadow, radius: 6, y: 2)
+                        .frame(width: highlight.width, height: highlight.height)
+                        .offset(x: highlight.minX, y: highlight.minY)
+                } else {
+                    Rectangle()
+                        .fill(.clear)
+                        .overlay {
+                            Rectangle().strokeBorder(
+                                Theme.Colors.screenCaptureStroke, lineWidth: 1)
+                        }
+                        .shadow(color: Theme.Colors.screenCaptureStrokeShadow, radius: 1.5, y: 0)
+                        .frame(width: highlight.width, height: highlight.height)
+                        .offset(x: highlight.minX, y: highlight.minY)
+                }
             }
             if let readout, let highlight {
                 ScreenCaptureReadout(text: readout)
-                    .offset(x: highlight.minX, y: readoutY(below: highlight))
+                    .offset(x: readoutX(for: highlight), y: readoutY(below: highlight))
             }
             ScreenCaptureHint(session: session, screenFrame: screenFrame)
-                .padding(.top, metrics.spacing.xxl)
+                .padding(.top, safeTop + metrics.spacing.lg)
                 .frame(maxWidth: .infinity)
         }
         // Keyed on the window alone, so a region drag tracks the pointer with no lag.
@@ -68,6 +82,12 @@ struct ScreenCaptureOverlayView: View {
         return "\(size.width) × \(size.height)"
     }
 
+    /// Under the selection's bottom-right corner, kept inside the screen edge.
+    private func readoutX(for highlight: CGRect) -> CGFloat {
+        let estimatedWidth: CGFloat = 92
+        return min(max(highlight.maxX - estimatedWidth, 8), screenFrame.width - estimatedWidth - 8)
+    }
+
     /// Under the selection, or tucked inside its bottom edge when the screen ends first.
     private func readoutY(below highlight: CGRect) -> CGFloat {
         min(highlight.maxY + metrics.spacing.md, screenFrame.height - Theme.Size.headerHeight)
@@ -87,6 +107,8 @@ private struct ScreenCaptureReadout: View {
             .background(Theme.Colors.panelScrim)
             .background(GlassEffectView())
             .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
+            .shadow(color: Theme.Colors.screenCaptureStrokeShadow, radius: 6, y: 2)
             .fixedSize()
     }
 }
@@ -108,6 +130,8 @@ private struct ScreenCaptureHint: View {
             .background(Theme.Colors.panelScrim)
             .background(GlassEffectView())
             .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline))
+            .shadow(color: Theme.Colors.screenCaptureStrokeShadow, radius: 10, y: 4)
             .fixedSize()
             .animation(reduceMotion ? .easeOut(duration: Theme.Duration.hover) : .smooth(duration: 0.22),
                 value: session.mode)
