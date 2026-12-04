@@ -23,8 +23,8 @@ Onboarding's last step listens instead of waiting for a click: `startListening(f
 they are typed, lets plain keys such as Return reach the window, and reads a press of the current
 binding as a try, which ends onboarding. Only it checks combinations against enabled macOS shortcuts
 and probes for a conflicting Carbon registration. When Spotlight holds the shortcut and no
-Tinycast action does, onboarding offers Replace Spotlight: `SpotlightShortcut` turns that symbolic
-hotkey off live and in `com.apple.symbolichotkeys`, so it stays off after the next login. Tinycast
+Valcast action does, onboarding offers Replace Spotlight: `SpotlightShortcut` turns that symbolic
+hotkey off live and in `com.apple.symbolichotkeys`, so it stays off after the next login. Valcast
 takes the shortcut only if nothing else holds it once Spotlight is off, and otherwise turns Spotlight
 back on. Undo turns Spotlight back on, and restores the previous binding while the launcher still
 uses Spotlight's shortcut.
@@ -59,7 +59,7 @@ uses Spotlight's shortcut.
 - **The private HID SPI lives in `Platform/HIDEventSystem.swift` alone**, resolved at runtime, so a
   macOS without it degrades the Hyper Key to `.remapUnavailable` instead of crashing.
 - **`KeyboardRemapper` only ever removes the Hyper Key's own entries**, tracked in its recovery journal,
-  so another tool's mapping for another key always survives Tinycast turning the Hyper Key off.
+  so another tool's mapping for another key always survives Valcast turning the Hyper Key off.
 - **A raw Caps Lock is never read as Hyper.** Its latch carries no release, so treating one as a press
   leaves the chord on every keystroke until the next press.
 - **`HyperKeyTap`'s callback never waits on the main actor.** Every keystroke on the Mac passes through
@@ -84,7 +84,7 @@ System Settings panes use `boundPaneBundleIDs`; custom commands, quicklinks, win
 and custom window sizes use their stable UUIDs in `boundCustomCommandIDs`, `boundQuicklinkIDs`,
 `boundWindowLayoutIDs`, `boundWindowRoomIDs` and `boundCustomWindowSizeIDs`. Those five are the per-item case (unlike a fixed catalog, there is no `allCases` to walk), so each needs an index for `start()`
 to re-register from
-and to prune bindings whose record was deleted while Tinycast wasn't running. That prune is why
+and to prune bindings whose record was deleted while Valcast wasn't running. That prune is why
 `QuicklinkStore` loads at launch even when the feature is off
 (see [quicklinks.md](quicklinks.md#hotkeys)).
 Apple Shortcuts keep the same kind of index in `boundAppleShortcutIDs`, pruned not at launch but after
@@ -96,7 +96,7 @@ read of their folder ([script-commands.md](script-commands.md#invariants)).
 Snippets index `StoredSnippet.ID`, the file's path, in `boundSnippetIDs`. The store runs only while
 the feature is on, so they are swept not at launch but on every snapshot, by
 `removeSnippetBindings`; a file that fails to parse still counts, since it is mid-edit rather than
-gone. A rename outside Tinycast or a new Snippets Folder therefore drops the shortcut, and none
+gone. A rename outside Valcast or a new Snippets Folder therefore drops the shortcut, and none
 travels in a backup, where an imported snippet lands at a new path
 (see [snippets.md](snippets.md#shortcuts)).
 
@@ -206,7 +206,7 @@ where a bare ⇧ combo would shadow typing.
 into the ⌃⌥(⇧)⌘ chord system-wide. It owns the lifecycle and policy. `HyperKeyEngine` decides
 transitions; `HyperKeyTap` owns a **modifying** `CGEventTap` at the HID level, a separate layer from
 `HotKeyCenter` because Carbon cannot intercept a lone key at all. The tap is served by its own thread,
-`com.tinycast.hyper-key`, with the engine behind a `Mutex` (the shape `CommandEscapeTap` uses), so a
+`com.rovapin.valcast.hyper-key`, with the engine behind a `Mutex` (the shape `CommandEscapeTap` uses), so a
 busy main thread never delays typing or times the tap out. The rewritten flags flow onward into Carbon
 matching, so existing combo hotkeys fire from Hyper+key with no extra registration.
 
@@ -217,7 +217,7 @@ Monitoring.
 
 `HyperKeyManager.apply()` is the one funnel. Settings, sleep, lock, session switches, blocking apps
 and the system notifications under [Lifecycle](#lifecycle) all call it, and it converges on what the
-settings ask for: no key is `.off`, a running blocker or another Tinycast process holding the key is
+settings ask for: no key is `.off`, a running blocker or another Valcast process holding the key is
 `.blocked`, a pause reason is `.paused`, a refused remap is `.remapUnavailable`; missing grants report
 `.needsAccessibility`. The input engine must install before a HID mapping is changed, so a missing
 permission leaves the physical key usable.
@@ -249,7 +249,7 @@ installed or repaired.
 `KeyboardRemapper` writes through `HIDEventSystem`, the private IOKit SPI `hidutil` itself drives. It is
 bound with `dlsym` in `Platform/HIDEventSystem.swift`, the only file that touches it, so a macOS that
 drops a symbol reports `.remapUnavailable` instead of crashing. Each keyboard's original Caps Lock
-mapping is preserved. A matching entry already placed by another tool is left unowned; Tinycast only
+mapping is preserved. A matching entry already placed by another tool is left unowned; Valcast only
 restores an original while the keyboard still carries its own installed mapping. Entries for other
 keys and later replacements by other tools survive teardown. A keyboard that rejects the write is
 skipped and stays plain Caps Lock; only every connected keyboard rejecting it reports
@@ -315,10 +315,10 @@ switches between the last ASCII source and a recent non-ASCII source. `HyperKeyQ
 that rule. A combo or a cancelled hold never runs its Quick Press action.
 
 When Universal Control forwards input, the sending Mac's Quartz tap can see Caps Lock go down and up
-while only the receiving Mac sees the letter. While it forwards, Tinycast also reads the physical
+while only the receiving Mac sees the letter. While it forwards, Valcast also reads the physical
 keyboard and runs Quick Press only when the keyboard reports a solo press and Quartz recognizes the
 same release as Hyper. The Accessibility grant covers that read, so nothing is requested. If
-Tinycast is switched off under Input Monitoring, Quick Press uses the events visible to Quartz.
+Valcast is switched off under Input Monitoring, Quick Press uses the events visible to Quartz.
 
 ### Conflicts and diagnostics
 
@@ -339,8 +339,8 @@ machine for it.
   Changing Keys** (other apps' modifying keyboard taps from `CGGetEventTapList`), where one averaging
   50 ms or more per event is marked slow, since it delays all typing. Those taps are listed, never
   acted on: most are benign.
-- **Another Tinycast.** Release and Dev builds would each remap the key and rewrite every event.
-  `RemapInstanceLock` holds an `flock` on `com.tinycast.hyper-key.lock` in the shared temporary
+- **Another Valcast.** Release and Dev builds would each remap the key and rewrite every event.
+  `RemapInstanceLock` holds an `flock` on `com.rovapin.valcast.hyper-key.lock` in the shared temporary
   directory while a key is live and during recovery cleanup. The kernel drops it when its holder
   exits, so no record goes stale. The holder writes its pid so the refused process can name it in the
   `.blocked` HUD; the watchdog takes over once the lock is free.
@@ -377,10 +377,10 @@ Carbon hotkeys still fire inside Secure Input, and both remedies are built on th
   `HotKeyManager.setSecureInputEquivalents` registers every Hyper combo again as ⌃ plus its key
   (`KeyShortcut.secureInputEquivalent(of:)`), rebuilt with the bindings and dropped when Secure Input
   ends. The Carbon event's device flags select Right Control without querying mutable keyboard state.
-  Left Control never triggers Hyper. An existing Tinycast Control binding shares the registration and
+  Left Control never triggers Hyper. An existing Valcast Control binding shares the registration and
   still runs from Left Control; Dictation receives the release for whichever action began the press.
   Rebuilding or pausing registrations cancels an outstanding hold. Carbon reserves these Control
-  combinations during Secure Input even when Left Control has no Tinycast binding.
+  combinations during Secure Input even when Left Control has no Valcast binding.
 
 The tap still sees a modifier's `flagsChanged` inside Secure Input, but never the key pressed between
 them. So **Quick Press never fires there**: every quick Hyper combo would read as a lone press and

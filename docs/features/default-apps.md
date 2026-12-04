@@ -20,7 +20,7 @@ modern public `NSWorkspace` and `UniformTypeIdentifiers` APIs.
   `NSWorkspace.shared.urlForApplication(toOpen:)`, `urlsForApplications(toOpen:)`,
   `setDefaultApplication(at:toOpen:)`, `setDefaultApplication(at:toOpenURLsWithScheme:)`,
   `setDefaultApplication(at:toOpenFileAt:)`, and `setDefaultApplication(at:toOpenContentTypeOfFileAt:)`.
-- **`Model/` is pure Foundation.** No file under `Tinycast/Features/DefaultApps/Model/` imports
+- **`Model/` is pure Foundation.** No file under `Valcast/Features/DefaultApps/Model/` imports
   AppKit, SwiftUI, or UniformTypeIdentifiers. `DefaultAppsTests` compiles the shipped `Model/`
   files verbatim to enforce the boundary.
 - **Batch changes confirm and remain undoable.** Multi-target updates (such as Code & Text Editor

@@ -3,7 +3,7 @@
   "method": {
     "source": "https://www.raycast.com/frontend_api/extensions/search (full macOS catalog, 3652 entries), ranked by download_count",
     "top": 200,
-    "engine": "Node vm context running Tinycast/Resources/RaycastRuntime.generated.js through Scripts/raycast-runtime/test.mjs's host (V8, not JavaScriptCore)",
+    "engine": "Node vm context running Valcast/Resources/RaycastRuntime.generated.js through Scripts/raycast-runtime/test.mjs's host (V8, not JavaScriptCore)",
     "settleMs": 2500,
     "sandbox": "sandbox-exec: no process launch, no signals, no Apple events, writes only to scratch; fake HOME; host denies proc.* and out-of-scratch fs writes",
     "checks": {

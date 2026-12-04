@@ -110,7 +110,7 @@ struct FilePreviewTests {
         let md = """
             ---
             title: Universal Preview
-            author: Tinycast
+            author: Valcast
             ---
             # Heading One
 
@@ -159,7 +159,7 @@ struct FilePreviewTests {
         let json5 = """
             {
               // line comment
-              "name": "Tinycast",
+              "name": "Valcast",
               /* block comment */
               "ports": [80, 443,],
               "active": true,
@@ -187,7 +187,7 @@ struct FilePreviewTests {
 
         let toml = """
             [package]
-            name = "tinycast"
+            name = "valcast"
             version = "1.0"
             features = ["preview", "fast"]
             """
@@ -198,7 +198,7 @@ struct FilePreviewTests {
         let xmlDoc = StructuredDataTree.parse(data: Data(xml.utf8), format: .xml)
         check("XML attributes and elements parsed", xmlDoc.parseError == nil && xmlDoc.root?.key == "config")
 
-        let plistDict: [String: Any] = ["AppName": "Tinycast", "Build": 42, "Enabled": true]
+        let plistDict: [String: Any] = ["AppName": "Valcast", "Build": 42, "Enabled": true]
         if let bplist = try? PropertyListSerialization.data(
             fromPropertyList: plistDict, format: .binary, options: 0)
         {
@@ -369,7 +369,7 @@ struct FilePreviewTests {
 
     private static func testSQLitePreviewModel() {
         let dir = FileManager.default.temporaryDirectory
-            .appending(path: "tinycast-preview-test-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "valcast-preview-test-\(UUID().uuidString)", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 

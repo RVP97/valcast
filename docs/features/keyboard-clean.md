@@ -26,7 +26,7 @@ and a Liquid Glass countdown card using only public Apple APIs.
 - **Complete key and media-key swallowing.** `KeyboardCleanTap` intercepts `keyDown`, `keyUp`,
   `flagsChanged`, and `NX_SYSDEFINED` (raw type `14`, covering brightness, volume, media playback,
   Mission Control, and Fn/Globe system keys) on a dedicated `userInteractive` `CFRunLoop` thread.
-- **Pure `Model/` layer.** No file under `Tinycast/Features/KeyboardClean/Model/` imports AppKit,
+- **Pure `Model/` layer.** No file under `Valcast/Features/KeyboardClean/Model/` imports AppKit,
   SwiftUI, or CoreGraphics. `KeyboardCleanTests` compiles the shipped `Model/` sources verbatim.
 - **Capability grant stays local.** `keyboardCleanEnabled` has no `settings.json` key and is
   excluded from settings backups so an import cannot arm global input interception.

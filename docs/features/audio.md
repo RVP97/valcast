@@ -27,7 +27,7 @@ public CoreAudio and AudioToolbox APIs.
   rankings and Bluetooth SCO mic-hijack prevention only when the hardware device list changes (or
   macOS hijacks input on Bluetooth connect). Choosing another device manually while the device list
   is unchanged is respected.
-- **`Model/` is pure Foundation.** No file under `Tinycast/Features/Audio/Model/` imports AppKit,
+- **`Model/` is pure Foundation.** No file under `Valcast/Features/Audio/Model/` imports AppKit,
   SwiftUI, or CoreAudio. `AudioTests` compiles the shipped `Model/` files verbatim to enforce the
   boundary.
 - **Opt-in and machine-local device IDs stay local.** `audioEnabled` has no `settings.json` key and

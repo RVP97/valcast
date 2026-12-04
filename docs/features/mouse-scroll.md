@@ -23,7 +23,7 @@ third-party dependencies and zero private APIs.
   tagged events before any policy runs.
 - **Tap resilience.** On `.tapDisabledByTimeout` or `.tapDisabledByUserInput`, `MouseScrollTap`
   re-enables the tap immediately and resets transient physics, acceleration, and pressed-button state.
-- **`Model/` is pure Foundation.** No file under `Tinycast/Features/MouseScroll/Model/` imports
+- **`Model/` is pure Foundation.** No file under `Valcast/Features/MouseScroll/Model/` imports
   AppKit, SwiftUI, or CoreGraphics. `MouseScrollTests` compiles the shipped `Model/` files verbatim.
 - **Capability grant stays local.** `mouseScrollEnabled` has no `settings.json` key and is excluded
   from settings backups so an import cannot arm global input interception.

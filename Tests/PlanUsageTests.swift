@@ -80,7 +80,7 @@ struct PlanUsageTests {
 
     static func claudeErrorsAndSilenceAreFailures() {
         let error =
-            #"{"type":"control_response","response":{"subtype":"error","request_id":"tinycast-usage","error":"nope"}}"#
+            #"{"type":"control_response","response":{"subtype":"error","request_id":"valcast-usage","error":"nope"}}"#
         expect(PlanUsage.claude(error + "\n") == .failed, "an error answer is a failure")
         expect(PlanUsage.claude("") == .failed, "no answer is a failure")
         let other = claudeLine(#"{"rate_limits_available":true}"#, id: "someone-else")

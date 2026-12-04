@@ -1,6 +1,6 @@
 # Backup
 
-Export and import of Tinycast's own data as a single `.tinycast` file, plus the entry point for
+Export and import of Valcast's own data as a single `.valcast` file, plus the entry point for
 importing a Raycast export. The feature lives in `Features/Backup/`.
 
 A backup carries one independently selectable category per feature with data of its own, ticked on
@@ -28,7 +28,7 @@ forgotten.
   `slice(for:)`, so a crafted `settings.json` that also names custom commands cannot restore them
   unless **Custom Commands** is ticked and `confirmExecutableImport` is answered. `BackupArchiveTests`
   writes one file holding every field under each category's name and checks what each reads back.
-- **No absolute path may enter a `.tinycast`.** A clip's `imagePath` names a file on the Mac that wrote
+- **No absolute path may enter a `.valcast`.** A clip's `imagePath` names a file on the Mac that wrote
   it, so `BackupClipboardItem` carries a bundle-relative `imageName` instead. `BackupArchiveTests`
   asserts the produced file contains neither `/Users` nor `/Library`, the analogue of
   `SettingsBackupTests`'s `snippetsEnabled` check, and for the same reason: this file gets sent to
@@ -55,7 +55,7 @@ forgotten.
 | `Model/BackupExclusion.swift`                             | What never travels, with the reason the pane shows under Not Included                  |
 | `Model/BackupManifest.swift`                              | The table of contents, the format constant and its guard                               |
 | `Model/BackupBundle.swift`                                | The payload directory's layout and part-by-part encode/decode                          |
-| `Model/BackupArchive.swift`                               | Directory ⇄ `.tinycast`; the only file importing `AppleArchive`                        |
+| `Model/BackupArchive.swift`                               | Directory ⇄ `.valcast`; the only file importing `AppleArchive`                        |
 | `Model/BackupClipboardItem.swift`                         | The portable clip, with no path in it                                                  |
 | `Model/SettingsBackup.swift`                              | The settings, hotkey payloads, one slice per JSON category, and their `Codable` shape  |
 | `Model/SettingsBackupCoverage.swift`                      | The coverage declaration the harness checks                                            |
@@ -67,7 +67,7 @@ forgotten.
 | `Service/SettingsBackup+Stores.swift`                     | Live stores ⇄ `SettingsBackup`: `gather` and the field-by-field `apply`                |
 | `Service/BackupActions.swift`                             | The effectful half: file pickers, the archive calls, dialogs, the settings-file switch |
 | `Service/RaycastDecoder.swift`                            | Container recognition, decrypt and decode                                              |
-| `Service/RaycastImportReader.swift`                       | Raycast → Tinycast field mapping                                                       |
+| `Service/RaycastImportReader.swift`                       | Raycast → Valcast field mapping                                                       |
 | `Service/Scrypt.swift`, `Platform/Compression/Zlib.swift` | The crypto and decompression primitives                                                |
 | `Settings/BackupCategorySelection.swift`                  | The category checkboxes, on both halves of the pane                                    |
 | `Settings/BackupSettingsView.swift`                       | The pane, which also holds the [settings file](settings-file.md) switch                |
@@ -163,7 +163,7 @@ Per category:
 An `id` never travels with a clip: `items.id` is `UNIQUE`, so a re-import minting fresh identities is
 what keeps a second pass from silently failing its inserts. Same reasoning as `QuicklinkArchive.merge`.
 
-The old flat `Tinycast-Settings-*.json` export is gone rather than deprecated, and nothing reads it.
+The old flat `Valcast-Settings-*.json` export is gone rather than deprecated, and nothing reads it.
 
 Raycast import is documented separately in [raycast-import.md](raycast-import.md), Alfred import in
 [alfred-import.md](alfred-import.md).

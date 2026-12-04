@@ -22,7 +22,7 @@ struct HotKeyDispatchTests {
     }
 
     static func externalConflicts() {
-        let domain = "tinycast.hotkey-dispatch-test.\(UUID())"
+        let domain = "valcast.hotkey-dispatch-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let manager = HotKeyManager(defaults: defaults)
@@ -38,7 +38,7 @@ struct HotKeyDispatchTests {
             manager.conflictOwner(of: binding, excluding: .togglePalette) == nil)
         manager.setBinding(binding, for: .dictation)
         check(
-            "a known Tinycast owner takes precedence",
+            "a known Valcast owner takes precedence",
             manager.conflictOwner(of: binding, excluding: .togglePalette, includingExternal: true)
                 == manager.displayName(of: .dictation))
         manager.setBinding(nil, for: .dictation)
@@ -53,7 +53,7 @@ struct HotKeyDispatchTests {
     }
 
     static func dispatch(includesShift: Bool) {
-        let domain = "tinycast.hotkey-dispatch-test.\(UUID())"
+        let domain = "valcast.hotkey-dispatch-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let manager = HotKeyManager(defaults: defaults)
@@ -101,7 +101,7 @@ struct HotKeyDispatchTests {
         shared.onKeyDown(CGEventFlags.maskControl.rawValue | 1)
         shared.onKeyUp?()
         check(
-            "Left Control retains its ordinary Tinycast binding",
+            "Left Control retains its ordinary Valcast binding",
             palette == 1 && presses == 3 && releases == 3)
         shared.onKeyDown(CGEventFlags.maskControl.rawValue | 0x2000)
         shared.onKeyUp?()
@@ -157,7 +157,7 @@ struct HotKeyDispatchTests {
     }
 
     static func allowance() {
-        let domain = "tinycast.hotkey-allowance-test.\(UUID())"
+        let domain = "valcast.hotkey-allowance-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let manager = HotKeyManager(defaults: defaults)
@@ -219,7 +219,7 @@ struct HotKeyDispatchTests {
     }
     /// Settings edits bindings in another process; the main app adopts them and pauses for it.
     static func crossProcess() {
-        let domain = "tinycast.hotkey-cross-process-test.\(UUID())"
+        let domain = "valcast.hotkey-cross-process-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let editor = HotKeyManager(defaults: defaults)

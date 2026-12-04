@@ -33,7 +33,7 @@ private frameworks and zero third-party dependencies.
   `.strongPinchIn` unbound until explicitly opted into) so an accidental deep pinch never quits an
   app unexpectedly.
 - **`Model/` is pure Foundation + CoreGraphics.** No file under
-  `Tinycast/Features/WindowGestures/Model/` imports AppKit or SwiftUI. `WindowGesturesTests`
+  `Valcast/Features/WindowGestures/Model/` imports AppKit or SwiftUI. `WindowGesturesTests`
   compiles the shipped `Model/` sources verbatim alongside `WindowPlacementEngine`.
 - **Drag snapping has its own monitor and costs nothing while off.** `WindowDragSnapController`
   installs one `NSEvent` global monitor (left mouse down, dragged, up) only while both

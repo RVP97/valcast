@@ -43,7 +43,7 @@ Measured on an Apple M5 Pro (64 GB, macOS 27.0.1) on 1 December 2026, from a Rel
 
 Raycast and Alfred weren't installed on the test Mac, so they aren't in the table. Measure them yourself with `./Scripts/bench-launchers.sh --launch` (see [docs/development.md](docs/development.md#benchmarking-launchers)). Type **Show Performance** in Valcast to see its live memory, CPU, uptime and palette-open latencies on your own Mac.
 
-Valcast is an open-source fork of [Tinycast](https://github.com/abue-ammar/tinycast) (Copyright © 2026 Abue Ammar), published under the same [GNU Affero General Public License v3.0](LICENSE).
+Valcast is an open-source fork of [Valcast](https://github.com/RVP97/valcast) (Copyright © 2026 Abue Ammar), published under the same [GNU Affero General Public License v3.0](LICENSE).
 
 ## What Valcast Adds
 
@@ -82,7 +82,7 @@ Requires **macOS 26 or later** (macOS 27 strongly recommended), **Xcode**, and [
 git clone https://github.com/RVP97/valcast.git
 cd valcast
 xcodegen generate
-open Tinycast.xcodeproj
+open Valcast.xcodeproj
 ```
 
 1. Select the **Release** configuration for optimized performance and memory usage.
@@ -103,5 +103,5 @@ bun run build
 
 Valcast is free and open-source software licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
 
-- **Upstream project:** [abue-ammar/tinycast](https://github.com/abue-ammar/tinycast) — Copyright © 2026 Abue Ammar.
+- **Upstream project:** [RVP97/valcast](https://github.com/RVP97/valcast) — Copyright © 2026 Abue Ammar.
 - **Valcast repository:** [RVP97/valcast](https://github.com/RVP97/valcast) — Homepage: [https://valcast.vallepinto.com](https://valcast.vallepinto.com).

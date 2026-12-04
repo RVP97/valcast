@@ -1,12 +1,12 @@
 # System Stats
 
 Native macOS menu-bar system monitors and a floating Liquid Glass dashboard for CPU, memory,
-network, disk, and battery/power telemetry. Code lives in `Tinycast/Features/SystemStats/`.
+network, disk, and battery/power telemetry. Code lives in `Valcast/Features/SystemStats/`.
 
 ## Invariants
 
 - **Off by default, zero overhead when disabled.** `systemStatsEnabled` defaults to `false` and is
-  excluded from `settings.json` and backups as a local opt-in switch. While off, Tinycast runs zero
+  excluded from `settings.json` and backups as a local opt-in switch. While off, Valcast runs zero
   timers, creates zero `NSStatusItem`s, performs zero Mach/IOKit/sysctl/network/libproc reads, and
   hides its launcher commands (`Show System Stats`, `Toggle System Stats Menu Bar`). Disabling the
   feature or quitting performs complete teardown: cancels the sampling task, removes all status
@@ -45,7 +45,7 @@ combined mode, Processes, hiding the menu bar monitors, and Settings.
 Clicking any menu bar stat item or running **Show System Stats** opens `SystemStatsPanelController`,
 a borderless non-activating Liquid Glass `NSPanel` displaying live 60-sample SwiftUI `Canvas` graphs
 and detailed breakdowns for every enabled sensor, quick module filter pills, one-click IP copy,
-session traffic reset, and a direct jump to Tinycast's **Search Processes** screen. Dismissing the
+session traffic reset, and a direct jump to Valcast's **Search Processes** screen. Dismissing the
 panel clears detail-only caches immediately and releases its hosting view once the fade-out ends.
 
 Motion: the panel fades in (`Theme.Duration.enter`) and out (`exit`) like a menu, never moving its

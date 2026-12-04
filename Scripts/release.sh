@@ -130,20 +130,20 @@ rm -rf "$DIST"
 mkdir -p "$DIST"
 
 echo "▸ Building ${DISPLAY_NAME}.app (${FULL_VERSION}, arm64)…"
-xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
+xcodebuild -project Valcast.xcodeproj -scheme Valcast -configuration Release \
     -derivedDataPath "$DERIVED" \
     ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
     OTHER_CODE_SIGN_FLAGS="--timestamp" \
-    PRODUCT_NAME="$DISPLAY_NAME" TINYCAST_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
-    TINYCAST_URL_SCHEME="$URL_SCHEME" \
-    TINYCAST_ENTITLEMENTS=Tinycast/TinycastCloud.entitlements TINYCAST_PROVISIONING_PROFILE="$PROFILE" \
+    PRODUCT_NAME="$DISPLAY_NAME" VALCAST_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+    VALCAST_URL_SCHEME="$URL_SCHEME" \
+    VALCAST_ENTITLEMENTS=Valcast/ValcastCloud.entitlements VALCAST_PROVISIONING_PROFILE="$PROFILE" \
     MARKETING_VERSION="$FULL_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
     build
 
 APP="$DERIVED/Build/Products/Release/${DISPLAY_NAME}.app"
 
-for BIN in "$APP/Contents/MacOS/${DISPLAY_NAME}" "$APP/Contents/Helpers/ClipboardTextHelper" "$APP/Contents/Helpers/FileIndexHelper" "$APP/Contents/Helpers/KeepAwakeHelper" "$APP/Contents/Helpers/Tinycast Dictation.app/Contents/MacOS/Tinycast Dictation"; do
+for BIN in "$APP/Contents/MacOS/${DISPLAY_NAME}" "$APP/Contents/Helpers/ClipboardTextHelper" "$APP/Contents/Helpers/FileIndexHelper" "$APP/Contents/Helpers/KeepAwakeHelper" "$APP/Contents/Helpers/Valcast Dictation.app/Contents/MacOS/Valcast Dictation"; do
     SLICES="$(lipo -archs "$BIN")"
     if [ "$SLICES" != "arm64" ]; then
         echo "✗ ${BIN##*/}: expected arm64 alone, got '$SLICES'" >&2

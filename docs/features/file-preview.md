@@ -21,7 +21,7 @@ document, data, archive, notebook, image, PDF, audio/video, font, SQLite, and bi
 - **Read-only database & offline SVG safety.** SQLite databases always open with
   `SQLITE_OPEN_READONLY`. SVG rendering disables JavaScript, uses `.nonPersistent()` storage, sets a
   strict CSP, and cancels any external navigation.
-- **Pure `Model/` layer.** Nothing under `Tinycast/Features/Preview/Model/` imports AppKit, SwiftUI,
+- **Pure `Model/` layer.** Nothing under `Valcast/Features/Preview/Model/` imports AppKit, SwiftUI,
   or Cocoa. `FilePreviewTests` compiles the shipped `Model/` sources verbatim.
 - **Opt-in toggle stays local.** `filePreviewEnabled` has no `settings.json` key and is excluded
   from settings backups so an import cannot enable the feature silently.

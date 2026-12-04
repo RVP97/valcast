@@ -1,6 +1,6 @@
 # Architecture
 
-How Tinycast is wired together. Per-feature internals live in [features/](README.md#features);
+How Valcast is wired together. Per-feature internals live in [features/](README.md#features);
 conventions for writing new code live in [standards.md](standards.md).
 
 ## The layering
@@ -133,14 +133,14 @@ handed an input path and answers with bounded text down a pipe. Its `thumbnail` 
 clipboard's downscaled image copies, so a full-size decode stays out of the app unless that fails.
 
 Dictation similarly runs its model adapters in a bundled helper, with bounded in-memory audio and
-text over pipes. The coordinator keeps microphone capture, UI and insertion in Tinycast; the model
+text over pipes. The coordinator keeps microphone capture, UI and insertion in Valcast; the model
 store starts the helper on demand and reaps it after the selected idle delay or a model switch.
 `AppCore` owns the audio ducker and starts volume recovery on every launch, even when Dictation is off.
 
 ## Entry points and windows
 
-`TinycastLaunch` (`@main`) pins the interface language, then runs `TinycastApp`, which declares
-only two `MenuBarExtra` scenes: Tinycast's own item and the
+`ValcastLaunch` (`@main`) pins the interface language, then runs `ValcastApp`, which declares
+only two `MenuBarExtra` scenes: Valcast's own item and the
 calendar's, each inserted by one preference and independent of the other; everything else visible is
 driven imperatively from AppKit. Notes' item and the AI usage gauge are `NSStatusItem`s their
 coordinators add and remove (`NotesCoordinator`, `PlanUsageCoordinator`), since a gauge drawn per
@@ -174,7 +174,7 @@ or lifecycle wiring in the core.
   `NSSplitViewController` with a collapsible sidebar of saved chats beside the open conversation, as
   Settings is built. The conversation lives on `AppCore.aiChats`, not the window, so closing it cancels
   nothing. Quick AI is the same feature's palette screen. See [features/ai.md](features/ai.md).
-- **The main menu**: shaped by `TinycastApp`'s `.commands`, which rebinds ⌘Q to Close Window for the AI
+- **The main menu**: shaped by `ValcastApp`'s `.commands`, which rebinds ⌘Q to Close Window for the AI
   Chat window. It is only ever on screen while a titled window is open, so it is those windows' menu
   bar. It must stay declarative. Settings' process declares its own, in `SettingsApp`.
 - **Dialogs**: borderless `DialogPanel`s driven by `DialogController`, the app's only presenter for
@@ -204,22 +204,23 @@ projects `AppSettings.iconStyle` into `IconCache.style` (see [ui.md](ui.md#icon-
 
 ## Processes
 
-Tinycast is the main app and the processes it starts, and each of those links to the main app alone.
+Valcast is the main app and the processes it starts, and each of those links to the main app alone.
 
 | Process               | Runs                                                              | Lives                                  |
 | --------------------- | ----------------------------------------------------------------- | -------------------------------------- |
 | Main app              | every engine and every long-lived store                           | launch to quit                         |
 | Settings              | this executable again, `--role=settings`                          | while its window is open               |
+| Agent MCP bridge      | this executable again, `--role=mcp` (stdio → local UNIX socket)   | while an MCP client session is open    |
 | `ClipboardTextHelper` | text recognition and the thumbnail for one clipboard item         | one item                               |
 | `FileIndexHelper`     | the File Search crawl                                             | one crawl                              |
 | `KeepAwakeHelper`     | privileged `pmset -a disablesleep` XPC daemon (`SMAppService`)    | on demand (closed-lid toggle)          |
-| Tinycast Dictation    | the dictation model adapters, as a helper app with its own bundle | until the idle delay or a model switch |
+| Valcast Dictation    | the dictation model adapters, as a helper app with its own bundle | until the idle delay or a model switch |
 
 Three rules decide where new work runs:
 
-- **A role is Tinycast.** A `ProcessRole` runs this executable, so it holds Tinycast's privacy grants,
-  Keychain items, preferences and `AppPaths`, and only Tinycast's own code runs in one. Code from anyone
-  else, an extension's above all, never runs as a role, so it never holds Tinycast's identity. How
+- **A role is Valcast.** A `ProcessRole` runs this executable, so it holds Valcast's privacy grants,
+  Keychain items, preferences and `AppPaths`, and only Valcast's own code runs in one. Code from anyone
+  else, an extension's above all, never runs as a role, so it never holds Valcast's identity. How
   extensions run is not decided yet.
 - **The main app is the hub.** Only it runs engines. Another process asks it for work and mirrors what it
   knows, and never talks to a third: Settings sends extension changes to the main app rather than running
@@ -233,16 +234,16 @@ Three rules decide where new work runs:
 `App/ProcessLink+Role.swift` starts this one as a role. A role speaks this build's `Codable` types, so
 both ends must be one build: `Platform/LaunchedExecutable.swift` pins the executable's file identity at
 launch, and a role never starts once an update or a rebuild has replaced it; Settings then offers a
-relaunch. Code built apart from Tinycast, such as an extension, declares the Tinycast API version it
+relaunch. Code built apart from Valcast, such as an extension, declares the Valcast API version it
 supports instead.
 
 ## The Settings process
 
 Opening Settings starts a second instance of this same executable, `--role=settings`
-(`App/ProcessRole.swift`), and closing the window ends it. Process lists show it as Tinycast (Settings)
+(`App/ProcessRole.swift`), and closing the window ends it. Process lists show it as Valcast (Settings)
 for as long as the window is open; LaunchServices has no public way to name one process apart from its
 bundle, so `Platform/ProcessDisplayName.swift` sets that name through its SPI, and a macOS without it
-keeps plain Tinycast. On macOS 27, malloc keeps freed small blocks dirty, so a view tree
+keeps plain Valcast. On macOS 27, malloc keeps freed small blocks dirty, so a view tree
 torn down in the main app would never return its pages; a process that exits returns all of them. The
 same binary means one identity: preferences, Keychain items, privacy grants and `AppPaths` are shared,
 and nothing is copied.
@@ -330,7 +331,7 @@ The folder layout is the layering above, made navigable: one folder per feature,
 everything that feature owns.
 
 ```
-Tinycast/
+Valcast/
   App/              @main, AppDelegate, AppCore (the composition root), ProcessRole, SettingsApp,
                     SharedStateMirror
   DesignSystem/     Theme (the token source), KeyCapChip, Tooltip, SymbolImage,

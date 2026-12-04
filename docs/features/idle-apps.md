@@ -14,7 +14,7 @@ guards, one-click reopen undo, and zero-polling deadline scheduling.
   `NSWorkspace` observer or timer runs. When rules are active, `IdleAppScheduler.nextDeadline`
   computes the single earliest deadline across running, non-frontmost ruled apps and sleeps one
   `Task` until that exact date — zero periodic polling.
-- **Never acts on the frontmost app or Tinycast itself.** Both `IdleAppScheduler` and
+- **Never acts on the frontmost app or Valcast itself.** Both `IdleAppScheduler` and
   `IdleAppRunner` verify live frontmost state and exclude `Bundle.main.bundleIdentifier`.
 - **Sleep-aware and pause-aware.** On `NSWorkspace.willSleepNotification` or pause, active timers
   stop immediately; on `NSWorkspace.didWakeNotification` or resume, every tracked `idleSince` and
@@ -26,7 +26,7 @@ guards, one-click reopen undo, and zero-polling deadline scheduling.
 - **On-demand safety checks with public APIs only.** Active audio (`CoreAudio` process object list)
   and fullscreen windows (`AXUIElement` `AXFullScreen`) are checked lazily only when a rule is due
   or triggered manually — zero background CoreAudio listeners or AX polling.
-- **`Model/` is pure Foundation.** No file under `Tinycast/Features/IdleApps/Model/` imports
+- **`Model/` is pure Foundation.** No file under `Valcast/Features/IdleApps/Model/` imports
   AppKit or SwiftUI. `IdleAppsTests` compiles the shipped `Model/` files verbatim.
 - **Capability grant stays local.** `idleAppsEnabled` and `idleAppsPaused` have no `settings.json`
   keys and are excluded from settings backups so an import cannot arm background app quitting.

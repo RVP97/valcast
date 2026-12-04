@@ -51,7 +51,7 @@ images, text snippets and links across spaces and windows.
 ### Floating panel & drag-and-drop
 
 - Each shelf is a borderless, non-activating `ShelfPanel` at `.floating` that joins all spaces and
-  full-screen auxiliaries, styled with Tinycast's `panelScrim` over `GlassEffectView()`.
+  full-screen auxiliaries, styled with Valcast's `panelScrim` over `GlassEffectView()`.
 - Dragging the header or empty body moves the panel and snaps it to visible screen edges via
   `ShelfEdgeSnap`.
 - Drops accept files, folders, `NSFilePromiseReceiver` promises, browser image data, web URLs, rich
@@ -62,7 +62,7 @@ images, text snippets and links across spaces and windows.
   total size in the header; grid cells show the page, name and size) with `QuickLookThumbnailing`
   previews (bounded by `ShelfThumbnailCache` in two shared tiers, 96 px and 224 px),
   single/multi-selection (`⌘`-click, `⇧`-click, `⌘A`) and native multi-item drag-out.
-- Closing a non-pinned shelf that still holds items never dragged out confirms via Tinycast's
+- Closing a non-pinned shelf that still holds items never dragged out confirms via Valcast's
   `DialogController` and records the shelf in `Recently Closed` so it can be reopened or undone (`⌘Z`).
 - With **Auto-Close When Emptied** enabled (`shelfAutoCloseWhenEmpty`), an unpinned shelf closes
   automatically once all of its items have been dragged out.

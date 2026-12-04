@@ -1,12 +1,12 @@
 # Menu Bar Manager
 
 Hide, organize, and search macOS menu bar status icons with native dividers, a floating panel for
-notched displays, and optional spacing controls. Code lives in `Tinycast/Features/MenuBar/`.
+notched displays, and optional spacing controls. Code lives in `Valcast/Features/MenuBar/`.
 
 ## Invariants
 
 - **Off by default, zero overhead when disabled.** `menuBarEnabled` defaults to `false` and is a
-  capability grant excluded from `settings.json` and backups. While off, Tinycast installs zero
+  capability grant excluded from `settings.json` and backups. While off, Valcast installs zero
   status items, zero `NSEvent` monitors, zero timers, and performs zero `CGWindowList`,
   `AXUIElement`, or `ScreenCaptureKit` calls. Disabling the feature tears down every status item
   (restoring normal divider lengths first so no icon stays pushed off-screen), closes the floating
@@ -31,7 +31,7 @@ notched displays, and optional spacing controls. Code lives in `Tinycast/Feature
 
 ## Status items & arrangement
 
-`MenuBarStatusItemsController` creates up to three Tinycast-owned `NSStatusItem`s in right-to-left
+`MenuBarStatusItemsController` creates up to three Valcast-owned `NSStatusItem`s in right-to-left
 order on first run (`Valcast.MenuBar.Toggle`, `Valcast.MenuBar.HiddenDivider`, and optionally
 `Valcast.MenuBar.AlwaysHiddenDivider`). Users ⌘-drag icons left of the Hidden divider to hide them
 or left of the Always-Hidden divider to keep them hidden until Option-click or **Show Always-Hidden

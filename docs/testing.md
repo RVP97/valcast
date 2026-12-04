@@ -1,6 +1,6 @@
 # Testing and verification
 
-How to check that a change holds up. Tinycast has no XCTest target and no UI tests: the automated half
+How to check that a change holds up. Valcast has no XCTest target and no UI tests: the automated half
 is a set of standalone harnesses, and the manual half is the sweep at the bottom of this file.
 
 ## Definition of done
@@ -11,7 +11,7 @@ The mechanical bar, in one place so it cannot drift. All five pass before a chan
 | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | The harnesses                                      | `./Scripts/run-tests.sh`                                                             |
 | Lint, settings search, translations and migrations | `./Scripts/lint.sh`                                                                  |
-| Pure-layer purity                                  | `grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tinycast/Features/*/Model/` |
+| Pure-layer purity                                  | `grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Valcast/Features/*/Model/` |
 | A clean build                                      | `xcodebuild … -configuration Debug CODE_SIGNING_ALLOWED=NO`, zero **new** warnings   |
 | Docs still true                                    | any doc your change made wrong, fixed in the same commit                             |
 
@@ -28,7 +28,7 @@ end of this file is the sixth, judged by what you touched.
 `AppleIntelligenceTests` runs deterministic checks by default. Its real model generation is opt-in:
 
 ```sh
-TINYCAST_TEST_APPLE_INTELLIGENCE=1 ./Scripts/run-tests.sh AppleIntelligenceTests
+VALCAST_TEST_APPLE_INTELLIGENCE=1 ./Scripts/run-tests.sh AppleIntelligenceTests
 ```
 
 The opt-in check still skips with a reason if the Mac cannot run the on-device model.
@@ -49,10 +49,10 @@ runtime fixture suite runs both as well.
 `ExtensionTests` exercises `SharedArrayBuffer` allocation at command load and finite waits in JavaScriptCore
 through the shipped synchronous host bridge.
 
-The suite runs four harnesses at a time by default to reduce CPU usage. `TINYCAST_TEST_JOBS` overrides
-that limit; `TINYCAST_TEST_JOBS=1` runs one at a time. Each result is numbered
+The suite runs four harnesses at a time by default to reduce CPU usage. `VALCAST_TEST_JOBS` overrides
+that limit; `VALCAST_TEST_JOBS=1` runs one at a time. Each result is numbered
 against the total and shows its run and compile time, a quiet stretch names the harnesses still running, and a harness that runs longer
-than `TINYCAST_TEST_TIMEOUT` seconds (default 300) is killed and reported as timed out. Parallelism is safe
+than `VALCAST_TEST_TIMEOUT` seconds (default 300) is killed and reported as timed out. Parallelism is safe
 because each harness already roots its scratch state somewhere of its own (a UUID-suffixed
 `temporaryDirectory`, a `UserDefaults(suiteName:)`, or `NSPasteboard.withUniqueName()`), and a new
 harness must keep doing that rather than reach for a fixed path. The runner's own queue, logs and
@@ -84,7 +84,7 @@ assertion, and it is the more important one.
 
 A harness also runs in your own login session against the real system, with no sandbox and no fixture
 world, so it must never mutate state the machine shares with the apps you use. `NSPasteboard.general`
-is the trap: a running Tinycast records every write to it as a genuine copy, so a fixture left there
+is the trap: a running Valcast records every write to it as a genuine copy, so a fixture left there
 lands in clipboard history looking like something the user copied. `NotesEditorTests` seeded one on
 every run from #232 onward by calling the native `copy:`/`cut:`/`paste:` actions; it now drives the
 `writeSelection(to:types:)` and `readSelection(from:)` primitives those actions delegate to, against
@@ -202,7 +202,7 @@ If a change touches anything in the right column, the harness on the left is man
 | `OpenCodeMCPTests`          | OpenCode's per-turn MCP bridge and installed CLI launch, authentication, scoped catalog, consent dispatch, serial calls, result budgets and cancellation                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `AppleIntelligenceTests`    | On-device status, snapshot deltas, transcript assembly and error mapping; real generation is opt-in                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `SyntaxHighlightTests`      | `AI/Model/SyntaxGrammar.swift`, `SyntaxHighlighter.swift`, `SyntaxStructuredLexers.swift`: every grammar's tokens, language aliases, the size limit and streaming prefixes                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `MCPTests`                  | `MCP/Model/` and `MCPSettingsStore`: JSON-RPC framing, handles, tool names, output flattening, trust, `@server` addressing, the shape a vendor CLI is handed, and which servers Tinycast leaves to that CLI                                                                                                                                                                                                                                                                                                                                                                                  |
+| `MCPTests`                  | `MCP/Model/` and `MCPSettingsStore`: JSON-RPC framing, handles, tool names, output flattening, trust, `@server` addressing, the shape a vendor CLI is handed, and which servers Valcast leaves to that CLI                                                                                                                                                                                                                                                                                                                                                                                  |
 | `MCPStdioTests`             | `MCP/Service/` against a stub server: handshake, listing, calling, and every way one can go away                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `MCPOAuthTests`             | OAuth parsing, RFC 7636 PKCE, discovery and resource binding, loopback callback validation/cancellation, dynamic registration, supplied client credentials and their token-endpoint authentication, Keychain token rotation, concurrent refresh, the wider margin for a token lent to a CLI, redirects and one-retry 401 handling                                                                                                                                                                                                                                                            |
 | `TimerTests`                | `Timers/Model/` and `KeepAwake/Model/`: duration and clock parsing in eight languages, labels, pause and order, keep-awake end times                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -245,7 +245,7 @@ same commit with the reason in the message.
 The layering rule reduces to one grep, and it must return nothing:
 
 ```sh
-grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tinycast/Features/*/Model/
+grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Valcast/Features/*/Model/
 ```
 
 Beyond the imports, the injected-environment half is not mechanically checkable, so it is worth an eye
@@ -266,11 +266,11 @@ A clean build is part of the bar; nothing builds the app for you, so this is on 
 
 ```sh
 xcodegen generate                 # only after editing project.yml
-xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug \
+xcodebuild build -project Valcast.xcodeproj -scheme Valcast -configuration Debug \
   CODE_SIGNING_ALLOWED=NO
-xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
+xcodebuild build -project Valcast.xcodeproj -scheme Valcast -configuration Release \
   CODE_SIGNING_ALLOWED=NO
-find ~/Library/Developer/Xcode/DerivedData -name "Tinycast*.app" -maxdepth 6 -print -quit
+find ~/Library/Developer/Xcode/DerivedData -name "Valcast*.app" -maxdepth 6 -print -quit
 ```
 
 - Zero **new** warnings. Pre-existing ones are not your problem; new ones are.
@@ -300,7 +300,7 @@ cue to delete it. See [migrations.md](migrations.md).
 
 ## Performance measurement
 
-`Platform/Signposts.swift` emits eight intervals on the `com.tinycast.perf` subsystem: `AppCore.start`,
+`Platform/Signposts.swift` emits eight intervals on the `com.rovapin.valcast.perf` subsystem: `AppCore.start`,
 `AppIndex.scan`, `AppIndex.rank`, `PaletteWindowController.show`, `UninstallScanner.discover`,
 `UninstallScanner.measure`, `Notes.search` and `FileIndexer.update`. Open the Time Profiler or
 `os_signpost` instrument in Instruments and filter to that subsystem; nothing needs recompiling.
@@ -316,10 +316,10 @@ Run the file-index benchmark separately from the deterministic harnesses. With n
 them:
 
 ```sh
-swiftc -O -wmo -swift-version 6 Tinycast/Features/FileSearch/Model/*.swift \
-    Tinycast/Features/FileSearch/Service/FileIndex.swift \
-    Tinycast/Features/FileSearch/Service/FileIndexSnapshot.swift \
-    Tinycast/Features/FileSearch/Service/FileIndexCrawler.swift \
+swiftc -O -wmo -swift-version 6 Valcast/Features/FileSearch/Model/*.swift \
+    Valcast/Features/FileSearch/Service/FileIndex.swift \
+    Valcast/Features/FileSearch/Service/FileIndexSnapshot.swift \
+    Valcast/Features/FileSearch/Service/FileIndexCrawler.swift \
     Tests/FileSearchPerformanceTests.swift -o /tmp/FileSearchPerformanceTests
 /tmp/FileSearchPerformanceTests
 ```
@@ -330,7 +330,7 @@ The calculator benchmark is deterministic (an injected clock, calendar and rate 
 timing harness rather than an assertion one, and stays out of `run-tests.sh` for that reason:
 
 ```sh
-swiftc -O -swift-version 6 Tinycast/Features/Calculator/Model/*.swift \
+swiftc -O -swift-version 6 Valcast/Features/Calculator/Model/*.swift \
     Tests/CalcPerformanceTests.swift -o /tmp/CalcPerformanceTests
 /tmp/CalcPerformanceTests          # µs per query, by grammar
 /tmp/CalcPerformanceTests --probe  # every answer as JSON, to diff two builds
@@ -348,9 +348,9 @@ bounded reader it now delegates to. Compare three fresh processes
 per build with identical `-O` settings:
 
 ```sh
-swiftc -O -swift-version 6 Tinycast/Platform/PasteboardFiles.swift \
-    Tinycast/Features/Clipboard/Model/{ClipboardStore,ClipboardFilter,ClipboardFileKind,ColorValue,ColorFormat,ColorSpaces}.swift \
-    Tinycast/Features/Clipboard/Service/ClipboardManager.swift \
+swiftc -O -swift-version 6 Valcast/Platform/PasteboardFiles.swift \
+    Valcast/Features/Clipboard/Model/{ClipboardStore,ClipboardFilter,ClipboardFileKind,ColorValue,ColorFormat,ColorSpaces}.swift \
+    Valcast/Features/Clipboard/Service/ClipboardManager.swift \
     Tests/ClipboardFilePerformanceTests.swift -o /tmp/ClipboardFilePerformanceTests
 /tmp/ClipboardFilePerformanceTests
 ```
@@ -365,10 +365,10 @@ helper must sit at `Contents/Helpers` beside the benchmark:
 ```sh
 D=/tmp/ClipboardThumbnailPerformanceTests; mkdir -p $D/Contents/Helpers
 swiftc -O -swift-version 6 -parse-as-library \
-    Tinycast/Features/Clipboard/Service/{ClipboardTextExtractor,ClipboardTextHelper}.swift \
+    Valcast/Features/Clipboard/Service/{ClipboardTextExtractor,ClipboardTextHelper}.swift \
     -o $D/Contents/Helpers/ClipboardTextHelper
-swiftc -O -swift-version 6 Tinycast/Platform/ProcessExit.swift \
-    Tinycast/Platform/Images/{ImageThumbnail,ImageDerivative,ThumbnailCache}.swift \
+swiftc -O -swift-version 6 Valcast/Platform/ProcessExit.swift \
+    Valcast/Platform/Images/{ImageThumbnail,ImageDerivative,ThumbnailCache}.swift \
     Tests/ClipboardThumbnailPerformanceTests.swift -o $D/ClipboardThumbnailPerformanceTests
 $D/ClipboardThumbnailPerformanceTests /tmp/ctp --fixtures
 $D/ClipboardThumbnailPerformanceTests /tmp/ctp --original
@@ -381,9 +381,9 @@ missing from its own top five results, and `--languages fr,ja` loads those keywo
 from the repo root):
 
 ```sh
-swiftc -O -swift-version 6 Tinycast/Features/Emoji/Model/{EmojiCatalog,EmojiData.generated}.swift \
-    Tinycast/Features/Emoji/Service/{EmojiIndex,FrequentEmojiStore}.swift \
-    Tinycast/Features/Launcher/Model/SearchRelevance.swift Tinycast/Platform/{AppPaths,Memo}.swift \
+swiftc -O -swift-version 6 Valcast/Features/Emoji/Model/{EmojiCatalog,EmojiData.generated}.swift \
+    Valcast/Features/Emoji/Service/{EmojiIndex,FrequentEmojiStore}.swift \
+    Valcast/Features/Launcher/Model/SearchRelevance.swift Valcast/Platform/{AppPaths,Memo}.swift \
     Tests/EmojiSearchPerformanceTests.swift -o /tmp/EmojiSearchPerformanceTests
 /tmp/EmojiSearchPerformanceTests --names
 /tmp/EmojiSearchPerformanceTests --languages fr,ja
@@ -394,7 +394,7 @@ against [typo](features/launcher.md#typo-tolerance) ones, prints mean and p95 as
 past its 4 ms budget or when a typo misses its app:
 
 ```sh
-L=Tinycast/Features/Launcher/Model
+L=Valcast/Features/Launcher/Model
 swiftc -O -swift-version 6 $L/{SearchRelevance,ScriptRomanization,LauncherMatch,EntryNaming}.swift \
     $L/{LauncherOrder,LauncherRankingStore}.swift \
     Tests/LauncherSearchPerformanceTests.swift -o /tmp/LauncherSearchPerformanceTests
@@ -411,10 +411,10 @@ keystroke. Inside `didChange`, near the top of the note, the read does that layo
 2 ms:
 
 ```sh
-N=Tinycast/Features/Notes
-swiftc -O -swift-version 6 Tinycast/Platform/{Signposts,Appearance,NotificationToken}.swift \
-    Tinycast/DesignSystem/{Theme,InterfaceMetrics}.swift \
-    Tinycast/Features/TextInjection/Service/InjectableTextView.swift \
+N=Valcast/Features/Notes
+swiftc -O -swift-version 6 Valcast/Platform/{Signposts,Appearance,NotificationToken}.swift \
+    Valcast/DesignSystem/{Theme,InterfaceMetrics}.swift \
+    Valcast/Features/TextInjection/Service/InjectableTextView.swift \
     $N/Model/{NoteDocument,NoteMarkdown,NoteMarkdownParser,NoteInlineScanner}.swift \
     $N/Model/{NoteEditPlan,NoteEditAction,NoteFormatting,NoteMarkdownEditing,NoteRevealPolicy}.swift \
     $N/UI/{NoteMarkdownTypography,NoteBlockDecoration,NoteMarkdownStyler,NoteMarkdownRenderer}.swift \
@@ -464,7 +464,7 @@ There is no UI test suite, so this is it. Run the core sweep for any change that
 run the scoped section for whatever feature you touched. Budget about five minutes plus three per
 section.
 
-Run against the **Debug channel** (`Tinycast Dev.app`, `com.abueammar.tinycast.dev`). It has its own
+Run against the **Debug channel** (`Valcast Dev.app`, `com.rovapin.valcast.dev`). It has its own
 prefs, caches, TCC grants and login item, so this cannot disturb an installed copy.
 
 ### Core
@@ -541,7 +541,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Footer menus are about 30pt wider; their row hover keeps the shared 10pt menu-row corner
 - Tab toggles launcher ↔ clipboard; bare Backspace on an empty query backs out of a sub-screen
 - Launching an app focuses it; escaping the palette returns focus to the app you came from
-- Paste from clipboard history lands in that app, not in Tinycast
+- Paste from clipboard history lands in that app, not in Valcast
 - No flash, flicker or reflow on open, and row metrics unchanged
 
 ### Clipboard
@@ -554,7 +554,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - With enough pins to fill the list, opening it (the first show after launch too) highlights the
   newest clip, centred with pins above; clearing a query or the filter lands there again
 - ⌃X deletes the selected entry and ⌃⇧X clears the history, from the list and from an open ⌘K menu
-- ⌃⇧X asks first, through Tinycast's own dialog; Cancel and Esc both leave every entry in place
+- ⌃⇧X asks first, through Valcast's own dialog; Cancel and Esc both leave every entry in place
 - ↵ pastes into the previous app; ⌥↵ pastes without closing the palette
 - ⌃⌘↵ pastes as plain text: a text entry as typed, a file entry as its path rather than the file
 - Default action ▸ Paste as Plain Text: ↵ pastes plain, ⌃⌘↵ pastes, ⌘↵ still copies; an image
@@ -608,7 +608,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   input-source switching on, a short press switches sources only while Caps Lock is off
 - Right Command as Hyper with Left Command held keeps the chord; Left Shift as Hyper with Include
   Shift off sends ⌃⌥⇧⌘K when Right Shift is held with K
-- Run Tinycast Dev next to Tinycast: the second reads Blocked and names the first; quitting the
+- Run Valcast Dev next to Valcast: the second reads Blocked and names the first; quitting the
   first hands the Hyper Key over without a relaunch
 - Revoke Accessibility while Hyper is live: the key goes back to normal. Grant it again: Hyper
   returns within a couple of seconds without a relaunch
@@ -624,9 +624,9 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Compatibility: a Hyper shortcut now fires there, and Diagnostics… names the Secure Input holder
 - With Secure Input held, record Hyper+J with and without Secure Input Compatibility: both save ✦J,
   never F18 or ⌃J, and a quick Hyper+J leaves Caps Lock off
-- Quit Tinycast: Caps Lock types capitals again on every keyboard, the built-in one included
+- Quit Valcast: Caps Lock types capitals again on every keyboard, the built-in one included
 - With Karabiner-Elements running and Caps Lock left alone there, Hyper with Caps Lock still works;
-  quit Tinycast and Karabiner's own remaps keep working. Remap Caps Lock in Karabiner instead:
+  quit Valcast and Karabiner's own remaps keep working. Remap Caps Lock in Karabiner instead:
   Diagnostics… reports a Karabiner conflict
 - Every binding survives quit and relaunch
 - `Enable Commands` off leaves every pane-owned command listed, searchable and firing: Notes,
@@ -671,7 +671,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - A row's hotkey runs it with the palette closed; switching the feature off silences it
 - Unchecking a row hides it from search, and its hotkey still fires
 - Deleting a shortcut in Shortcuts frees its alias and hotkey on the next launcher open
-- A shortcut that fails shows Tinycast's dialog with the tool's error
+- A shortcut that fails shows Valcast's dialog with the tool's error
 
 ### Script Commands
 
@@ -692,7 +692,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Without Full Disk Access the pane shows **Required** with the hint, the palette says so, and ↵ and the
   button both open Privacy & Security › Full Disk Access; granting it starts a build with no relaunch
 - The first build shows a rising item count in Settings and the palette, then a final count and date;
-  Activity Monitor shows the helper's memory, and Tinycast's own footprint is back at its baseline after
+  Activity Monitor shows the helper's memory, and Valcast's own footprint is back at its baseline after
 - Enabling in Settings exposes Search Files immediately; it persists across relaunch and backup import
 - Disabling during a query cancels it, returns the open screen to the launcher and deletes the index
 - File Search and Quicklinks remain independently visible in all four enabled/disabled combinations
@@ -740,7 +740,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   autosave, in the browse list; naming it replaces that, and clearing the name brings it back
 - Inline rename updates the Markdown filename without changing source, and starts from that filename
   even where the row shows a derived title; collisions receive a suffix
-- Delete confirms through Tinycast, moves the file to Trash, and selecting another note never loses an
+- Delete confirms through Valcast, moves the file to Trash, and selecting another note never loses an
   unsaved edit
 - An existing `Floating Note.md` appears as an ordinary note without conversion
 - A note using every construct renders in Dark and Light: sized headings, emphasis, strikethrough,
@@ -829,7 +829,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Dragging the title bar moves the window and dragging an edge resizes it; both survive relaunch
 - Clicking another app leaves the panel visible; Escape, Command-W, and the red light hide it
 - Command-Q does nothing anywhere; with Settings in front, Command-W closes Settings
-- Hiding restores the previous external app or Tinycast window
+- Hiding restores the previous external app or Valcast window
 - Open Notes Folder opens Finder with the active Markdown file selected, or the folder with no note
 - Hide a saved checklist, reset its boxes in another editor, and reopen: the boxes match the file
 - Reopen an unchanged note: Undo still works; an external content change starts fresh history
@@ -881,7 +881,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Two upcoming meetings with titles in reverse alphabetical order appear earliest first in the
   launcher's Meetings section and the `Meetings` category listing, even after opening the later one
 - Import a backup taken with Calendar on: it comes back **off**, and no calendar toggle travels
-- Calendar in Menu Bar on Disabled: the calendar item is gone and Tinycast's own item is unaffected;
+- Calendar in Menu Bar on Disabled: the calendar item is gone and Valcast's own item is unaffected;
   turning `Show in menu bar` off leaves an enabled calendar item in place, and both off leaves neither
 - On Meeting Title with Show Upcoming Events at 5 minutes, the title and countdown appear at T-5 and
   step on the minute boundary, not on a keystroke
@@ -970,11 +970,11 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 ### Deeplinks
 
-Debug answers `tinycast-dev://`; use that scheme for every link below.
+Debug answers `valcast-dev://`; use that scheme for every link below.
 
 - ⇧⌘C on a command, window command, system action, quicklink and extension row says Deeplink
   copied; ⌘K lists Copy Deeplink there, and not on an application or a System Settings pane. A
-  built-in row's link starts `tinycast-dev://`, and so does an extension row's
+  built-in row's link starts `valcast-dev://`, and so does an extension row's
 - Type into a quicklink's and a custom command's argument fields, then ⇧⌘C: the link carries the
   values, and opening it fills the same fields
 - Right-click a shortcut field in Settings (a command, a quicklink, an extension command): Copy
@@ -982,9 +982,9 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
 - The note switcher's link button, and Copy Deeplink in the AI Chat sidebar and window menu, copy a
   link that reopens that note or chat; a renamed note's old link reports the missing file
 - `open -g` each copied link with the palette closed: it runs what the row's shortcut runs
-- Quit Tinycast, then `open -g` a command link: the app starts and runs it
+- Quit Valcast, then `open -g` a command link: the app starts and runs it
 - Open a window command's link with a plain `open` (no `-g`): after the question, it moves the
-  window of the app you were in, not Tinycast
+  window of the app you were in, not Valcast
 - Open a command's link twice: it toggles, as its shortcut does. Turn the feature off: the link shows
   a HUD naming it and runs nothing
 - Hide a command from launcher search: its link still runs. Open a mistyped link, or a quicklink
@@ -1017,9 +1017,9 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
   window to 800 pt by 60%; `"width":"0"` reports the link
 - `?arguments=nope` on any link: a HUD says it can't open it, and nothing runs
 - `settings/permissions` opens Settings on Permissions; `settings/nope` shows the HUD
-- A quicklink whose link is `tinycast-dev://window-command/left-half` moves the window without
+- A quicklink whose link is `valcast-dev://window-command/left-half` moves the window without
   asking. One whose link is another quicklink's says it can't, and nothing loops
-- `raycast://extensions/<owner>/<ext>/<cmd>` and `tinycast-dev://extensions/<owner>/<ext>/<cmd>`
+- `raycast://extensions/<owner>/<ext>/<cmd>` and `valcast-dev://extensions/<owner>/<ext>/<cmd>`
   still run an installed extension command; `?context=` with a JSON object reaches it as
   `props.launchContext`
 
@@ -1070,15 +1070,15 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
 - Settings → About shows the update row: "Last checked" with a relative time after a check, "Checking
   for updates…" while Check Now runs, and the local-build line in a Dev build
 - Every pane renders and the sidebar switches without flicker
-- Activity Monitor shows a Tinycast Dev (Settings) row while Settings is open, and it is gone a moment
+- Activity Monitor shows a Valcast Dev (Settings) row while Settings is open, and it is gone a moment
   after the window closes; the main app's own footprint stays flat after visiting every pane
 - Settings comes to the front from the menu bar, ⌘, in the palette, the launcher's Settings command,
-  About, `tinycast-dev://settings/<pane>` sent from another app, and the Dock icon's reopen
+  About, `valcast-dev://settings/<pane>` sent from another app, and the Dock icon's reopen
 - ⌘Q in Settings closes only Settings; quitting or killing the main app closes Settings too
 - Close Settings and immediately open it on another pane. The new process lands on the requested
   pane. Repeat after saving a shortcut and verify the shortcut is still bound.
 - Rebuild the Debug app while it runs, then open Settings: a relaunch dialog appears instead, and
-  Relaunch brings back a Tinycast whose Settings opens
+  Relaunch brings back a Valcast whose Settings opens
 - While a shortcut records in Settings, the main app's shortcuts stay silent (⌃Space opens nothing and
   the recorder reports the conflict); `kill -9` the Settings process mid-recording and they work again
 - A palette editor opened from Settings (custom command, quicklink, snippet, room) saves, and the
@@ -1090,13 +1090,13 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
 - Mirrored status updates live: File Search indexing, iCloud Sync, a dictation model download,
   MCP server state, Hyper Key status and diagnostics, extension updates and install progress
 - A feature switch takes effect in the launcher immediately; every setting survives relaunch
-- Export produces a `.tinycast`; import applies it and reports a per-category summary, and the
+- Export produces a `.valcast`; import applies it and reports a per-category summary, and the
   launcher shows the imported ranking, frequent emoji, calculator history, pins, notes and clips at once
 - Untick a category on export, and the import picker greys that row out rather than offering it
 - Untick a category on **import** and confirm it did not arrive, while the ticked ones did
 - An image clip round-trips and still renders; the archive can then be deleted without breaking it
 - A file whose `manifest.json` `format` was hand-edited is refused **with a message naming it**
-- Cancelling the save panel leaves nothing in `~/Library/Caches/com.abueammar.tinycast.dev/backup-staging/`
+- Cancelling the save panel leaves nothing in `~/Library/Caches/com.rovapin.valcast.dev/backup-staging/`
 - **`snippetsEnabled` is not in the exported file**, and importing does not enable snippets
 - Nothing in the extracted tree names a Keychain item, an extension, or an AI conversation
 - Export only Quicklinks: the file holds `quicklinks.json` with their shortcuts, and importing it
@@ -1128,11 +1128,11 @@ The realistic storage failure is a store that crashes on an absent file rather t
 Wipe the Dev channel and check that path directly:
 
 ```sh
-rm -rf ~/Library/Caches/com.abueammar.tinycast.dev
-rm -rf "$HOME/Library/Application Support/com.abueammar.tinycast.dev"
-rm -rf ~/.config/tinycast-dev
-defaults delete com.abueammar.tinycast.dev 2>/dev/null || true
-tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
+rm -rf ~/Library/Caches/com.rovapin.valcast.dev
+rm -rf "$HOME/Library/Application Support/com.rovapin.valcast.dev"
+rm -rf ~/.config/valcast-dev
+defaults delete com.rovapin.valcast.dev 2>/dev/null || true
+tccutil reset Accessibility com.rovapin.valcast.dev 2>/dev/null || true
 ```
 
 - Launches with every store directory absent: no crash, no hang; onboarding runs
@@ -1142,13 +1142,13 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
   the logo, at the launcher's default position on that display. The soft circular edge is the only
   part of the window that fades. The logo stays visible throughout. The menu bar and the desktop
   brighten together, and the native shadow becomes visible as the dimming clears. With Reduce
-  Motion or Tinycast animations disabled, the wizard appears directly with its shadow
+  Motion or Valcast animations disabled, the wizard appears directly with its shadow
 - Welcome leads straight to the pasting step. Without Accessibility there is no Skip: Grant Access is
   the only way forward, and Return opens System Settings. Once access is granted, the button becomes
   Next and continues to import. Each short page is centered between the top of the window and the
   footer. Next and Back slide the pages in opposite directions.
   Escape leaves the wizard open on every step. Closing the wizard opens the launcher, as Get
-  Started does, and onboarding does not return on relaunch. Quit Tinycast partway, during the intro
+  Started does, and onboarding does not return on relaunch. Quit Valcast partway, during the intro
   or on any step: the next launch shows onboarding again from the intro. Settings › General ›
   Welcome guide › Show Again replays it from the intro, in front of the Settings window.
 - Try both the Raycast file picker and a Finder drop. A recognized export shows its passphrase field.
@@ -1157,13 +1157,13 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
   Before an export is chosen, Skip is violet and Return skips the step.
   Return activates Import once a passphrase and at least one category are set.
   Open and close the category row: check the chevron rotation and the scroll in both directions.
-  Click anywhere on a category tile to toggle it. Selected tiles and Select All use Tinycast violet.
+  Click anywhere on a category tile to toggle it. Selected tiles and Select All use Valcast violet.
   Click the selected file row to replace the export. Its × clears the passphrase and selection.
   The export stays on disk.
   Choosing an invalid file hides the passphrase and categories.
 - On the last step, check Launch at login reflects the current setting after importing or skipping.
   Without clicking anything, hold modifiers: the keys follow them. Type a shortcut: it is saved at
-  once and survives Back and Next. Type one Tinycast already uses: the card names its owner. A lone
+  once and survives Back and Next. Type one Valcast already uses: the card names its owner. A lone
   modifier tap records nothing; a double tap does. Press the saved shortcut and verify the keys
   respond before the palette opens, ready for typing. Onboarding has no Dock entry.
   With no binding, check that ⌘ Space is offered when available. With Spotlight on ⌘ Space, Replace
@@ -1179,5 +1179,5 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
 - **Every setting shows its intended default.** Walk the panes: this is what catches a broken
   absence-versus-`false` read
 - Quit and relaunch: everything created above persisted
-- Nothing was written outside `com.abueammar.tinycast.dev/`. Channel isolation is not negotiable: a
+- Nothing was written outside `com.rovapin.valcast.dev/`. Channel isolation is not negotiable: a
   Dev build writing into the stable app's directory is a defect even though the data is disposable

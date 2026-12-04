@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generate Tinycast/Features/Calculator/Model/CurrencyData.generated.swift.
+// Generate Valcast/Features/Calculator/Model/CurrencyData.generated.swift.
 //
 // Usage: node Scripts/gen-currencies.js [rates.json cldr-currencies.json cldr-currency-data.json]
 // Downloads the sources when paths aren't given. Run occasionally, commit the output.
@@ -21,7 +21,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const RATES = "https://tinycast.dev/api/v1/currencies";
+const RATES = "https://valcast.vallepinto.com/api/v1/currencies";
 const CLDR = "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json";
 const CLDR_NAMES = `${CLDR}/cldr-numbers-full/main/en/currencies.json`;
 const CLDR_CURRENCY_DATA = `${CLDR}/cldr-core/supplemental/currencyData.json`;
@@ -155,7 +155,7 @@ async function main() {
   for (const [sign, code] of unambiguous(narrowClaims)) if (!signs.has(sign)) signs.set(sign, code);
   const aliases = unambiguous(wordClaims);
 
-  const out = path.resolve(__dirname, "..", "Tinycast/Features/Calculator/Model/CurrencyData.generated.swift");
+  const out = path.resolve(__dirname, "..", "Valcast/Features/Calculator/Model/CurrencyData.generated.swift");
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(
     out,

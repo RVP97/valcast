@@ -5,7 +5,7 @@ interface Row {
   capability: string;
   valcast: string;
   raycast: string;
-  tinycast: string;
+  valcast: string;
   valcastHighlight?: boolean;
 }
 
@@ -14,77 +14,77 @@ const rows: Row[] = [
     capability: 'Price & Cloud Sync',
     valcast: 'Free · Private Apple iCloud',
     raycast: '$96/yr Pro plan',
-    tinycast: 'Free · Private Apple iCloud',
+    valcast: 'Free · Private Apple iCloud',
     valcastHighlight: true,
   },
   {
     capability: 'Installed bundle size',
     valcast: `${VALCAST_STATS.installedMB} MB (all 20+ modules)`,
     raycast: '~105 MB (launcher only)',
-    tinycast: '~27 MB (core launcher)',
+    valcast: '~27 MB (core launcher)',
     valcastHighlight: true,
   },
   {
     capability: 'Screen Capture, Annotate & Background Studio',
     valcast: 'Built-in (CleanShot X parity)',
     raycast: 'No',
-    tinycast: 'No',
+    valcast: 'No',
     valcastHighlight: true,
   },
   {
     capability: 'Automated Folder Rules with Dwell Delays',
     valcast: 'Built-in (Hazel 6 parity)',
     raycast: 'No',
-    tinycast: 'No',
+    valcast: 'No',
     valcastHighlight: true,
   },
   {
     capability: 'Natural-Language Scratchpad Calc',
     valcast: 'Built-in (Numi parity)',
     raycast: 'Single-line bar only',
-    tinycast: 'Single-line bar only',
+    valcast: 'Single-line bar only',
     valcastHighlight: true,
   },
   {
     capability: '22-Tool Offline Toolbox (Vision, PDF, Speed Test)',
     valcast: 'Built-in · 100% On-Device',
     raycast: 'Separate extensions',
-    tinycast: 'No',
+    valcast: 'No',
     valcastHighlight: true,
   },
   {
     capability: 'Menu Bar Manager, Swish Gestures & Caffeine Cup',
     valcast: 'Built-in',
     raycast: 'No',
-    tinycast: 'No',
+    valcast: 'No',
     valcastHighlight: true,
   },
   {
     capability: 'Disk Sunburst, Floating Shelf & Notch HUD',
     valcast: 'Built-in',
     raycast: 'No',
-    tinycast: 'No',
+    valcast: 'No',
     valcastHighlight: true,
   },
   {
     capability: 'Native ⌘Y Quick Look & Spotlight Content Search',
     valcast: 'File Search & Clipboard',
     raycast: 'File Search only',
-    tinycast: 'Filenames only',
+    valcast: 'Filenames only',
     valcastHighlight: true,
   },
   {
     capability: 'Multi-file batch actions & Color Picker history',
     valcast: '⇧↑↓ batch + 5 color formats',
     raycast: 'Single file · Extension',
-    tinycast: 'No',
+    valcast: 'No',
     valcastHighlight: true,
   },
   {
     capability: 'Raycast Store extensions & open-source license',
     valcast: 'JavaScriptCore · AGPL-3.0',
     raycast: 'Native · Proprietary',
-    tinycast: 'JavaScriptCore · AGPL-3.0',
+    valcast: 'JavaScriptCore · AGPL-3.0',
   },
 ];
 ---
@@ -97,12 +97,12 @@ const rows: Row[] = [
           <span>03 / LAUNCHER ARCHITECTURE</span>
         </div>
         <h2 class="mt-4 text-[clamp(2.1rem,3.8vw,3.25rem)] font-medium leading-[1.04] tracking-[-0.042em] text-[#F4F5F7]">
-          Valcast, Raycast, and Tinycast <span class="font-editorial text-[1.06em] text-[#A4AAB6]">side by side.</span>
+          Valcast, Raycast, and Valcast <span class="font-editorial text-[1.06em] text-[#A4AAB6]">side by side.</span>
         </h2>
       </div>
       <div class="lg:col-span-5">
         <p class="text-[15.5px] leading-[1.65] text-[#9EA4B0]">
-          Valcast builds on <a href="https://github.com/abue-ammar/tinycast" target="_blank" rel="noopener noreferrer" class="text-[#F4F5F7] underline decoration-white/25 underline-offset-4 hover:decoration-[#3DF2B0]">Tinycast’s</a> native Swift 6 foundation and expands it into a full macOS utility suite—while keeping every optional module dormant until enabled.
+          Valcast builds on <a href="https://github.com/RVP97/valcast" target="_blank" rel="noopener noreferrer" class="text-[#F4F5F7] underline decoration-white/25 underline-offset-4 hover:decoration-[#3DF2B0]">Valcast’s</a> native Swift 6 foundation and expands it into a full macOS utility suite—while keeping every optional module dormant until enabled.
         </p>
       </div>
     </div>
@@ -114,7 +114,7 @@ const rows: Row[] = [
             <th class="px-6 py-4 font-medium text-[#8C919C]">Capability</th>
             <th class="w-[275px] px-5 py-4 font-medium text-[#3DF2B0]">Valcast {VALCAST_STATS.version}</th>
             <th class="w-[205px] px-5 py-4 font-medium text-[#8C919C]">Raycast</th>
-            <th class="w-[225px] px-6 py-4 font-medium text-[#8C919C]">Tinycast</th>
+            <th class="w-[225px] px-6 py-4 font-medium text-[#8C919C]">Valcast</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-white/[0.07]">
@@ -130,7 +130,7 @@ const rows: Row[] = [
                 </span>
               </td>
               <td class="px-5 py-4 text-[14.5px] text-[#8C919C]">{row.raycast}</td>
-              <td class="px-6 py-4 text-[14.5px] text-[#8C919C]">{row.tinycast}</td>
+              <td class="px-6 py-4 text-[14.5px] text-[#8C919C]">{row.valcast}</td>
             </tr>
           ))}
         </tbody>

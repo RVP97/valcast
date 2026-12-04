@@ -167,7 +167,7 @@ struct AIChatTests {
 
     static func arrivalOrderSurvivesTheReplyAndReload() async {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-ai-order-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("valcast-ai-order-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let chat = AIChatState(history: ChatHistoryStore(directory: directory))
@@ -629,7 +629,7 @@ struct AIChatTests {
 
     static func historyRoundTripsAndRepairsInterruptedReplies() {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-ai-chat-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("valcast-ai-chat-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let id = UUID()
@@ -679,7 +679,7 @@ struct AIChatTests {
 
     static func savesRewriteOnlyTheStoredTail() {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-ai-tail-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("valcast-ai-tail-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let id = UUID()
@@ -743,7 +743,7 @@ struct AIChatTests {
 
     static func crashRepairSurvivesTailSaves() {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-ai-repair-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("valcast-ai-repair-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let id = UUID()
@@ -777,7 +777,7 @@ struct AIChatTests {
 
     static func retentionPrunesByAgeAndCascades() {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-ai-prune-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("valcast-ai-prune-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = ChatHistoryStore(directory: directory)
 
@@ -1156,7 +1156,7 @@ struct AIChatTests {
 
     static func leavingAConversationDropsItsStagedImages() {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-ai-staging-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("valcast-ai-staging-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let store = ChatHistoryStore(directory: directory)
@@ -1233,7 +1233,7 @@ struct AIChatTests {
 extension AIChatTests {
     static func temporaryStore(_ name: String) -> (ChatHistoryStore, URL) {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-ai-\(name)-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("valcast-ai-\(name)-\(UUID().uuidString)", isDirectory: true)
         return (ChatHistoryStore(directory: directory), directory)
     }
 

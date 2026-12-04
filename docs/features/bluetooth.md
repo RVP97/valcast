@@ -19,7 +19,7 @@ connection HUDs, low-battery alerts, per-favorite global hotkeys, and a searchab
   `IOBluetoothHIDDriver`, and `IOKit.ps` for Mac battery). Bluetooth power toggling delegates to the
   existing `SystemActionCoordinator` `.toggleBluetooth` action; `Features/Bluetooth/` never calls
   `dlopen` or private SPI.
-- **Pure Foundation `Model/`.** No file under `Tinycast/Features/Bluetooth/Model/` imports AppKit,
+- **Pure Foundation `Model/`.** No file under `Valcast/Features/Bluetooth/Model/` imports AppKit,
   SwiftUI, IOBluetooth, or IOKit. `Tests/BluetoothTests.swift` compiles the shipped `Model/` sources
   verbatim to enforce the boundary.
 - **Event-driven and non-blocking.** `openConnection()` and `closeConnection()` always run off-main

@@ -113,7 +113,7 @@ struct FileSearchTests {
 
     static func pathQuery() {
         expect(
-            FileSearchQuery.terms(in: "Dev/tinycast/App") == ["Dev", "tinycast", "App"],
+            FileSearchQuery.terms(in: "Dev/valcast/App") == ["Dev", "valcast", "App"],
             "a slash separates terms")
         expect(
             FileSearchQuery.terms(in: "~/.claude/skills") == [".claude", "skills"],
@@ -121,7 +121,7 @@ struct FileSearchTests {
         expect(FileSearchQuery.terms(in: "~").isEmpty, "a bare tilde is home, not a term")
 
         func location(_ query: String) -> String? { FileSearchQuery.prepare(query)?.location }
-        expect(location("Dev/tinycast") == nil, "a relative path names no place")
+        expect(location("Dev/valcast") == nil, "a relative path names no place")
         expect(location("~report") == nil, "a tilde starting a name names no place")
         expect(location("https://example.com/a") == nil, "a web link names no place")
         expect(location(" ~/.claude \n") == "~/.claude", "a pasted path is trimmed")

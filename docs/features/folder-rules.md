@@ -1,6 +1,6 @@
 # Folder Rules
 
-Native folder automation in Tinycast: Smart Hygiene switches, Smart Auto-Categorize, a nested
+Native folder automation in Valcast: Smart Hygiene switches, Smart Auto-Categorize, a nested
 condition/action rule engine, live dry-run previews, one-click deduplication, optional on-device
 Apple Intelligence sorting, Trash management, and a bounded activity log with one-click Undo.
 
@@ -10,7 +10,7 @@ Apple Intelligence sorting, Trash management, and a bounded activity log with on
   While disabled, `FolderRulesCoordinator` registers no `FSEventStream`, starts no periodic timer or
   wake observer, keeps the activity log unloaded in memory, and hides its four launcher commands.
   Toggling off tears down every watcher, task, notification token, and cache immediately.
-- **`Model/` is pure Foundation.** No file under `Tinycast/Features/FolderRules/Model/` imports
+- **`Model/` is pure Foundation.** No file under `Valcast/Features/FolderRules/Model/` imports
   AppKit, SwiftUI, PDFKit, or CryptoKit. `FolderRulesTests` compiles the shipped `Model/` files
   verbatim to enforce the boundary.
 - **Safe by default, undoable by default.**

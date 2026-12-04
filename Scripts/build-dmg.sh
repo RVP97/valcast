@@ -4,7 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-IDENTITY="${SIGNING_IDENTITY:-Tinycast Self-Signed}"
+IDENTITY="${SIGNING_IDENTITY:-Valcast Self-Signed}"
 DERIVED="build/DerivedData"
 
 if ! security find-identity -p codesigning | grep -q "$IDENTITY"; then
@@ -13,7 +13,7 @@ if ! security find-identity -p codesigning | grep -q "$IDENTITY"; then
 fi
 
 echo "▸ Building signed Valcast.app (Release)…"
-xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
+xcodebuild -project Valcast.xcodeproj -scheme Valcast -configuration Release \
     -derivedDataPath "$DERIVED" \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITY" OTHER_CODE_SIGN_FLAGS="--timestamp=none" \
     ${1:+MARKETING_VERSION="$1"} \

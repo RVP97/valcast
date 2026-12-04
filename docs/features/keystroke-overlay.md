@@ -1,13 +1,13 @@
 # Keystroke Overlay
 
 Native macOS keystroke, shortcut, and mouse-click visualizer for demos, screencasts, tutorials, and
-pairing. Code lives in `Tinycast/Features/KeystrokeOverlay/`.
+pairing. Code lives in `Valcast/Features/KeystrokeOverlay/`.
 
 ## Invariants
 
 - **Off by default, zero overhead when disabled or on standby.** `keystrokeOverlayEnabled` defaults
   to `false` and is excluded from `settings.json` and backups as a local opt-in switch. While
-  disabled, Tinycast creates zero `NSEvent` monitors, zero overlay panels, zero click-ring panels,
+  disabled, Valcast creates zero `NSEvent` monitors, zero overlay panels, zero click-ring panels,
   zero timers, zero menu bar items, and hides its launcher commands (`Toggle Keystroke Overlay`,
   `Toggle Keystroke Shortcuts-Only Mode`). Even when enabled, **no event capture runs on standby** —
   `KeystrokeEventMonitor` only installs global and local monitors while the user actively toggles

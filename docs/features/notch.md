@@ -33,7 +33,7 @@ live activities, transient system HUDs, and a file Drop Tray to the top centre o
   with it.
 - **Full-screen isolation by default.** When `notchShowInFullScreen` is `false`, panels omit
   `.fullScreenAuxiliary` and hide on displays occupied by a full-screen window.
-- **Pure `Model/` layer.** Everything under `Tinycast/Features/Notch/Model/` imports only
+- **Pure `Model/` layer.** Everything under `Valcast/Features/Notch/Model/` imports only
   `Foundation` (and `CoreGraphics` for geometry) and is verified by `Tests/NotchTests.swift`.
 
 ## Architecture

@@ -1,4 +1,4 @@
-name: Tinycast
+name: Valcast
 options:
   bundleIdPrefix: com.rovapin.valcast
   deploymentTarget:
@@ -15,25 +15,25 @@ settings:
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
     # A stable self-signed identity keeps the Accessibility grant across rebuilds. docs/signing.md
-    CODE_SIGN_IDENTITY: "Tinycast Self-Signed"
+    CODE_SIGN_IDENTITY: "Valcast Self-Signed"
     SWIFT_STRICT_CONCURRENCY: complete
-    TINYCAST_BUNDLE_IDENTIFIER: com.rovapin.valcast
-    TINYCAST_URL_SCHEME: valcast
-    # iCloud needs a profile, so only a build that names one swaps in TinycastCloud.entitlements.
-    TINYCAST_ENTITLEMENTS: Tinycast/Tinycast.entitlements
-    TINYCAST_PROVISIONING_PROFILE: ""
+    VALCAST_BUNDLE_IDENTIFIER: com.rovapin.valcast
+    VALCAST_URL_SCHEME: valcast
+    # iCloud needs a profile, so only a build that names one swaps in ValcastCloud.entitlements.
+    VALCAST_ENTITLEMENTS: Valcast/Valcast.entitlements
+    VALCAST_PROVISIONING_PROFILE: ""
   configs:
     Debug:
-      TINYCAST_BUNDLE_IDENTIFIER: com.rovapin.valcast.dev
-      TINYCAST_CLOUDKIT_ENVIRONMENT: Development
-      TINYCAST_APS_ENVIRONMENT: development
+      VALCAST_BUNDLE_IDENTIFIER: com.rovapin.valcast.dev
+      VALCAST_CLOUDKIT_ENVIRONMENT: Development
+      VALCAST_APS_ENVIRONMENT: development
       # Its own scheme too, so a link never lands in whichever channel macOS happens to pick.
-      TINYCAST_URL_SCHEME: valcast-dev
-      DICTATION_EXECUTABLE_NAME: Tinycast Dev Dictation
+      VALCAST_URL_SCHEME: valcast-dev
+      DICTATION_EXECUTABLE_NAME: Valcast Dev Dictation
     Release:
-      DICTATION_EXECUTABLE_NAME: Tinycast Dictation
-      TINYCAST_CLOUDKIT_ENVIRONMENT: Production
-      TINYCAST_APS_ENVIRONMENT: production
+      DICTATION_EXECUTABLE_NAME: Valcast Dictation
+      VALCAST_CLOUDKIT_ENVIRONMENT: Production
+      VALCAST_APS_ENVIRONMENT: production
       # Release-only: library validation refuses Debug's `.debug.dylib`, whose team never matches.
       ENABLE_HARDENED_RUNTIME: YES
       # Strip the shipped binary (dSYM is still generated first) and drop unused code.
@@ -57,11 +57,11 @@ settings:
       PLIST_FILE_OUTPUT_FORMAT: binary
 
 targets:
-  Tinycast:
+  Valcast:
     type: application
     platform: macOS
     sources:
-      - path: Tinycast
+      - path: Valcast
         # Helper-only sources: compiling them in would link Vision and PDFKit into the app.
         excludes:
           - Features/Clipboard/Service/ClipboardTextExtractor.swift
@@ -73,13 +73,13 @@ targets:
           - Features/KeepAwake/Helper
           - Resources/EmojiKeywords
       # A folder reference keeps the packs in their own directory, which `EmojiIndex` lists.
-      - path: Tinycast/Resources/EmojiKeywords
+      - path: Valcast/Resources/EmojiKeywords
         type: folder
       # The MIT mark's licence asks the notice to travel with the binary, not just the repo.
       - path: NOTICE.md
         buildPhase: resources
     configFiles:
-      Debug: Config/Tinycast.xcconfig
+      Debug: Config/Valcast.xcconfig
     dependencies:
       - target: DictationHelper
         link: false
@@ -121,7 +121,7 @@ targets:
         script: |
           DIR="${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchDaemons"
           mkdir -p "$DIR"
-          SERVICE="${TINYCAST_BUNDLE_IDENTIFIER}.keepawake"
+          SERVICE="${VALCAST_BUNDLE_IDENTIFIER}.keepawake"
           cat > "${DIR}/${SERVICE}.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -157,11 +157,11 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Valcast
-        PRODUCT_BUNDLE_IDENTIFIER: "$(TINYCAST_BUNDLE_IDENTIFIER)"
-        INFOPLIST_FILE: Tinycast/Info.plist
-        CODE_SIGN_ENTITLEMENTS: "$(TINYCAST_ENTITLEMENTS)"
-        PROVISIONING_PROFILE_SPECIFIER: "$(TINYCAST_PROVISIONING_PROFILE)"
-        ASSETCATALOG_COMPILER_APPICON_NAME: tinycast
+        PRODUCT_BUNDLE_IDENTIFIER: "$(VALCAST_BUNDLE_IDENTIFIER)"
+        INFOPLIST_FILE: Valcast/Info.plist
+        CODE_SIGN_ENTITLEMENTS: "$(VALCAST_ENTITLEMENTS)"
+        PROVISIONING_PROFILE_SPECIFIER: "$(VALCAST_PROVISIONING_PROFILE)"
+        ASSETCATALOG_COMPILER_APPICON_NAME: valcast
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
         COMBINE_HIDPI_IMAGES: YES
@@ -177,13 +177,13 @@ targets:
     type: tool
     platform: macOS
     sources:
-      - Tinycast/Features/Clipboard/Service/ClipboardTextExtractor.swift
-      - Tinycast/Features/Clipboard/Service/ClipboardTextHelper.swift
-      - Tinycast/Features/ScreenCapture/Helper/ScreenCaptureRecognizer.swift
-      - Tinycast/Features/ScreenCapture/Model/ScreenCaptureReading.swift
-      - Tinycast/Features/Shelf/Helper/ShelfBackgroundRemover.swift
+      - Valcast/Features/Clipboard/Service/ClipboardTextExtractor.swift
+      - Valcast/Features/Clipboard/Service/ClipboardTextHelper.swift
+      - Valcast/Features/ScreenCapture/Helper/ScreenCaptureRecognizer.swift
+      - Valcast/Features/ScreenCapture/Model/ScreenCaptureReading.swift
+      - Valcast/Features/Shelf/Helper/ShelfBackgroundRemover.swift
     configFiles:
-      Debug: Config/Tinycast.xcconfig
+      Debug: Config/Valcast.xcconfig
     settings:
       base:
         # Pinned, or release.yml's PRODUCT_NAME renames the binary `ClipboardTextWorker` looks for.
@@ -195,16 +195,16 @@ targets:
     type: tool
     platform: macOS
     sources:
-      - Tinycast/Features/FileSearch/Helper/FileIndexHelper.swift
-      - Tinycast/Features/FileSearch/Model/FileSearchIgnoreList.swift
-      - Tinycast/Features/FileSearch/Model/FileSearchPolicy.swift
-      - Tinycast/Features/FileSearch/Model/FileSearchQuery.swift
-      - Tinycast/Features/FileSearch/Model/FileSearchResult.swift
-      - Tinycast/Features/FileSearch/Model/FileSearchScope.swift
-      - Tinycast/Features/FileSearch/Service/FileIndexCrawler.swift
-      - Tinycast/Features/FileSearch/Service/FileIndexSnapshot.swift
+      - Valcast/Features/FileSearch/Helper/FileIndexHelper.swift
+      - Valcast/Features/FileSearch/Model/FileSearchIgnoreList.swift
+      - Valcast/Features/FileSearch/Model/FileSearchPolicy.swift
+      - Valcast/Features/FileSearch/Model/FileSearchQuery.swift
+      - Valcast/Features/FileSearch/Model/FileSearchResult.swift
+      - Valcast/Features/FileSearch/Model/FileSearchScope.swift
+      - Valcast/Features/FileSearch/Service/FileIndexCrawler.swift
+      - Valcast/Features/FileSearch/Service/FileIndexSnapshot.swift
     configFiles:
-      Debug: Config/Tinycast.xcconfig
+      Debug: Config/Valcast.xcconfig
     settings:
       base:
         # Pinned like ClipboardTextHelper's: release.yml's PRODUCT_NAME would otherwise rename it.
@@ -219,27 +219,27 @@ targets:
     type: application
     platform: macOS
     info:
-      path: Tinycast/Features/Dictation/Helper/Info.plist
+      path: Valcast/Features/Dictation/Helper/Info.plist
       properties:
         CFBundleName: "$(DICTATION_EXECUTABLE_NAME)"
         CFBundleDisplayName: "$(DICTATION_EXECUTABLE_NAME)"
         LSUIElement: true
     sources:
-      - Tinycast/Features/Dictation/Helper
-      - Tinycast/Features/Dictation/Model/DictationModel.swift
-      - Tinycast/Features/Dictation/Model/DictationAudioChunks.swift
-      - Tinycast/Features/Dictation/Model/DictationLanguage.swift
-      - Tinycast/Features/Dictation/Service/DictationWire.swift
-      - Tinycast/Platform/PipeFraming.swift
+      - Valcast/Features/Dictation/Helper
+      - Valcast/Features/Dictation/Model/DictationModel.swift
+      - Valcast/Features/Dictation/Model/DictationAudioChunks.swift
+      - Valcast/Features/Dictation/Model/DictationLanguage.swift
+      - Valcast/Features/Dictation/Service/DictationWire.swift
+      - Valcast/Platform/PipeFraming.swift
     configFiles:
-      Debug: Config/Tinycast.xcconfig
+      Debug: Config/Valcast.xcconfig
     settings:
       base:
         EXECUTABLE_NAME: "$(DICTATION_EXECUTABLE_NAME)"
         PRODUCT_NAME: "$(DICTATION_EXECUTABLE_NAME)"
         WRAPPER_NAME: "$(DICTATION_EXECUTABLE_NAME).app"
         PRODUCT_MODULE_NAME: DictationHelper
-        PRODUCT_BUNDLE_IDENTIFIER: "$(TINYCAST_BUNDLE_IDENTIFIER).dictation"
+        PRODUCT_BUNDLE_IDENTIFIER: "$(VALCAST_BUNDLE_IDENTIFIER).dictation"
         SKIP_INSTALL: YES
       configs:
         Debug:
@@ -249,18 +249,18 @@ targets:
     type: tool
     platform: macOS
     sources:
-      - Tinycast/Features/KeepAwake/Helper/KeepAwakeHelper.swift
-      - Tinycast/Features/KeepAwake/Service/KeepAwakeDaemonProtocol.swift
-      - Tinycast/Features/KeepAwake/Model/PmsetParser.swift
-      - Tinycast/Platform/ProcessExit.swift
+      - Valcast/Features/KeepAwake/Helper/KeepAwakeHelper.swift
+      - Valcast/Features/KeepAwake/Service/KeepAwakeDaemonProtocol.swift
+      - Valcast/Features/KeepAwake/Model/PmsetParser.swift
+      - Valcast/Platform/ProcessExit.swift
     configFiles:
-      Debug: Config/Tinycast.xcconfig
+      Debug: Config/Valcast.xcconfig
     settings:
       base:
         EXECUTABLE_NAME: KeepAwakeHelper
         PRODUCT_MODULE_NAME: KeepAwakeHelper
-        PRODUCT_BUNDLE_IDENTIFIER: "$(TINYCAST_BUNDLE_IDENTIFIER).keepawake"
-        INFOPLIST_FILE: Tinycast/Features/KeepAwake/Helper/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: "$(VALCAST_BUNDLE_IDENTIFIER).keepawake"
+        INFOPLIST_FILE: Valcast/Features/KeepAwake/Helper/Info.plist
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         SKIP_INSTALL: YES
       configs:

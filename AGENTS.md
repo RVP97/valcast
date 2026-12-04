@@ -1,4 +1,4 @@
-# Tinycast
+# Valcast
 
 A native macOS menu-bar launcher: fuzzy app launcher, global and per-app hotkeys, a text/image
 clipboard history, an inline calculator, a floating note, snippets, quicklinks, window management
@@ -8,7 +8,7 @@ dependencies.
 
 ## Posture: modern-first, always
 
-**Tinycast supports macOS 26 and later, with macOS 27 strongly preferred.** Swift 6+ with complete
+**Valcast supports macOS 26 and later, with macOS 27 strongly preferred.** Swift 6+ with complete
 strict concurrency is required. Prefer the latest Swift patterns and modern Apple APIs.
 
 Prefer current APIs and language features:
@@ -28,7 +28,7 @@ Prefer current APIs and language features:
   and CI. Use direct availability checks where macOS 27+ APIs require them to preserve macOS 26 support.
 - **No compatibility layers, legacy workarounds or obsolete patterns.** No support below macOS 26 or
   speculative fallbacks. Keep the implementation direct. Migration code lives only in
-  `Tinycast/Migrations/` and is deleted after one stable release ([migrations.md](docs/migrations.md)).
+  `Valcast/Migrations/` and is deleted after one stable release ([migrations.md](docs/migrations.md)).
 
 Carbon is a deliberate capability-gap dependency rather than inertia: nothing modern registers a
 system-wide chord, and HIToolbox's TIS APIs remain the public input-source mechanism. Full reasoning in
@@ -38,13 +38,13 @@ system-wide chord, and HIToolbox's TIS APIs remain the public input-source mecha
 
 | Folder                   | Holds                                                                                   |
 | ------------------------ | --------------------------------------------------------------------------------------- |
-| `Tinycast/App/`          | `@main`, the process roles, `AppDelegate`, `AppCore` (the composition root)             |
-| `Tinycast/DesignSystem/` | shared visual primitives; `Theme.swift` is the only design-token source                 |
-| `Tinycast/Platform/`     | system shims: `Permissions`, `AppPaths`, `Signposts`, `NotificationToken`, …            |
-| `Tinycast/Palette/`      | the palette shell: panel, window controller, `RootPaletteView`, `PaletteScreen`         |
-| `Tinycast/Windows/`      | the non-palette AppKit surfaces: `Dialog/`, `HUD/`, `About/`, `AppWindowController`     |
-| `Tinycast/Features/`     | one folder per feature; larger ones split `Model/` `Service/` `UI/` `Settings/`         |
-| `Tinycast/Migrations/`   | one-shot repairs of state an older release left behind, each deleted after one release  |
+| `Valcast/App/`          | `@main`, the process roles, `AppDelegate`, `AppCore` (the composition root)             |
+| `Valcast/DesignSystem/` | shared visual primitives; `Theme.swift` is the only design-token source                 |
+| `Valcast/Platform/`     | system shims: `Permissions`, `AppPaths`, `Signposts`, `NotificationToken`, …            |
+| `Valcast/Palette/`      | the palette shell: panel, window controller, `RootPaletteView`, `PaletteScreen`         |
+| `Valcast/Windows/`      | the non-palette AppKit surfaces: `Dialog/`, `HUD/`, `About/`, `AppWindowController`     |
+| `Valcast/Features/`     | one folder per feature; larger ones split `Model/` `Service/` `UI/` `Settings/`         |
+| `Valcast/Migrations/`   | one-shot repairs of state an older release left behind, each deleted after one release  |
 | `Tests/`                 | the standalone harnesses: one Swift file each, no XCTest target                         |
 | `Scripts/`               | every executable script: test runner, data generators, packaging, linting, editor setup |
 
@@ -67,8 +67,8 @@ feature's doc, under its own `## Invariants`.
 - **`AppCore` is the sole owner.** New long-lived state goes on `AppCore`, wired in `load()` when
   Settings' own process needs it too and in `start()` otherwise, never a competing singleton. Views
   reach a feature's **coordinator** through `@Environment`, not `AppCore`.
-- **A role is Tinycast, and the main app is the hub.** A `ProcessRole` runs this executable with
-  Tinycast's privacy grants, Keychain items and preferences, so only Tinycast's own code runs in one,
+- **A role is Valcast, and the main app is the hub.** A `ProcessRole` runs this executable with
+  Valcast's privacy grants, Keychain items and preferences, so only Valcast's own code runs in one,
   never anyone else's. Every other process links to the main app and to no other. A store a Settings
   pane writes outside `UserDefaults` is a `SharedDomain`, or the main app writes its stale copy back.
   See [architecture.md](docs/architecture.md#processes).
@@ -88,7 +88,7 @@ feature's doc, under its own `## Invariants`.
   the forced-dark build shipped, restated rather than re-derived. Retune a light branch freely; change
   a dark one only when the task is to change Dark. `AppAppearance` drives `NSApp.appearance`, and
   `.system` maps to `nil` so AppKit follows macOS on its own.
-- **Tinycast presents its own dialogs, never `NSAlert` or a system popover.** A question
+- **Valcast presents its own dialogs, never `NSAlert` or a system popover.** A question
   goes through `DialogController`, a report through a HUD via `HUDPresenter`. The Settings window is
   the one exception: a stock titled window, its panes ask with SwiftUI's `confirmationDialog` or
   `alert`, which present as a sheet on it.
@@ -144,10 +144,10 @@ feature's doc, under its own `## Invariants`.
   constant or type instead. Cap 100 characters, delete rather than update, and never comment a change
   you just made. Nothing lints this; get it right the first time.
   Full rules: [standards.md#comments](docs/standards.md#comments).
-- **Debug builds are their own channel** (`Tinycast Dev.app` / `com.abueammar.tinycast.dev`), so a
+- **Debug builds are their own channel** (`Valcast Dev.app` / `com.rovapin.valcast.dev`), so a
   local run never shares prefs, caches, TCC grants or the login item with an installed copy. Anything
   newly persisted must stay keyed by `Bundle.main.bundleIdentifier`.
-- **XcodeGen owns the project.** `Tinycast.xcodeproj` is committed but generated from `project.yml`;
+- **XcodeGen owns the project.** `Valcast.xcodeproj` is committed but generated from `project.yml`;
   after editing it, run `xcodegen generate` and commit both. No SwiftPM, and never `Bundle.module`.
 
 ## Before you finish
@@ -157,5 +157,5 @@ Each item is explained in [testing.md](docs/testing.md#definition-of-done).
 - `./Scripts/run-tests.sh` passes.
 - The Debug build compiles with **no new warnings**.
 - `./Scripts/lint.sh` is clean.
-- `grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tinycast/Features/*/Model/` returns nothing.
+- `grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Valcast/Features/*/Model/` returns nothing.
 - Any doc your change made wrong is fixed in the same commit.

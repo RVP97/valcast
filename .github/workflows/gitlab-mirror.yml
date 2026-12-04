@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   push:
-    if: github.repository == 'abue-ammar/tinycast'
+    if: github.repository == 'RVP97/valcast'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,4 +24,4 @@ jobs:
       - name: Push main to GitLab
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-        run: git push "https://oauth2:${GITLAB_TOKEN}@gitlab.com/abue-ammar/tinycast.git" HEAD:refs/heads/main
+        run: git push "https://oauth2:${GITLAB_TOKEN}@gitlab.com/RVP97/valcast.git" HEAD:refs/heads/main

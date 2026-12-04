@@ -183,7 +183,7 @@ struct ClipboardSyncTests {
 
     static func scratchDirectory() -> URL {
         FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-clipboard-sync-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("valcast-clipboard-sync-\(UUID().uuidString)", isDirectory: true)
     }
 
     static func image(at path: String) -> ClipboardItem {

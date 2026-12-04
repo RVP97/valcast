@@ -15,7 +15,7 @@ BUNDLE_ID="${BUNDLE_ID:-com.rovapin.valcast}"
 CASK="${CASK:-rvp97/valcast/valcast}"
 
 # Everything below this line is for the download page; the update window cuts here.
-MARKER="<!-- tinycast:install -->"
+MARKER="<!-- valcast:install -->"
 # Discord rejects a component over 4000 characters, and a wall of bullets reads worse than a taste.
 DISCORD_BUDGET=1200
 DISCORD_BULLETS=15

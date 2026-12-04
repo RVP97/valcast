@@ -114,7 +114,7 @@ struct DiskUsageTests {
     static func testRealCloneScan() async {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(
-            "TinycastCloneTest-\(UUID().uuidString)", isDirectory: true)
+            "ValcastCloneTest-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: root) }
         do {
             try fm.createDirectory(at: root, withIntermediateDirectories: true)
@@ -352,7 +352,7 @@ struct DiskUsageTests {
     static func testRealTempDirectoryBulkScan() async {
         let fm = FileManager.default
         let tempRoot = fm.temporaryDirectory.appendingPathComponent(
-            "TinycastDiskUsageTest-\(UUID().uuidString)", isDirectory: true)
+            "ValcastDiskUsageTest-\(UUID().uuidString)", isDirectory: true)
         let restrictedDir = tempRoot.appendingPathComponent("Restricted", isDirectory: true)
 
         defer {

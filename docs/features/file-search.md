@@ -1,6 +1,6 @@
 # Search Files
 
-Search Files is a palette screen for opening any file or folder on the disk. It searches Tinycast's own
+Search Files is a palette screen for opening any file or folder on the disk. It searches Valcast's own
 filename index, built by crawling the search scopes and kept current from FSEvents. Spotlight is not
 involved. It is reached from the built-in Search Files launcher command, or its own global shortcut, after the
 feature is enabled in Settings; with **Show in launcher** on, root search lists the top hits too. The
@@ -40,8 +40,8 @@ design follows [fsearch](https://github.com/noahdunnagan/fsearch).
   from their saved paths, while disabling File Search hides them too.
 - **A superseded query never publishes.** The session runs one search at a time, keeps only the newest
   pending request, and checks its revision before publishing.
-- **Share is the one system popover, and the palette stays up under it.** `AGENTS.md` keeps Tinycast's
-  own dialogs because a question or a report is Tinycast's to word. A share sheet is neither: it is
+- **Share is the one system popover, and the palette stays up under it.** `AGENTS.md` keeps Valcast's
+  own dialogs because a question or a report is Valcast's to word. A share sheet is neither: it is
   AirDrop, Mail and Messages, and re-drawing it would mean re-implementing the transports and losing
   whatever the system adds. So this row hands off, and the two rules it does keep are that the palette
   is never hidden and that the row stays visible beside the sheet, which is what anchoring to
@@ -105,7 +105,7 @@ empty. A hit is scored on the first term its name holds, with the bonuses above;
 additions takes its folders from its path.
 
 A `/` separates terms as a space does, since no name holds one, and a leading `~/` or a bare `~` is
-dropped, so `tinycast/Tinycast/App` or `~/.claude/skills` matches through folders like the same words
+dropped, so `valcast/Valcast/App` or `~/.claude/skills` matches through folders like the same words
 with spaces.
 A query that reads as a local path (`/`, `/…`, `~`, `~/…` or a local `file://` URL) is also checked on disk.
 With Full Disk Access this works during the first crawl or with an empty scope list. When the type filter
@@ -216,7 +216,7 @@ keep the full-path match.
 draws. The list uses the shared Results header, row metrics, edge dissolve, thin scrollbar and scroll
 intent; its header reads **Recent** on the blank screen and **Results** under a query. A row shows
 a fitted native file icon and the full filename: a folder prefixed by its parent's name, dimmed, since
-half the folder hits on a developer machine are some `src` or `Tinycast`. The path itself is the preview's
+half the folder hits on a developer machine are some `src` or `Valcast`. The path itself is the preview's
 `Where` row rather than a second column the narrow list has no width for. A click selects and a double
 click opens, both through `onRowClick`, which answers on the press: `.onTapGesture(count: 2)` makes the
 single tap wait out the system's double-click interval first, and that wait _is_ the second a click used
@@ -330,7 +330,7 @@ fitted cache, purged when the palette hides.
 Settings ▸ File Search owns the `fileSearchEnabled` switch, which is off when its preference is absent,
 the **Show in launcher** switch beneath it, along with the Full Disk Access status, the index status and **Rebuild Index**, the scope list
 with **Include hidden files** (`fileSearchIncludesHiddenFiles`), the ignore patterns and the Search Files
-command row. The lists are ordinary settings carried by Tinycast
+command row. The lists are ordinary settings carried by Valcast
 settings backups; importing them grants no permission.
 
 `AppCore` observes the switch and asks `FileSearchCoordinator` to project `CommandID.searchFiles` into

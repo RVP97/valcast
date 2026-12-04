@@ -36,11 +36,11 @@ struct IdleAppsTests {
             IdleAppRule(bundleID: "  com.apple.mail  ", action: .hide, idleMinutes: 0, isEnabled: true),
             IdleAppRule(bundleID: "COM.APPLE.MAIL", action: .quit, idleMinutes: 30, isEnabled: false),
             IdleAppRule(bundleID: "", action: .quit, idleMinutes: 15, isEnabled: true),
-            IdleAppRule(bundleID: "com.tinycast.self", action: .quit, idleMinutes: 5, isEnabled: true),
+            IdleAppRule(bundleID: "com.rovapin.valcast.self", action: .quit, idleMinutes: 5, isEnabled: true),
             IdleAppRule(bundleID: "com.hnc.Discord", action: .quit, idleMinutes: 9999, isEnabled: true)
         ]
 
-        let clean = IdleAppsBounds.sanitizedRules(raw, excludingBundleID: "com.tinycast.self")
+        let clean = IdleAppsBounds.sanitizedRules(raw, excludingBundleID: "com.rovapin.valcast.self")
         check("sanitized rules deduplicate, strip empty and self", clean.count == 2)
         check("first duplicate wins and trims whitespace", clean.first?.bundleID == "com.apple.mail")
         check("minutes clamp to lower bound", clean.first?.idleMinutes == 1)
@@ -209,7 +209,7 @@ struct IdleAppsTests {
         var tracker = IdleAppTracker()
         tracker.seed(
             runningApps: [
-                .init(bundleID: "com.tinycast.app", isHidden: false, isFrontmost: false),
+                .init(bundleID: "com.rovapin.valcast.app", isHidden: false, isFrontmost: false),
                 .init(bundleID: "com.apple.Safari", isHidden: false, isFrontmost: true),
                 .init(bundleID: "com.apple.mail", isHidden: false, isFrontmost: false),
                 .init(bundleID: "com.hnc.Discord", isHidden: false, isFrontmost: false)
@@ -217,7 +217,7 @@ struct IdleAppsTests {
             at: t0)
 
         let rules = [
-            IdleAppRule(bundleID: "com.tinycast.app", action: .quit, idleMinutes: 1, isEnabled: true),
+            IdleAppRule(bundleID: "com.rovapin.valcast.app", action: .quit, idleMinutes: 1, isEnabled: true),
             IdleAppRule(bundleID: "com.apple.Safari", action: .hide, idleMinutes: 1, isEnabled: true),
             IdleAppRule(bundleID: "com.apple.mail", action: .hide, idleMinutes: 5, isEnabled: true),
             IdleAppRule(bundleID: "com.hnc.Discord", action: .quit, idleMinutes: 10, isEnabled: true)
@@ -225,25 +225,25 @@ struct IdleAppsTests {
 
         let t6 = t0.addingTimeInterval(6 * 60)
         let dueAt6 = IdleAppScheduler.dueActions(
-            rules: rules, tracker: tracker, now: t6, isPaused: false, selfBundleID: "com.tinycast.app")
+            rules: rules, tracker: tracker, now: t6, isPaused: false, selfBundleID: "com.rovapin.valcast.app")
         check("never acts on self or frontmost app", dueAt6.map(\.normalizedBundleID) == ["com.apple.mail"])
 
         // Acting hide marks Mail hidden so it does not fire again.
         tracker.markActedHide(bundleID: "com.apple.mail")
         let dueAfterHide = IdleAppScheduler.dueActions(
-            rules: rules, tracker: tracker, now: t6, isPaused: false, selfBundleID: "com.tinycast.app")
+            rules: rules, tracker: tracker, now: t6, isPaused: false, selfBundleID: "com.rovapin.valcast.app")
         check("hide rule does not re-fire once app is hidden", dueAfterHide.isEmpty)
 
         // Protection defers Discord past t10.
         let t10 = t0.addingTimeInterval(10 * 60)
         tracker.markProtected(bundleID: "com.hnc.Discord", reason: .playingAudio, until: t10.addingTimeInterval(60))
         let dueWhileProtected = IdleAppScheduler.dueActions(
-            rules: rules, tracker: tracker, now: t10, isPaused: false, selfBundleID: "com.tinycast.app")
+            rules: rules, tracker: tracker, now: t10, isPaused: false, selfBundleID: "com.rovapin.valcast.app")
         check("protected audio app is skipped until deferral expires", dueWhileProtected.isEmpty)
 
         let t11 = t10.addingTimeInterval(60)
         let dueAfterDeferral = IdleAppScheduler.dueActions(
-            rules: rules, tracker: tracker, now: t11, isPaused: false, selfBundleID: "com.tinycast.app")
+            rules: rules, tracker: tracker, now: t11, isPaused: false, selfBundleID: "com.rovapin.valcast.app")
         check(
             "protected app becomes due once deferral expires",
             dueAfterDeferral.map(\.normalizedBundleID) == ["com.hnc.discord"])
@@ -251,7 +251,7 @@ struct IdleAppsTests {
         // Termination refused resets idle window so it waits another full timeout.
         tracker.markTerminationRefused(bundleID: "com.hnc.Discord", at: t11)
         let dueAfterRefusal = IdleAppScheduler.dueActions(
-            rules: rules, tracker: tracker, now: t11.addingTimeInterval(60), isPaused: false, selfBundleID: "com.tinycast.app")
+            rules: rules, tracker: tracker, now: t11.addingTimeInterval(60), isPaused: false, selfBundleID: "com.rovapin.valcast.app")
         check("refused termination resets idle clock instead of looping", dueAfterRefusal.isEmpty)
     }
 

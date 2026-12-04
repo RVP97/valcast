@@ -127,7 +127,7 @@ struct HyperKeyTests {
         let recoveryKey = "hyperKeyKeyboardMappings"
         func fixture(_ body: (KeyboardRemapper, UserDefaults) -> Void) {
             HIDEventSystem.reset()
-            let domain = "tinycast.hyper-key-test.\(UUID())"
+            let domain = "valcast.hyper-key-test.\(UUID())"
             let defaults = UserDefaults(suiteName: domain)!
             defer { defaults.removePersistentDomain(forName: domain) }
             body(KeyboardRemapper(defaults: defaults), defaults)
@@ -358,7 +358,7 @@ struct HyperKeyTests {
             ) -> Void
         ) {
             HIDEventSystem.reset()
-            let domain = "tinycast.hyper-key-ownership-test.\(UUID())"
+            let domain = "valcast.hyper-key-ownership-test.\(UUID())"
             let defaults = UserDefaults(suiteName: domain)!
             let url = FileManager.default.temporaryDirectory.appending(path: "\(domain).lock")
             let ownerLock = RemapInstanceLock(url: url)

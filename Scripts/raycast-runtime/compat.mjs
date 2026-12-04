@@ -227,7 +227,7 @@ function summarize(results, { top, settle, sandboxed, catalogSize }) {
     method: {
       source: `${SEARCH} (full macOS catalog, ${catalogSize} entries), ranked by download_count`,
       top,
-      engine: "Node vm context running Tinycast/Resources/RaycastRuntime.generated.js through Scripts/raycast-runtime/test.mjs's host (V8, not JavaScriptCore)",
+      engine: "Node vm context running Valcast/Resources/RaycastRuntime.generated.js through Scripts/raycast-runtime/test.mjs's host (V8, not JavaScriptCore)",
       settleMs: settle,
       sandbox: sandboxed
         ? "sandbox-exec: no process launch, no signals, no Apple events, writes only to scratch; fake HOME; host denies proc.* and out-of-scratch fs writes"
@@ -399,7 +399,7 @@ async function execute({ createHarness, bootConfig, code, file, dir, command, mo
   process.on("uncaughtException", onRejection);
   const seen = new Set();
   const harness = createHarness({ stubs: hostStubs(seen) });
-  fenceHost(harness.context.__tinycastHost, scratch);
+  fenceHost(harness.context.__valcastHost, scratch);
   harness.boot(
     bootConfig({
       node: { ...bootConfig().node, homedir: home, cwd: home, env: { HOME: home, PATH: "/usr/bin:/bin" } },

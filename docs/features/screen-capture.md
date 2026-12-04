@@ -14,7 +14,7 @@ Seven launcher commands, each bindable to a global shortcut like any built-in co
   or 15 fps animated GIF, with Pause/Resume controls.
 - **Ask AI About Screen**: opens a new AI Chat with a region or window attached.
 
-The feature is off by default and lives in `Tinycast/Features/ScreenCapture/`.
+The feature is off by default and lives in `Valcast/Features/ScreenCapture/`.
 
 ## Invariants
 
@@ -27,7 +27,7 @@ The feature is off by default and lives in `Tinycast/Features/ScreenCapture/`.
   through `DialogController` (`core.confirm`) and opens System Settings; never `NSAlert`.
 - **ScreenCaptureKit only.** A region goes through `SCScreenshotManager.captureScreenshot(rect:)`, a
   window through `SCContentFilter(desktopIndependentWindow:)`, the loupe's snapshot through a display
-  filter that excludes Tinycast's own windows; never `CGWindowListCreateImage`.
+  filter that excludes Valcast's own windows; never `CGWindowListCreateImage`.
 - **Vision never runs in the app.** Recognition is the clipboard's `ClipboardTextHelper` in its
   `screen` mode, reached through `ClipboardTextWorker.run`, so OCR shares one implementation and its
   memory leaves with the helper. The capture reaches it as a scratch PNG that is removed either way.
@@ -93,7 +93,7 @@ Animation added over each display's SwiftUI overlay, updated straight from the t
 inside a transaction with actions disabled, so it never lags the pointer and never animates.
 
 The pixels come from a snapshot of the display under the pointer, taken by
-`ScreenCaptureRunner.snapshot` once the panels are up, with a filter that excludes Tinycast's own
+`ScreenCaptureRunner.snapshot` once the panels are up, with a filter that excludes Valcast's own
 windows so the dim is not in it. Only one display is held at a time: moving to another display drops
 the old snapshot and reads the new one, and the selector closing releases it. Until a snapshot
 arrives, or if it fails, the guides and the pixel readout still show and the lens does not.
@@ -170,7 +170,7 @@ Each card's PNG sits on disk, never in memory: the saved file, or a scratch copy
 folder so a drag or Preview gets the screenshot's real name. The scratch folder is removed when the
 card goes, unless a drop or Preview took the file. Arrival slides in from behind the edge and
 departure slides back out, on a 0.3 s critically damped spring; Reduce Motion makes both a fade, and
-Tinycast's animation switch removes them. `ScreenCaptureQuickAccessLayout` (in `Model/`) holds the
+Valcast's animation switch removes them. `ScreenCaptureQuickAccessLayout` (in `Model/`) holds the
 sizing, stacking, swipe resistance and dismiss decision.
 
 ### The pill

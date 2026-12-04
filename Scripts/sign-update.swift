@@ -19,7 +19,7 @@ guard let encoded = ProcessInfo.processInfo.environment["UPDATE_SIGNING_KEY"],
 else { fail("UPDATE_SIGNING_KEY is missing or is not a base64 Ed25519 private key") }
 
 let info = NSDictionary(contentsOf: app.appending(components: "Contents", "Info.plist"))
-let trusted = info?["TinycastUpdatePublicKey"] as? String
+let trusted = info?["ValcastUpdatePublicKey"] as? String
 guard trusted == key.publicKey.rawRepresentation.base64EncodedString() else {
     fail("\(app.lastPathComponent) trusts another update key and could never install the next release")
 }
@@ -27,7 +27,7 @@ guard trusted == key.publicKey.rawRepresentation.base64EncodedString() else {
 guard let data = try? Data(contentsOf: zip) else { fail("cannot read \(zip.path)") }
 let edSig = try key.signature(for: data).base64EncodedString()
 
-let trustedPQ = (info?["TinycastUpdatePQPublicKey"] as? String)?
+let trustedPQ = (info?["ValcastUpdatePQPublicKey"] as? String)?
     .trimmingCharacters(in: .whitespacesAndNewlines)
 let encodedPQ = ProcessInfo.processInfo.environment["UPDATE_SIGNING_PQ_KEY"]?
     .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -47,7 +47,7 @@ if let encodedPQ, !encodedPQ.isEmpty {
     print("✓ signed \(zip.lastPathComponent) (Ed25519 + ML-DSA-65)")
 } else {
     if let trustedPQ, !trustedPQ.isEmpty {
-        fail("UPDATE_SIGNING_PQ_KEY is required because \(app.lastPathComponent) trusts TinycastUpdatePQPublicKey")
+        fail("UPDATE_SIGNING_PQ_KEY is required because \(app.lastPathComponent) trusts ValcastUpdatePQPublicKey")
     }
     output = edSig
     print("✓ signed \(zip.lastPathComponent) (Ed25519)")
