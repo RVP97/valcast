@@ -61,6 +61,7 @@ final class AIChatState {
     /// The chat's own route from now on; a saved chat records it at once, a new one on first send.
     func setModel(_ model: AIModelSelection) {
         session.model = model
+        notice = nil
         history.setModel(model, id: session.id)
     }
 
@@ -71,6 +72,7 @@ final class AIChatState {
         session.preset = preset?.stamp
         session.model = preset?.model
         toolScope = preset?.toolScope ?? ChatToolScope()
+        notice = nil
         return true
     }
 
@@ -162,6 +164,10 @@ final class AIChatState {
 
     func report(_ message: String) {
         notice = message
+    }
+
+    func clearNotice() {
+        notice = nil
     }
 
     /// Refused, not truncated: the composer is the last place an oversized turn can be explained.

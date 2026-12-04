@@ -1625,7 +1625,9 @@ extension AIChatTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let opus = AIModelSelection.claude(model: "opus", effort: "high")
         let chat = AIChatState(history: store)
+        chat.report("Apple Intelligence is currently unavailable.")
         chat.setModel(opus)
+        expect(chat.notice == nil, "switching models clears a stale unavailability notice")
         expect(chat.session.model == opus, "a new chat holds its pick before its first message")
         chat.send("Hi", using: ScriptedProvider(rounds: []), model: opus)
         expect(
@@ -1647,7 +1649,9 @@ extension AIChatTests {
         let preset = ChatPreset(
             name: "SEO", instructions: "Review for SEO.", model: opus, toolScope: tools)
         let chat = AIChatState(history: store)
+        chat.report("Model unavailable")
         expect(chat.usePreset(preset), "an empty chat takes a preset")
+        expect(chat.notice == nil, "picking a preset clears a stale notice")
         expect(
             chat.session.model == opus && !chat.toolScope.allows("files"),
             "the preset's model and tools come with it")

@@ -150,6 +150,7 @@ struct AIScreen: PaletteScreen {
             AIChatView(
                 chat: chat,
                 settings: chatCoordinator.aiSettings,
+                selectedModel: chatCoordinator.model(for: chat),
                 availability: { chatCoordinator.availability(for: chat) },
                 onConfigure: chatCoordinator.showSettings,
                 onAppear: chatCoordinator.prepareForChat,
@@ -160,6 +161,7 @@ struct AIScreen: PaletteScreen {
 private struct AIChatView: View {
     let chat: AIChatState
     let settings: AISettingsStore
+    let selectedModel: AIModelSelection?
     let availability: () -> String?
     let onConfigure: () -> Void
     let onAppear: () -> Void
@@ -186,6 +188,7 @@ private struct AIChatView: View {
             }
         }
         .onAppear(perform: onAppear)
+        .onChange(of: selectedModel) { _, _ in chat.clearNotice() }
     }
 }
 

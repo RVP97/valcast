@@ -79,6 +79,7 @@ struct AIChatDetailView: View {
                 message: chat.notice ?? unavailability,
                 canConfigure: chat.notice != nil || unavailability != nil,
                 onConfigure: coordinator.showSettings)
+            .onChange(of: coordinator.model(for: chat)) { _, _ in chat.clearNotice() }
         } else {
             let occurrences = find.occurrences(in: chat.session.messages)
             ChatTranscriptView(
