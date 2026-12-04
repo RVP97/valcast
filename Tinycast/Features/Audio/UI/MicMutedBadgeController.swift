@@ -221,7 +221,7 @@ private struct MicMutedBadgeView: View {
                     .fill(Theme.Colors.separator)
                     .frame(width: Theme.Size.hairline, height: 11)
 
-                Text("Click to unmute microphone")
+                Text("Unmute")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .lineLimit(1)
@@ -230,7 +230,10 @@ private struct MicMutedBadgeView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .background { ambientGlow }
-        .background(hovered ? Theme.Colors.controlHover : Theme.Colors.panelScrim)
+        .background {
+            Theme.Colors.panelScrim
+                .overlay(hovered ? Theme.Colors.controlHover : Color.clear)
+        }
         .background(GlassEffectView())
         .clipShape(Capsule())
         .overlay { rim }

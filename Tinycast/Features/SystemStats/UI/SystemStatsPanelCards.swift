@@ -543,7 +543,8 @@ struct SystemStatsBatteryCard: View {
                         detailRow(label: String(localized: "Cycles"), value: "\(cycles)")
                     }
                     if let adapterWatts = snap.adapterWatts {
-                        detailRow(label: String(localized: "Adapter"), value: "\(adapterWatts) W")
+                        let adapterText = snap.adapterName.map { "\(adapterWatts) W · \($0)" } ?? "\(adapterWatts) W"
+                        detailRow(label: String(localized: "Adapter"), value: adapterText)
                     }
                     if let celsius = snap.temperatureCelsius {
                         detailRow(

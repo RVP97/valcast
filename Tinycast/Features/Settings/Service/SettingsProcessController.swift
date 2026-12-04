@@ -300,6 +300,8 @@ final class SettingsProcessController {
             core.folderRulesCoordinator.runAllNow()
         case .runFolderRules(let id):
             core.folderRulesCoordinator.runFolderNow(id: id)
+        case .runFolderRule(let folderID, let ruleID):
+            core.folderRulesCoordinator.runRuleNow(folderID: folderID, ruleID: ruleID)
         case .undoFolderRuleActivity(let id):
             core.folderRulesCoordinator.undoActivity(id: id)
         case .clearFolderRuleActivity:

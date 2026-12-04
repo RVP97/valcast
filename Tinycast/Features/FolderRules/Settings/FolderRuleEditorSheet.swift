@@ -55,6 +55,7 @@ struct FolderRuleEditorSheet: View {
     let isNew: Bool
     let allowPermanentDelete: Bool
     let onSave: (FolderRule) -> Void
+    var onSaveAndRun: ((FolderRule) -> Void)?
 
     @State private var rule: FolderRule
     @State private var previewItems: [RulePreviewItem] = []
@@ -70,12 +71,14 @@ struct FolderRuleEditorSheet: View {
         initialRule: FolderRule,
         isNew: Bool,
         allowPermanentDelete: Bool,
-        onSave: @escaping (FolderRule) -> Void
+        onSave: @escaping (FolderRule) -> Void,
+        onSaveAndRun: ((FolderRule) -> Void)? = nil
     ) {
         self.folder = folder
         self.isNew = isNew
         self.allowPermanentDelete = allowPermanentDelete
         self.onSave = onSave
+        self.onSaveAndRun = onSaveAndRun
         _rule = State(initialValue: initialRule)
     }
 
@@ -124,12 +127,38 @@ struct FolderRuleEditorSheet: View {
     }
 
     private var metadataSection: some View {
-        HStack(spacing: Theme.Spacing.lg) {
-            TextField("Rule name", text: $rule.name)
-                .textFieldStyle(.roundedBorder)
-            Toggle("Enabled", isOn: $rule.isEnabled)
-            Toggle("Continue matching rules", isOn: $rule.continueMatching)
-                .help("Let later rules also act on files this rule matches.")
+        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+            HStack(spacing: Theme.Spacing.lg) {
+                TextField("Rule name", text: $rule.name)
+                    .textFieldStyle(.roundedBorder)
+                Toggle("Enabled", isOn: $rule.isEnabled)
+                Toggle("Continue matching rules", isOn: $rule.continueMatching)
+                    .help("Let later rules also act on files this rule matches.")
+            }
+            HStack(spacing: Theme.Spacing.md) {
+                Label("Run timing", systemImage: "clock")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Picker(selection: Binding(
+                    get: { RuleDelayPreset.nearest(for: rule.delaySeconds) },
+                    set: { rule.delaySeconds = $0.rawValue }
+                )) {
+                    ForEach(RuleDelayPreset.allCases) { preset in
+                        Text(preset.title).tag(preset)
+                    }
+                } label: {
+                    EmptyView()
+                }
+                .labelsHidden()
+                .frame(width: 170)
+                Text(
+                    rule.delaySeconds > 0
+                        ? "Waits after a file is added or modified before running automatically."
+                        : "Acts as soon as a matching file finishes writing."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -369,12 +398,20 @@ struct FolderRuleEditorSheet: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Text(item.proposedDestination ?? item.actionSummary)
+            Text(item.actionSummary)
                 .font(.caption)
                 .foregroundStyle(item.isWarning ? Color.orange : Color.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 0)
+            if let remaining = item.pendingDelaySeconds {
+                Text("In \(RuleDelayPreset.formatRemaining(remaining))")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(Color.orange.opacity(0.14)))
+            }
         }
         .contentShape(.rect)
         .contextMenu {
@@ -406,6 +443,16 @@ struct FolderRuleEditorSheet: View {
             Spacer()
             Button("Cancel") { dismiss() }
                 .keyboardShortcut(.cancelAction)
+            if let onSaveAndRun {
+                Button("Save & Run Now") {
+                    var trimmed = rule
+                    trimmed.name = trimmed.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if trimmed.name.isEmpty { trimmed.name = String(localized: "Untitled Rule") }
+                    onSaveAndRun(trimmed)
+                    dismiss()
+                }
+                .disabled(currentIssue != nil)
+            }
             Button("Save Rule") {
                 var trimmed = rule
                 trimmed.name = trimmed.name.trimmingCharacters(in: .whitespacesAndNewlines)

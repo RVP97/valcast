@@ -48,6 +48,7 @@ enum SettingsAction: Codable, Sendable {
     case resetMenuBarDividers
     case runFolderRulesAll
     case runFolderRules(UUID)
+    case runFolderRule(folderID: UUID, ruleID: UUID)
     case undoFolderRuleActivity(UUID)
     case clearFolderRuleActivity
     case trashFolderDuplicates(folderID: UUID?, folderPath: String, batches: [VerifiedDuplicateBatch])

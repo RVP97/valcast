@@ -142,10 +142,8 @@ enum FolderRuleEngine {
                 matched: evaluateDate(file.dateModified, condition: condition, context: context),
                 captures: [])
         case .dateLastOpened:
-            guard let opened = file.dateLastOpened else {
-                return RuleMatchResult(
-                    matched: condition.operator == .notInTheLast, captures: [])
-            }
+            // Unopened files fall back to dateAdded so newly arrived downloads aren't treated as ancient.
+            let opened = file.dateLastOpened ?? file.dateAdded
             return RuleMatchResult(
                 matched: evaluateDate(opened, condition: condition, context: context),
                 captures: [])
@@ -222,6 +220,20 @@ enum FolderRuleEngine {
     }
 
     /// True if any condition in the group requires content-hash duplicate detection.
+
+    /// Remaining dwell seconds before `rule` may automatically act on `file`, or nil when ready.
+    static func remainingDelay(
+        for file: FolderFileSnapshot,
+        rule: FolderRule,
+        now: Date
+    ) -> TimeInterval? {
+        guard rule.delaySeconds > 0 else { return nil }
+        let reference = max(file.dateAdded, file.dateModified)
+        let elapsed = now.timeIntervalSince(reference)
+        let remaining = rule.delaySeconds - elapsed
+        return remaining > 0 ? remaining : nil
+    }
+
     static func needsDuplicateCheck(_ group: RuleConditionGroup) -> Bool {
         group.items.contains { item in
             switch item {

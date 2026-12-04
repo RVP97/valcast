@@ -48,7 +48,6 @@ final class BluetoothOverviewPanel: NSObject, NSWindowDelegate {
         window.invalidateShadow()
 
         self.panel = window
-        NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         installDismissMonitors()
     }

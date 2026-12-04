@@ -12,8 +12,11 @@ enum SystemStatsMenuBarGlyph {
         monitor: SystemStatsMonitor
     ) -> NSImage {
         let size = itemSize(for: module, style: style)
+        let appearance = NSApp.effectiveAppearance
         let image = NSImage(size: size, flipped: false) { rect in
-            drawModule(module, style: style, in: rect, monitor: monitor)
+            appearance.performAsCurrentDrawingAppearance {
+                drawModule(module, style: style, in: rect, monitor: monitor)
+            }
             return true
         }
         image.isTemplate = false
@@ -32,7 +35,9 @@ enum SystemStatsMenuBarGlyph {
         let totalWidth = widths.reduce(0, +) + spacing * CGFloat(max(0, entries.count - 1)) + 4
         let size = NSSize(width: ceil(totalWidth), height: barHeight)
 
+        let appearance = NSApp.effectiveAppearance
         let image = NSImage(size: size, flipped: false) { _ in
+            appearance.performAsCurrentDrawingAppearance {
             var cursorX: CGFloat = 2
             for (index, entry) in entries.enumerated() {
                 if index > 0 {
@@ -44,6 +49,7 @@ enum SystemStatsMenuBarGlyph {
                 let frame = NSRect(x: cursorX, y: 0, width: width, height: barHeight)
                 drawModule(entry.module, style: entry.style, in: frame, monitor: monitor)
                 cursorX += width + spacing
+            }
             }
             return true
         }

@@ -77,11 +77,19 @@ nonisolated enum FileContentInspector {
             dateAdded: added,
             dateCreated: created,
             dateModified: modified,
-            dateLastOpened: values.contentAccessDate,
+            dateLastOpened: lastUsedDate(of: url) ?? values.contentAccessDate,
             tags: values.tagNames ?? [],
             sourceDomains: sourceDomains(of: url),
             subitemCount: subitemCount,
             depth: depth)
+    }
+
+
+    private static func lastUsedDate(of url: URL) -> Date? {
+        guard let item = MDItemCreateWithURL(kCFAllocatorDefault, url as CFURL),
+            let date = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date
+        else { return nil }
+        return date
     }
 
     /// Scans files up to `maxDepth` (0 = direct children only) without descending into packages.

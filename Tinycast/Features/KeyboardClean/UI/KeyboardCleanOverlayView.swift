@@ -6,6 +6,7 @@ import SwiftUI
 final class KeyboardCleanDisplayState {
     var snapshot = KeyboardCleanSessionSnapshot()
     var pulseGeneration: UInt64 = 0
+    var isBlackout = false
 }
 
 /// Centered Liquid Glass lock card with wipe pulse, countdown ring, and unlock controls.
@@ -18,6 +19,7 @@ struct KeyboardCleanOverlayView: View {
     let state: KeyboardCleanDisplayState
     let onUnlock: () -> Void
     let onExtend: () -> Void
+    let onToggleBlackout: () -> Void
     let onControlsFrameChange: (CGRect) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,6 +27,8 @@ struct KeyboardCleanOverlayView: View {
     @State private var pulseResetTask: Task<Void, Never>?
     @State private var unlockHovered = false
     @State private var extendHovered = false
+    @State private var blackoutHovered = false
+    @State private var cardHovered = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
@@ -71,6 +75,10 @@ struct KeyboardCleanOverlayView: View {
             }
         }
         .coordinateSpace(name: "keyboardCleanCard")
+        .opacity(state.isBlackout && !cardHovered ? 0.28 : 1)
+        .onHover { cardHovered = $0 }
+        .animation(.easeOut(duration: 0.2), value: cardHovered)
+        .animation(.easeOut(duration: 0.2), value: state.isBlackout)
         .onChange(of: state.pulseGeneration) { _, _ in
             triggerPulse()
         }
@@ -211,6 +219,26 @@ struct KeyboardCleanOverlayView: View {
             .buttonStyle(.plain)
             .onHover { unlockHovered = $0 }
             .accessibilityLabel(String(localized: "Unlock Keyboard"))
+
+            Button(action: onToggleBlackout) {
+                Image(systemName: state.isBlackout ? "sun.max.fill" : "moon.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(state.isBlackout ? Color.black : Theme.Colors.textPrimary)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        state.isBlackout
+                            ? Color.white.opacity(blackoutHovered ? 1 : 0.9)
+                            : (blackoutHovered ? Theme.Colors.controlHover : Theme.Colors.controlSurface),
+                        in: Circle()
+                    )
+                    .overlay {
+                        Circle().strokeBorder(Theme.Colors.border, lineWidth: Theme.Size.hairline)
+                    }
+            }
+            .buttonStyle(.plain)
+            .onHover { blackoutHovered = $0 }
+            .help(state.isBlackout ? "Exit black screen wipe mode" : "Black out screen to spot dust and smudges")
+            .accessibilityLabel(String(localized: "Blackout Screen"))
 
             if state.snapshot.deadline != nil {
                 Button(action: onExtend) {
