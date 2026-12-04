@@ -2,6 +2,12 @@ import AppKit
 import Carbon.HIToolbox
 
 final class ScratchpadCalcPanel: NSPanel, AnimatedPanel {
+    static let numiCanvasNSColor = NSColor(name: nil) { appearance in
+        appearance.isDark
+            ? NSColor(srgbRed: 0.173, green: 0.178, blue: 0.193, alpha: 1)
+            : NSColor(srgbRed: 0.976, green: 0.976, blue: 0.980, alpha: 1)
+    }
+
     var onEscape: (() -> Void)?
     var onNewSheet: (() -> Void)?
     var onCopyAll: (() -> Void)?
@@ -12,21 +18,19 @@ final class ScratchpadCalcPanel: NSPanel, AnimatedPanel {
     init(content: NSView, size: CGSize, floating: Bool) {
         super.init(
             contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
-        standardWindowButton(.miniaturizeButton)?.isHidden = true
-        standardWindowButton(.zoomButton)?.isHidden = true
         isFloatingPanel = floating
         hidesOnDeactivate = false
         level = floating ? .floating : .normal
         collectionBehavior = floating ? [.canJoinAllSpaces, .fullScreenAuxiliary] : []
         isMovableByWindowBackground = false
-        isOpaque = false
-        backgroundColor = .clear
+        isOpaque = true
+        backgroundColor = Self.numiCanvasNSColor
         hasShadow = true
         followMotion()
         isReleasedWhenClosed = false

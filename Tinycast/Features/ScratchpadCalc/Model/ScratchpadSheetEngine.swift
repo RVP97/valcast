@@ -121,6 +121,43 @@ enum ScratchpadSheetEngine {
         return ScratchpadSheetResult(lines: results, variableCount: definedVarNames.count)
     }
 
+    static func sheetTotal(
+        text: String, result: ScratchpadSheetResult, config: ScratchpadCalcConfig
+    ) -> ScratchpadValue? {
+        let rawLines = splitLines(text)
+        let css = ScratchpadCSSContext(
+            baseFontSizePx: config.baseFontSizePx, screenPPI: config.screenPPI)
+        var numericEntries: [(Double, ScratchpadUnit?)] = []
+        for line in result.lines {
+            guard case .number(let amount, let unit, false, _) = line.value else { continue }
+            if line.lineIndex < rawLines.count {
+                let trimmed = rawLines[line.lineIndex].trimmingCharacters(in: .whitespaces)
+                if line.assignedVariable == nil && isStandaloneAggregate(trimmed, variables: [:]) {
+                    continue
+                }
+            }
+            numericEntries.append((amount, unit))
+        }
+        guard !numericEntries.isEmpty else { return nil }
+        let targetUnit = numericEntries.first(where: { $0.1 != nil })?.1
+        var sum = 0.0
+        var count = 0
+        for (amount, unit) in numericEntries {
+            if let targetUnit, let unit {
+                guard let converted = ScratchpadUnitCatalog.convert(
+                    amount, from: unit, to: targetUnit, css: css, rates: config.rates)
+                else { continue }
+                sum += converted
+                count += 1
+            } else if targetUnit == nil || unit == nil {
+                sum += amount
+                count += 1
+            }
+        }
+        guard count > 0 else { return nil }
+        return .number(sum, unit: targetUnit, isPercent: false, display: .standard)
+    }
+
     static func splitLines(_ text: String) -> [String] {
         var lines: [String] = []
         var start = text.startIndex
