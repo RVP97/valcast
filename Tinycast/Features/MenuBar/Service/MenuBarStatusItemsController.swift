@@ -11,6 +11,7 @@ final class MenuBarStatusItemsController: NSObject {
     var onShowAlwaysHidden: (() -> Void)?
     var onSearchItems: (() -> Void)?
     var onOpenSettings: (() -> Void)?
+    var onEmptyBarClick: (() -> Void)?
 
     private var toggleItem: NSStatusItem?
     private var hiddenDividerItem: NSStatusItem?
@@ -91,12 +92,12 @@ final class MenuBarStatusItemsController: NSObject {
         if let hidden = hiddenDividerItem {
             hidden.length = lengths.hidden
             let isCollapsed = lengths.hidden >= MenuBarDividerLengths.collapsed - 1
-            hidden.button?.alphaValue = isCollapsed ? 0 : 0.45
+            hidden.button?.alphaValue = isCollapsed ? 0 : 0.65
         }
         if let always = alwaysHiddenDividerItem {
             always.length = lengths.alwaysHidden
             let isCollapsed = lengths.alwaysHidden >= MenuBarDividerLengths.collapsed - 1
-            always.button?.alphaValue = isCollapsed ? 0 : 0.45
+            always.button?.alphaValue = isCollapsed ? 0 : 0.65
         }
     }
 
@@ -171,13 +172,22 @@ final class MenuBarStatusItemsController: NSObject {
 
     private func configureDividerButton(_ button: NSStatusBarButton?, symbol: String, label: String) {
         guard let button else { return }
-        let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular)
+        let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .medium)
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)?
             .withSymbolConfiguration(config)
         image?.isTemplate = true
         button.image = image
-        button.alphaValue = 0.45
+        button.alphaValue = 0.65
+        button.target = self
+        button.action = #selector(handleDividerClick(_:))
+        button.sendAction(on: [.leftMouseUp])
         button.toolTip = String(localized: "⌘-drag to position this menu bar divider")
+    }
+
+    @objc private func handleDividerClick(_ sender: NSStatusBarButton) {
+        let isCollapsed = (sender.window?.frame.width ?? 0) >= MenuBarDividerLengths.collapsed - 10
+        guard isCollapsed else { return }
+        onEmptyBarClick?()
     }
 
     @objc private func handleToggleClick(_ sender: NSStatusBarButton) {

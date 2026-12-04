@@ -57,6 +57,8 @@ final class ScreenCaptureQuickAccessController {
     /// Where Save puts a screenshot, read when it is pressed so a new choice applies at once.
     var folder: () -> URL = { FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0] }
     var recognizeText: ((Data) -> Void)?
+    var onAnnotate: ((Data, String, URL?) -> Void)?
+    var onPinWindow: ((Data, String, URL?) -> Void)?
 
     private let stack = ScreenCaptureQuickAccessStack()
     private let report: (String, DialogTone) -> Void
@@ -121,11 +123,36 @@ final class ScreenCaptureQuickAccessController {
     }
 
     func togglePin(_ card: ScreenCaptureQuickAccessCard) {
+        if let onPinWindow {
+            card.dismissal?.cancel()
+            let file = card.savedURL ?? card.file
+            let baseName = card.baseName
+            let savedURL = card.savedURL
+            Task { [weak self] in
+                guard let png = try? await ScreenCaptureRunner.read(file) else { return }
+                onPinWindow(png, baseName, savedURL)
+                self?.dismiss(card)
+            }
+            return
+        }
         card.isPinned.toggle()
         if card.isPinned {
             card.dismissal?.cancel()
         } else if !card.isHovered, !card.isDraggingOut {
             scheduleDismissal(of: card)
+        }
+    }
+
+    func annotate(_ card: ScreenCaptureQuickAccessCard) {
+        guard let onAnnotate else { return open(card) }
+        card.dismissal?.cancel()
+        let file = card.savedURL ?? card.file
+        let baseName = card.baseName
+        let savedURL = card.savedURL
+        Task { [weak self] in
+            guard let png = try? await ScreenCaptureRunner.read(file) else { return }
+            onAnnotate(png, baseName, savedURL)
+            self?.dismiss(card)
         }
     }
 

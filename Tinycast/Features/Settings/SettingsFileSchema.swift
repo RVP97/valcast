@@ -184,6 +184,11 @@ enum SettingsFileSchema {
         case .screenCaptureSavesScreenshots: return bind(settings, \.screenCaptureSavesScreenshots)
         case .screenCaptureQuickAccess: return bind(settings, \.screenCaptureQuickAccess)
         case .screenCaptureQuickAccessCorner: return bind(settings, \.screenCaptureQuickAccessCorner)
+        case .screenCaptureTimerDelay: return bind(settings, \.screenCaptureTimerDelay)
+        case .screenCaptureFreezeScreen: return bind(settings, \.screenCaptureFreezeScreen)
+        case .screenCaptureHideDesktopIcons: return bind(settings, \.screenCaptureHideDesktopIcons)
+        case .screenCaptureRecordingFormat: return bind(settings, \.screenCaptureRecordingFormat)
+        case .screenCaptureRecordingAudio: return bind(settings, \.screenCaptureRecordingAudio)
         case .screenCaptureFolder: return bind(settings, \.screenCaptureFolder, accept: folder)
         case .screenCaptureCommands: return launcher.commandsBinding(for: key, owner: .screenCapture)
         case .timersPlaySound: return bind(settings, \.timersPlaySound)
@@ -435,6 +440,8 @@ extension EscapeKeyBehavior: SettingsFileRawValue {}
 extension CommandID: SettingsFileRawValue {}
 extension KeepAwakeMode: SettingsFileRawValue {}
 extension ScreenCaptureQuickAccessCorner: SettingsFileRawValue {}
+extension ScreenCaptureTimerDelay: SettingsFileRawValue {}
+extension ScreenCaptureRecordingFormat: SettingsFileRawValue {}
 extension NotchScreenMode: SettingsFileRawValue {}
 extension NotchNonNotchStyle: SettingsFileRawValue {}
 extension NotchHoverDelay: SettingsFileRawValue {}

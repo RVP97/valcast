@@ -54,6 +54,13 @@ final class MenuBarCoordinator {
         statusItems.onOpenSettings = { [weak self] in
             self?.core.settingsCoordinator.showSettings(tab: .menuBar)
         }
+        statusItems.onEmptyBarClick = { [weak self] in
+            guard let self, settings.menuBarEnabled, settings.menuBarShowOnClick,
+                !machine.state.isRevealed
+            else { return }
+            let transition = machine.triggerReveal()
+            applyTransition(transition)
+        }
 
         panelController.onActivate = { [weak self] item, rightClick in
             self?.activate(item, rightClick: rightClick)
@@ -73,6 +80,16 @@ final class MenuBarCoordinator {
         }
         eventMonitor.onEscapeKey = { [weak self] in
             self?.collapse()
+        }
+        eventMonitor.onModifiersChanged = { [weak self] modifiers in
+            guard let self else { return }
+            isCommandDragging = modifiers.contains(.command)
+            if isCommandDragging {
+                lastActivityAt = .now
+                cancelRehideTask()
+            } else if machine.state.isRevealed {
+                scheduleRehideCheck()
+            }
         }
     }
 
@@ -99,8 +116,12 @@ final class MenuBarCoordinator {
             toggleIcon: settings.menuBarToggleIcon,
             alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled,
             isExpanded: machine.state.isRevealed)
-        applyDividerLengths()
         updateEventMonitors()
+        // Wait one runloop turn so AppKit assigns real window frames before evaluating collapse order.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, settings.menuBarEnabled else { return }
+            applyDividerLengths()
+        }
     }
 
     func applySettings() {
@@ -305,11 +326,16 @@ final class MenuBarCoordinator {
 
         panelCaptureTask = Task { [weak self] in
             guard let self, let screen = targetScreen else { return }
-            // Temporarily expand in place long enough for macOS to lay out hidden items for capture.
+            // Temporarily expand in place using order-safe lengths so the toggle is never pushed off-screen.
+            var captureMachine = machine
+            if includeAlwaysHidden {
+                _ = captureMachine.showAlwaysHidden()
+            }
+            let safeFrames = statusItems.dividerFramesInQuartz()
+            let safeLengths = captureMachine.dividerLengths(for: safeFrames)
             let expandedLengths = MenuBarDividerLengths(
                 hidden: MenuBarDividerLengths.expanded,
-                alwaysHidden: includeAlwaysHidden
-                    ? MenuBarDividerLengths.expanded : MenuBarDividerLengths.collapsed)
+                alwaysHidden: includeAlwaysHidden ? MenuBarDividerLengths.expanded : safeLengths.alwaysHidden)
             statusItems.applyLengths(expandedLengths)
             try? await Task.sleep(for: .milliseconds(70))
             guard !Task.isCancelled, settings.menuBarEnabled, machine.state.showsPanel else {
@@ -435,7 +461,7 @@ final class MenuBarCoordinator {
             return
         }
 
-        if inBar || inPanel {
+        if inBar || inPanel || modifiers.contains(.command) || isClickInsideValcastWindow(location) {
             lastActivityAt = .now
             return
         }
@@ -604,11 +630,18 @@ final class MenuBarCoordinator {
     }
 
     private func isPointInsidePrimaryMenuBar(_ point: CGPoint) -> Bool {
-        guard let screen = NSScreen.primary else { return false }
-        return MenuBarRehidePolicy.isPointInMenuBar(
-            point,
-            screenFrame: screen.frame,
-            menuBarHeight: MenuBarItemScanner.menuBarHeight(for: screen))
+        NSScreen.screens.contains { screen in
+            MenuBarRehidePolicy.isPointInMenuBar(
+                point,
+                screenFrame: screen.frame,
+                menuBarHeight: MenuBarItemScanner.menuBarHeight(for: screen))
+        }
+    }
+
+    private func isClickInsideValcastWindow(_ point: CGPoint) -> Bool {
+        NSApp.windows.contains { window in
+            window.isVisible && window.level == .normal && window.frame.contains(point)
+        }
     }
 
     private func ensureEnabled() -> Bool {

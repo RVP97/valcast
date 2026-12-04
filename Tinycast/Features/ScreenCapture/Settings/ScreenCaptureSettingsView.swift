@@ -58,6 +58,33 @@ struct ScreenCaptureSettingsView: View {
                     SettingsRowTitle(.screenCaptureOptions, "Quick Access Position")
                 }
                 .settingsEnabled(settings.screenCaptureQuickAccess)
+                Picker(selection: $settings.screenCaptureTimerDelay) {
+                    ForEach(ScreenCaptureTimerDelay.allCases) { delay in
+                        Text(delay.title).tag(delay)
+                    }
+                } label: {
+                    SettingsRowTitle(.screenCaptureOptions, "Self-Timer")
+                }
+                Toggle(isOn: $settings.screenCaptureFreezeScreen) {
+                    SettingsRowTitle(.screenCaptureOptions, "Freeze screen during area selection")
+                    Text("Keeps open menus and hover tooltips still while you drag.")
+                }
+                Toggle(isOn: $settings.screenCaptureHideDesktopIcons) {
+                    SettingsRowTitle(.screenCaptureOptions, "Hide desktop icons while capturing")
+                    Text("Temporarily clears desktop clutter and restores it right after.")
+                }
+                Picker(selection: $settings.screenCaptureRecordingFormat) {
+                    ForEach(ScreenCaptureRecordingFormat.allCases) { format in
+                        Text(format.title).tag(format)
+                    }
+                } label: {
+                    SettingsRowTitle(.screenCaptureOptions, "Recording Format")
+                }
+                Toggle(isOn: $settings.screenCaptureRecordingAudio) {
+                    SettingsRowTitle(.screenCaptureOptions, "Record system audio")
+                    Text("Captures macOS audio in MP4 screen recordings.")
+                }
+                .settingsEnabled(settings.screenCaptureRecordingFormat == .mp4)
             } header: {
                 SettingsSectionHeader(.screenCaptureOptions)
             }
@@ -105,6 +132,26 @@ extension ScreenCaptureQuickAccessCorner {
         case .bottomRight: String(localized: "Bottom Right")
         case .topLeft: String(localized: "Top Left")
         case .topRight: String(localized: "Top Right")
+        }
+    }
+}
+
+extension ScreenCaptureTimerDelay {
+    var title: String {
+        switch self {
+        case .off: String(localized: "Off")
+        case .three: String(localized: "3 seconds")
+        case .five: String(localized: "5 seconds")
+        case .ten: String(localized: "10 seconds")
+        }
+    }
+}
+
+extension ScreenCaptureRecordingFormat {
+    var title: String {
+        switch self {
+        case .mp4: String(localized: "MP4 Video (60 fps)")
+        case .gif: String(localized: "Animated GIF (15 fps)")
         }
     }
 }

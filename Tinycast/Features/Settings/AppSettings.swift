@@ -794,6 +794,38 @@ final class AppSettings {
         }
     }
 
+    var screenCaptureTimerDelay: ScreenCaptureTimerDelay {
+        didSet {
+            defaults.set(screenCaptureTimerDelay.rawValue, forKey: Key.screenCaptureTimerDelay.rawValue)
+        }
+    }
+
+    var screenCaptureFreezeScreen: Bool {
+        didSet {
+            defaults.set(screenCaptureFreezeScreen, forKey: Key.screenCaptureFreezeScreen.rawValue)
+        }
+    }
+
+    var screenCaptureHideDesktopIcons: Bool {
+        didSet {
+            defaults.set(screenCaptureHideDesktopIcons, forKey: Key.screenCaptureHideDesktopIcons.rawValue)
+        }
+    }
+
+    var screenCaptureRecordingFormat: ScreenCaptureRecordingFormat {
+        didSet {
+            defaults.set(
+                screenCaptureRecordingFormat.rawValue,
+                forKey: Key.screenCaptureRecordingFormat.rawValue)
+        }
+    }
+
+    var screenCaptureRecordingAudio: Bool {
+        didSet {
+            defaults.set(screenCaptureRecordingAudio, forKey: Key.screenCaptureRecordingAudio.rawValue)
+        }
+    }
+
     /// Off means no script folder is read or watched, and a bound script runs nothing.
     var scriptCommandsEnabled: Bool {
         didSet { defaults.set(scriptCommandsEnabled, forKey: Key.scriptCommandsEnabled.rawValue) }
@@ -1876,6 +1908,11 @@ final class AppSettings {
         case .screenCaptureFolder: adopt(\.screenCaptureFolder, from: stored)
         case .screenCaptureQuickAccess: adopt(\.screenCaptureQuickAccess, from: stored)
         case .screenCaptureQuickAccessCorner: adopt(\.screenCaptureQuickAccessCorner, from: stored)
+        case .screenCaptureTimerDelay: adopt(\.screenCaptureTimerDelay, from: stored)
+        case .screenCaptureFreezeScreen: adopt(\.screenCaptureFreezeScreen, from: stored)
+        case .screenCaptureHideDesktopIcons: adopt(\.screenCaptureHideDesktopIcons, from: stored)
+        case .screenCaptureRecordingFormat: adopt(\.screenCaptureRecordingFormat, from: stored)
+        case .screenCaptureRecordingAudio: adopt(\.screenCaptureRecordingAudio, from: stored)
         case .scriptCommandsEnabled: adopt(\.scriptCommandsEnabled, from: stored)
         case .scriptCommandDirectories: adopt(\.scriptCommandDirectories, from: stored)
         case .keepAwakeEnabled: adopt(\.keepAwakeEnabled, from: stored)
@@ -2350,6 +2387,16 @@ final class AppSettings {
         screenCaptureQuickAccessCorner =
             defaults.string(forKey: Key.screenCaptureQuickAccessCorner.rawValue)
             .flatMap(ScreenCaptureQuickAccessCorner.init(rawValue:)) ?? .bottomLeft
+        screenCaptureTimerDelay =
+            (defaults.object(forKey: Key.screenCaptureTimerDelay.rawValue) as? Int)
+            .flatMap(ScreenCaptureTimerDelay.init(rawValue:)) ?? .off
+        screenCaptureFreezeScreen = defaults.bool(forKey: Key.screenCaptureFreezeScreen.rawValue)
+        screenCaptureHideDesktopIcons = defaults.bool(forKey: Key.screenCaptureHideDesktopIcons.rawValue)
+        screenCaptureRecordingFormat =
+            defaults.string(forKey: Key.screenCaptureRecordingFormat.rawValue)
+            .flatMap(ScreenCaptureRecordingFormat.init(rawValue:)) ?? .mp4
+        screenCaptureRecordingAudio =
+            defaults.object(forKey: Key.screenCaptureRecordingAudio.rawValue) as? Bool ?? true
         scriptCommandsEnabled = defaults.bool(forKey: Key.scriptCommandsEnabled.rawValue)
         scriptCommandDirectories =
             defaults.stringArray(forKey: Key.scriptCommandDirectories.rawValue) ?? []
@@ -2366,7 +2413,7 @@ final class AppSettings {
         {
             keepAwakeMenuBarVisibility = .never
         } else {
-            keepAwakeMenuBarVisibility = .whenActive
+            keepAwakeMenuBarVisibility = .always
         }
         keepAwakeShowsCountdown =
             defaults.object(forKey: Key.keepAwakeShowsCountdown.rawValue) as? Bool ?? true
@@ -2440,7 +2487,7 @@ final class AppSettings {
             defaults.string(forKey: Key.menuBarDisplayMode.rawValue)
             .flatMap(MenuBarDisplayMode.init(rawValue:)) ?? .inPlace
         menuBarAlwaysHiddenEnabled =
-            defaults.object(forKey: Key.menuBarAlwaysHiddenEnabled.rawValue) as? Bool ?? true
+            defaults.object(forKey: Key.menuBarAlwaysHiddenEnabled.rawValue) as? Bool ?? false
         menuBarToggleIcon =
             defaults.string(forKey: Key.menuBarToggleIcon.rawValue)
             .flatMap(MenuBarToggleIcon.init(rawValue:)) ?? .chevron

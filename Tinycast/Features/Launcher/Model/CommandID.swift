@@ -59,6 +59,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case searchBrowserHistory = "command:search-browser-history"
     case captureText = "command:capture-text"
     case captureScreenshot = "command:capture-screenshot"
+    case captureFullscreen = "command:capture-fullscreen"
+    case capturePreviousArea = "command:capture-previous-area"
+    case captureScrolling = "command:capture-scrolling"
+    case recordScreen = "command:record-screen"
     case askAIAboutScreen = "command:ask-ai-about-screen"
     case toggleKeepAwake = "command:toggle-keep-awake"
     case keepAwakeIndefinitely = "command:keep-awake-indefinitely"
@@ -208,6 +212,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchBrowserHistory: return "Search Browser History"
         case .captureText: return "Capture Text from Screen"
         case .captureScreenshot: return "Capture Screenshot to Clipboard"
+        case .captureFullscreen: return "Capture Fullscreen"
+        case .capturePreviousArea: return "Capture Previous Area"
+        case .captureScrolling: return "Capture Scrolling Area"
+        case .recordScreen: return "Record Screen"
         case .askAIAboutScreen: return "Ask AI About Screen"
         case .toggleKeepAwake: return "Toggle Keep Awake"
         case .keepAwakeIndefinitely: return "Keep Awake Indefinitely"
@@ -330,6 +338,10 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchBrowserHistory: return "clock.fill"
         case .captureText: return "text.viewfinder"
         case .captureScreenshot: return "camera.viewfinder"
+        case .captureFullscreen: return "macwindow.on.rectangle"
+        case .capturePreviousArea: return "arrow.counterclockwise.circle"
+        case .captureScrolling: return "arrow.up.and.down.text.horizontal"
+        case .recordScreen: return "record.circle"
         case .askAIAboutScreen: return "sparkle.magnifyingglass"
         case .toggleKeepAwake, .keepAwakeIndefinitely, .keepAwakeFor15Minutes, .keepAwakeFor1Hour,
             .keepAwakeFor2Hours:
@@ -418,7 +430,9 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .support, .pickColor, .colorHistory: return .pink
         case .showPerformance: return .green
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory: return .blue
-        case .captureText, .captureScreenshot, .askAIAboutScreen: return .cyan
+        case .captureText, .captureScreenshot, .captureFullscreen,
+            .capturePreviousArea, .captureScrolling, .recordScreen, .askAIAboutScreen:
+            return .cyan
         case .createScriptCommand: return .green
         case .toggleKeepAwake, .keepAwakeIndefinitely, .keepAwakeFor15Minutes, .keepAwakeFor1Hour,
             .keepAwakeFor2Hours, .keepAwakeUntil, .keepAwakeWhileDownloading,

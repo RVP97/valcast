@@ -43,7 +43,7 @@ final class ScreenCaptureQuickAccessSurfaceView: NSView, NSDraggingSource {
         gesture = .pending(start: NSEvent.mouseLocation)
         guard event.clickCount == 2, let card else { return }
         gesture = .idle
-        controller?.open(card)
+        controller?.annotate(card)
     }
 
     /// Screen points, so the reading stays steady while the card itself moves under the pointer.

@@ -1,18 +1,27 @@
 import AppKit
 
-/// Capture Text from Screen and Capture Screenshot to Clipboard: select, capture, copy, report.
+/// Owns all Screen Capture workflows: area/window/fullscreen/previous/scrolling capture,
+/// OCR, AI screen queries, MP4/GIF recording, built-in Annotate, and Pinned floating captures.
 @MainActor
 @Observable
 final class ScreenCaptureCoordinator {
     enum Kind {
         case text
         case screenshot
+        case fullscreen
+        case previousArea
+        case scrolling
+        case record
         case askAI
 
         var command: CommandID {
             switch self {
             case .text: .captureText
             case .screenshot: .captureScreenshot
+            case .fullscreen: .captureFullscreen
+            case .previousArea: .capturePreviousArea
+            case .scrolling: .captureScrolling
+            case .record: .recordScreen
             case .askAI: .askAIAboutScreen
             }
         }
@@ -29,7 +38,15 @@ final class ScreenCaptureCoordinator {
     @ObservationIgnored private unowned let core: AppCore
     @ObservationIgnored private let overlay = ScreenCaptureOverlayController()
     @ObservationIgnored private let quickAccess: ScreenCaptureQuickAccessController
+    @ObservationIgnored private let recordingHUD = ScreenCaptureRecordingHUDController()
+    @ObservationIgnored private let scrollHUD = ScreenCaptureScrollHUDController()
+    @ObservationIgnored private let countdownHUD = ScreenCaptureCountdownHUDController()
     @ObservationIgnored private var capture: Task<Void, Never>?
+    @ObservationIgnored private var annotateWindows: [AnnotateWindowController] = []
+    @ObservationIgnored private var pinnedWindows: [ScreenCapturePinnedWindowController] = []
+    @ObservationIgnored private var lastCapturedRegion: CGRect?
+    @ObservationIgnored private var activeRecorder: ScreenCaptureRecorder?
+    @ObservationIgnored private var activeScrollSession: ScreenCaptureScrollSession?
 
     init(
         settings: AppSettings, appIndex: AppIndex, paletteCoordinator: PaletteCoordinator,
@@ -49,21 +66,52 @@ final class ScreenCaptureCoordinator {
             guard let self else { return }
             Task { try? await self.recognize(png) }
         }
+        quickAccess.onAnnotate = { [weak self] png, baseName, savedURL in
+            self?.openAnnotate(png: png, baseName: baseName, savedURL: savedURL)
+        }
+        quickAccess.onPinWindow = { [weak self] png, baseName, savedURL in
+            self?.openPinned(png: png, baseName: baseName, savedURL: savedURL)
+        }
     }
 
     func applyEnabled() {
-        appIndex.setCommandsVisible([.captureText, .captureScreenshot], settings.screenCaptureEnabled)
+        appIndex.setCommandsVisible(
+            [.captureText, .captureScreenshot, .captureFullscreen,
+             .capturePreviousArea, .captureScrolling, .recordScreen],
+            settings.screenCaptureEnabled)
         appIndex.setCommandsVisible(
             [.askAIAboutScreen], settings.screenCaptureEnabled && settings.aiEnabled)
         guard !settings.screenCaptureEnabled else { return }
         capture?.cancel()
         overlay.cancel()
         quickAccess.dismissAll()
+        countdownHUD.dismiss()
+        scrollHUD.dismiss()
+        activeScrollSession?.stop()
+        activeScrollSession = nil
+        if let recorder = activeRecorder {
+            activeRecorder = nil
+            recordingHUD.dismiss()
+            Task { _ = try? await recorder.stop(discard: true) }
+        }
+        annotateWindows.forEach { $0.window.close() }
+        annotateWindows.removeAll()
+        pinnedWindows.forEach { $0.panel.close() }
+        pinnedWindows.removeAll()
     }
 
     func captureText() { start(.text) }
-
     func captureScreenshot() { start(.screenshot) }
+    func captureFullscreen() { start(.fullscreen) }
+    func capturePreviousArea() { start(.previousArea) }
+    func captureScrolling() { start(.scrolling) }
+    func recordScreen() {
+        if activeRecorder != nil {
+            finishRecording(discard: false)
+            return
+        }
+        start(.record)
+    }
 
     /// Needs both switches: the screen is read by this feature and the picture is sent by AI's.
     func askAIAboutScreen() {
@@ -96,6 +144,8 @@ final class ScreenCaptureCoordinator {
         settings.screenCaptureFolder = nil
     }
 
+    // MARK: - Capture Orchestration
+
     private func start(_ kind: Kind) {
         guard settings.screenCaptureEnabled, !overlay.isPresenting else { return }
         paletteCoordinator.hidePalette(restoreFocus: true)
@@ -105,9 +155,100 @@ final class ScreenCaptureCoordinator {
 
     private func run(_ kind: Kind) async {
         guard Permissions.hasScreenRecording() else { return await explainPermission(for: kind) }
+
+        if kind == .previousArea {
+            guard let region = lastCapturedRegion else {
+                core.showMessage(String(localized: "No previous capture area yet"), tone: .neutral)
+                return
+            }
+            await runWithOptionalHideIcons {
+                await captureAndDeliver(.region(region), kind: .screenshot)
+            }
+            return
+        }
+
+        if kind == .fullscreen {
+            let delay = settings.screenCaptureTimerDelay.rawValue
+            if delay > 0 {
+                let completed = await countdownHUD.run(seconds: delay)
+                guard completed else { return }
+            }
+            await runWithOptionalHideIcons {
+                await captureActiveDisplay()
+            }
+            return
+        }
+
         let target = await overlay.select(
-            allowsWindows: kind != .text, metrics: settings.interfaceSize.metrics)
+            allowsWindows: kind != .text && kind != .scrolling,
+            freezeScreen: kind == .screenshot && settings.screenCaptureFreezeScreen,
+            metrics: settings.interfaceSize.metrics)
         guard let target else { return }
+
+        if case .region(let rect) = target {
+            lastCapturedRegion = rect
+        }
+
+        if kind == .scrolling {
+            if case .region(let rect) = target {
+                try? await Task.sleep(for: Self.overlayClearance)
+                beginScrollingCapture(region: rect)
+            }
+            return
+        }
+
+        if kind == .record {
+            try? await Task.sleep(for: Self.overlayClearance)
+            await beginRecording(target: target)
+            return
+        }
+
+        let delay = kind == .screenshot ? settings.screenCaptureTimerDelay.rawValue : 0
+        if delay > 0 {
+            let completed = await countdownHUD.run(seconds: delay)
+            guard completed else { return }
+        }
+
+        await runWithOptionalHideIcons {
+            await captureAndDeliver(target, kind: kind)
+        }
+    }
+
+    private func runWithOptionalHideIcons(_ work: () async -> Void) async {
+        let shouldHide = settings.screenCaptureHideDesktopIcons
+        var hidIcons = false
+        if shouldHide {
+            hidIcons = await ScreenCaptureRunner.setDesktopIconsHidden(true)
+            if hidIcons { try? await Task.sleep(for: .milliseconds(250)) }
+        }
+        await work()
+        if hidIcons {
+            _ = await ScreenCaptureRunner.setDesktopIconsHidden(false)
+        }
+    }
+
+    private func captureActiveDisplay() async {
+        let pointer = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
+        guard let screen,
+            let num = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+        else { return }
+        let displayID = CGDirectDisplayID(num.uint32Value)
+        let width = Int((screen.frame.width * screen.backingScaleFactor).rounded())
+        let height = Int((screen.frame.height * screen.backingScaleFactor).rounded())
+        do {
+            try await Task.sleep(for: Self.overlayClearance)
+            let image = try await ScreenCaptureRunner.captureDisplay(displayID, width: width, height: height)
+            let png = try await ScreenCaptureRunner.png(image)
+            try Task.checkCancellation()
+            await deliver(png)
+        } catch is CancellationError {
+        } catch {
+            core.showMessage(String(localized: "Couldn’t capture the screen"), tone: .danger)
+        }
+    }
+
+    private func captureAndDeliver(_ target: ScreenCaptureTarget, kind: Kind) async {
         do {
             try await Task.sleep(for: Self.overlayClearance)
             let image = try await ScreenCaptureRunner.capture(target)
@@ -115,7 +256,7 @@ final class ScreenCaptureCoordinator {
             try Task.checkCancellation()
             switch kind {
             case .text: try await recognize(png)
-            case .screenshot: await deliver(png)
+            case .screenshot, .fullscreen, .previousArea, .scrolling, .record: await deliver(png)
             case .askAI: core.aiChatCoordinator.askAbout(screenshot: png)
             }
         } catch is CancellationError {
@@ -123,6 +264,163 @@ final class ScreenCaptureCoordinator {
             core.showMessage(String(localized: "Couldn’t capture the screen"), tone: .danger)
         }
     }
+
+    // MARK: - Scrolling Capture
+
+    private func beginScrollingCapture(region: CGRect) {
+        activeScrollSession?.stop()
+        let session = ScreenCaptureScrollSession(region: region)
+        activeScrollSession = session
+        scrollHUD.show(
+            session: session,
+            onDone: { [weak self] in self?.finishScrollingCapture(discard: false) },
+            onCancel: { [weak self] in self?.finishScrollingCapture(discard: true) })
+        session.start()
+    }
+
+    private func finishScrollingCapture(discard: Bool) {
+        scrollHUD.dismiss()
+        guard let session = activeScrollSession else { return }
+        session.stop()
+        activeScrollSession = nil
+        guard !discard, let stitched = session.buildStitchedImage() else { return }
+        Task {
+            guard let png = try? await ScreenCaptureRunner.png(stitched) else {
+                core.showMessage(String(localized: "Couldn’t capture the screen"), tone: .danger)
+                return
+            }
+            await deliver(png)
+        }
+    }
+
+    // MARK: - Screen & GIF Recording
+
+    private func beginRecording(target: ScreenCaptureTarget) async {
+        let format = settings.screenCaptureRecordingFormat
+        let folder = screenshotFolder
+        let stamp = ScreenCaptureFileName.stamp(for: .now, calendar: .current)
+        let base = String(localized: "Recording \(stamp.day) at \(stamp.time)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        let filename = ScreenCaptureRecordingFormatters.uniqueFilename(
+            base: base, ext: format.fileExtension, existing: existing)
+        let outputURL = folder.appending(path: filename, directoryHint: .notDirectory)
+
+        let recorder = ScreenCaptureRecorder(
+            format: format, outputURL: outputURL,
+            includeAudio: settings.screenCaptureRecordingAudio)
+        do {
+            try await recorder.start(target: target)
+            activeRecorder = recorder
+            recordingHUD.show(
+                format: format,
+                onTogglePause: { [weak recorder] paused in recorder?.setPaused(paused) },
+                onStop: { [weak self] in self?.finishRecording(discard: false) },
+                onCancel: { [weak self] in self?.finishRecording(discard: true) })
+        } catch {
+            core.showMessage(String(localized: "Couldn’t start screen recording"), tone: .danger)
+        }
+    }
+
+    private func finishRecording(discard: Bool) {
+        recordingHUD.dismiss()
+        guard let recorder = activeRecorder else { return }
+        activeRecorder = nil
+        Task {
+            do {
+                if let url = try await recorder.stop(discard: discard) {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                    let folderName = FileManager.default.displayName(
+                        atPath: url.deletingLastPathComponent().path)
+                    core.showMessage(
+                        String(localized: "Saved recording to \(folderName)"),
+                        tone: .success)
+                }
+            } catch {
+                core.showMessage(String(localized: "Couldn’t finish screen recording"), tone: .danger)
+            }
+        }
+    }
+
+    // MARK: - Built-in Annotate & Pinned Floating Windows
+
+    private func openAnnotate(png: Data, baseName: String, savedURL: URL?) {
+        Task {
+            guard let image = await ScreenCaptureRunner.decodeImage(from: png) else { return }
+            openAnnotate(image: image, baseName: baseName, savedURL: savedURL)
+        }
+    }
+
+    private func openAnnotate(image: CGImage, baseName: String, savedURL: URL?) {
+        let controller = AnnotateWindowController(
+            source: image, baseName: baseName, savedURL: savedURL,
+            metrics: settings.interfaceSize.metrics,
+            actions: .init(
+                onCopy: { [weak self] png in self?.copyPNG(png) },
+                onSave: { [weak self] png, name, existing in
+                    await self?.savePNG(png, baseName: name, existing: existing)
+                },
+                onPin: { [weak self] img, png, name, existing in
+                    self?.openPinned(image: img, png: png, baseName: name, savedURL: existing)
+                },
+                onCopyText: { [weak self] png in
+                    guard let self else { return }
+                    Task { try? await self.recognize(png) }
+                },
+                onClose: { [weak self] closed in
+                    self?.annotateWindows.removeAll { $0 === closed }
+                }))
+        annotateWindows.append(controller)
+        controller.show()
+    }
+
+    private func openPinned(png: Data, baseName: String, savedURL: URL?) {
+        Task {
+            guard let image = await ScreenCaptureRunner.decodeImage(from: png) else { return }
+            openPinned(image: image, png: png, baseName: baseName, savedURL: savedURL)
+        }
+    }
+
+    private func openPinned(image: CGImage, png: Data, baseName: String, savedURL: URL?) {
+        let controller = ScreenCapturePinnedWindowController(
+            image: image, png: png, baseName: baseName, savedURL: savedURL,
+            actions: .init(
+                onAnnotate: { [weak self] img, name, existing in
+                    self?.openAnnotate(image: img, baseName: name, savedURL: existing)
+                },
+                onCopy: { [weak self] data in self?.copyPNG(data) },
+                onSave: { [weak self] data, name, existing in
+                    Task { _ = await self?.savePNG(data, baseName: name, existing: existing) }
+                },
+                onClose: { [weak self] closed in
+                    self?.pinnedWindows.removeAll { $0 === closed }
+                }))
+        pinnedWindows.append(controller)
+        controller.show()
+    }
+
+    private func copyPNG(_ png: Data) {
+        let board = NSPasteboard.general
+        board.clearContents()
+        board.setData(png, forType: .png)
+        core.showMessage(String(localized: "Copied screenshot"), tone: .success)
+    }
+
+    private func savePNG(_ png: Data, baseName: String, existing: URL?) async -> URL? {
+        let folder = existing?.deletingLastPathComponent() ?? screenshotFolder
+        do {
+            let url = try await ScreenCaptureRunner.save(png, in: folder, baseName: baseName)
+            core.showMessage(
+                String(localized: "Saved to \(FileManager.default.displayName(atPath: folder.path))"),
+                tone: .success)
+            return url
+        } catch {
+            core.showMessage(String(localized: "Couldn’t save the screenshot"), tone: .danger)
+            return nil
+        }
+    }
+
+    // MARK: - OCR & Delivery
 
     /// Vision runs in the clipboard's text helper, so its memory never stays in the app.
     private func recognize(_ png: Data) async throws {

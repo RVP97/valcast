@@ -18,18 +18,33 @@ struct MenuBarSettingsView: View {
                         subtitle: "Hide, organize, and search menu bar icons with native dividers.")
                 }
 
-                LabeledContent {
-                    Text("⌘-drag")
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                } label: {
+                VStack(alignment: .leading, spacing: 8) {
                     SettingsRowTitle(.menuBarMenuBar, "Arranging icons")
+                    HStack(spacing: 6) {
+                        Text("Hidden icons")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(.quaternary))
+                        Text("|")
+                            .font(.caption.weight(.bold).monospaced())
+                            .foregroundStyle(Color.accentColor)
+                        Text("Visible icons")
+                            .font(.caption.weight(.medium))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.14)))
+                        Image(systemName: settings.menuBarToggleIcon.symbolName(isExpanded: false))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.accentColor)
+                    }
                     Text(
                         """
-                        Hold ⌘ and drag icons left of the Hidden divider to hide them, \
-                        or left of the Always-Hidden divider to show them only on Option-click.
+                        Click the toggle icon in your menu bar to reveal the divider, then hold ⌘ and drag any icon left of | to hide it.
                         """
                     )
+                    .font(.caption)
                     .foregroundStyle(.secondary)
                 }
                 .settingsEnabled(settings.menuBarEnabled)

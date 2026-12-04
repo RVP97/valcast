@@ -213,7 +213,7 @@ struct MenuBarVisibilityMachine: Equatable, Sendable {
     }
 
     private static func isStrictlyLeft(_ candidate: CGRect?, of reference: CGRect?) -> Bool {
-        guard let candidate, let reference else { return true }
+        guard let candidate, let reference else { return false }
         return candidate.minX < reference.minX - orderTolerance
     }
 }

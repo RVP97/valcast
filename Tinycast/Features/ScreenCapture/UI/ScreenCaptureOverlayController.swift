@@ -16,10 +16,26 @@ final class ScreenCaptureOverlayController {
     var isPresenting: Bool { continuation != nil }
 
     /// Nil when the user cancels, or when a selection is already on screen.
-    func select(allowsWindows: Bool, metrics: InterfaceMetrics) async -> ScreenCaptureTarget? {
+    func select(
+        allowsWindows: Bool, freezeScreen: Bool = false, metrics: InterfaceMetrics
+    ) async -> ScreenCaptureTarget? {
         guard continuation == nil, !Task.isCancelled, let primary = NSScreen.screens.first else {
             return nil
         }
+        var frozenImages: [CGDirectDisplayID: CGImage] = [:]
+        if freezeScreen {
+            for screen in NSScreen.screens {
+                if let num = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
+                    let displayID = CGDirectDisplayID(num.uint32Value)
+                    let w = Int((screen.frame.width * screen.backingScaleFactor).rounded())
+                    let h = Int((screen.frame.height * screen.backingScaleFactor).rounded())
+                    if let snap = try? await ScreenCaptureRunner.snapshot(of: displayID, width: w, height: h) {
+                        frozenImages[displayID] = snap
+                    }
+                }
+            }
+        }
+        guard !Task.isCancelled else { return nil }
         let primaryHeight = primary.frame.height
         let session = ScreenCaptureSelectionSession(
             screens: NSScreen.screens.map { .init(frame: $0.frame, scale: $0.backingScaleFactor) },
@@ -29,7 +45,7 @@ final class ScreenCaptureOverlayController {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 self.continuation = continuation
-                present(session, metrics: metrics)
+                present(session, frozenImages: frozenImages, metrics: metrics)
             }
         } onCancel: {
             Task { @MainActor [weak self] in self?.finish(nil) }
@@ -40,13 +56,21 @@ final class ScreenCaptureOverlayController {
         finish(nil)
     }
 
-    private func present(_ session: ScreenCaptureSelectionSession, metrics: InterfaceMetrics) {
+    private func present(
+        _ session: ScreenCaptureSelectionSession,
+        frozenImages: [CGDirectDisplayID: CGImage],
+        metrics: InterfaceMetrics
+    ) {
         screens = NSScreen.screens
         loupes = screens.map { _ in ScreenCaptureLoupeView() }
         panels = zip(screens, loupes).map { screen, loupe in
             let safeTop = max(screen.frame.maxY - screen.visibleFrame.maxY, 0)
+            let displayID = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)
+                .map { CGDirectDisplayID($0.uint32Value) }
+            let frozen = displayID.flatMap { frozenImages[$0] }
+            if let frozen { loupe.snapshot = frozen }
             let content = ScreenCaptureOverlayView(
-                session: session, screenFrame: screen.frame, safeTop: safeTop)
+                session: session, screenFrame: screen.frame, safeTop: safeTop, frozenBackdrop: frozen)
                 .environment(\.metrics, metrics)
                 .motionScope()
             let view = ScreenCaptureTrackingView(

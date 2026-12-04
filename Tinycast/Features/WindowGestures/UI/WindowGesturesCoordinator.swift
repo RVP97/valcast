@@ -361,12 +361,19 @@ final class WindowGesturesCoordinator {
                 WindowGestureHaptics.perform(.commit, enabled: config.hapticsEnabled)
             }
         case .externalWindow:
-            let configured = config.mappings.action(for: trigger)
+            let context = previewContext(for: active)
+            let configured = WindowGesturePreviewPlan.swipeAction(
+                for: direction,
+                isStrong: isStrong,
+                modifierFlags: modifierFlags,
+                context: context,
+                config: config
+            )
             guard
                 let resolution = WindowGesturePreviewPlan.resolve(
                     configuredAction: configured,
                     isStrong: isStrong,
-                    context: previewContext(for: active)
+                    context: context
                 )
             else { return }
             if actionRunner.perform(resolution.action, on: active.target) {
@@ -466,6 +473,14 @@ final class WindowGesturesCoordinator {
         previewController?.hide()
 
         guard case .commit(let trigger) = update else { return }
+        if trigger == .pinchIn, NSEvent.modifierFlags.contains(.shift),
+            case .externalWindow = active.target
+        {
+            if actionRunner.perform(.quitApp, on: active.target) {
+                WindowGestureHaptics.perform(.commit, enabled: config.hapticsEnabled)
+            }
+            return
+        }
         executeTrigger(trigger, isStrong: trigger == .strongPinchIn, active: active, config: config)
     }
 
@@ -503,6 +518,14 @@ final class WindowGesturesCoordinator {
             screens: screens,
             restoreFrame: restoreFrame
         )
+        if event.modifierFlags.contains(.control), config.superchargeModifier != .control,
+            case .externalWindow = target
+        {
+            if actionRunner.perform(.hideApp, on: target) {
+                WindowGestureHaptics.perform(.commit, enabled: config.hapticsEnabled)
+            }
+            return
+        }
         executeTrigger(.doubleTap, isStrong: false, active: transient, config: config)
     }
 
@@ -551,12 +574,38 @@ final class WindowGesturesCoordinator {
         active: ActiveGesture,
         config: WindowGestureConfig
     ) -> WindowGesturePreviewVisual? {
-        let trigger = WindowGesturePreviewPlan.trigger(
-            for: direction,
-            modifierFlags: modifierFlags,
-            config: config
-        )
-        return previewForTrigger(trigger, isStrong: isStrong, active: active, config: config)
+        switch active.target {
+        case .dockApp(_, let appName, let cursor):
+            let trigger = WindowGesturePreviewPlan.trigger(
+                for: direction,
+                modifierFlags: modifierFlags,
+                config: config
+            )
+            let dockAction = WindowGestureDockAction.resolve(
+                for: trigger,
+                isStrong: isStrong,
+                strongPinchQuitsApp: config.mappings.strongPinchQuitsApp
+            )
+            return WindowGesturePreviewPlan.dockPreview(
+                action: dockAction,
+                cursor: cursor,
+                appName: appName
+            )
+        case .externalWindow:
+            let context = previewContext(for: active)
+            let configured = WindowGesturePreviewPlan.swipeAction(
+                for: direction,
+                isStrong: isStrong,
+                modifierFlags: modifierFlags,
+                context: context,
+                config: config
+            )
+            return WindowGesturePreviewPlan.resolve(
+                configuredAction: configured,
+                isStrong: isStrong,
+                context: context
+            )?.preview
+        }
     }
 
     private func previewForTrigger(
