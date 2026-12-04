@@ -23,6 +23,7 @@ final class UpdateCoordinator {
     @ObservationIgnored private var installTask: Task<Void, Never>?
     @ObservationIgnored private var staged: UpdateInstaller.Staged?
     @ObservationIgnored private var clearCheckedTask: Task<Void, Never>?
+    @ObservationIgnored private var whatsNewWindow: AppWindowController?
     private static let checkedLinger = Duration.seconds(4)
     private static let logger = Logger(subsystem: "com.rovapin.valcast", category: "Updates")
 
@@ -74,12 +75,38 @@ final class UpdateCoordinator {
     }
 
     func openWhatsNew() {
-        guard let version = store.whatsNew,
-            let url = URL(
-                string: "https://github.com/\(ReleaseFeed.repository)/releases/tag/v\(version.description)")
-        else { return }
+        let target = store.whatsNew ?? store.runningVersion
         store.clearWhatsNew()
-        NSWorkspace.shared.open(url)
+        showWhatsNew(version: target)
+    }
+
+    func showWhatsNew(version: AppVersion? = nil) {
+        if core.paletteCoordinator.isVisible {
+            core.paletteCoordinator.hidePalette()
+        }
+        let live = [store.latest].compactMap(\.self)
+        let entries = ReleaseNotesCatalog.entries(including: live)
+        guard !entries.isEmpty else { return }
+        let controller = ensureWhatsNewWindow()
+        controller.close()
+        controller.show {
+            WhatsNewView(
+                entries: entries,
+                runningVersion: store.runningVersion,
+                availableRelease: store.update,
+                initialVersion: version ?? store.whatsNew ?? store.runningVersion,
+                onInstallUpdate: { [weak self] in self?.install() },
+                onClose: { [weak self] in self?.whatsNewWindow?.close() }
+            )
+        }
+    }
+
+    func closeWhatsNewIfKey() -> Bool {
+        guard let key = NSApp.keyWindow, key.frameAutosaveName == "WhatsNewWindow" else {
+            return false
+        }
+        whatsNewWindow?.close()
+        return true
     }
 
     func dismissWhatsNew() {
@@ -223,6 +250,21 @@ final class UpdateCoordinator {
         case .idle, .checking, .readyToRelaunch, .failed, .checked:
             return store.update
         }
+    }
+
+    private func ensureWhatsNewWindow() -> AppWindowController {
+        if let whatsNewWindow { return whatsNewWindow }
+        let controller = AppWindowController(
+            title: String(localized: "What’s New"),
+            contentSize: CGSize(width: 560, height: 600),
+            minimumSize: CGSize(width: 480, height: 460),
+            resizable: true,
+            autosaveName: "WhatsNewWindow",
+            activation: core.activationPolicy,
+            closesOnEscape: true
+        )
+        whatsNewWindow = controller
+        return controller
     }
 
     private var installer: UpdateInstaller {

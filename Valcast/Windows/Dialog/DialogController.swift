@@ -177,6 +177,8 @@ final class DialogController: NSObject, NSWindowDelegate {
         // Measure at the fixed width first: the message wraps, so height follows width.
         hosting.setFrameSize(NSSize(width: width, height: minHeight))
         let fitted = hosting.fittingSize
+        hosting.sizingOptions = []
+        hosting.safeAreaRegions = []
         hosting.setFrameSize(NSSize(width: width, height: max(fitted.height, minHeight)))
         return hosting
     }

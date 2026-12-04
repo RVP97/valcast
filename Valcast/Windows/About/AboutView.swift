@@ -84,6 +84,20 @@ struct AboutView: View {
                     .disabled(updates.isChecking)
             }
             .padding(.vertical, Theme.Spacing.xs)
+
+            HStack(spacing: Theme.Spacing.xl) {
+                tile("sparkles", tint: Theme.Colors.brand)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    SettingsRowTitle(.aboutAbout, "What’s New")
+                        .font(.body.weight(.medium))
+                    Text("See what changed in recent releases.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: Theme.Spacing.lg)
+                Button("Show") { mainApp.send(.showWhatsNew) }
+            }
+            .padding(.vertical, Theme.Spacing.xs)
         }
     }
 

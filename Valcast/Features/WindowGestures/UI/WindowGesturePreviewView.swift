@@ -4,14 +4,17 @@ import SwiftUI
 @Observable
 final class WindowGesturePreviewModel {
     var visual: WindowGesturePreviewVisual?
+    var telemetry = WindowGesturePreviewController.Telemetry()
     var glide = WindowGesturePreviewView.glide
+    var isPresented = false
+    var isCommitted = false
 }
 
 struct WindowGesturePreviewView: View {
-    /// No bounce: the ghost resizes, and an overshoot would promise a frame the window won't take.
-    static let glide = Animation.spring(duration: 0.26, bounce: 0)
-    /// A drag snap answers the cursor rather than a swipe, so it lands a beat sooner.
-    static let snap = Animation.spring(duration: 0.24, bounce: 0)
+    /// Tight, critically damped Swish-like spring so frame morphs feel immediate and crisp.
+    static let glide = Animation.spring(duration: 0.21, bounce: 0.04)
+    /// A drag snap tracks cursor edges directly, landing one beat tighter.
+    static let snap = Animation.spring(duration: 0.19, bounce: 0)
 
     let model: WindowGesturePreviewModel
     /// Display top-left in AX coordinates (+Y down, matching SwiftUI).
@@ -29,11 +32,18 @@ struct WindowGesturePreviewView: View {
                 switch visual {
                 case .frame(let rect, let title, let symbol):
                     if rect.intersects(screenBounds) {
-                        GhostFrameOverlay(title: title, symbol: symbol, allowMotion: allowMotion)
-                            .previewEntrance(allowMotion: allowMotion)
-                            .frame(width: max(64, rect.width), height: max(64, rect.height))
-                            .offset(x: rect.minX - origin.x, y: rect.minY - origin.y)
-                            .animation(frameAnimation, value: rect)
+                        GhostFrameOverlay(
+                            title: title,
+                            symbol: symbol,
+                            telemetry: model.telemetry,
+                            isCommitted: model.isCommitted,
+                            allowMotion: allowMotion
+                        )
+                        .opacity(model.isPresented || !allowMotion ? 1 : 0)
+                        .frame(width: max(64, rect.width), height: max(64, rect.height))
+                        .offset(x: rect.minX - origin.x, y: rect.minY - origin.y)
+                        .animation(frameAnimation, value: rect)
+                        .animation(frameAnimation, value: model.isPresented)
                     }
                 case .badge(let anchorRect, let title, let subtitle, let symbol, let destructive):
                     if anchorRect.intersects(screenBounds) {
@@ -43,12 +53,16 @@ struct WindowGesturePreviewView: View {
                             subtitle: subtitle,
                             symbol: symbol,
                             tone: PreviewActionTone.resolve(symbol: symbol, destructive: destructive),
+                            telemetry: model.telemetry,
+                            isCommitted: model.isCommitted,
                             allowMotion: allowMotion
                         )
-                        .previewEntrance(allowMotion: allowMotion)
+                        .scaleEffect(model.isPresented || !allowMotion ? 1 : 0.90)
+                        .opacity(model.isPresented || !allowMotion ? 1 : 0)
                         .position(x: clamped.x - origin.x, y: clamped.y - origin.y)
                         .animation(frameAnimation, value: title)
                         .animation(frameAnimation, value: anchorRect)
+                        .animation(frameAnimation, value: model.isPresented)
                     }
                 }
             }
@@ -93,16 +107,14 @@ private enum PreviewActionTone: Equatable {
         return .snap
     }
 
-    func primaryAccent(isDark: Bool) -> Color {
+    func accent(isDark: Bool) -> Color {
         switch self {
         case .snap:
-            return isDark
-                ? Color(red: 0.30, green: 0.78, blue: 1.00)
-                : Color(red: 0.04, green: 0.48, blue: 0.94)
+            return Color.accentColor
         case .amber:
             return isDark
-                ? Color(red: 1.00, green: 0.72, blue: 0.22)
-                : Color(red: 0.86, green: 0.48, blue: 0.04)
+                ? Color(red: 1.00, green: 0.76, blue: 0.28)
+                : Color(red: 0.86, green: 0.50, blue: 0.05)
         case .destructive:
             return isDark
                 ? Color(red: 1.00, green: 0.36, blue: 0.34)
@@ -110,50 +122,32 @@ private enum PreviewActionTone: Equatable {
         }
     }
 
-    func secondaryAccent(isDark: Bool) -> Color {
+    func frameTint(isDark: Bool) -> Color {
         switch self {
         case .snap:
-            return isDark
-                ? Color(red: 0.30, green: 0.90, blue: 0.78)
-                : Color(red: 0.06, green: 0.68, blue: 0.62)
+            return isDark ? Color.white.opacity(0.06) : Color.accentColor.opacity(0.07)
         case .amber:
-            return isDark
-                ? Color(red: 1.00, green: 0.56, blue: 0.18)
-                : Color(red: 0.94, green: 0.62, blue: 0.10)
+            return accent(isDark: isDark).opacity(isDark ? 0.10 : 0.08)
         case .destructive:
-            return isDark
-                ? Color(red: 1.00, green: 0.24, blue: 0.44)
-                : Color(red: 0.74, green: 0.10, blue: 0.24)
+            return accent(isDark: isDark).opacity(isDark ? 0.12 : 0.09)
         }
     }
 
-    func rimGradient(isDark: Bool) -> LinearGradient {
-        LinearGradient(
-            colors: [secondaryAccent(isDark: isDark), primaryAccent(isDark: isDark)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-
-    func frameWash(isDark: Bool) -> LinearGradient {
-        LinearGradient(
-            colors: [
-                secondaryAccent(isDark: isDark).opacity(isDark ? 0.14 : 0.11),
-                primaryAccent(isDark: isDark).opacity(isDark ? 0.11 : 0.09)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-
-    func glowShadow(isDark: Bool) -> Color {
-        primaryAccent(isDark: isDark).opacity(isDark ? 0.42 : 0.28)
+    func rimColor(isDark: Bool) -> Color {
+        switch self {
+        case .snap:
+            return isDark ? Color.white.opacity(0.28) : Color.black.opacity(0.14)
+        case .amber, .destructive:
+            return accent(isDark: isDark).opacity(isDark ? 0.52 : 0.44)
+        }
     }
 }
 
 private struct GhostFrameOverlay: View {
     let title: String
     let symbol: String
+    let telemetry: WindowGesturePreviewController.Telemetry
+    let isCommitted: Bool
     let allowMotion: Bool
 
     @Environment(\.colorScheme) private var colorScheme
@@ -164,136 +158,91 @@ private struct GhostFrameOverlay: View {
         RoundedRectangle(cornerRadius: Theme.Radius.roomCard, style: .continuous)
     }
 
-    private var innerShineShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Theme.Radius.roomCard - 1.5, style: .continuous)
+    private var directionalNudge: CGSize {
+        guard allowMotion, let direction = telemetry.direction else { return .zero }
+        let radians = direction.centerAngleDegrees * .pi / 180
+        let magnitude = CGFloat(2.0 + telemetry.progress * 4.5)
+        return CGSize(width: cos(radians) * magnitude, height: sin(radians) * magnitude)
     }
 
     var body: some View {
         let isDark = colorScheme == .dark
-        let accent = tone.primaryAccent(isDark: isDark)
+        let accent = tone.accent(isDark: isDark)
 
         ZStack {
             shape
-                .fill(tone.frameWash(isDark: isDark))
+                .fill(tone.frameTint(isDark: isDark))
                 .background {
                     Color.clear.glassEffect(.regular, in: shape)
                 }
                 .overlay {
-                    innerShineShape
+                    shape
                         .strokeBorder(
                             LinearGradient(
                                 stops: [
-                                    .init(color: .white.opacity(isDark ? 0.34 : 0.72), location: 0),
-                                    .init(color: .white.opacity(isDark ? 0.05 : 0.14), location: 0.45),
-                                    .init(color: accent.opacity(isDark ? 0.18 : 0.12), location: 1)
+                                    .init(color: .white.opacity(isDark ? 0.32 : 0.72), location: 0),
+                                    .init(color: .white.opacity(isDark ? 0.08 : 0.18), location: 0.5),
+                                    .init(color: .white.opacity(isDark ? 0.14 : 0.24), location: 1)
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom
                             ),
                             lineWidth: 1
                         )
-                        .padding(1.5)
                 }
                 .overlay {
-                    CornerBracketsOverlay(
-                        color: tone.secondaryAccent(isDark: isDark).opacity(isDark ? 0.80 : 0.72)
+                    shape.strokeBorder(
+                        isCommitted ? accent.opacity(0.65) : tone.rimColor(isDark: isDark),
+                        lineWidth: isCommitted ? 1.5 : 1
                     )
-                    .padding(11)
-                }
-                .overlay {
-                    shape.strokeBorder(tone.rimGradient(isDark: isDark), lineWidth: 1.5)
                 }
                 .clipShape(shape)
-                .shadow(color: tone.glowShadow(isDark: isDark), radius: 14, y: 0)
                 .shadow(
-                    color: Theme.Colors.roomCardShadow,
+                    color: Theme.Colors.roomCardShadow.opacity(isDark ? 0.55 : 0.35),
                     radius: Theme.Size.roomCardShadowRadius,
                     y: Theme.Size.roomCardShadowOffset
                 )
 
             HStack(spacing: Theme.Spacing.md) {
-                ZStack {
-                    Circle()
-                        .fill(accent.opacity(isDark ? 0.22 : 0.16))
-                        .frame(width: 34, height: 34)
-                    Image(systemName: symbol)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(tone.rimGradient(isDark: isDark))
-                        .contentTransition(allowMotion ? .symbolEffect(.replace) : .identity)
-                }
+                GestureGlyphRing(
+                    symbol: symbol,
+                    accent: accent,
+                    progress: telemetry.progress,
+                    isStrong: telemetry.isStrong,
+                    showsRing: telemetry.showsProgressRing,
+                    size: 32,
+                    glyphSize: 15,
+                    allowMotion: allowMotion
+                )
 
                 Text(title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .lineLimit(1)
             }
-            .padding(.leading, Theme.Spacing.md)
-            .padding(.trailing, Theme.Spacing.xl + 4)
-            .padding(.vertical, Theme.Spacing.sm + 2)
+            .padding(.leading, Theme.Spacing.sm + 2)
+            .padding(.trailing, Theme.Spacing.xl)
+            .padding(.vertical, Theme.Spacing.sm)
             .background {
                 Capsule()
-                    .fill(isDark ? Color.black.opacity(0.32) : Color.white.opacity(0.68))
+                    .fill(isDark ? Color.black.opacity(0.38) : Color.white.opacity(0.76))
                     .background {
                         Color.clear.glassEffect(.regular, in: Capsule())
                     }
             }
             .overlay {
                 Capsule()
-                    .strokeBorder(tone.rimGradient(isDark: isDark).opacity(0.85), lineWidth: 1.25)
+                    .strokeBorder(
+                        isDark ? Color.white.opacity(0.18) : Color.black.opacity(0.08),
+                        lineWidth: 1
+                    )
             }
             .clipShape(Capsule())
-            .shadow(color: tone.glowShadow(isDark: isDark).opacity(0.85), radius: 12, y: 3)
+            .shadow(color: .black.opacity(isDark ? 0.32 : 0.14), radius: 14, y: 5)
+            .scaleEffect(isCommitted ? 1.03 : (telemetry.isStrong ? 1.02 : 1.0))
+            .offset(directionalNudge)
+            .animation(allowMotion ? .interactiveSpring(response: 0.18, dampingFraction: 0.86) : nil, value: telemetry)
         }
-    }
-}
-
-private struct CornerBracketsOverlay: View {
-    let color: Color
-
-    var body: some View {
-        Canvas { context, size in
-            guard size.width >= 48, size.height >= 48 else { return }
-            let arm: CGFloat = min(16, min(size.width, size.height) * 0.16)
-            let cornerR: CGFloat = 5
-            var path = Path()
-
-            // Top-left
-            path.move(to: CGPoint(x: 0, y: arm))
-            path.addLine(to: CGPoint(x: 0, y: cornerR))
-            path.addQuadCurve(to: CGPoint(x: cornerR, y: 0), control: .zero)
-            path.addLine(to: CGPoint(x: arm, y: 0))
-
-            // Top-right
-            path.move(to: CGPoint(x: size.width - arm, y: 0))
-            path.addLine(to: CGPoint(x: size.width - cornerR, y: 0))
-            path.addQuadCurve(
-                to: CGPoint(x: size.width, y: cornerR),
-                control: CGPoint(x: size.width, y: 0))
-            path.addLine(to: CGPoint(x: size.width, y: arm))
-
-            // Bottom-right
-            path.move(to: CGPoint(x: size.width, y: size.height - arm))
-            path.addLine(to: CGPoint(x: size.width, y: size.height - cornerR))
-            path.addQuadCurve(
-                to: CGPoint(x: size.width - cornerR, y: size.height),
-                control: CGPoint(x: size.width, y: size.height))
-            path.addLine(to: CGPoint(x: size.width - arm, y: size.height))
-
-            // Bottom-left
-            path.move(to: CGPoint(x: arm, y: size.height))
-            path.addLine(to: CGPoint(x: cornerR, y: size.height))
-            path.addQuadCurve(
-                to: CGPoint(x: 0, y: size.height - cornerR),
-                control: CGPoint(x: 0, y: size.height))
-            path.addLine(to: CGPoint(x: 0, y: size.height - arm))
-
-            context.stroke(
-                path,
-                with: .color(color),
-                style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
-            )
-        }
-        .allowsHitTesting(false)
     }
 }
 
@@ -302,30 +251,51 @@ private struct ActionBadgeOverlay: View {
     let subtitle: String?
     let symbol: String
     let tone: PreviewActionTone
+    let telemetry: WindowGesturePreviewController.Telemetry
+    let isCommitted: Bool
     let allowMotion: Bool
 
     @Environment(\.colorScheme) private var colorScheme
 
+    private var directionalNudge: CGSize {
+        guard allowMotion, let direction = telemetry.direction else { return .zero }
+        let radians = direction.centerAngleDegrees * .pi / 180
+        let magnitude = CGFloat(2.0 + telemetry.progress * 5.0)
+        return CGSize(width: cos(radians) * magnitude, height: sin(radians) * magnitude)
+    }
+
+    private var liveScale: CGFloat {
+        guard allowMotion else { return 1 }
+        if isCommitted { return 0.96 }
+        switch telemetry.pinchDirection {
+        case .inward:
+            return CGFloat(1.0 - min(0.06, telemetry.progress * 0.06))
+        case .outward:
+            return CGFloat(1.0 + min(0.05, telemetry.progress * 0.05))
+        case .none:
+            return telemetry.isStrong ? 1.03 : 1.0
+        }
+    }
+
     var body: some View {
         let isDark = colorScheme == .dark
-        let accent = tone.primaryAccent(isDark: isDark)
-        let rim = tone.rimGradient(isDark: isDark)
+        let accent = tone.accent(isDark: isDark)
 
-        HStack(spacing: Theme.Spacing.xl) {
-            ZStack {
-                Circle()
-                    .fill(accent.opacity(isDark ? 0.24 : 0.16))
-                    .frame(width: 42, height: 42)
-                    .overlay(Circle().strokeBorder(accent.opacity(0.45), lineWidth: 1))
-                Image(systemName: symbol)
-                    .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(rim)
-                    .contentTransition(allowMotion ? .symbolEffect(.replace) : .identity)
-            }
+        HStack(spacing: Theme.Spacing.lg) {
+            GestureGlyphRing(
+                symbol: symbol,
+                accent: accent,
+                progress: telemetry.progress,
+                isStrong: telemetry.isStrong,
+                showsRing: telemetry.showsProgressRing,
+                size: 40,
+                glyphSize: 18,
+                allowMotion: allowMotion
+            )
 
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(tone == .destructive ? accent : Theme.Colors.textPrimary)
                     .lineLimit(1)
                 if let subtitle, !subtitle.isEmpty {
@@ -336,14 +306,16 @@ private struct ActionBadgeOverlay: View {
                 }
             }
         }
-        .padding(.leading, Theme.Spacing.lg)
-        .padding(.trailing, Theme.Spacing.xxl + 2)
-        .padding(.vertical, Theme.Spacing.lg)
+        .padding(.leading, Theme.Spacing.md + 2)
+        .padding(.trailing, Theme.Spacing.xxl)
+        .padding(.vertical, Theme.Spacing.md + 2)
         .background {
             Capsule()
-                .fill(isDark ? Color.black.opacity(0.36) : Color.white.opacity(0.72))
+                .fill(isDark ? Color.black.opacity(0.42) : Color.white.opacity(0.80))
                 .overlay {
-                    Capsule().fill(accent.opacity(isDark ? 0.12 : 0.08))
+                    if tone != .snap {
+                        Capsule().fill(accent.opacity(isDark ? 0.10 : 0.06))
+                    }
                 }
                 .background {
                     Color.clear.glassEffect(.regular, in: Capsule())
@@ -351,49 +323,59 @@ private struct ActionBadgeOverlay: View {
         }
         .overlay {
             Capsule()
-                .strokeBorder(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .white.opacity(isDark ? 0.28 : 0.65), location: 0),
-                            .init(color: .clear, location: 0.55)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 1
-                )
-                .padding(1.5)
-        }
-        .overlay {
-            Capsule()
-                .strokeBorder(rim, lineWidth: 1.5)
+                .strokeBorder(tone.rimColor(isDark: isDark), lineWidth: 1)
         }
         .clipShape(Capsule())
-        .shadow(color: tone.glowShadow(isDark: isDark), radius: 18, y: 0)
-        .shadow(
-            color: Theme.Colors.roomCardShadow,
-            radius: Theme.Size.roomCardShadowRadius,
-            y: Theme.Size.roomCardShadowOffset
-        )
+        .shadow(color: .black.opacity(isDark ? 0.42 : 0.18), radius: 18, y: 8)
+        .scaleEffect(liveScale)
+        .offset(directionalNudge)
+        .animation(allowMotion ? .interactiveSpring(response: 0.18, dampingFraction: 0.84) : nil, value: telemetry)
     }
 }
 
-extension View {
-    fileprivate func previewEntrance(allowMotion: Bool) -> some View {
-        modifier(PreviewEntrance(allowMotion: allowMotion))
-    }
-}
-
-/// Grows from just under full size as the panel fades in, so the ghost lands rather than pops.
-private struct PreviewEntrance: ViewModifier {
+/// Circular glyph well with a live progress ring that fills as fingers push toward strong gestures.
+private struct GestureGlyphRing: View {
+    let symbol: String
+    let accent: Color
+    let progress: Double
+    let isStrong: Bool
+    let showsRing: Bool
+    let size: CGFloat
+    let glyphSize: CGFloat
     let allowMotion: Bool
-    @State private var appeared = false
 
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(appeared || !allowMotion ? 1 : 0.94)
-            .onAppear {
-                withAnimation(.spring(duration: 0.24, bounce: 0)) { appeared = true }
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let isDark = colorScheme == .dark
+        let clamped = min(1, max(0, progress))
+        ZStack {
+            Circle()
+                .fill(accent.opacity(isStrong ? (isDark ? 0.28 : 0.20) : (isDark ? 0.18 : 0.12)))
+                .frame(width: size, height: size)
+
+            if showsRing {
+                Circle()
+                    .stroke(accent.opacity(isDark ? 0.20 : 0.14), lineWidth: 2)
+                    .frame(width: size - 2, height: size - 2)
+                Circle()
+                    .trim(from: 0, to: isStrong ? 1 : clamped)
+                    .stroke(
+                        accent.opacity(isStrong ? 0.95 : 0.72),
+                        style: StrokeStyle(lineWidth: 2, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: size - 2, height: size - 2)
+            } else {
+                Circle()
+                    .strokeBorder(accent.opacity(isDark ? 0.30 : 0.22), lineWidth: 1)
+                    .frame(width: size, height: size)
             }
+
+            Image(systemName: symbol)
+                .font(.system(size: glyphSize, weight: .semibold))
+                .foregroundStyle(isDark ? Color.white : accent)
+                .contentTransition(allowMotion ? .symbolEffect(.replace.downUp.byLayer) : .identity)
+        }
     }
 }

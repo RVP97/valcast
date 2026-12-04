@@ -327,8 +327,62 @@ enum FileSearchActionsMenu {
             }
         }
 
+        var valcastItems: [PopoverMenuItem] = []
+        if core.settings.shelfEnabled {
+            valcastItems.append(
+                PopoverMenuItem(
+                    title: String(localized: "Add to Shelf"),
+                    systemImage: "tray.and.arrow.down",
+                    sectionTitle: String(localized: "Valcast"),
+                    startsSection: true
+                ) {
+                    core.paletteCoordinator.hidePalette()
+                    core.shelfCoordinator.addToFrontmostShelf(urls: [result.url])
+                }
+            )
+        }
+        if core.settings.filePreviewEnabled, !result.isDirectory {
+            valcastItems.append(
+                PopoverMenuItem(
+                    title: String(localized: "Preview in Valcast"),
+                    systemImage: "doc.text.magnifyingglass",
+                    sectionTitle: valcastItems.isEmpty ? String(localized: "Valcast") : nil,
+                    startsSection: valcastItems.isEmpty
+                ) {
+                    core.paletteCoordinator.hidePalette()
+                    core.filePreviewCoordinator.preview(urls: [result.url], initialIndex: 0)
+                }
+            )
+        }
+        if core.settings.diskUsageEnabled, result.isDirectory {
+            valcastItems.append(
+                PopoverMenuItem(
+                    title: String(localized: "Inspect Disk Usage"),
+                    systemImage: "chart.pie",
+                    sectionTitle: valcastItems.isEmpty ? String(localized: "Valcast") : nil,
+                    startsSection: valcastItems.isEmpty
+                ) {
+                    core.paletteCoordinator.hidePalette()
+                    core.diskUsageCoordinator.openAndScan(path: result.url.path)
+                }
+            )
+        }
+        if core.settings.aiEnabled, !result.isDirectory {
+            valcastItems.append(
+                PopoverMenuItem(
+                    title: String(localized: "Ask Quick AI"),
+                    systemImage: "sparkles",
+                    sectionTitle: valcastItems.isEmpty ? String(localized: "Valcast") : nil,
+                    startsSection: valcastItems.isEmpty
+                ) {
+                    _ = core.quickAICoordinator.attachPastedFileFromLauncher(files: [result.url])
+                }
+            )
+        }
+
         let items =
             primary
+            + valcastItems
             + openWithItems
             + favorites.items
             + [
@@ -362,7 +416,7 @@ enum FileSearchActionsMenu {
     static func batchContent(results: [FileSearchResult], core: AppCore) -> PopoverMenuContent {
         let coordinator = core.fileSearchCoordinator
         let count = results.count
-        let items: [PopoverMenuItem] = [
+        var items: [PopoverMenuItem] = [
             PopoverMenuItem(
                 title: String(localized: "Open \(count) Items"), systemImage: "arrow.up.forward.app",
                 shortcut: "↵"
@@ -372,7 +426,34 @@ enum FileSearchActionsMenu {
             ) { coordinator.compress(results) },
             PopoverMenuItem(
                 title: String(localized: "Share \(count) Items…"), systemImage: "square.and.arrow.up"
-            ) { coordinator.shareMany(results) },
+            ) { coordinator.shareMany(results) }
+        ]
+        if core.settings.shelfEnabled {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Add \(count) Items to Shelf"),
+                    systemImage: "tray.and.arrow.down",
+                    startsSection: true
+                ) {
+                    core.paletteCoordinator.hidePalette()
+                    core.shelfCoordinator.addToFrontmostShelf(urls: results.map(\.url))
+                }
+            )
+        }
+        let previewableURLs = results.filter { !$0.isDirectory }.map(\.url)
+        if core.settings.filePreviewEnabled, !previewableURLs.isEmpty {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Preview in Valcast"),
+                    systemImage: "doc.text.magnifyingglass",
+                    startsSection: !core.settings.shelfEnabled
+                ) {
+                    core.paletteCoordinator.hidePalette()
+                    core.filePreviewCoordinator.preview(urls: previewableURLs, initialIndex: 0)
+                }
+            )
+        }
+        items.append(contentsOf: [
             PopoverMenuItem(
                 title: String(localized: "Copy \(count) Files"), systemImage: "doc.on.clipboard",
                 startsSection: true, shortcut: "⇧⌘C"
@@ -389,7 +470,7 @@ enum FileSearchActionsMenu {
                 title: String(localized: "Move \(count) Items to Trash"), systemImage: "trash",
                 startsSection: true, shortcut: "⌃X", isDestructive: true
             ) { coordinator.trashMany(results) }
-        ]
+        ])
         return PopoverMenuContent(header: String(localized: "\(count) Items Selected"), items: items)
     }
 

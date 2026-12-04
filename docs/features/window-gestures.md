@@ -69,10 +69,13 @@ private frameworks and zero third-party dependencies.
 - **Reuse of `WindowManagement`.** Geometry previews call `WindowPlacementEngine.placement(for:)`,
   window placement and fullscreen toggles delegate to `WindowMover` (sharing `WindowActionMemory`
   so Swipe Down restores prior frames accurately), and Space switches delegate to `SpaceSwitcher`.
-- **Preview motion.** The ghost frame or action badge grows from 94 % as its panel fades in, then
-  follows the gesture on `WindowGesturePreviewView.glide`, a 0.26 s spring with no bounce because
-  the ghost resizes. Panels stay for 2 s after a hide so a run of swipes skips rebuilding a
-  screen-sized glass host, then are released. Reduce Motion or animations off drops every animation.
+- **Preview motion & haptics.** Geometry previews morph directly from the window's current frame
+  into the destination tile on `WindowGesturePreviewView.glide` (`0.21 s` spring) with a live
+  radial progress ring and subtle directional finger-coupling; non-geometry badges respond to swipe
+  direction and pinch scale. Tactile haptics fire immediately on release before AX writes, on every
+  action/tier transition (both into and out of strong thresholds), and softly on deadzone cancel.
+  Panels linger for 2 s after hiding so a run of swipes skips rebuilding a screen-sized glass host.
+  Reduce Motion or animations off drops every animation.
 
 ## Drag to screen edges
 

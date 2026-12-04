@@ -26,7 +26,6 @@ struct RootPaletteView: View {
     @Environment(ExtensionManager.self) private var extensions
     @Environment(AppSettings.self) private var settings
     @Environment(\.metrics) private var metrics
-    @Environment(\.openURL) private var openURL
     @FocusState private var searchFocused: Bool
     /// Kept apart from the search field's own focus. See docs/features/palette.md.
     @FocusState private var argumentFocused: String?
@@ -293,12 +292,10 @@ struct RootPaletteView: View {
                     core.updateCoordinator.checkForUpdates()
                 },
                 PopoverMenuItem(
-                    title: String(localized: "Changelog"),
-                    systemImage: "clock.arrow.trianglehead.2.counterclockwise.rotate.90"
+                    title: String(localized: "What’s New"),
+                    systemImage: "sparkles"
                 ) {
-                    if let url = URL(string: "https://github.com/RVP97/valcast/commits/main") {
-                        openURL(url)
-                    }
+                    core.updateCoordinator.showWhatsNew()
                 },
                 PopoverMenuItem(
                     title: String(localized: "About Valcast"), systemImage: "info.circle",

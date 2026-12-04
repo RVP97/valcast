@@ -7,6 +7,25 @@ struct AvailableRelease: Codable, Hashable, Sendable {
     let assetSize: Int64
     let signatureURL: URL?
     let publishedAt: Date?
+    let releaseNotes: String?
+
+    init(
+        version: AppVersion,
+        tag: String,
+        assetURL: URL,
+        assetSize: Int64,
+        signatureURL: URL?,
+        publishedAt: Date?,
+        releaseNotes: String? = nil
+    ) {
+        self.version = version
+        self.tag = tag
+        self.assetURL = assetURL
+        self.assetSize = assetSize
+        self.signatureURL = signatureURL
+        self.publishedAt = publishedAt
+        self.releaseNotes = releaseNotes
+    }
 }
 
 /// Nothing throws: an unusable body means nothing to install, and the pump retries.
@@ -59,7 +78,8 @@ enum ReleaseFeed {
             assetURL: asset.browserDownloadURL,
             assetSize: asset.size,
             signatureURL: entry.assets.first { $0.name == asset.name + ".sig" }?.browserDownloadURL,
-            publishedAt: entry.publishedAt.flatMap { try? Date($0, strategy: .iso8601) })
+            publishedAt: entry.publishedAt.flatMap { try? Date($0, strategy: .iso8601) },
+            releaseNotes: entry.body)
     }
 
     /// Never the DMG: the updater expands an archive rather than mounting a volume.
@@ -79,11 +99,12 @@ enum ReleaseFeed {
         let prerelease: Bool
         let draft: Bool
         let publishedAt: String?
+        let body: String?
         let assets: [Asset]
 
         enum CodingKeys: String, CodingKey {
             case tagName = "tag_name"
-            case prerelease, draft, assets
+            case prerelease, draft, body, assets
             case publishedAt = "published_at"
         }
 

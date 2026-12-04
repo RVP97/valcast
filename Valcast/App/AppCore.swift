@@ -374,9 +374,13 @@ final class AppCore {
             saveSelection: { UserDefaults.standard.set($0?.rawValue, forKey: noteSelectionKey) })
     }
 
+    @ObservationIgnored private lazy var servicesProvider = AppServicesProvider()
+
     func start(launchedByUser: Bool) {
         Signposts.interval("AppCore.start") {
             NSApp.setActivationPolicy(.accessory)
+            NSApp.servicesProvider = servicesProvider
+            NSUpdateDynamicServices()
             dictationAudioDucker.recover()
             load()
             loadHotKeys()

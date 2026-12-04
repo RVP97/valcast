@@ -43,6 +43,7 @@ enum SettingsAction: Codable, Sendable {
     case setExtensionPreference(String, key: String, ExtensionPreferenceValue?)
     case discardBackup(UUID)
     case checkForUpdates
+    case showWhatsNew
     case showSupport
     case showOnboarding
     case resetMenuBarDividers
@@ -67,7 +68,7 @@ enum SettingsAction: Codable, Sendable {
 
     var presentsWindow: Bool {
         switch self {
-        case .showSupport, .showOnboarding, .openDiskUsage, .openScratchpadCalc,
+        case .showWhatsNew, .showSupport, .showOnboarding, .openDiskUsage, .openScratchpadCalc,
             .newScratchpadCalcSheet, .previewFile:
             true
         default: false

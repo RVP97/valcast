@@ -265,7 +265,7 @@ final class NotchCoordinator {
     }
 
     func openSettings() {
-        collapse(immediate: true)
+        collapse(immediate: false)
         core.settingsCoordinator.showSettings(tab: .notch)
     }
 

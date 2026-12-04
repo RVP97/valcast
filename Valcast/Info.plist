@@ -55,6 +55,104 @@
 	<string>Valcast records audio only while you use Dictation, to transcribe it on your Mac.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Valcast lets extensions you run read and edit your reminders.</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Add to Valcast Shelf</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>addToValcastShelf</string>
+			<key>NSPortName</key>
+			<string>$(PRODUCT_NAME)</string>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.file-url</string>
+				<string>NSFilenamesPboardType</string>
+				<string>public.utf8-plain-text</string>
+				<string>public.png</string>
+				<string>public.tiff</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Preview in Valcast</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>previewInValcast</string>
+			<key>NSPortName</key>
+			<string>$(PRODUCT_NAME)</string>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.content</string>
+				<string>public.data</string>
+			</array>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.file-url</string>
+				<string>NSFilenamesPboardType</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Remove Background with Valcast</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>removeBackgroundInValcast</string>
+			<key>NSPortName</key>
+			<string>$(PRODUCT_NAME)</string>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.image</string>
+			</array>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.file-url</string>
+				<string>NSFilenamesPboardType</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Inspect Disk Usage in Valcast</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>inspectDiskUsageInValcast</string>
+			<key>NSPortName</key>
+			<string>$(PRODUCT_NAME)</string>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.folder</string>
+			</array>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.file-url</string>
+				<string>NSFilenamesPboardType</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Ask Valcast AI</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>askValcastAI</string>
+			<key>NSPortName</key>
+			<string>$(PRODUCT_NAME)</string>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.utf8-plain-text</string>
+			</array>
+		</dict>
+	</array>
 	<key>ValcastURLScheme</key>
 	<string>$(VALCAST_URL_SCHEME)</string>
 	<key>ValcastUpdatePQPublicKey</key>

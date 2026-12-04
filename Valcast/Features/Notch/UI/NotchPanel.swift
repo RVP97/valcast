@@ -48,8 +48,9 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
 
     required init(rootView: Content) {
         super.init(rootView: rootView)
-        // Prevent SwiftUI from fighting AppKit over the panel frame during spring morphs.
+        // Prevent SwiftUI from resizing or re-invalidating safe areas during panel frame morphs.
         sizingOptions = []
+        safeAreaRegions = []
         registerForDraggedTypes([.fileURL])
     }
 

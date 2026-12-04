@@ -280,6 +280,8 @@ final class SettingsProcessController {
             if stagedBackup?.preview.id == id { discardStagedBackup() }
         case .checkForUpdates:
             core.updateCoordinator.checkForUpdates()
+        case .showWhatsNew:
+            core.updateCoordinator.showWhatsNew()
         case .showSupport:
             core.supportCoordinator.showSupport()
         case .showOnboarding:

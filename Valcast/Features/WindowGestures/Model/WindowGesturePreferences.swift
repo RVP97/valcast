@@ -75,17 +75,17 @@ enum WindowGestureSensitivity: String, CaseIterable, Codable, Sendable, Identifi
 
     var deadzoneDistance: CGFloat {
         switch self {
-        case .compact: return 20
-        case .normal: return 32
-        case .relaxed: return 48
+        case .compact: return 16
+        case .normal: return 24
+        case .relaxed: return 38
         }
     }
 
     var strongSwipeDistance: CGFloat {
         switch self {
-        case .compact: return 95
-        case .normal: return 140
-        case .relaxed: return 195
+        case .compact: return 88
+        case .normal: return 128
+        case .relaxed: return 175
         }
     }
 

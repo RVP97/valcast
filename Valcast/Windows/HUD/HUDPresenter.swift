@@ -28,6 +28,8 @@ final class HUDPresenter {
         let host = NSHostingView(rootView: view.motionScope())
         // Never size from `host.frame` after attaching: AppKit resets it to the content rect.
         let content = size ?? host.fittingSize
+        host.sizingOptions = []
+        host.safeAreaRegions = []
         host.setFrameSize(content)
         panel.setContentSize(content)
         panel.contentView = host

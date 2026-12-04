@@ -31,6 +31,7 @@ struct UpdatesTests {
         refusesWhatNeitherTrustPathVouchesFor()
         verifiesTheReleaseSignature()
         blocksWhileBusy()
+        parsesAndMergesReleaseNotes()
 
         print("\(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
@@ -425,5 +426,45 @@ struct UpdatesTests {
         expect(
             UpdateReadiness.evaluate(busy) == .expandingSnippet,
             "the costliest interruption is the one reported")
+    }
+
+    // MARK: - ReleaseNotes
+
+    static func parsesAndMergesReleaseNotes() {
+        let future = AppVersion("0.10.0")!
+        let markdown = """
+            ## Native What's New & Swish Polish
+            A cleaner release built directly into Valcast.
+            - **In-App Release Notes**: Read updates directly inside Valcast.
+            - **Finder Services**: Right-click files in Finder to send to Shelf.
+            - Fixed Notch settings crash.
+            """
+        let parsed = ReleaseNotesParser.parse(version: future, markdown: markdown)
+        expect(parsed != nil, "parses structured release markdown")
+        expect(parsed?.title == "Native What's New & Swish Polish", "extracts release heading")
+        expect(parsed?.highlights.count == 2, "extracts bold bullet highlights")
+        expect(parsed?.changes.count == 1, "keeps plain bullets under changes")
+
+        let live = AvailableRelease(
+            version: future,
+            tag: "v0.10.0",
+            assetURL: URL(string: "https://example.com/Valcast-0.10.0.zip")!,
+            assetSize: 1000,
+            signatureURL: nil,
+            publishedAt: nil,
+            releaseNotes: markdown
+        )
+        let merged = ReleaseNotesCatalog.entries(including: [live])
+        expect(merged.first?.version == future, "merges newer live releases ahead of bundled notes")
+        expect(
+            ReleaseNotesCatalog.preferredSelection(
+                requested: AppVersion("0.8.0"), running: future, in: merged
+            )?.version == AppVersion("0.8.0"),
+            "honors an explicitly requested version")
+        expect(
+            ReleaseNotesCatalog.preferredSelection(
+                requested: nil, running: AppVersion("0.7.0"), in: merged
+            )?.version == AppVersion("0.7.0"),
+            "falls back to the running version when nothing specific is requested")
     }
 }

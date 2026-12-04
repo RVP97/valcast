@@ -57,8 +57,9 @@ uninstall` and `brew list` keep working unchanged.
   in-flight automatic request, so neither a response nor a cached release can make a new offer.
   The preference travels through settings backups and `general.automaticallyCheckForUpdates` in
   settings.json; release metadata stays in the feature's own cache file.
-- **The app shows no release notes.** The Changelog item in the palette's app menu opens
-  `https://valcast.vallepinto.com/changelog/`.
+- **Release notes show natively in-app.** The What’s New pill, the palette's app menu item, and
+  Settings › About all open Valcast's built-in `WhatsNewView` window (`ReleaseNotesCatalog` merged
+  with parsed `ReleaseFeed` markdown), never redirecting the user to GitHub.
 
 ## The pill
 

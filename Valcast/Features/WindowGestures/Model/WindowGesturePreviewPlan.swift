@@ -99,6 +99,32 @@ enum WindowGesturePreviewPlan {
         return config.mappings.action(for: direction.trigger)
     }
 
+    /// Whether pushing a swipe further unlocks a distinct strong-swipe action.
+    static func hasStrongVariant(
+        for direction: WindowGestureDirection,
+        modifierFlags: UInt64,
+        context: Context,
+        config: WindowGestureConfig
+    ) -> Bool {
+        let normalAction = swipeAction(
+            for: direction,
+            isStrong: false,
+            modifierFlags: modifierFlags,
+            context: context,
+            config: config
+        )
+        let strongAction = swipeAction(
+            for: direction,
+            isStrong: true,
+            modifierFlags: modifierFlags,
+            context: context,
+            config: config
+        )
+        let normalResolved = resolveCompoundAction(normalAction, isStrong: false, context: context)
+        let strongResolved = resolveCompoundAction(strongAction, isStrong: true, context: context)
+        return normalResolved != strongResolved && strongResolved != .none
+    }
+
     static func resolve(
         configuredAction: WindowGestureAction,
         isStrong: Bool,

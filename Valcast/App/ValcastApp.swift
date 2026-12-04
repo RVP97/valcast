@@ -85,7 +85,8 @@ struct ValcastApp: App {
         CommandGroup(replacing: .appTermination) {
             Button("Close Window") {
                 if !AppCore.shared.aiChatCoordinator.closeWindowIfKey(),
-                   !AppCore.shared.diskUsageCoordinator.closeWindowIfKey()
+                   !AppCore.shared.diskUsageCoordinator.closeWindowIfKey(),
+                   !AppCore.shared.updateCoordinator.closeWhatsNewIfKey()
                 {
                     _ = AppCore.shared.filePreviewCoordinator.closeWindowIfKey()
                 }

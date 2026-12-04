@@ -1008,6 +1008,9 @@ enum SettingsSearchCatalog {
             .aboutAbout, "Check for Updates",
             keywords: ["version", "upgrade", "release"]),
         .init(
+            .aboutAbout, "What’s New",
+            keywords: ["changelog", "release notes", "updates", "changes"]),
+        .init(
             group: .aboutLinks, "Links",
             keywords: ["github", "source", "issues", "website", "license"])
     ]

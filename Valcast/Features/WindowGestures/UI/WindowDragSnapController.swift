@@ -124,8 +124,10 @@ final class WindowDragSnapController {
     }
 
     private func released() {
-        defer { endDrag() }
+        var didSnap = false
+        defer { endDrag(committed: didSnap) }
         guard case .tracking(let target, let zone?, true?) = drag else { return }
+        didSnap = true
         WindowGestureHaptics.perform(.commit, enabled: settings.windowGesturesHapticsEnabled)
         let before = AXWindowAccess.frame(of: target.window)
         let placed = windowMover.perform(
@@ -169,8 +171,8 @@ final class WindowDragSnapController {
         return Set(list.compactMap { $0[kCGWindowNumber as String] as? UInt32 })
     }
 
-    private func endDrag() {
-        if case .tracking(_, _?, _) = drag { preview().hide() }
+    private func endDrag(committed: Bool = false) {
+        if case .tracking(_, _?, _) = drag { preview().hide(committed: committed) }
         drag = nil
     }
 
@@ -219,6 +221,7 @@ final class WindowDragSnapController {
         else { return }
         preview().show(
             .frame(rect: rect, title: command.name, symbol: command.sfSymbol),
+            telemetry: .init(sourceRect: target.frame),
             animation: WindowGesturePreviewView.snap)
     }
 

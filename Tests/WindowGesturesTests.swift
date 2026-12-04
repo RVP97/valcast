@@ -20,6 +20,7 @@ struct WindowGesturesTests {
         testMappingsAndSensitivityBounds()
         testDragSnapZones()
         testDragSnapRestore()
+        testStrongVariantDetection()
 
         print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
@@ -591,5 +592,33 @@ struct WindowGesturesTests {
         let pastEdge = WindowSnapMemory.restoredFrame(
             original: original.size, current: grabbed, cursor: CGPoint(x: 10, y: 30))
         check("Restore: a grip left of the window clamps to its left edge", pastEdge.minX == 10)
+    }
+
+    private static func testStrongVariantDetection() {
+        let primary = WindowPlacementEngine.Screen(
+            id: 1,
+            frame: CGRect(x: 0, y: 0, width: 1728, height: 1117),
+            visibleFrame: CGRect(x: 0, y: 33, width: 1728, height: 1084)
+        )
+        let context = WindowGesturePreviewPlan.Context(
+            windowFrame: CGRect(x: 200, y: 150, width: 900, height: 650),
+            screens: [primary],
+            gap: 0,
+            isFullScreen: false,
+            restoreFrame: nil,
+            wrapsDisplays: true,
+            keepsProportions: false,
+            appName: "Safari"
+        )
+        check(
+            "compound swipe left reports strong variant",
+            WindowGesturePreviewPlan.hasStrongVariant(
+                for: .left, modifierFlags: 0, context: context, config: .default)
+        )
+        check(
+            "diagonal quarter swipe has no strong variant",
+            !WindowGesturePreviewPlan.hasStrongVariant(
+                for: .upLeft, modifierFlags: 0, context: context, config: .default)
+        )
     }
 }
