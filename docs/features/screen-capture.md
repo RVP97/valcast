@@ -116,12 +116,15 @@ stack with the newest nearest the corner, up to five and never taller than the s
 leaves first. The panel grows at once when a card arrives and shrinks only after a leaving card's
 spring has settled, so nothing inside it is clipped and the window itself never animates.
 
-A card is the capture aspect-fit at a fixed width (`Theme.Size.screenCaptureCard*`). Hovering dims
-it and shows **Copy**, **Save** (or **Show in Finder** once saved), **Close** and **Open in Preview**,
-since Tinycast has no editor of its own; a double-click also opens it. A drag toward the screen edge,
-or a two-finger swipe that way, moves the card with the pointer and dismisses it past 40 % of its
-width or on a flick, otherwise it springs back; a drag in any other direction carries the PNG out as
-a file. Cards leave after 10 s, a timer that hovering pauses and leaving restarts.
+A card is the capture aspect-fit at a fixed width (`Theme.Size.screenCaptureCard*`). Hovering shades
+the top and bottom rails so the preview stays readable, revealing top controls (**Close**, **Copy
+Text**, **Open in Preview**, and **Pin** / **Unpin**) plus a bottom dock (**Copy** and **Save**, or
+**Show in Finder** once saved); a double-click also opens it in Preview. Pinning keeps the card
+floating on screen without auto-dismissing and leaves a small pin badge at rest. A drag toward the
+screen edge, or a two-finger swipe that way, moves the card with the pointer and dismisses it past
+40 % of its width or on a flick, otherwise it springs back; a drag in any other direction carries
+the PNG out as a file. Unpinned cards leave after 10 s, a timer that hovering pauses and leaving
+restarts.
 
 Each card's PNG sits on disk, never in memory: the saved file, or a scratch copy in its own temporary
 folder so a drag or Preview gets the screenshot's real name. The scratch folder is removed when the

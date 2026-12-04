@@ -45,6 +45,10 @@ final class ScreenCaptureCoordinator {
             self?.screenshotFolder
                 ?? FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0]
         }
+        quickAccess.recognizeText = { [weak self] png in
+            guard let self else { return }
+            Task { try? await self.recognize(png) }
+        }
     }
 
     func applyEnabled() {

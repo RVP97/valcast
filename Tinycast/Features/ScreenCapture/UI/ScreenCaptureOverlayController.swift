@@ -44,7 +44,9 @@ final class ScreenCaptureOverlayController {
         screens = NSScreen.screens
         loupes = screens.map { _ in ScreenCaptureLoupeView() }
         panels = zip(screens, loupes).map { screen, loupe in
-            let content = ScreenCaptureOverlayView(session: session, screenFrame: screen.frame)
+            let safeTop = max(screen.frame.maxY - screen.visibleFrame.maxY, 0)
+            let content = ScreenCaptureOverlayView(
+                session: session, screenFrame: screen.frame, safeTop: safeTop)
                 .environment(\.metrics, metrics)
                 .motionScope()
             let view = ScreenCaptureTrackingView(
@@ -56,11 +58,12 @@ final class ScreenCaptureOverlayController {
             return ScreenCaptureOverlayPanel(screen: screen, content: view)
         }
         let pointer = NSEvent.mouseLocation
-        for panel in panels {
+        let key = panels.first { $0.frame.contains(pointer) } ?? panels.first
+        for panel in panels where panel !== key {
             panel.orderFrontRegardless()
         }
-        let key = panels.first { $0.frame.contains(pointer) } ?? panels.first
-        key?.makeKey()
+        // A non-activating panel only takes Space/Esc from other apps via makeKeyAndOrderFront.
+        key?.makeKeyAndOrderFront(nil)
         key?.makeFirstResponder(key?.contentView)
         NSCursor.crosshair.set()
         refreshLoupes()
@@ -69,7 +72,12 @@ final class ScreenCaptureOverlayController {
     private func handle(_ event: ScreenCaptureTrackingView.Event) {
         guard let session else { return }
         switch event {
-        case .moved(let point): session.move(to: point)
+        case .moved(let point):
+            session.move(to: point)
+            if let hovered = panels.first(where: { $0.frame.contains(point) }), !hovered.isKeyWindow {
+                hovered.makeKeyAndOrderFront(nil)
+                hovered.makeFirstResponder(hovered.contentView)
+            }
         case .down(let point): session.begin(at: point)
         case .dragged(let point): session.drag(to: point)
         case .up(let point):

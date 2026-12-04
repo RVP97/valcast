@@ -277,8 +277,8 @@ enum Theme {
         /// The captured image's preview in the screen capture pill.
         static let screenCaptureThumbnail: CGFloat = 28
         /// A Quick Access card: a fixed width, its height following the capture between these.
-        static let screenCaptureCardWidth: CGFloat = 216
-        static let screenCaptureCardMinHeight: CGFloat = 104
+        static let screenCaptureCardWidth: CGFloat = 256
+        static let screenCaptureCardMinHeight: CGFloat = 124
         static let screenCaptureCardMaxHeight: CGFloat = 220
         /// The selector's magnifier: its lens, and the readout's height under it.
         static let screenCaptureLoupe: CGFloat = 120
@@ -731,17 +731,16 @@ enum Theme {
         static let screenCaptureLoupeGrid = Color.black.opacity(0.14)
         static let screenCaptureLoupeLabel = Color.black.opacity(0.72)
         /// Quick Access floats over any wallpaper, so its card keeps one look in both appearances.
-        static let screenCaptureCardBackdrop = Color(white: 0.12)
-        static let screenCaptureCardScrim = Color.black.opacity(0.38)
-        static let screenCaptureCardShadow = Color.black.opacity(0.32)
-        static let screenCaptureCardStroke = Color.white.opacity(0.16)
-        static let screenCaptureCardPill = Color.white.opacity(0.88)
-        static let screenCaptureCardPillHover = Color.white
-        static let screenCaptureCardPillPressed = Color.white.opacity(0.7)
-        static let screenCaptureCardPillInk = Color.black.opacity(0.85)
-        static let screenCaptureCardGlyph = Color.black.opacity(0.55)
-        static let screenCaptureCardGlyphHover = Color.black.opacity(0.7)
-        static let screenCaptureCardGlyphPressed = Color.black.opacity(0.82)
+        static let screenCaptureCardBackdrop = Color(white: 0.11)
+        static let screenCaptureCardScrim = Color.black.opacity(0.46)
+        static let screenCaptureCardShadow = Color.black.opacity(0.46)
+        static let screenCaptureCardStroke = Color.white.opacity(0.22)
+        static let screenCaptureCardDock = Color.black.opacity(0.68)
+        static let screenCaptureCardGlyph = Color.black.opacity(0.62)
+        static let screenCaptureCardGlyphHover = Color.white.opacity(0.24)
+        static let screenCaptureCardGlyphPressed = Color.white.opacity(0.14)
+        static let screenCaptureCardGlyphStroke = Color.white.opacity(0.20)
+        static let screenCaptureCardGlyphHoverStroke = Color.white.opacity(0.42)
         /// The command output window's page: a flat surface the log sits directly on.
         static let terminalSurface = adaptive(
             dark: .srgbInk(0.07, alpha: 1), light: .srgbInk(0.99, alpha: 1))

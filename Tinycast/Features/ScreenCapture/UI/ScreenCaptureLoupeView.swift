@@ -6,7 +6,7 @@ final class ScreenCaptureLoupeView: NSView {
     private static let gap: CGFloat = 18
     private static let labelGap: CGFloat = 6
     private static let labelPadding: CGFloat = 8
-    private static let lensBorder: CGFloat = 2
+    private static let lensBorder: CGFloat = 1.5
     private static let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
 
     private let horizontal = CALayer()
@@ -43,6 +43,8 @@ final class ScreenCaptureLoupeView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    // AppKit resets layer.isGeometryFlipped to match isFlipped, so top-left math needs this.
+    override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func viewDidMoveToWindow() {
@@ -58,6 +60,9 @@ final class ScreenCaptureLoupeView: NSView {
     private func matchBackingScale() {
         let scale = window?.backingScaleFactor ?? 2
         label.contentsScale = scale
+        labelBackground.contentsScale = scale
+        lens.contentsScale = scale
+        pixels.contentsScale = scale
         grid.contentsScale = scale
         centre.contentsScale = scale
     }
@@ -204,7 +209,13 @@ final class ScreenCaptureLoupeView: NSView {
         lens.addSublayer(centre)
 
         labelBackground.backgroundColor = NSColor(Theme.Colors.screenCaptureLoupeLabel).cgColor
+        labelBackground.borderColor = NSColor.white.withAlphaComponent(0.20).cgColor
+        labelBackground.borderWidth = 0.5
         labelBackground.cornerRadius = Theme.Size.screenCaptureLoupeLabel / 2
+        labelBackground.shadowColor = shade
+        labelBackground.shadowOpacity = 1
+        labelBackground.shadowRadius = 6
+        labelBackground.shadowOffset = CGSize(width: 0, height: 2)
         labelBackground.isHidden = true
         root.addSublayer(labelBackground)
 

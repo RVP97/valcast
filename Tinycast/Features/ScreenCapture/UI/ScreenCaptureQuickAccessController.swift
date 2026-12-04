@@ -14,6 +14,7 @@ final class ScreenCaptureQuickAccessCard: Identifiable {
     let isScratch: Bool
     var savedURL: URL?
     var isHovered = false
+    var isPinned = false
     var isDraggingOut = false
     var swipeOffset: CGFloat = 0
     @ObservationIgnored var isHandedOut = false
@@ -42,7 +43,7 @@ final class ScreenCaptureQuickAccessStack {
 final class ScreenCaptureQuickAccessController {
     typealias Layout = ScreenCaptureQuickAccessLayout
 
-    static let margin: CGFloat = 16
+    static let margin: CGFloat = 20
     static let spacing: CGFloat = 12
     /// Twice the card's longest side, so the preview stays sharp on a Retina display.
     static let thumbnailPixels = Int(
@@ -55,6 +56,7 @@ final class ScreenCaptureQuickAccessController {
 
     /// Where Save puts a screenshot, read when it is pressed so a new choice applies at once.
     var folder: () -> URL = { FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0] }
+    var recognizeText: ((Data) -> Void)?
 
     private let stack = ScreenCaptureQuickAccessStack()
     private let report: (String, DialogTone) -> Void
@@ -113,8 +115,28 @@ final class ScreenCaptureQuickAccessController {
         card.isHovered = hovering
         if hovering {
             card.dismissal?.cancel()
-        } else if !card.isDraggingOut {
+        } else if !card.isDraggingOut, !card.isPinned {
             scheduleDismissal(of: card)
+        }
+    }
+
+    func togglePin(_ card: ScreenCaptureQuickAccessCard) {
+        card.isPinned.toggle()
+        if card.isPinned {
+            card.dismissal?.cancel()
+        } else if !card.isHovered, !card.isDraggingOut {
+            scheduleDismissal(of: card)
+        }
+    }
+
+    func copyText(_ card: ScreenCaptureQuickAccessCard) {
+        let file = card.savedURL ?? card.file
+        Task {
+            guard let png = try? await ScreenCaptureRunner.read(file) else {
+                return report(String(localized: "Couldn’t read the text"), .danger)
+            }
+            recognizeText?(png)
+            if !card.isPinned { dismiss(card) }
         }
     }
 
@@ -182,7 +204,7 @@ final class ScreenCaptureQuickAccessController {
             offset: card.swipeOffset, velocity: velocity, cardWidth: card.size.width, corner: stack.corner)
         guard !dismisses else { return dismiss(card) }
         withAnimation(Self.animation) { card.swipeOffset = 0 }
-        if !card.isHovered { scheduleDismissal(of: card) }
+        if !card.isHovered, !card.isPinned { scheduleDismissal(of: card) }
     }
 
     func beginDragOut(_ card: ScreenCaptureQuickAccessCard) {
@@ -193,9 +215,12 @@ final class ScreenCaptureQuickAccessController {
     /// A drop elsewhere took the file, so the card's job is done and its file must outlive it.
     func endDragOut(_ card: ScreenCaptureQuickAccessCard, delivered: Bool) {
         card.isDraggingOut = false
-        guard delivered else { return scheduleDismissal(of: card) }
+        guard delivered else {
+            if !card.isPinned { scheduleDismissal(of: card) }
+            return
+        }
         card.isHandedOut = true
-        dismiss(card)
+        if !card.isPinned { dismiss(card) }
     }
 
     // MARK: - Stack
@@ -226,9 +251,10 @@ final class ScreenCaptureQuickAccessController {
 
     private func scheduleDismissal(of card: ScreenCaptureQuickAccessCard) {
         card.dismissal?.cancel()
+        guard !card.isPinned else { return }
         card.dismissal = Task { [weak self, weak card] in
             try? await Task.sleep(for: Self.lifetime)
-            guard !Task.isCancelled, let self, let card, !card.isHovered else { return }
+            guard !Task.isCancelled, let self, let card, !card.isHovered, !card.isPinned else { return }
             self.dismiss(card)
         }
     }
