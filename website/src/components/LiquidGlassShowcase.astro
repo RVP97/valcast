@@ -33,24 +33,25 @@ const appearances = [
 ];
 ---
 
-<section id="icon" class="bg-[#F4F4F2] text-[#111214] py-[112px] sm:py-[128px]">
+<section id="icon" class="bg-[#F3F2EE] py-[104px] text-[#111215] sm:py-[128px]">
   <div class="wrap">
-    <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-12">
-      <!-- Left: editorial copy and tactile appearance switcher -->
+    <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
       <div class="lg:col-span-5">
-        <h2 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.038em] text-[#111214]">
-          Liquid Glass icon in four appearances.
+        <div class="section-index text-[#0B8A5B]">
+          <span>06 / MACOS 26+ CRAFT</span>
+        </div>
+        <h2 class="mt-4 text-[clamp(2rem,3.6vw,3.1rem)] font-medium leading-[1.04] tracking-[-0.04em] text-[#111215]">
+          Liquid Glass icon in <span class="font-editorial text-[1.06em] text-[#0B8A5B]">four appearances.</span>
         </h2>
-        <p class="mt-5 max-w-[46ch] text-[16px] leading-[1.65] text-[#34373F]">
-          Compiled from a three-layer Apple Icon Composer bundle with ictool. macOS selects the
-          Default, Dark, Clear, or Tinted rendition automatically to match your desktop setting.
+        <p class="mt-4 max-w-[46ch] text-[15.5px] leading-[1.65] text-[#3B3F49]">
+          Compiled from a three-layer Apple Icon Composer bundle with ictool. macOS selects Default,
+          Dark, Clear, or Tinted automatically to match your desktop appearance.
         </p>
 
-        <!-- Matte Segmented Control -->
         <div
           role="tablist"
           aria-label="Valcast Liquid Glass icon appearances"
-          class="mt-8 inline-flex flex-wrap gap-1 rounded-[12px] bg-[#E5E5E0] p-1"
+          class="mt-7 inline-flex flex-wrap gap-1 rounded-full bg-[#E3E1D9] p-1"
         >
           {appearances.map((mode, idx) => (
             <button
@@ -59,10 +60,10 @@ const appearances = [
               data-icon-tab={mode.id}
               aria-selected={idx === 0 ? 'true' : 'false'}
               class:list={[
-                'icon-tab h-[38px] rounded-[9px] px-4 text-[14px] font-medium transition-colors duration-150 cursor-pointer',
+                'icon-tab h-[36px] rounded-full px-4 text-[13.5px] font-medium transition-colors duration-150 cursor-pointer',
                 idx === 0
-                  ? 'bg-[#111214] text-[#F4F4F2]'
-                  : 'text-[#4B4F5A] hover:text-[#111214]',
+                  ? 'bg-[#111215] text-[#F3F2EE]'
+                  : 'text-[#4B4F5A] hover:text-[#111215]',
               ]}
             >
               {mode.label}
@@ -70,12 +71,12 @@ const appearances = [
           ))}
         </div>
 
-        <div class="mt-6 min-h-[52px]">
+        <div class="mt-5 min-h-[48px]">
           {appearances.map((mode, idx) => (
             <p
               data-icon-spec={mode.id}
               class:list={[
-                'max-w-[44ch] text-[15px] leading-[1.6] text-[#34373F]',
+                'max-w-[44ch] text-[14.5px] leading-[1.6] text-[#3B3F49]',
                 idx === 0 ? 'block' : 'hidden',
               ]}
             >
@@ -84,27 +85,25 @@ const appearances = [
           ))}
         </div>
 
-        <!-- Layer Architecture Specs -->
-        <dl class="mt-8 divide-y divide-black/[0.1] border-y border-black/[0.1]">
-          <div class="flex items-baseline justify-between gap-4 py-3.5 text-[15px]">
-            <dt class="font-medium text-[#111214]">Layer 1</dt>
-            <dd class="text-[#4B4F5A]">Ambient mint refraction backing</dd>
+        <dl class="mt-6 divide-y divide-black/[0.1] border-y border-black/[0.1]">
+          <div class="flex items-baseline justify-between gap-4 py-3 text-[14.5px]">
+            <dt class="font-mono text-[12px] uppercase text-[#555A66]">Layer 01</dt>
+            <dd class="text-[#2B2F38]">Ambient mint refraction backing</dd>
           </div>
-          <div class="flex items-baseline justify-between gap-4 py-3.5 text-[15px]">
-            <dt class="font-medium text-[#111214]">Layer 2</dt>
-            <dd class="text-[#4B4F5A]">Translucent V vector geometry</dd>
+          <div class="flex items-baseline justify-between gap-4 py-3 text-[14.5px]">
+            <dt class="font-mono text-[12px] uppercase text-[#555A66]">Layer 02</dt>
+            <dd class="text-[#2B2F38]">Translucent V vector geometry</dd>
           </div>
-          <div class="flex items-baseline justify-between gap-4 py-3.5 text-[15px]">
-            <dt class="font-medium text-[#111214]">Layer 3</dt>
-            <dd class="text-[#4B4F5A]">Specular #3DF2B0 bar with chromatic shadow</dd>
+          <div class="flex items-baseline justify-between gap-4 py-3 text-[14.5px]">
+            <dt class="font-mono text-[12px] uppercase text-[#555A66]">Layer 03</dt>
+            <dd class="text-[#2B2F38]">Specular #3DF2B0 bar with chromatic shadow</dd>
           </div>
         </dl>
       </div>
 
-      <!-- Right: Architectural Obsidian Pedestal (no caption under image) -->
       <div class="lg:col-span-7">
-        <div class="flex aspect-[16/11] w-full items-center justify-center rounded-[20px] bg-[#111215] p-10 sm:p-14">
-          <div class="w-[210px] sm:w-[270px]">
+        <div class="studio-grid flex aspect-[16/10] w-full items-center justify-center rounded-[22px] bg-[#111215] p-10 sm:p-14 shadow-[0_24px_60px_rgba(17,18,21,0.16)]">
+          <div class="w-[200px] sm:w-[260px]">
             {appearances.map((mode, idx) => (
               <div
                 data-icon-panel={mode.id}
@@ -114,7 +113,7 @@ const appearances = [
                   src={mode.image}
                   width={512}
                   widths={[256, 512]}
-                  sizes="(max-width: 640px) 210px, 270px"
+                  sizes="(max-width: 640px) 200px, 260px"
                   formats={['webp']}
                   fallbackFormat="png"
                   alt={`Valcast macOS Liquid Glass icon in ${mode.label} appearance`}
@@ -143,10 +142,10 @@ const appearances = [
       for (const t of tabs) {
         const active = t.dataset.iconTab === id;
         t.setAttribute('aria-selected', String(active));
-        t.classList.toggle('bg-[#111214]', active);
-        t.classList.toggle('text-[#F4F4F2]', active);
+        t.classList.toggle('bg-[#111215]', active);
+        t.classList.toggle('text-[#F3F2EE]', active);
         t.classList.toggle('text-[#4B4F5A]', !active);
-        t.classList.toggle('hover:text-[#111214]', !active);
+        t.classList.toggle('hover:text-[#111215]', !active);
       }
 
       for (const p of panels) {

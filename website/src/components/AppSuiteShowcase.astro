@@ -1,0 +1,462 @@
+---
+import { Picture } from 'astro:assets';
+import scratchpadShot from '../assets/screenshot-scratchpad.png';
+import toolboxShot from '../assets/screenshot-toolbox.png';
+import { TOOLBOX_PILLARS } from '../data/valcastSuite';
+
+interface SuiteModule {
+  category: 'Capture' | 'Automation' | 'System' | 'Core';
+  name: string;
+  replaces: string;
+  summary: string;
+  specs: string[];
+}
+
+const fullDirectory: SuiteModule[] = [
+  {
+    category: 'Capture',
+    name: 'Screen Capture & Annotate Studio',
+    replaces: 'CleanShot X',
+    summary:
+      'Unobstructed crosshair region capture, Quick Access floating card with hover controls and swipe-to-dismiss, unified Annotate editor with 224pt Background Studio (15 gradients + padding/corners/shadow/aspect), irreversible Core Image redactions, Scrolling Capture, MP4/GIF recording, Self-Timer, Hide Desktop Icons, and Pinned floating windows with scroll-wheel opacity fade.',
+    specs: ['Annotate + 15 Gradients', 'Scrolling & MP4/GIF', 'Pinned + OCR'],
+  },
+  {
+    category: 'Automation',
+    name: 'Hazel-Grade Folder Rules',
+    replaces: 'Hazel 6',
+    summary:
+      'Monitor any folder via FSEvents + adaptive 60s scheduler. Combine dwell delays (Immediately to 7 days), Spotlight last-used and unopened predicates, chained multi-action pipelines (move, rename, tag, archive, trash), live dry-run preview with countdown badges, per-rule Run Now, Pause/Resume, loop guards, and full Undo.',
+    specs: ['Dwell Delays (5m–7d)', 'Dry-Run Preview', 'Run Now + Undo'],
+  },
+  {
+    category: 'Core',
+    name: 'Numi-Grade Scratchpad Calc',
+    replaces: 'Numi',
+    summary:
+      'Matte #2C2D31 monospace canvas with exact syntax coloring, variables, percentages, live fiat & crypto rates, units, CSS px/em/rem, dates, timezones, color conversions, block sum/avg, mixed-currency Total:, multi-sheet search dropdown, and menu bar popover.',
+    specs: ['Live Currency + Crypto', 'Units, CSS & Dates', 'Multi-Sheet'],
+  },
+  {
+    category: 'Automation',
+    name: '22-Tool Offline Native Toolbox',
+    replaces: 'MacToolbox',
+    summary:
+      'Zero third-party dependencies. Includes Dev & Text tools (JSON/CSV, JWT, Base64, Hashes, UUID, Timestamp, Regex, Link Cleaner, QR/Wi-Fi), Vision Image tools (Remove Background, Auto-Blur Faces, Strip EXIF, Resize), PDF Studio (Merge, Split, Lock, OCR), and Mac/Media tools (Apple networkQuality Speed Test, Batch Rename + Undo, MP4 Compress, Video→GIF, Speech→SRT).',
+    specs: ['22 Native Tools', '100% On-Device', 'Apple Vision + PDFKit'],
+  },
+  {
+    category: 'System',
+    name: 'Trackpad Window Gestures & Rooms',
+    replaces: 'Swish',
+    summary:
+      'Titlebar and modifier trackpad swipes & pinches: ⇧ Shift Secondary (thirds, two-thirds, top/bottom halves, contextual quarters, ⇧+pinch quit), ⌃ Control General (close, fullscreen, spaces, hide), plus 35 keyboard tiling commands and saved Workspace Rooms.',
+    specs: ['⇧ Shift + ⌃ Control', '35 Tiling Commands', 'Workspace Rooms'],
+  },
+  {
+    category: 'System',
+    name: 'Menu Bar Manager',
+    replaces: 'Bartender 7',
+    summary:
+      'Organize cluttered status items into Visible, Hidden, and opt-in Always-Hidden sections with live ⌘-drag arrangement, hover/click reveal, multi-display hit detection, and zero focus stealing.',
+    specs: ['⌘-Drag Arrange', 'Multi-Display', 'Zero Bloat'],
+  },
+  {
+    category: 'System',
+    name: 'Keep Awake (Caffeine Cup)',
+    replaces: 'Caffeine / Lungo',
+    summary:
+      'Single persistent menu bar coffee cup silhouette that fills with coffee and three steam waves in-place on click, with timed sessions, low-battery floor protection, and display/system sleep control.',
+    specs: ['In-Place Fill Icon', 'Battery Guard', 'Timed Sessions'],
+  },
+  {
+    category: 'Automation',
+    name: 'Disk Usage Sunburst & Treemap',
+    replaces: 'DaisyDisk',
+    summary:
+      'Fast APFS-aware interactive sunburst and treemap scanner that accounts for hard links, APFS clones, and purgeable space, with drag-to-Collector Trash staging.',
+    specs: ['Sunburst + Treemap', 'APFS Clone-Aware', 'Collector Trash'],
+  },
+  {
+    category: 'Automation',
+    name: 'Floating File Shelf & File Preview',
+    replaces: 'Dropover Pro',
+    summary:
+      'Shake or drag files into a floating shelf that stays accessible across Spaces and full-screen windows for batch drag, AirDrop, and Share—paired with an animated file inspector.',
+    specs: ['Shake to Summon', 'Cross-Space', 'Batch Share'],
+  },
+  {
+    category: 'Core',
+    name: 'Launcher, File Search & Quick Look',
+    replaces: 'Raycast Pro',
+    summary:
+      'Sub-30ms fuzzy app launcher, FSEvents + Spotlight content search with excerpts, native ⌘Y QLPreviewPanel Quick Look, Tab-into-folder scoping, Shift+Arrow batch actions, ⌘1–⌘9 quick-open, and Raycast Store extensions running natively in JavaScriptCore.',
+    specs: ['⌘Y Quick Look', 'JSC Extensions', '1-Click .rayconfig'],
+  },
+  {
+    category: 'Core',
+    name: 'AI Chat, Quick Actions & MCP',
+    replaces: 'Raycast AI',
+    summary:
+      'Run Apple Intelligence locally for free, or connect Claude, Codex, Cursor, Grok, OpenCode, your own API keys, and Model Context Protocol (MCP) tools with zero markup.',
+    specs: ['Apple Intelligence', 'BYOK + MCP', 'Select-Text Actions'],
+  },
+  {
+    category: 'Core',
+    name: 'Clipboard History & Snippets',
+    replaces: 'Paste + TextExpander',
+    summary:
+      'Local text, image, and file clipboard history with ⌘P source-app filters, JSON/case/trim transforms, and Keychain exclusions—plus dynamic Markdown keyword snippets synced over private iCloud.',
+    specs: ['⌘P App Filter', 'JSON & Case Transforms', 'Dynamic Snippets'],
+  },
+  {
+    category: 'Core',
+    name: 'On-Device Voice Dictation',
+    replaces: 'Superwhisper Pro',
+    summary:
+      'Press-to-talk global hotkey dictation using Apple on-device speech recognition with instant text insertion into any app and zero cloud audio uploads.',
+    specs: ['100% Local Speech', 'Global Hotkey', 'Zero Quotas'],
+  },
+  {
+    category: 'Capture',
+    name: 'Color Picker & Keystroke Overlay',
+    replaces: 'ColorSlurp + Keystroke Pro',
+    summary:
+      'Native NSColorSampler loupe with 5 copy formats (Hex, RGBA, HSL, Oklch, SwiftUI) and swatch archive, plus an on-screen keycap visualizer with clean shadow framing for demos and recordings.',
+    specs: ['5 Color Formats', 'Keycap Visualizer', 'Demo Ready'],
+  },
+  {
+    category: 'System',
+    name: 'Notch HUD, Audio, Bluetooth & Stats',
+    replaces: 'Alcove + SoundSource + AirBuddy + iStat Menus',
+    summary:
+      'MacBook Notch Dynamic HUD (Now Playing, timers, drop shelf), instant Audio switcher & floating Mic Mute badge, Bluetooth panel with circular battery rings, and menu bar CPU/RAM/Net/Battery telemetry.',
+    specs: ['Notch Pill', 'Mic Mute HUD', 'Battery Rings + Stats'],
+  },
+  {
+    category: 'System',
+    name: 'Keyboard Clean, Scroll, Browser & Uninstaller',
+    replaces: 'KeyboardCleanTool + LinearMouse + Velja + AppCleaner',
+    summary:
+      'Pure-black multi-display Keyboard Clean wipe mode, per-device smooth/natural mouse scroll tuning, smart default-browser URL rules, idle-app auto-quitter, Hyper key, Calendar join, Floating Note, Timers, Text Diff, Menu Search & App Uninstaller.',
+    specs: ['Black Screen Wipe', 'Per-Device Scroll', 'Deep Uninstaller'],
+  },
+];
+
+const filters = [
+  { id: 'all', label: 'All Modules (16 groups · 30+ tools)' },
+  { id: 'Capture', label: 'Capture & Design' },
+  { id: 'Automation', label: 'Automation & Toolbox' },
+  { id: 'Core', label: 'Launcher, Calc & AI' },
+  { id: 'System', label: 'System & Windowing' },
+];
+---
+
+<section id="suite" class="border-t border-white/[0.08] bg-[#0B0C0F] py-[104px] sm:py-[132px]">
+  <div class="wrap">
+    <!-- Section header -->
+    <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <div class="section-index text-[#3DF2B0]">
+          <span>01 / THE COMPLETE SUITE</span>
+        </div>
+        <h2 class="mt-4 text-[clamp(2.2rem,4vw,3.5rem)] font-medium leading-[1.03] tracking-[-0.044em] text-[#F4F5F7]">
+          Everything we built.<br />
+          <span class="font-editorial text-[1.06em] text-[#A4AAB6]">Zero compromises on craft.</span>
+        </h2>
+      </div>
+      <div class="lg:col-span-5">
+        <p class="text-[15.5px] leading-[1.65] text-[#9EA4B0]">
+          Not watered-down mini-widgets. Every flagship module in Valcast 0.6.0 was audited
+          pixel-for-pixel against the best paid macOS apps—built directly on Apple’s native
+          Vision, Core Image, PDFKit, AVFoundation, FSEvents, and AppKit frameworks.
+        </p>
+      </div>
+    </div>
+
+    <!-- Editorial Feature Spotlight 1 + 2: Capture Studio & Hazel Folder Rules -->
+    <div class="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Spotlight A: CleanShot-grade Screen Capture -->
+      <article class="matte-card flex flex-col justify-between overflow-hidden p-7 sm:p-9 lg:col-span-7">
+        <div>
+          <div class="flex items-center justify-between gap-4">
+            <span class="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[#3DF2B0]">
+              A · Capture &amp; Annotate Studio
+            </span>
+            <span class="rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-[#B4BAC5]">
+              Replaces CleanShot X ($35 + $19/yr)
+            </span>
+          </div>
+          <h3 class="mt-4 text-[clamp(1.5rem,2.4vw,2rem)] font-medium leading-[1.12] tracking-[-0.03em] text-[#F4F5F7]">
+            Crosshair capture, Background Studio, redactions, scrolling &amp; recording.
+          </h3>
+          <p class="mt-3 max-w-[54ch] text-[15px] leading-[1.62] text-[#A4AAB6]">
+            Capture any region with an unobstructed crosshair, act instantly on the floating Quick
+            Access hover card (Pin, Annotate, OCR, Copy, Save, or swipe-to-dismiss), and style
+            screenshots inside a single-row Annotate studio with 15 gradients, shadow/corner
+            sliders, Retina-scaled callouts, and irreversible Core Image pixelation.
+          </p>
+        </div>
+
+        <!-- Tactile capability instrumentation strip -->
+        <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {[
+            ['Quick Access Card', 'Hover Copy / Save / Pin / Swipe'],
+            ['224pt Background Studio', '15 gradients · 16:9 / 4:3 / 1:1'],
+            ['Irreversible Redact', 'True Core Image blur & pixelate'],
+            ['Scrolling Capture', 'Auto-stitched tall pages & docs'],
+            ['Screen Recorder', 'Native MP4 & GIF + Self-Timer'],
+            ['Pinned Windows', 'Float on top · scroll to fade'],
+          ].map(([title, desc]) => (
+            <div class="rounded-[12px] border border-white/[0.08] bg-[#181A20] p-3.5">
+              <div class="text-[13px] font-medium text-[#F4F5F7]">{title}</div>
+              <div class="mt-1 text-[12px] leading-[1.45] text-[#8D93A0]">{desc}</div>
+            </div>
+          ))}
+        </div>
+      </article>
+
+      <!-- Spotlight B: Hazel-Grade Folder Rules -->
+      <article class="matte-card flex flex-col justify-between overflow-hidden p-7 sm:p-9 lg:col-span-5">
+        <div>
+          <div class="flex items-center justify-between gap-4">
+            <span class="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[#3DF2B0]">
+              B · Automated Folder Rules
+            </span>
+            <span class="rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-[#B4BAC5]">
+              Replaces Hazel 6 ($42)
+            </span>
+          </div>
+          <h3 class="mt-4 text-[clamp(1.45rem,2.2vw,1.9rem)] font-medium leading-[1.14] tracking-[-0.03em] text-[#F4F5F7]">
+            Keep Downloads and Desktop spotless automatically.
+          </h3>
+          <p class="mt-3 text-[15px] leading-[1.62] text-[#A4AAB6]">
+            Build chained multi-action pipelines with dwell delays, Spotlight last-used filters,
+            live dry-run preview, instant Run Now, per-folder Pause, and full Undo safety.
+          </p>
+        </div>
+
+        <!-- Architectural rule pipeline preview -->
+        <div class="mt-8 rounded-[14px] border border-white/[0.09] bg-[#0D0E12] p-4 font-mono text-[12px]">
+          <div class="flex items-center justify-between border-b border-white/[0.08] pb-2.5 text-[#8D93A0]">
+            <span>~/Downloads · Watching</span>
+            <span class="text-[#3DF2B0]">● Active</span>
+          </div>
+          <div class="mt-3 space-y-2.5">
+            <div class="flex items-center justify-between rounded-[8px] bg-white/[0.04] px-3 py-2">
+              <span class="text-[#F4F5F7]">Installers (.dmg, .pkg)</span>
+              <span class="text-[#8D93A0]">After 1h → Trash</span>
+            </div>
+            <div class="flex items-center justify-between rounded-[8px] bg-white/[0.04] px-3 py-2">
+              <span class="text-[#F4F5F7]">Receipts (PDF · OCR)</span>
+              <span class="text-[#3DF2B0]">Immediately → Rename + Move</span>
+            </div>
+            <div class="flex items-center justify-between rounded-[8px] bg-white/[0.04] px-3 py-2">
+              <span class="text-[#F4F5F7]">Unopened Archives</span>
+              <span class="text-[#8D93A0]">After 7d → Archive</span>
+            </div>
+          </div>
+          <div class="mt-3 flex items-center justify-between border-t border-white/[0.07] pt-2.5 text-[11px] text-[#7D8390]">
+            <span>Dry-run preview: 3 files · In 42m</span>
+            <span class="text-[#C8CDD6]">Run Now · Undo</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Editorial Feature Spotlight 3: Pixel-Perfect Numi Scratchpad Calc -->
+    <div class="mt-6 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#121318] p-7 sm:p-10 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[#3DF2B0]">
+            C · Scratchpad Calc
+          </span>
+          <span class="rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-[#B4BAC5]">
+            Replaces Numi ($20)
+          </span>
+        </div>
+        <h3 class="mt-4 text-[clamp(1.65rem,2.6vw,2.2rem)] font-medium leading-[1.1] tracking-[-0.034em] text-[#F4F5F7]">
+          Natural-language math with pixel-for-pixel Numi polish.
+        </h3>
+        <p class="mt-3 text-[15px] leading-[1.65] text-[#A4AAB6]">
+          Matte <code class="font-mono text-[13.5px] text-[#F4F5F7]">#2C2D31</code> dark canvas, zero distracting lines, SF Mono typography, live fiat &amp;
+          crypto currency conversion, units, CSS px/em/rem, dates, timezones, variables, block
+          <code class="font-mono text-[13.5px] text-[#78BDE6]">sum</code>/<code class="font-mono text-[13.5px] text-[#78BDE6]">avg</code>,
+          and an automatic mixed-currency footer total you can click to copy.
+        </p>
+        <ul class="mt-5 grid grid-cols-2 gap-2.5 font-mono text-[12px] text-[#C8CDD6]">
+          <li class="rounded-[8px] border border-white/[0.08] bg-white/[0.03] px-3 py-2">150+ currencies + crypto</li>
+          <li class="rounded-[8px] border border-white/[0.08] bg-white/[0.03] px-3 py-2">Units, CSS, hex &amp; dates</li>
+          <li class="rounded-[8px] border border-white/[0.08] bg-white/[0.03] px-3 py-2">Multi-sheet search (⌘\)</li>
+          <li class="rounded-[8px] border border-white/[0.08] bg-white/[0.03] px-3 py-2">Menu bar instant popover</li>
+        </ul>
+      </div>
+
+      <div class="lg:col-span-7">
+        <div class="studio-grid flex items-center justify-center rounded-[16px] border border-white/[0.08] bg-[#0B0C0F] p-5 sm:p-8">
+          <div class="w-full max-w-[540px]">
+            <Picture
+              src={scratchpadShot}
+              width={1200}
+              widths={[600, 960, 1200]}
+              sizes="(max-width: 1024px) 90vw, 540px"
+              formats={['webp']}
+              fallbackFormat="png"
+              alt="Valcast Scratchpad Calc window showing Trip Budget variables, live MXN conversion, sum, and total"
+              loading="lazy"
+              class="macos-window-shot block h-auto w-full"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Editorial Feature Spotlight 4: 22-Tool Offline Native Toolbox -->
+    <div class="mt-6 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#121318] p-7 sm:p-10">
+      <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+        <div class="lg:col-span-6">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[#3DF2B0]">
+              D · Native Offline Toolbox
+            </span>
+            <span class="rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-[#B4BAC5]">
+              Replaces MacToolbox ($19)
+            </span>
+          </div>
+          <h3 class="mt-4 text-[clamp(1.65rem,2.6vw,2.2rem)] font-medium leading-[1.1] tracking-[-0.034em] text-[#F4F5F7]">
+            22 daily dev, image, PDF, and media tools. 100% on-device.
+          </h3>
+          <p class="mt-3 text-[15px] leading-[1.65] text-[#A4AAB6]">
+            Never upload sensitive JSON, JWTs, personal photos, or contracts to sketchy web tools
+            again. Every single utility runs locally on Apple Silicon using Vision, PDFKit,
+            CoreImage, AVFoundation, CryptoKit, Speech, and Apple’s native
+            <code class="font-mono text-[13px] text-[#F4F5F7]">networkQuality</code>.
+          </p>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="studio-grid rounded-[16px] border border-white/[0.08] bg-[#0B0C0F] p-4 sm:p-6">
+            <Picture
+              src={toolboxShot}
+              width={1400}
+              widths={[700, 1050, 1400]}
+              sizes="(max-width: 1024px) 92vw, 600px"
+              formats={['webp']}
+              fallbackFormat="png"
+              alt="Valcast Native Offline Toolbox formatting JSON with 22 built-in tools in sidebar"
+              loading="lazy"
+              class="macos-window-shot block h-auto w-full"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Toolbox Pillars -->
+      <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {TOOLBOX_PILLARS.map((pillar) => (
+          <div class="rounded-[14px] border border-white/[0.08] bg-[#0D0E12] p-5">
+            <div class="flex items-baseline justify-between">
+              <span class="font-mono text-[11px] text-[#3DF2B0]">{pillar.code}</span>
+              <span class="font-mono text-[11px] text-[#7D8390]">{pillar.count} tools</span>
+            </div>
+            <h4 class="mt-2 text-[16px] font-medium text-[#F4F5F7]">{pillar.title}</h4>
+            <p class="mt-0.5 font-mono text-[11px] text-[#7D8390]">{pillar.framework}</p>
+            <ul class="mt-3.5 space-y-1.5 border-t border-white/[0.07] pt-3 text-[13px] text-[#C8CDD6]">
+              {pillar.tools.map((tool) => (
+                <li class="flex items-start gap-2">
+                  <span class="mt-[0.52em] h-1 w-1 shrink-0 rounded-full bg-[#3DF2B0]" aria-hidden="true"></span>
+                  <span>{tool}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Complete Filterable Module Directory -->
+    <div class="mt-20">
+      <div class="flex flex-col justify-between gap-5 border-b border-white/[0.1] pb-5 lg:flex-row lg:items-end">
+        <div>
+          <span class="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[#8C919C]">
+            Complete Module Directory
+          </span>
+          <h3 class="mt-2 text-[clamp(1.6rem,2.6vw,2.15rem)] font-medium tracking-[-0.03em] text-[#F4F5F7]">
+            Every utility included out of the box.
+          </h3>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter Valcast modules">
+          {filters.map((f, idx) => (
+            <button
+              type="button"
+              role="tab"
+              data-suite-filter={f.id}
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              class:list={[
+                'suite-filter-btn rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer',
+                idx === 0
+                  ? 'bg-[#F4F5F7] text-[#09090B]'
+                  : 'border border-white/[0.1] bg-white/[0.03] text-[#9EA4B0] hover:border-white/25 hover:text-[#F4F5F7]',
+              ]}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2" id="suite-directory-grid">
+        {fullDirectory.map((mod) => (
+          <article
+            data-suite-card={mod.category}
+            class="matte-card flex flex-col justify-between p-6 transition-colors hover:border-white/[0.16]"
+          >
+            <div>
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h4 class="text-[17px] font-medium tracking-[-0.02em] text-[#F4F5F7]">{mod.name}</h4>
+                <span class="font-mono text-[11.5px] text-[#3DF2B0]">Replaces {mod.replaces}</span>
+              </div>
+              <p class="mt-2.5 text-[14.5px] leading-[1.6] text-[#9EA4B0]">{mod.summary}</p>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-1.5 border-t border-white/[0.07] pt-3.5">
+              {mod.specs.map((spec) => (
+                <span class="rounded-[6px] border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 font-mono text-[11px] text-[#C8CDD6]">
+                  {spec}
+                </span>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const filterBtns = document.querySelectorAll<HTMLButtonElement>('[data-suite-filter]');
+  const suiteCards = document.querySelectorAll<HTMLElement>('[data-suite-card]');
+
+  for (const btn of filterBtns) {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.suiteFilter;
+      if (!cat) return;
+
+      for (const b of filterBtns) {
+        const active = b.dataset.suiteFilter === cat;
+        b.setAttribute('aria-selected', String(active));
+        b.classList.toggle('bg-[#F4F5F7]', active);
+        b.classList.toggle('text-[#09090B]', active);
+        b.classList.toggle('border', !active);
+        b.classList.toggle('border-white/[0.1]', !active);
+        b.classList.toggle('bg-white/[0.03]', !active);
+        b.classList.toggle('text-[#9EA4B0]', !active);
+      }
+
+      for (const card of suiteCards) {
+        const show = cat === 'all' || card.dataset.suiteCard === cat;
+        card.classList.toggle('hidden', !show);
+      }
+    });
+  }
+</script>

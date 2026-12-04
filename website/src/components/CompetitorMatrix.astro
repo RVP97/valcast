@@ -1,0 +1,408 @@
+---
+import {
+  COMPETITORS,
+  FULL_STACK_TOTALS,
+  VALCAST_STATS,
+} from '../data/valcastSuite';
+
+const presets = [
+  { id: 'all', label: 'Full Suite (All 20)' },
+  { id: 'dev', label: 'Developer Stack' },
+  { id: 'creator', label: 'Designer & Creator' },
+  { id: 'minimal', label: 'Minimalist Essentials' },
+];
+---
+
+<section id="replace" class="bg-[#F3F2EE] py-[112px] text-[#111215] sm:py-[136px]">
+  <div class="wrap">
+    <!-- Stark Warm-Stone Editorial Header -->
+    <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <div class="section-index text-[#0B8A5B]">
+          <span>02 / COMPETITOR COST, SIZE &amp; PARITY LEDGER</span>
+        </div>
+        <h2 class="mt-4 text-[clamp(2.3rem,4.4vw,3.9rem)] font-medium leading-[1.01] tracking-[-0.045em] text-[#111215]">
+          Replace <span class="font-editorial text-[1.07em] text-[#0B8A5B]">${FULL_STACK_TOTALS.year1USD}</span> of Mac apps.<br />
+          Reclaim 1 GB of disk.
+        </h2>
+      </div>
+      <div class="lg:col-span-5">
+        <p class="text-[16px] leading-[1.64] text-[#3B3F49]">
+          A modern Mac power-user stack quietly drains hundreds of dollars in licenses and
+          subscriptions while scattering over a gigabyte of separate Electron and AppKit daemons
+          across your menu bar. Check the apps you use below to calculate your exact savings.
+        </p>
+      </div>
+    </div>
+
+    <!-- Dark Obsidian Live Calculator Readout Card (Gestalt high-contrast instrument panel) -->
+    <div class="mt-12 overflow-hidden rounded-[22px] bg-[#111215] text-[#F4F5F7] shadow-[0_24px_60px_rgba(17,18,21,0.14)]">
+      <!-- Top preset rail -->
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.09] px-6 py-4 sm:px-8">
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Stack presets">
+          {presets.map((preset, idx) => (
+            <button
+              type="button"
+              data-stack-preset={preset.id}
+              aria-pressed={idx === 0 ? 'true' : 'false'}
+              class:list={[
+                'stack-preset-btn rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors cursor-pointer',
+                idx === 0
+                  ? 'bg-[#3DF2B0] text-[#09090B]'
+                  : 'border border-white/[0.12] bg-white/[0.04] text-[#C8CDD6] hover:border-white/30 hover:text-white',
+              ]}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <span class="font-mono text-[12px] text-[#8C919C]">
+          Interactive ledger · Toggle any row below
+        </span>
+      </div>
+
+      <!-- Live 4-column combined math readout -->
+      <div class="grid grid-cols-1 gap-px bg-white/[0.08] sm:grid-cols-2 lg:grid-cols-4">
+        <div class="bg-[#111215] p-6 sm:p-7">
+          <div class="font-mono text-[11px] uppercase tracking-[0.11em] text-[#8C919C]">
+            Combined Year-1 Price
+          </div>
+          <div class="mt-2 flex items-baseline gap-2.5">
+            <span
+              id="calc-year1"
+              class="font-mono text-[clamp(2rem,3vw,2.6rem)] font-medium tracking-[-0.04em] text-[#F4F5F7] tabular-nums"
+            >
+              ${FULL_STACK_TOTALS.year1USD}
+            </span>
+            <span class="font-mono text-[13px] text-[#3DF2B0]">→ $0</span>
+          </div>
+          <div id="calc-price-breakdown" class="mt-1.5 font-mono text-[12px] text-[#8C919C]">
+            ${FULL_STACK_TOTALS.oneTimeUSD} one-time + ${FULL_STACK_TOTALS.annualUSD}/yr
+          </div>
+        </div>
+
+        <div class="bg-[#111215] p-6 sm:p-7">
+          <div class="font-mono text-[11px] uppercase tracking-[0.11em] text-[#8C919C]">
+            3-Year Combined Cost
+          </div>
+          <div class="mt-2 flex items-baseline gap-2.5">
+            <span
+              id="calc-year3"
+              class="font-mono text-[clamp(2rem,3vw,2.6rem)] font-medium tracking-[-0.04em] text-[#3DF2B0] tabular-nums"
+            >
+              ${FULL_STACK_TOTALS.threeYearUSD.toLocaleString()}
+            </span>
+            <span class="font-mono text-[13px] text-[#9EA4B0]">saved</span>
+          </div>
+          <div class="mt-1.5 font-mono text-[12px] text-[#8C919C]">
+            Valcast is $0 forever (AGPL-3.0)
+          </div>
+        </div>
+
+        <div class="bg-[#111215] p-6 sm:p-7">
+          <div class="font-mono text-[11px] uppercase tracking-[0.11em] text-[#8C919C]">
+            Combined Disk Size
+          </div>
+          <div class="mt-2 flex items-baseline gap-2.5">
+            <span
+              id="calc-size"
+              class="font-mono text-[clamp(2rem,3vw,2.6rem)] font-medium tracking-[-0.04em] text-[#F4F5F7] tabular-nums"
+            >
+              {FULL_STACK_TOTALS.totalSizeMB.toLocaleString()} MB
+            </span>
+            <span class="font-mono text-[13px] text-[#3DF2B0]">→ {VALCAST_STATS.installedMB} MB</span>
+          </div>
+          <div id="calc-size-ratio" class="mt-1.5 font-mono text-[12px] text-[#8C919C]">
+            {FULL_STACK_TOTALS.sizeRatio.toFixed(1)}× smaller ({FULL_STACK_TOTALS.sizeSavedPct}% disk reclaimed)
+          </div>
+        </div>
+
+        <div class="bg-[#111215] p-6 sm:p-7">
+          <div class="font-mono text-[11px] uppercase tracking-[0.11em] text-[#8C919C]">
+            Apps &amp; Daemons Replaced
+          </div>
+          <div class="mt-2 flex items-baseline gap-2.5">
+            <span
+              id="calc-count"
+              class="font-mono text-[clamp(2rem,3vw,2.6rem)] font-medium tracking-[-0.04em] text-[#F4F5F7] tabular-nums"
+            >
+              {FULL_STACK_TOTALS.count}
+            </span>
+            <span class="font-mono text-[13px] text-[#3DF2B0]">→ 1 app</span>
+          </div>
+          <div class="mt-1.5 font-mono text-[12px] text-[#8C919C]">
+            16 MB notarized DMG · 0 Electron
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Proportional Size Bar Comparison -->
+      <div class="border-t border-white/[0.09] px-6 py-5 sm:px-8">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[12px]">
+              <span class="text-[#C8CDD6]">Selected Competitor Stack</span>
+              <span id="bar-competitor-label" class="text-[#F4F5F7]">
+                {FULL_STACK_TOTALS.totalSizeMB.toLocaleString()} MB installed
+              </span>
+            </div>
+            <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+              <div
+                id="bar-competitor-fill"
+                class="h-full rounded-full bg-[#8C919C] transition-all duration-300"
+                style="width: 100%"
+              ></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between font-mono text-[12px]">
+              <span class="text-[#3DF2B0]">Valcast {VALCAST_STATS.version} (All modules inside)</span>
+              <span class="text-[#3DF2B0]">{VALCAST_STATS.installedMB} MB installed</span>
+            </div>
+            <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+              <div
+                id="bar-valcast-fill"
+                class="h-full rounded-full bg-[#3DF2B0] transition-all duration-300"
+                style={`width: ${Math.max(3, (VALCAST_STATS.installedMB / FULL_STACK_TOTALS.totalSizeMB) * 100).toFixed(1)}%`}
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full 20-Row Precision Comparison Ledger -->
+    <div class="mt-10 overflow-hidden rounded-[20px] border border-black/[0.11] bg-[#FAF9F6]">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[920px] border-collapse text-left">
+          <thead>
+            <tr class="border-b border-black/[0.12] bg-[#EAE8E1]/65 font-mono text-[11.5px] uppercase tracking-[0.08em] text-[#555A66]">
+              <th class="w-[52px] py-4 pl-5 pr-2 text-center">Use</th>
+              <th class="w-[240px] px-4 py-4">Valcast Feature</th>
+              <th class="w-[185px] px-4 py-4">Competitor</th>
+              <th class="w-[104px] px-4 py-4 text-right">Size</th>
+              <th class="w-[144px] px-4 py-4 text-right">Price</th>
+              <th class="px-5 py-4">Functionality &amp; Parity</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.08]">
+            {COMPETITORS.map((item) => (
+              <tr
+                data-comp-row={item.id}
+                data-size={item.sizeMB}
+                data-onetime={item.oneTimeUSD}
+                data-annual={item.annualUSD}
+                data-renewal={item.renewalFromYear2USD ?? 0}
+                data-presets={item.presets.join(',')}
+                class="comp-row transition-colors hover:bg-black/[0.025]"
+              >
+                <td class="py-4 pl-5 pr-2 text-center align-top">
+                  <input
+                    type="checkbox"
+                    checked
+                    aria-label={`Include ${item.competitor} in savings calculation`}
+                    data-comp-check={item.id}
+                    class="mt-1 h-4 w-4 accent-[#0B8A5B] cursor-pointer"
+                  />
+                </td>
+                <td class="px-4 py-4 align-top">
+                  <div class="flex items-baseline gap-2">
+                    <span class="font-mono text-[11px] text-[#7A808D]">{item.index}</span>
+                    <span class="text-[14.5px] font-semibold leading-[1.35] text-[#111215]">
+                      {item.valcastModule}
+                    </span>
+                  </div>
+                  <div class="mt-1 pl-[22px] font-mono text-[11px] text-[#0B8A5B]">
+                    {item.parityNote}
+                  </div>
+                </td>
+                <td class="px-4 py-4 align-top">
+                  <div class="text-[14.5px] font-medium text-[#2B2F38]">{item.competitor}</div>
+                  <div class="mt-0.5 font-mono text-[11px] text-[#737885]">{item.category}</div>
+                </td>
+                <td class="px-4 py-4 text-right align-top font-mono text-[13.5px] whitespace-nowrap text-[#2B2F38] tabular-nums">
+                  {item.sizeMB} MB{item.measuredLocally && <span class="text-[#0B8A5B]" title="Measured directly in /Applications on macOS">*</span>}
+                </td>
+                <td class="px-4 py-4 text-right align-top font-mono text-[13.5px] font-medium whitespace-nowrap text-[#111215] tabular-nums">
+                  {item.priceLabel}
+                </td>
+                <td class="px-5 py-4 align-top text-[13.5px] leading-[1.58] text-[#454A55]">
+                  {item.valcastHighlights}
+                </td>
+              </tr>
+            ))}
+
+            <!-- Combined Total Row -->
+            <tr class="border-t-2 border-[#111215]/20 bg-[#EAE8E1]/80 font-medium">
+              <td class="py-5 pl-5 pr-2 text-center font-mono text-[12px] text-[#555A66]">Σ</td>
+              <td class="px-4 py-5 text-[15px] font-semibold text-[#111215]">
+                Combined Replaced Stack
+              </td>
+              <td id="table-total-apps" class="px-4 py-5 font-mono text-[13.5px] text-[#343841]">
+                {FULL_STACK_TOTALS.count} separate apps
+              </td>
+              <td
+                id="table-total-size"
+                class="px-4 py-5 text-right font-mono text-[14.5px] font-semibold text-[#111215] tabular-nums"
+              >
+                {FULL_STACK_TOTALS.totalSizeMB.toLocaleString()} MB
+              </td>
+              <td
+                id="table-total-price"
+                class="px-4 py-5 text-right font-mono text-[14.5px] font-semibold text-[#111215] tabular-nums"
+              >
+                ${FULL_STACK_TOTALS.year1USD} Yr 1
+              </td>
+              <td class="px-5 py-5 text-[13.5px] text-[#343841]">
+                <span id="table-total-detail">
+                  ${FULL_STACK_TOTALS.oneTimeUSD} one-time licenses + ${FULL_STACK_TOTALS.annualUSD}/yr subscriptions (${FULL_STACK_TOTALS.threeYearUSD.toLocaleString()} over 3 years).
+                </span>
+              </td>
+            </tr>
+
+            <!-- Valcast Summary Row -->
+            <tr class="bg-[#111215] text-[#F4F5F7]">
+              <td class="py-5 pl-5 pr-2 text-center font-mono text-[14px] text-[#3DF2B0]">✓</td>
+              <td class="px-4 py-5 text-[15.5px] font-semibold text-[#F4F5F7]">
+                Valcast {VALCAST_STATS.version}
+              </td>
+              <td class="px-4 py-5 font-mono text-[13px] text-[#3DF2B0]">1 native Swift 6 app</td>
+              <td class="px-4 py-5 text-right font-mono text-[15px] font-semibold text-[#3DF2B0] tabular-nums">
+                {VALCAST_STATS.installedMB} MB
+              </td>
+              <td class="px-4 py-5 text-right font-mono text-[15px] font-semibold text-[#3DF2B0] tabular-nums">
+                $0 forever
+              </td>
+              <td class="px-5 py-5 text-[13.5px] text-[#C8CDD6]">
+                All 20+ modules built directly into one signed, notarized {VALCAST_STATS.downloadMB} MB DMG with private Apple iCloud Sync, zero accounts, and open-source AGPL-3.0 code.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Transparent Methodology Footnote + CTA -->
+    <div class="mt-6 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+      <p class="max-w-[78ch] font-mono text-[11.5px] leading-[1.6] text-[#606572]">
+        * Installed sizes marked with an asterisk were measured directly via <code class="text-[#111215]">du -sh /Applications/*.app</code> on macOS (Valcast 0.6.0 = 31 MB installed, 16 MB DMG). Other sizes reflect published Mac App Store / vendor release packages and 2026 direct single-user list prices (Setapp bundle pricing excluded; optional CleanShot X Year-2+ update renewal $19/yr included in 3-year total).
+      </p>
+      <a href="/download" class="btn btn--stone shrink-0" data-download-cta>
+        Download Valcast Free
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const VALCAST_MB = 31;
+  const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('[data-comp-row]'));
+  const presetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-stack-preset]'));
+
+  const calcYear1 = document.getElementById('calc-year1');
+  const calcPriceBreakdown = document.getElementById('calc-price-breakdown');
+  const calcYear3 = document.getElementById('calc-year3');
+  const calcSize = document.getElementById('calc-size');
+  const calcSizeRatio = document.getElementById('calc-size-ratio');
+  const calcCount = document.getElementById('calc-count');
+  const barCompLabel = document.getElementById('bar-competitor-label');
+  const barCompFill = document.getElementById('bar-competitor-fill');
+  const barValcastFill = document.getElementById('bar-valcast-fill');
+  const tableTotalApps = document.getElementById('table-total-apps');
+  const tableTotalSize = document.getElementById('table-total-size');
+  const tableTotalPrice = document.getElementById('table-total-price');
+  const tableTotalDetail = document.getElementById('table-total-detail');
+
+  function recomputeLedger() {
+    let count = 0;
+    let totalSize = 0;
+    let oneTime = 0;
+    let annual = 0;
+    let renewal = 0;
+
+    for (const row of rows) {
+      const box = row.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      const checked = box?.checked ?? false;
+      row.classList.toggle('opacity-45', !checked);
+      if (!checked) continue;
+
+      count += 1;
+      totalSize += Number(row.dataset.size || 0);
+      oneTime += Number(row.dataset.onetime || 0);
+      annual += Number(row.dataset.annual || 0);
+      renewal += Number(row.dataset.renewal || 0);
+    }
+
+    const year1 = oneTime + annual;
+    const year3 = oneTime + annual * 3 + renewal * 2;
+    const ratio = totalSize > 0 ? totalSize / VALCAST_MB : 0;
+    const savedPct = totalSize > VALCAST_MB ? Math.round(((totalSize - VALCAST_MB) / totalSize) * 100) : 0;
+
+    if (calcYear1) calcYear1.textContent = `$${year1.toLocaleString()}`;
+    if (calcPriceBreakdown) {
+      calcPriceBreakdown.textContent = `$${oneTime.toLocaleString()} one-time + $${annual.toLocaleString()}/yr`;
+    }
+    if (calcYear3) calcYear3.textContent = `$${year3.toLocaleString()}`;
+    if (calcSize) calcSize.textContent = `${totalSize.toLocaleString()} MB`;
+    if (calcSizeRatio) {
+      calcSizeRatio.textContent =
+        totalSize > VALCAST_MB
+          ? `${ratio.toFixed(1)}× smaller (${savedPct}% disk reclaimed)`
+          : 'Select apps below to compare footprint';
+    }
+    if (calcCount) calcCount.textContent = String(count);
+
+    const maxBar = Math.max(totalSize, VALCAST_MB, 1);
+    if (barCompLabel) barCompLabel.textContent = `${totalSize.toLocaleString()} MB installed`;
+    if (barCompFill) barCompFill.style.width = `${Math.min(100, (totalSize / maxBar) * 100).toFixed(1)}%`;
+    if (barValcastFill) {
+      barValcastFill.style.width = `${Math.max(3, Math.min(100, (VALCAST_MB / maxBar) * 100)).toFixed(1)}%`;
+    }
+
+    if (tableTotalApps) tableTotalApps.textContent = `${count} separate app${count === 1 ? '' : 's'}`;
+    if (tableTotalSize) tableTotalSize.textContent = `${totalSize.toLocaleString()} MB`;
+    if (tableTotalPrice) tableTotalPrice.textContent = `$${year1.toLocaleString()} Yr 1`;
+    if (tableTotalDetail) {
+      tableTotalDetail.textContent = `$${oneTime.toLocaleString()} one-time licenses + $${annual.toLocaleString()}/yr subscriptions ($${year3.toLocaleString()} over 3 years).`;
+    }
+  }
+
+  for (const row of rows) {
+    const box = row.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    box?.addEventListener('change', () => {
+      for (const btn of presetBtns) {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('bg-[#3DF2B0]', 'text-[#09090B]');
+        btn.classList.add('border', 'border-white/[0.12]', 'bg-white/[0.04]', 'text-[#C8CDD6]');
+      }
+      recomputeLedger();
+    });
+  }
+
+  for (const btn of presetBtns) {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.stackPreset;
+      if (!preset) return;
+
+      for (const b of presetBtns) {
+        const active = b.dataset.stackPreset === preset;
+        b.setAttribute('aria-pressed', String(active));
+        b.classList.toggle('bg-[#3DF2B0]', active);
+        b.classList.toggle('text-[#09090B]', active);
+        b.classList.toggle('border', !active);
+        b.classList.toggle('border-white/[0.12]', !active);
+        b.classList.toggle('bg-white/[0.04]', !active);
+        b.classList.toggle('text-[#C8CDD6]', !active);
+      }
+
+      for (const row of rows) {
+        const box = row.querySelector<HTMLInputElement>('input[type="checkbox"]');
+        if (!box) continue;
+        const rowPresets = (row.dataset.presets || '').split(',');
+        box.checked = preset === 'all' || rowPresets.includes(preset);
+      }
+      recomputeLedger();
+    });
+  }
+</script>
