@@ -392,6 +392,22 @@ struct ScratchpadCalcTests {
         check("plain text export includes result", plain.contains("$120"))
         let md = ScratchpadSheetEngine.exportMarkdown(title: "Demo", text: sheet, result: res)
         check("markdown export includes title and result", md.contains("# Demo") && md.contains("**$120**"))
+
+        let mixed = """
+            # Trip Budget
+            hotel = $180 * 4
+            flights = $420
+            100 USD in EUR
+            sum
+            """
+        let mixedRes = ScratchpadSheetEngine.evaluate(text: mixed, config: baseConfig)
+        let mixedTotal = ScratchpadSheetEngine.sheetTotal(text: mixed, result: mixedRes, config: baseConfig)
+        let formattedTotal = mixedTotal.map { ScratchpadFormatter.format($0, config: baseConfig) }
+        check(
+            "sheetTotal converts mixed currencies and skips standalone sum",
+            formattedTotal == "$1,240",
+            detail: "got \(String(describing: formattedTotal))"
+        )
     }
 
     // MARK: - 13. Persistence & Performance

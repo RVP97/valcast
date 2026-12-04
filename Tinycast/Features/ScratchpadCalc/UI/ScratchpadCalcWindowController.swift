@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class ScratchpadCalcWindowController: NSObject, NSWindowDelegate {
     private static let frameAutosaveName = "ScratchpadCalc Window"
-    private static let defaultSize = CGSize(width: 640, height: 480)
+    private static let defaultSize = CGSize(width: 600, height: 492)
 
     private unowned let coordinator: ScratchpadCalcCoordinator
     private let activation: ActivationPolicy
@@ -26,7 +26,6 @@ final class ScratchpadCalcWindowController: NSObject, NSWindowDelegate {
         panel.makeKeyAndOrderFront(nil)
         panel.orderFrontRegardless()
         activation.windowDidOpen(panel)
-        seatCloseButton(in: panel)
         panel.invalidateShadow()
     }
 
@@ -58,11 +57,6 @@ final class ScratchpadCalcWindowController: NSObject, NSWindowDelegate {
         coordinator.windowDidClose()
     }
 
-    func windowDidResize(_ notification: Notification) {
-        guard let panel else { return }
-        seatCloseButton(in: panel)
-    }
-
     private func ensurePanel() -> ScratchpadCalcPanel {
         if let panel { return panel }
         let rootView = ScratchpadCalcView(compact: false)
@@ -88,13 +82,5 @@ final class ScratchpadCalcWindowController: NSObject, NSWindowDelegate {
         panel.onZoomDelta = { [weak coordinator] delta in coordinator?.adjustFontSize(delta: delta) }
         self.panel = panel
         return panel
-    }
-
-    private func seatCloseButton(in panel: ScratchpadCalcPanel) {
-        guard let closeButton = panel.standardWindowButton(.closeButton),
-            let superview = closeButton.superview
-        else { return }
-        let y = superview.bounds.height - 26 - closeButton.frame.height * 0.5
-        closeButton.setFrameOrigin(NSPoint(x: 18, y: y))
     }
 }
