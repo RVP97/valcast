@@ -98,6 +98,10 @@ if [ -z "${UPDATE_SIGNING_KEY:-}" ]; then
     echo "✗ UPDATE_SIGNING_KEY not set and not found in Keychain (service: com.rovapin.valcast.update-signing-key)." >&2
     exit 1
 fi
+if [ -z "${UPDATE_SIGNING_PQ_KEY:-}" ]; then
+    UPDATE_SIGNING_PQ_KEY="$(security find-generic-password -s "com.rovapin.valcast.update-signing-pq-key" -a "release" -w 2>/dev/null || true)"
+    export UPDATE_SIGNING_PQ_KEY
+fi
 
 if [ -z "${NOTARY_KEY_P8_BASE64:-}" ]; then
     if ! xcrun notarytool history --keychain-profile "$NOTARY_KEYCHAIN_PROFILE" >/dev/null 2>&1; then

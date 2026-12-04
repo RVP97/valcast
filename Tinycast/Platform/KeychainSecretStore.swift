@@ -43,11 +43,16 @@ struct KeychainSecretStore: Sendable {
     func setSecret(_ secret: String, for account: UUID) throws {
         guard let data = secret.data(using: .utf8) else { throw StoreError.invalidEncoding }
         let lookup = query(for: account, returningData: false)
-        let update = [kSecValueData as String: data]
+        let update: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
         let status = SecItemUpdate(lookup as CFDictionary, update as CFDictionary)
         if status == errSecItemNotFound {
             var addition = lookup
             addition[kSecValueData as String] = data
+            addition[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            addition[kSecAttrSynchronizable as String] = kCFBooleanFalse!
             let addStatus = SecItemAdd(addition as CFDictionary, nil)
             guard addStatus == errSecSuccess else { throw StoreError.keychain(addStatus) }
         } else if status != errSecSuccess {

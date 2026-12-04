@@ -25,6 +25,31 @@ guard trusted == key.publicKey.rawRepresentation.base64EncodedString() else {
 }
 
 guard let data = try? Data(contentsOf: zip) else { fail("cannot read \(zip.path)") }
-let signature = try key.signature(for: data).base64EncodedString()
-try Data(signature.utf8).write(to: zip.appendingPathExtension("sig"))
-print("✓ signed \(zip.lastPathComponent)")
+let edSig = try key.signature(for: data).base64EncodedString()
+
+let trustedPQ = (info?["TinycastUpdatePQPublicKey"] as? String)?
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+let encodedPQ = ProcessInfo.processInfo.environment["UPDATE_SIGNING_PQ_KEY"]?
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+
+let output: String
+if let encodedPQ, !encodedPQ.isEmpty {
+    guard let pqSeed = Data(base64Encoded: encodedPQ),
+        let pqKey = try? MLDSA65.PrivateKey(seedRepresentation: pqSeed)
+    else { fail("UPDATE_SIGNING_PQ_KEY is not a valid base64 ML-DSA-65 seed") }
+    if let trustedPQ, !trustedPQ.isEmpty,
+        trustedPQ != pqKey.publicKey.rawRepresentation.base64EncodedString()
+    {
+        fail("\(app.lastPathComponent) trusts another ML-DSA-65 update key")
+    }
+    let pqSig = try pqKey.signature(for: data).base64EncodedString()
+    output = "ed25519:\(edSig)\nmldsa65:\(pqSig)\n"
+    print("✓ signed \(zip.lastPathComponent) (Ed25519 + ML-DSA-65)")
+} else {
+    if let trustedPQ, !trustedPQ.isEmpty {
+        fail("UPDATE_SIGNING_PQ_KEY is required because \(app.lastPathComponent) trusts TinycastUpdatePQPublicKey")
+    }
+    output = edSig
+    print("✓ signed \(zip.lastPathComponent) (Ed25519)")
+}
+try Data(output.utf8).write(to: zip.appendingPathExtension("sig"))

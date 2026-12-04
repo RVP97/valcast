@@ -353,6 +353,35 @@ struct UpdatesTests {
             !verify(archive, signature, Curve25519.Signing.PrivateKey().publicKey),
             "another key fails")
         expect(!verify(archive, Data("not base64".utf8), key.publicKey), "a garbled signature fails")
+
+        // Hybrid Ed25519 + post-quantum ML-DSA-65 signature verification.
+        guard let pqKey = try? MLDSA65.PrivateKey(),
+            let pqRaw = try? pqKey.signature(for: archive)
+        else {
+            expect(false, "a fresh ML-DSA-65 key signs")
+            return
+        }
+        let hybridSig = Data(
+            "ed25519:\(raw.base64EncodedString())\nmldsa65:\(pqRaw.base64EncodedString())\n".utf8)
+        expect(
+            UpdateSignature.isSigned(archive, by: hybridSig, key: key.publicKey, pqKey: pqKey.publicKey),
+            "a hybrid Ed25519 + ML-DSA-65 signature verifies")
+        expect(
+            UpdateSignature.isSigned(archive, by: hybridSig, key: key.publicKey, pqKey: nil),
+            "an older client without a PQ key still verifies the Ed25519 line of a hybrid signature")
+        expect(
+            !UpdateSignature.isSigned(archive, by: signature, key: key.publicKey, pqKey: pqKey.publicKey),
+            "a classical-only signature is rejected when a PQ key is configured")
+        expect(
+            !UpdateSignature.isSigned(
+                Data("a tampered archive".utf8), by: hybridSig, key: key.publicKey, pqKey: pqKey.publicKey),
+            "a tampered archive fails hybrid verification")
+        if let otherPQ = try? MLDSA65.PrivateKey() {
+            expect(
+                !UpdateSignature.isSigned(
+                    archive, by: hybridSig, key: key.publicKey, pqKey: otherPQ.publicKey),
+                "a mismatched ML-DSA-65 key fails hybrid verification")
+        }
     }
 
     // MARK: - UpdateReadiness

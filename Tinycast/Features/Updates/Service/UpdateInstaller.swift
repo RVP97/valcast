@@ -96,6 +96,7 @@ struct UpdateInstaller: Sendable {
     }
 
     /// A missing signature is not fatal, since the running identity may still vouch for the bundle.
+    /// A present signature that fails verification is always fatal.
     private func isReleaseSigned(_ archive: URL, by signatureURL: URL?) async throws -> Bool {
         guard let signatureURL else { return false }
         let signature: Data
@@ -107,7 +108,10 @@ struct UpdateInstaller: Sendable {
                 "Fetching the update signature failed: \(error.localizedDescription, privacy: .public)")
             return false
         }
-        return UpdateSignature.isSigned(archive, by: signature)
+        guard UpdateSignature.isSigned(archive, by: signature) else {
+            throw UpdateFailure.identityMismatch
+        }
+        return true
     }
 
     private func expand(_ archive: URL, into directory: URL) async throws -> URL {
