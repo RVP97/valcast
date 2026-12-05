@@ -29,6 +29,7 @@ final class MenuBarCoordinator {
     @ObservationIgnored private var hoverEnteredAt: Date?
     @ObservationIgnored private var lastScrollTriggerAt: Date?
     @ObservationIgnored private var lastActivityAt = Date.now
+    @ObservationIgnored private var cachedScannedItems: [MenuBarItem] = []
     @ObservationIgnored private var isMouseInMenuBar = false
     @ObservationIgnored private var isMouseInPanel = false
     @ObservationIgnored private var isContextMenuOpen = false
@@ -155,9 +156,11 @@ final class MenuBarCoordinator {
                 guard let self, !Task.isCancelled, settings.menuBarEnabled else { return }
                 applyDividerLengths()
                 let frames = statusItems.dividerFramesInQuartz()
-                let scanned = MenuBarItemScanner.scan(
+                let scanned = await MenuBarItemScanner.scanAsync(
                     dividerWindowIDs: statusItems.dividerWindowIDs,
                     dividerFrames: frames)
+                guard !Task.isCancelled, settings.menuBarEnabled else { return }
+                cachedScannedItems = scanned
                 layoutItems = Self.makeLayoutItems(from: scanned)
                 if let toggle = frames.toggle, let hidden = frames.hiddenDivider,
                     toggle.minX > 0, hidden.minX < toggle.minX
@@ -178,11 +181,15 @@ final class MenuBarCoordinator {
     func refreshLayoutSnapshot() {
         guard settings.menuBarEnabled, !isArrangingLayout else { return }
         layoutTask?.cancel()
-        layoutTask = nil
-        let scanned = MenuBarItemScanner.scan(
-            dividerWindowIDs: statusItems.dividerWindowIDs,
-            dividerFrames: statusItems.dividerFramesInQuartz())
-        layoutItems = Self.makeLayoutItems(from: scanned)
+        layoutTask = Task { [weak self] in
+            guard let self else { return }
+            let scanned = await MenuBarItemScanner.scanAsync(
+                dividerWindowIDs: statusItems.dividerWindowIDs,
+                dividerFrames: statusItems.dividerFramesInQuartz())
+            guard !Task.isCancelled, settings.menuBarEnabled else { return }
+            cachedScannedItems = scanned
+            layoutItems = Self.makeLayoutItems(from: scanned)
+        }
     }
 
     /// Moves a menu bar icon into `targetSection` using native ⌘-drag and refreshes the board.
@@ -221,11 +228,13 @@ final class MenuBarCoordinator {
             guard !Task.isCancelled, settings.menuBarEnabled else { return }
 
             let dividerFrames = statusItems.dividerFramesInQuartz()
-            let scanned = MenuBarItemScanner.scan(
+            let scanned = await MenuBarItemScanner.scanAsync(
                 dividerWindowIDs: statusItems.dividerWindowIDs,
                 dividerFrames: dividerFrames)
+            guard !Task.isCancelled, settings.menuBarEnabled else { return }
             guard let item = scanned.first(where: { $0.id == id }), !item.isPinnedSystemItem else {
                 if wasCollapsed { applyDividerLengths() }
+                cachedScannedItems = scanned
                 layoutItems = Self.makeLayoutItems(from: scanned)
                 return
             }
@@ -240,12 +249,14 @@ final class MenuBarCoordinator {
 
             guard !Task.isCancelled, settings.menuBarEnabled else { return }
             let updatedFrames = statusItems.dividerFramesInQuartz()
-            let updatedItems = MenuBarItemScanner.scan(
+            let updatedItems = await MenuBarItemScanner.scanAsync(
                 dividerWindowIDs: statusItems.dividerWindowIDs,
                 dividerFrames: updatedFrames)
+            guard !Task.isCancelled, settings.menuBarEnabled else { return }
             if wasCollapsed {
                 applyDividerLengths()
             }
+            cachedScannedItems = updatedItems
             layoutItems = Self.makeLayoutItems(from: updatedItems)
         }
     }
@@ -329,10 +340,19 @@ final class MenuBarCoordinator {
             searchSession.reset()
             return
         }
-        let items = MenuBarItemScanner.scan(
-            dividerWindowIDs: statusItems.dividerWindowIDs,
-            dividerFrames: statusItems.dividerFramesInQuartz())
-        searchSession.update(items)
+        if !cachedScannedItems.isEmpty {
+            searchSession.update(cachedScannedItems)
+        }
+        layoutTask?.cancel()
+        layoutTask = Task { [weak self] in
+            guard let self else { return }
+            let items = await MenuBarItemScanner.scanAsync(
+                dividerWindowIDs: statusItems.dividerWindowIDs,
+                dividerFrames: statusItems.dividerFramesInQuartz())
+            guard !Task.isCancelled, settings.menuBarEnabled else { return }
+            cachedScannedItems = items
+            searchSession.update(items)
+        }
     }
 
     func clearSearchItems() {
@@ -407,27 +427,46 @@ final class MenuBarCoordinator {
                 }
             }
 
-            if !rightClick, await MenuBarClickForwarder.pressAXItem(for: item) {
-                return
-            }
-            if rightClick, await MenuBarClickForwarder.showAXMenu(for: item) {
-                return
+            let screenWidth = (NSScreen.primary ?? NSScreen.main)?.frame.width ?? 1440
+            let initialFrame = MenuBarItemScanner.liveFrame(for: item) ?? item.frame
+            let initiallyOnScreen = Self.isFrameOnScreen(initialFrame, screenWidth: screenWidth)
+
+            // Only invoke AXPress/AXShowMenu in place when the status item is on-screen (off-screen anchors at 0,0).
+            if initiallyOnScreen {
+                if !rightClick, await MenuBarClickForwarder.pressAXItem(for: item) {
+                    try? await Task.sleep(for: .milliseconds(90))
+                    guard !Task.isCancelled, settings.menuBarEnabled else { return }
+                    if MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignoredMenuWindowIDs())
+                        || item.ownerPID == ProcessInfo.processInfo.processIdentifier
+                    {
+                        return
+                    }
+                } else if rightClick, await MenuBarClickForwarder.showAXMenu(for: item) {
+                    return
+                }
             }
 
             guard !Task.isCancelled, settings.menuBarEnabled else { return }
+            var targetFrame = initialFrame
             if needsExpand {
                 expandDividersTemporarily(includeAlwaysHidden: includeAlwaysHidden)
-                try? await Task.sleep(for: .milliseconds(140))
-                guard !Task.isCancelled, settings.menuBarEnabled else { return }
+                // Wait until MenuBarAgent repositions off-screen items (e.g. behind the notch) onto the bar.
+                for _ in 0..<8 {
+                    try? await Task.sleep(for: .milliseconds(30))
+                    guard !Task.isCancelled, settings.menuBarEnabled else { return }
+                    let live = MenuBarItemScanner.liveFrame(for: item) ?? targetFrame
+                    targetFrame = live
+                    if Self.isFrameOnScreen(live, screenWidth: screenWidth) {
+                        break
+                    }
+                }
             }
 
-            let targetFrame = MenuBarItemScanner.liveFrame(for: item) ?? item.frame
-            let screenWidth = (NSScreen.primary ?? NSScreen.main)?.frame.width ?? 1440
-            guard targetFrame.minX >= 0, targetFrame.maxX <= screenWidth, targetFrame.minY <= 80 else {
-                // Status item stayed off-screen (e.g. clipped behind notch); activate its app cleanly.
+            guard Self.isFrameOnScreen(targetFrame, screenWidth: screenWidth) else {
                 NSRunningApplication(processIdentifier: item.ownerPID)?.activate()
                 return
             }
+
             let targetPoint = CGPoint(x: targetFrame.midX, y: targetFrame.midY)
             let clicked = await MenuBarClickForwarder.click(at: targetPoint, rightClick: rightClick)
             guard !Task.isCancelled, settings.menuBarEnabled else { return }
@@ -438,26 +477,42 @@ final class MenuBarCoordinator {
             }
 
             guard needsExpand else { return }
-            try? await Task.sleep(for: .milliseconds(120))
+            try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled, settings.menuBarEnabled else { return }
 
-            var ignored = statusItems.dividerWindowIDs
-            if let panelID = panelController.windowID { ignored.insert(panelID) }
+            let ignored = ignoredMenuWindowIDs()
             if MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored) {
-                // Keep the divider open only while the app's right-click menu stays on screen.
-                while !Task.isCancelled, settings.menuBarEnabled,
-                    MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored)
-                {
-                    try? await Task.sleep(for: .milliseconds(250))
-                }
+                await waitUntilMenuCloses(ignored: ignored)
                 return
             }
 
-            // Many apps have no separate right-click menu; re-collapse and open their main menu in place.
-            applyDividerLengths()
-            if rightClick {
-                _ = await MenuBarClickForwarder.pressAXItem(for: item)
+            // App has no separate right-click menu; press while still on-screen so it never opens at (0,0).
+            if rightClick, await MenuBarClickForwarder.pressAXItem(for: item) {
+                try? await Task.sleep(for: .milliseconds(120))
+                guard !Task.isCancelled, settings.menuBarEnabled else { return }
+                if MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored) {
+                    await waitUntilMenuCloses(ignored: ignored)
+                }
             }
+        }
+    }
+
+    private static func isFrameOnScreen(_ frame: CGRect, screenWidth: CGFloat) -> Bool {
+        frame.width >= 4 && frame.height >= 4
+            && frame.minX >= 0 && frame.maxX <= screenWidth && frame.minY <= 80
+    }
+
+    private func ignoredMenuWindowIDs() -> Set<CGWindowID> {
+        var ignored = statusItems.dividerWindowIDs
+        if let panelID = panelController.windowID { ignored.insert(panelID) }
+        return ignored
+    }
+
+    private func waitUntilMenuCloses(ignored: Set<CGWindowID>) async {
+        while !Task.isCancelled, settings.menuBarEnabled,
+            MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored)
+        {
+            try? await Task.sleep(for: .milliseconds(250))
         }
     }
 
@@ -497,47 +552,68 @@ final class MenuBarCoordinator {
         panelCaptureTask = nil
         guard let screen = NSScreen.primary ?? NSScreen.main else { return }
         let toggleAppKitFrame = statusItems.toggleAppKitFrame
+        let dividerWindowIDs = statusItems.dividerWindowIDs
         let dividerFrames = statusItems.dividerFramesInQuartz()
-        let allItems = MenuBarItemScanner.scan(
-            dividerWindowIDs: statusItems.dividerWindowIDs,
-            dividerFrames: dividerFrames)
-        let panelItems = allItems.filter { item in
-            switch item.section {
-            case .hidden: true
-            case .alwaysHidden: includeAlwaysHidden
-            case .visible: false
+
+        func filterPanelItems(_ items: [MenuBarItem]) -> [MenuBarItem] {
+            items.filter { item in
+                switch item.section {
+                case .hidden: true
+                case .alwaysHidden: includeAlwaysHidden
+                case .visible: false
+                }
             }
         }
 
-        // Present immediately without expanding the top bar so icons never flash left before opening.
-        panelController.show(
-            items: panelItems,
-            images: [:],
-            toggleFrame: toggleAppKitFrame,
-            screen: screen,
-            alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled)
-        lastActivityAt = .now
-        updateEventMonitors()
-        scheduleRehideCheck()
-
-        guard panelItems.contains(where: { $0.windowID != nil }) else { return }
-        let screenQuartzBounds = CGRect(
-            x: 0, y: 0, width: screen.frame.width,
-            height: MenuBarItemScanner.menuBarHeight(for: screen) + 12)
-        panelCaptureTask = Task { [weak self] in
-            guard let self else { return }
-            let images = await MenuBarItemCapturer.capture(
-                items: panelItems,
-                screenBounds: screenQuartzBounds,
-                scale: screen.backingScaleFactor)
-            guard !Task.isCancelled, !images.isEmpty, settings.menuBarEnabled, machine.state.showsPanel
-            else { return }
+        // Present immediately from cached items (<2ms) so opening never lags on cross-process AX IPC.
+        var presentedIDs: [String]?
+        if !cachedScannedItems.isEmpty {
+            let cachedPanelItems = filterPanelItems(cachedScannedItems)
+            presentedIDs = cachedPanelItems.map(\.id)
             panelController.show(
-                items: panelItems,
-                images: images,
+                items: cachedPanelItems,
+                images: [:],
                 toggleFrame: toggleAppKitFrame,
                 screen: screen,
                 alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled)
+            lastActivityAt = .now
+            updateEventMonitors()
+            scheduleRehideCheck()
+        }
+
+        panelCaptureTask = Task { [weak self] in
+            guard let self else { return }
+            let allItems = await MenuBarItemScanner.scanAsync(
+                dividerWindowIDs: dividerWindowIDs,
+                dividerFrames: dividerFrames)
+            guard !Task.isCancelled, settings.menuBarEnabled, machine.state.showsPanel else { return }
+            cachedScannedItems = allItems
+            layoutItems = Self.makeLayoutItems(from: allItems)
+            let panelItems = filterPanelItems(allItems)
+
+            var images: [MenuBarItem.ID: CGImage] = [:]
+            if panelItems.contains(where: { $0.windowID != nil }) {
+                let screenQuartzBounds = CGRect(
+                    x: 0, y: 0, width: screen.frame.width,
+                    height: MenuBarItemScanner.menuBarHeight(for: screen) + 12)
+                images = await MenuBarItemCapturer.capture(
+                    items: panelItems,
+                    screenBounds: screenQuartzBounds,
+                    scale: screen.backingScaleFactor)
+                guard !Task.isCancelled, settings.menuBarEnabled, machine.state.showsPanel else { return }
+            }
+
+            if presentedIDs != panelItems.map(\.id) || !images.isEmpty {
+                panelController.show(
+                    items: panelItems,
+                    images: images,
+                    toggleFrame: toggleAppKitFrame,
+                    screen: screen,
+                    alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled)
+                lastActivityAt = .now
+                updateEventMonitors()
+                scheduleRehideCheck()
+            }
         }
     }
 
@@ -611,9 +687,8 @@ final class MenuBarCoordinator {
                 width: screen.frame.width,
                 height: barHeight)
             let appMenuRight = MenuBarItemScanner.frontmostAppMenuRightEdge(on: screen)
-            let itemFrames = MenuBarItemScanner.appKitItemFrames(
-                dividerWindowIDs: statusItems.dividerWindowIDs,
-                dividerFrames: statusItems.dividerFramesInQuartz())
+            let itemFrames = cachedAppKitItemFrames(
+                on: screen, dividerFrames: statusItems.dividerFramesInQuartz())
             if MenuBarRehidePolicy.isPointInEmptyMenuBarSpace(
                 location, menuBarRect: barRect, itemFrames: itemFrames,
                 appMenuRightEdge: appMenuRight)
@@ -846,6 +921,30 @@ final class MenuBarCoordinator {
                 watchRevealedState: machine.state.isRevealed))
     }
 
+    private func cachedAppKitItemFrames(
+        on screen: NSScreen, dividerFrames: MenuBarDividerFrames
+    ) -> [CGRect] {
+        let primaryHeight = screen.frame.height
+        var frames: [CGRect] = cachedScannedItems.filter { !$0.isOffScreen }.map { item in
+            CGRect(
+                x: item.frame.minX,
+                y: primaryHeight - item.frame.maxY,
+                width: item.frame.width,
+                height: item.frame.height)
+        }
+        for quartz in [
+            dividerFrames.toggle, dividerFrames.hiddenDivider, dividerFrames.alwaysHiddenDivider
+        ].compactMap({ $0 }) where quartz.width < 120 {
+            frames.append(
+                CGRect(
+                    x: quartz.minX,
+                    y: primaryHeight - quartz.maxY,
+                    width: quartz.width,
+                    height: quartz.height))
+        }
+        return frames
+    }
+
     private func isPointInsidePrimaryMenuBar(_ point: CGPoint) -> Bool {
         NSScreen.screens.contains { screen in
             MenuBarRehidePolicy.isPointInMenuBar(
@@ -905,6 +1004,7 @@ final class MenuBarCoordinator {
         isArrangingLayout = false
         isRevealedState = false
         layoutItems = []
+        cachedScannedItems = []
         machine.disable()
         isMouseInMenuBar = false
         isMouseInPanel = false

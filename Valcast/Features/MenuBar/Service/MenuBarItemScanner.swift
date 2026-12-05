@@ -29,6 +29,71 @@ enum MenuBarItemScanner {
             statusWindowLayer: statusWindowLayer)
     }
 
+    /// Scans running apps in parallel off-main so opening the floating bar never freezes the UI.
+    static func scanAsync(
+        dividerWindowIDs: Set<CGWindowID>,
+        dividerFrames: MenuBarDividerFrames
+    ) async -> [MenuBarItem] {
+        let primaryScreen = NSScreen.primary
+        let menuBarHeight = menuBarHeight(for: primaryScreen)
+        let screenWidth = primaryScreen?.frame.width ?? 1440
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let apps: [(pid: pid_t, name: String)] = NSWorkspace.shared.runningApplications.compactMap {
+            guard $0.processIdentifier > 0 else { return nil }
+            return ($0.processIdentifier, $0.localizedName ?? "")
+        }
+        let axTrusted = Permissions.isAccessibilityTrusted()
+        return await scanOffMain(
+            apps: apps,
+            axTrusted: axTrusted,
+            ownPID: ownPID,
+            dividerWindowIDs: dividerWindowIDs,
+            dividerFrames: dividerFrames,
+            menuBarHeight: menuBarHeight,
+            screenWidth: screenWidth,
+            statusWindowLayer: statusWindowLayer)
+    }
+
+    @concurrent
+    private static func scanOffMain(
+        apps: [(pid: pid_t, name: String)],
+        axTrusted: Bool,
+        ownPID: pid_t,
+        dividerWindowIDs: Set<CGWindowID>,
+        dividerFrames: MenuBarDividerFrames,
+        menuBarHeight: CGFloat,
+        screenWidth: CGFloat,
+        statusWindowLayer: Int
+    ) async -> [MenuBarItem] {
+        let rawWindows = readWindows(options: [.optionAll])
+        let axCandidates: [MenuBarAXCandidate] =
+            if axTrusted {
+                await withTaskGroup(of: [MenuBarAXCandidate].self) { group in
+                    for app in apps {
+                        group.addTask {
+                            readAXExtras(forPID: app.pid, ownerName: app.name, timeout: 0.08)
+                        }
+                    }
+                    var combined: [MenuBarAXCandidate] = []
+                    for await part in group {
+                        combined.append(contentsOf: part)
+                    }
+                    return combined
+                }
+            } else {
+                []
+            }
+        return MenuBarItemParser.parse(
+            windows: rawWindows,
+            axCandidates: axCandidates,
+            ownPID: ownPID,
+            dividerWindowIDs: dividerWindowIDs,
+            dividerFrames: dividerFrames,
+            menuBarHeight: menuBarHeight,
+            screenWidth: screenWidth,
+            statusWindowLayer: statusWindowLayer)
+    }
+
     static func isAnyMenuOpen(ignoredWindowIDs: Set<CGWindowID>) -> Bool {
         let menuBarHeight = menuBarHeight(for: NSScreen.primary)
         let onScreen = readWindows(options: [.optionOnScreenOnly, .excludeDesktopElements])
@@ -165,7 +230,7 @@ enum MenuBarItemScanner {
         return nil
     }
 
-    private static func readWindows(
+    private nonisolated static func readWindows(
         options: CGWindowListOption, relativeTo windowID: CGWindowID = kCGNullWindowID
     ) -> [MenuBarRawWindow] {
         guard
@@ -199,9 +264,11 @@ enum MenuBarItemScanner {
         return found
     }
 
-    private static func readAXExtras(forPID pid: pid_t, ownerName: String) -> [MenuBarAXCandidate] {
+    private nonisolated static func readAXExtras(
+        forPID pid: pid_t, ownerName: String, timeout: Float = 0.15
+    ) -> [MenuBarAXCandidate] {
         let appElement = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(appElement, 0.15)
+        AXUIElementSetMessagingTimeout(appElement, timeout)
         var extrasRef: AnyObject?
         guard
             AXUIElementCopyAttributeValue(appElement, kAXExtrasMenuBarAttribute as CFString, &extrasRef)
@@ -227,7 +294,7 @@ enum MenuBarItemScanner {
         }
     }
 
-    private static func axFrame(of element: AXUIElement) -> CGRect? {
+    private nonisolated static func axFrame(of element: AXUIElement) -> CGRect? {
         var posRef: AnyObject?
         var sizeRef: AnyObject?
         guard
@@ -246,17 +313,17 @@ enum MenuBarItemScanner {
         return CGRect(origin: point, size: size)
     }
 
-    private static func asAXElement(_ ref: AnyObject?) -> AXUIElement? {
+    private nonisolated static func asAXElement(_ ref: AnyObject?) -> AXUIElement? {
         guard let ref, CFGetTypeID(ref) == AXUIElementGetTypeID() else { return nil }
         return unsafeDowncast(ref, to: AXUIElement.self)
     }
 
-    private static func asAXValue(_ ref: AnyObject?) -> AXValue? {
+    private nonisolated static func asAXValue(_ ref: AnyObject?) -> AXValue? {
         guard let ref, CFGetTypeID(ref) == AXValueGetTypeID() else { return nil }
         return unsafeDowncast(ref, to: AXValue.self)
     }
 
-    private static func axLabels(of element: AXUIElement) -> (title: String, identifier: String) {
+    private nonisolated static func axLabels(of element: AXUIElement) -> (title: String, identifier: String) {
         let title = nonEmptyAXString(element, kAXTitleAttribute)
         let desc = nonEmptyAXString(element, kAXDescriptionAttribute)
         let ownTitle = title ?? desc
@@ -279,13 +346,13 @@ enum MenuBarItemScanner {
         return ("", ownID)
     }
 
-    private static func nonEmptyAXString(_ element: AXUIElement, _ attribute: String) -> String? {
+    private nonisolated static func nonEmptyAXString(_ element: AXUIElement, _ attribute: String) -> String? {
         guard let raw = axString(element, attribute) else { return nil }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    private static func axString(_ element: AXUIElement, _ attribute: String) -> String? {
+    private nonisolated static func axString(_ element: AXUIElement, _ attribute: String) -> String? {
         var value: AnyObject?
         guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success
         else { return nil }

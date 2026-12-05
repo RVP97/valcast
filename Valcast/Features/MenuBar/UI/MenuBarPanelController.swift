@@ -60,11 +60,8 @@ final class MenuBarPanelController {
         let panel = ensurePanel()
         let content = MenuBarPanelContentView(
             entries: entries,
-            onActivate: { [weak self] item in
-                self?.onActivate?(item, false)
-            },
-            onContextMenu: { [weak self] item, view, point in
-                self?.presentContextMenu(for: item, in: view, at: point)
+            onActivate: { [weak self] item, rightClick in
+                self?.onActivate?(item, rightClick)
             },
             onHoverChanged: { [weak self] hovered in
                 guard let self, self.isPresented else { return }
@@ -221,8 +218,7 @@ private final class MenuBarFloatingPanel: NSPanel {
 
 private struct MenuBarPanelContentView: View {
     let entries: [MenuBarPanelController.Entry]
-    let onActivate: (MenuBarItem) -> Void
-    let onContextMenu: (MenuBarItem, NSView, CGPoint) -> Void
+    let onActivate: (MenuBarItem, Bool) -> Void
     let onHoverChanged: (Bool) -> Void
     let onSearch: () -> Void
     let onOpenSettings: () -> Void
@@ -246,10 +242,7 @@ private struct MenuBarPanelContentView: View {
             } else {
                 HStack(spacing: Theme.Spacing.xs) {
                     ForEach(entries) { entry in
-                        MenuBarPanelItemButton(
-                            entry: entry,
-                            onActivate: onActivate,
-                            onContextMenu: onContextMenu)
+                        MenuBarPanelItemButton(entry: entry, onActivate: onActivate)
                     }
                     Divider()
                         .frame(height: 16)
@@ -305,8 +298,7 @@ private struct MenuBarPanelToolButton: View {
 
 private struct MenuBarPanelItemButton: View {
     let entry: MenuBarPanelController.Entry
-    let onActivate: (MenuBarItem) -> Void
-    let onContextMenu: (MenuBarItem, NSView, CGPoint) -> Void
+    let onActivate: (MenuBarItem, Bool) -> Void
     @State private var hovered = false
     @State private var pressed = false
 
@@ -351,8 +343,8 @@ private struct MenuBarPanelItemButton: View {
         .overlay {
             MenuBarPanelClickOverlay(
                 onPress: { pressed = $0 },
-                onLeftClick: { onActivate(entry.item) },
-                onContextMenu: { view, point in onContextMenu(entry.item, view, point) })
+                onLeftClick: { onActivate(entry.item, false) },
+                onRightClick: { onActivate(entry.item, true) })
         }
         .tooltip(entry.item.displayName, edge: .bottom)
         .accessibilityElement(children: .ignore)
@@ -361,11 +353,11 @@ private struct MenuBarPanelItemButton: View {
     }
 }
 
-/// Captures left clicks and native right-click context menus inside the non-activating floating panel.
+/// Forwards both left and right clicks to the underlying menu bar icon inside the non-activating panel.
 private struct MenuBarPanelClickOverlay: NSViewRepresentable {
     let onPress: (Bool) -> Void
     let onLeftClick: () -> Void
-    let onContextMenu: (NSView, CGPoint) -> Void
+    let onRightClick: () -> Void
 
     func makeNSView(context: Context) -> ClickCaptureView {
         let view = ClickCaptureView()
@@ -376,24 +368,19 @@ private struct MenuBarPanelClickOverlay: NSViewRepresentable {
     func updateNSView(_ nsView: ClickCaptureView, context: Context) {
         nsView.onPress = onPress
         nsView.onLeftClick = onLeftClick
-        nsView.onContextMenu = onContextMenu
+        nsView.onRightClick = onRightClick
     }
 
     final class ClickCaptureView: NSView {
         var onPress: ((Bool) -> Void)?
         var onLeftClick: (() -> Void)?
-        var onContextMenu: ((NSView, CGPoint) -> Void)?
+        var onRightClick: (() -> Void)?
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
         override func menu(for event: NSEvent) -> NSMenu? { nil }
 
         override func mouseDown(with event: NSEvent) {
-            if event.modifierFlags.contains(.control) {
-                let pt = convert(event.locationInWindow, from: nil)
-                onContextMenu?(self, pt)
-                return
-            }
             onPress?(true)
         }
 
@@ -404,12 +391,25 @@ private struct MenuBarPanelClickOverlay: NSViewRepresentable {
         override func mouseUp(with event: NSEvent) {
             onPress?(false)
             guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
-            onLeftClick?()
+            if event.modifierFlags.contains(.control) {
+                onRightClick?()
+            } else {
+                onLeftClick?()
+            }
         }
 
         override func rightMouseDown(with event: NSEvent) {
-            let pt = convert(event.locationInWindow, from: nil)
-            onContextMenu?(self, pt)
+            onPress?(true)
+        }
+
+        override func rightMouseDragged(with event: NSEvent) {
+            onPress?(bounds.contains(convert(event.locationInWindow, from: nil)))
+        }
+
+        override func rightMouseUp(with event: NSEvent) {
+            onPress?(false)
+            guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+            onRightClick?()
         }
     }
 }

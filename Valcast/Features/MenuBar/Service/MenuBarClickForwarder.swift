@@ -5,6 +5,8 @@ import Foundation
 /// Forwards a click to a menu bar status item via CGEvent when Accessibility is trusted.
 @MainActor
 enum MenuBarClickForwarder {
+    private static var nextEventNumber: Int64 = 1
+
     @discardableResult
     static func click(at point: CGPoint, rightClick: Bool = false) async -> Bool {
         guard Permissions.isAccessibilityTrusted() else { return false }
@@ -24,12 +26,19 @@ enum MenuBarClickForwarder {
                 mouseEventSource: source, mouseType: upType, mouseCursorPosition: point,
                 mouseButton: button)
         else { return false }
+        let eventNum = nextEventNumber
+        nextEventNumber += 1
+        // AppKit status items ignore synthetic clicks whose clickState is 0.
+        down.setIntegerValueField(.mouseEventClickState, value: 1)
+        down.setIntegerValueField(.mouseEventNumber, value: eventNum)
+        up.setIntegerValueField(.mouseEventClickState, value: 1)
+        up.setIntegerValueField(.mouseEventNumber, value: eventNum)
         move.post(tap: .cghidEventTap)
-        try? await Task.sleep(for: .milliseconds(30))
+        try? await Task.sleep(for: .milliseconds(25))
         down.post(tap: .cghidEventTap)
-        try? await Task.sleep(for: .milliseconds(40))
+        try? await Task.sleep(for: .milliseconds(35))
         up.post(tap: .cghidEventTap)
-        try? await Task.sleep(for: .milliseconds(30))
+        try? await Task.sleep(for: .milliseconds(25))
         if let savedCursor {
             CGEvent(
                 mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: savedCursor,
