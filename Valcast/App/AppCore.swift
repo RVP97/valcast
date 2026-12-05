@@ -933,7 +933,12 @@ final class AppCore {
         // Kept across a disable: the indexer reschedules itself once a cancelled run winds down.
         let indexer =
             clipboardTextIndexer
-            ?? ClipboardTextIndexer(store: clipboardStore, canRun: { ClipboardTextIndexer.isSystemIdle })
+            ?? ClipboardTextIndexer(
+                store: clipboardStore,
+                canRun: { [weak self] in
+                    ClipboardTextIndexer.isSystemIdle
+                        || (self?.palette.isVisible == true && self?.palette.mode == .clipboard)
+                })
         clipboardTextIndexer = indexer
         clipboardStore.onItemsChanged = { [weak indexer] in indexer?.schedule() }
         clipboardStore.onSearchResultsChanged = { [weak self] query, previous, current in

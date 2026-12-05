@@ -128,17 +128,25 @@ struct ClipboardSearchTests {
                         try await Task.sleep(for: .milliseconds(2))
                     }
                     precondition(completed, "query publication timed out")
-                    let recognized = filter.apply(to: candidates).filter {
-                        metadata[$0.id]?.localizedCaseInsensitiveContains(trimmed) == true
+                    let tokens = trimmed.split(whereSeparator: \.isWhitespace).map(String.init)
+                    let recognized = filter.apply(to: candidates).filter { item in
+                        guard let text = metadata[item.id] else { return false }
+                        return tokens.allSatisfy { text.localizedStandardContains($0) }
                     }
                     let allPins = pins.filter { pin in
                         pin.matches(trimmed) || recognized.contains { $0.id == pin.id }
                     }
-                    let ordinaryIDs = Set(normal.map(\.id))
+                    let normalFiltered = filter.apply(to: normal)
+                    let ordinaryIDs = Set(normalFiltered.map(\.id))
                     let extra = recognized.filter { !$0.isPinned }.prefix(200)
                         .filter { !ordinaryIDs.contains($0.id) }
+                    let order = Dictionary(
+                        uniqueKeysWithValues: candidates.enumerated().map { ($0.element.id, $0.offset) })
+                    let merged = (normalFiltered + extra).sorted {
+                        (order[$0.id] ?? Int.max) < (order[$1.id] ?? Int.max)
+                    }
                     expected = filter.apply(
-                        to: allPins + normal + extra.prefix(max(0, 200 - filter.apply(to: normal).count)))
+                        to: allPins + Array(merged.prefix(trimmed.count < 3 ? Int.max : 200)))
                 }
                 let actual = store.search(query, filter: filter)
                 if store.textSearchEnabled, !metadata.isEmpty, trimmed == "common", filter == .image {

@@ -130,6 +130,8 @@ struct ClipboardTextTests {
                 generation: store.extractionGeneration), "persist extraction")
         expect(store.search("Receipt", filter: .all).isEmpty, "first search returns without awaiting OCR")
         try await waitUntil { store.search("Receipt", filter: .all).contains { $0.id == original.id } }
+        try await waitUntil { store.search("Receipt example", filter: .all).contains { $0.id == original.id } }
+        try await waitUntil { store.search("zx Receipt", filter: .all).contains { $0.id == original.id } }
         expect(store.items[0].text == original.text, "pasted content stays original")
         expect(store.search("Receipt", filter: .link).isEmpty, "recognized URL cannot change item type")
         expect(store.search("Receipt", filter: .text).isEmpty, "PDF never becomes a text clip")
@@ -177,6 +179,19 @@ struct ClipboardTextTests {
         expect(
             store.search("archive", filter: .image).isEmpty,
             "retention invalidates a cached OCR hit outside the resident window")
+        // Diacritic folding and chronological interleaving with text clips.
+        let olderText = ClipboardItem(
+            id: UUID(), kind: .text, text: "Configuración Telmex anterior", imagePath: nil,
+            createdAt: Date().addingTimeInterval(-120), sourceBundleID: nil)
+        let newerImage = ClipboardItem(
+            imagePath: "/tmp/telmex.png",
+            createdAt: Date().addingTimeInterval(-5), sourceBundleID: nil)
+        store.importEntries([olderText, newerImage])
+        store.setExtractedText(
+            "¿Qué pasa si Telmex no permite Artículo UniFi?", for: newerImage,
+            generation: store.extractionGeneration)
+        try await waitUntil { store.search("que pasa articulo", filter: .all).first?.id == newerImage.id }
+        try await waitUntil { store.search("Telmex", filter: .all).first?.id == newerImage.id }
         let generation = store.extractionGeneration
         store.clearAll()
         expect(

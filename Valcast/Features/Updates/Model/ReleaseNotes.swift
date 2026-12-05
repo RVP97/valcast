@@ -140,13 +140,24 @@ enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
             version: AppVersion("0.10.1")!,
-            title: "Copy-to-Close Annotate & Earlier Notch Drop Activation",
+            title: "Clipboard Image Search, Copy-to-Close Annotate & Earlier Notch Drop",
             date: "Dec 2026",
             summary: """
-                Copying from the Annotate editor now closes the window right away, and dragging a \
-                file toward the Notch opens the drop tray earlier below the menu bar.
+                Upgraded Clipboard History image OCR search with multi-word, accent-insensitive \
+                matching and newest-first ordering, closed Annotate on Copy, and widened the \
+                Notch file-drag approach zone.
                 """,
             highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.10.1-clipboard-ocr",
+                    symbol: "text.viewfinder",
+                    title: "Raycast-Grade Clipboard Image Text Search",
+                    detail: """
+                        Searching Clipboard History now matches multi-word and accent-insensitive \
+                        text inside images, sorts image hits chronologically alongside text clips, \
+                        and indexes fresh screenshots immediately while Clipboard History is open.
+                        """
+                ),
                 ReleaseNoteHighlight(
                     id: "0.10.1-annotate-copy-close",
                     symbol: "doc.on.doc",

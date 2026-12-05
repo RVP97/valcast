@@ -179,7 +179,7 @@ final class ClipboardStore {
         didSet {
             if !textSearchMatches.isEmpty {
                 let current = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
-                textSearchMatches = textSearchMatches.map { current[$0.id] ?? $0 }
+                textSearchMatches = textSearchMatches.map { (current[$0.item.id] ?? $0.item, $0.rowid) }
             }
             invalidateSearch(preservingMatches: true)
             onItemsChanged?()
@@ -199,7 +199,7 @@ final class ClipboardStore {
     @ObservationIgnored private var textSearchQuery: String?
     @ObservationIgnored private var textSearchFilter: ClipboardFilter?
     @ObservationIgnored private var textSearchRequest: UUID?
-    @ObservationIgnored private var textSearchMatches: [ClipboardItem] = []
+    @ObservationIgnored private var textSearchMatches: [(item: ClipboardItem, rowid: Int64)] = []
 
     var maxAge: TimeInterval = ClipboardRetention.threeMonths.maxAge
     /// Set when `open` discarded an unreadable file; iCloud Sync clears it after merging again.
@@ -263,7 +263,7 @@ final class ClipboardStore {
           item_id TEXT NOT NULL UNIQUE, text TEXT NOT NULL
         );
         CREATE VIRTUAL TABLE IF NOT EXISTS item_text_fts USING fts5(
-          text, content='item_text', content_rowid='rowid', tokenize='trigram'
+          text, content='item_text', content_rowid='rowid', tokenize='trigram remove_diacritics 1'
         );
         CREATE TRIGGER IF NOT EXISTS item_text_ai AFTER INSERT ON item_text BEGIN
           INSERT INTO item_text_fts(rowid, text) VALUES(new.rowid, new.text);
@@ -472,7 +472,7 @@ final class ClipboardStore {
     }
 
     func remove(_ item: ClipboardItem) {
-        textSearchMatches.removeAll { $0.id == item.id }
+        textSearchMatches.removeAll { $0.item.id == item.id }
         if let stmt = deleteByIDStmt {
             sqlite3_bind_text(stmt, 1, item.id.uuidString, -1, SQLITE_TRANSIENT)
             sqlite3_step(stmt)
@@ -514,6 +514,7 @@ final class ClipboardStore {
             guard let db, sqlite3_exec(db, Self.extractionSchema, nil, nil, nil) == SQLITE_OK else {
                 return false
             }
+            upgradeExtractionFTSIfNeeded(in: db)
             sqlite3_exec(db, "DELETE FROM item_text_failures", nil, nil, nil)
             sqlite3_exec(db, "DELETE FROM item_text WHERE text = ''", nil, nil, nil)
         }
@@ -658,29 +659,40 @@ final class ClipboardStore {
     private func unfiltered(_ q: String, filter: ClipboardFilter) -> [ClipboardItem] {
         guard !q.isEmpty else { return orderedItems }
         // Pins are matched in memory: all resident, and the LIMIT would otherwise drop one.
-        let ordinary = pinnedItems.filter { $0.matches(q) } + runSearch(q).filter { !$0.isPinned }
-        guard !textSearchMatches.isEmpty else { return ordinary }
-        let ordinaryIDs = Set(ordinary.map(\.id))
-        let additional = textSearchMatches.filter { !ordinaryIDs.contains($0.id) }
-        let pins = (ordinary + additional).filter(\.isPinned)
+        let ordinaryPins = pinnedItems.filter { $0.matches(q) }
+        let ordinaryUnpinned = runSearch(q).filter { !$0.item.isPinned }
+        guard !textSearchMatches.isEmpty else {
+            return ordinaryPins + ordinaryUnpinned.map(\.item)
+        }
+        let ordinaryIDs = Set(ordinaryPins.map(\.id) + ordinaryUnpinned.map(\.item.id))
+        let additional = textSearchMatches.filter { !ordinaryIDs.contains($0.item.id) }
+        let pins = (ordinaryPins + additional.filter(\.item.isPinned).map(\.item))
             .sorted { ($0.pinnedAt ?? .distantFuture) < ($1.pinnedAt ?? .distantFuture) }
-        let unpinned = ordinary.filter { !$0.isPinned }
-        // OCR-only rows fill what is left of the budget the FTS `LIMIT` gives ordinary ones.
-        let remaining = max(0, Self.searchLimit - filter.apply(to: unpinned).count)
-        // `Array(…)` spelled out: left open, `prefix` resolves as `Sequence` and the chain fails.
-        let extra = Array(filter.apply(to: additional.filter { !$0.isPinned }).prefix(remaining))
-        return pins + unpinned + extra
+        let combined =
+            ordinaryUnpinned.filter { filter.matches($0.item) }
+            + additional.filter { !$0.item.isPinned && filter.matches($0.item) }
+        let sorted: [ClipboardItem]
+        if q.count < 3 {
+            let order = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($0.element.id, $0.offset) })
+            sorted = combined.map(\.item).sorted { (order[$0.id] ?? Int.max) < (order[$1.id] ?? Int.max) }
+            return pins + sorted
+        }
+        // Interleave ordinary and OCR matches by SQLite rowid (recency/promotion order).
+        sorted = combined.sorted { $0.rowid > $1.rowid }.map(\.item)
+        return pins + Array(sorted.prefix(Self.searchLimit))
     }
 
-    private func runSearch(_ q: String) -> [ClipboardItem] {
+    private func runSearch(_ q: String) -> [(item: ClipboardItem, rowid: Int64)] {
         // Trigram FTS needs ≥3 characters; shorter queries filter the in-memory window.
         guard let stmt = searchStmt, q.count >= 3 else { return fallbackSearch(q) }
         let match = "\"" + q.replacingOccurrences(of: "\"", with: "\"\"") + "\""
         sqlite3_bind_text(stmt, 1, match, -1, SQLITE_TRANSIENT)
-        var results: [ClipboardItem] = []
+        var results: [(item: ClipboardItem, rowid: Int64)] = []
         var status = sqlite3_step(stmt)
         while status == SQLITE_ROW {
-            if let item = Self.row(stmt) { results.append(item) }
+            if let item = Self.row(stmt) {
+                results.append((item, sqlite3_column_int64(stmt, 7)))
+            }
             status = sqlite3_step(stmt)
         }
         sqlite3_reset(stmt)
@@ -725,7 +737,9 @@ final class ClipboardStore {
         let request = UUID()
         textSearchRequest = request
         let url = dbURL
-        let residentIDs = query.count < 3 ? Set(items.map(\.id)) : nil
+        let tokens = Self.searchTokens(from: query)
+        let usesScan = tokens.allSatisfy { $0.count < 3 }
+        let residentIDs = usesScan ? Set(items.map(\.id)) : nil
         textSearchTask = Task(priority: .userInitiated) { [weak self] in
             let worker = Task.detached(priority: .userInitiated) {
                 Self.extractedMatches(in: url, query: query, filter: filter, residentIDs: residentIDs)
@@ -748,31 +762,41 @@ final class ClipboardStore {
         }
     }
 
+    nonisolated private static func searchTokens(from query: String) -> [String] {
+        query.split(whereSeparator: \.isWhitespace).map(String.init)
+    }
+
     nonisolated private static func extractedMatches(
         in url: URL, query: String, filter: ClipboardFilter, residentIDs: Set<UUID>?
-    ) -> [ClipboardItem] {
+    ) -> [(item: ClipboardItem, rowid: Int64)] {
         var db: OpaquePointer?
-        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else {
+        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
             sqlite3_close_v2(db)
             return []
         }
         defer { sqlite3_close_v2(db) }
+        sqlite3_busy_timeout(db, busyTimeout)
         sqlite3_exec(db, "PRAGMA cache_size=-2048", nil, nil, nil)
         sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
-        let isShort = query.count < 3
+        let tokens = searchTokens(from: query)
+        guard !tokens.isEmpty else { return [] }
+        let ftsTokens = tokens.filter { $0.count >= 3 }
+        let isShort = ftsTokens.isEmpty
+        let hasShortTokens = ftsTokens.count < tokens.count
         let kind = filter == .image ? "i.kind = 'image'" : filter == .file ? "i.kind = 'file'" : "1"
         let columns = "i.id, i.kind, i.text, i.image_path, i.created_at, i.source_app, i.pinned_at"
         let sql =
             isShort
             ? """
-            SELECT \(columns), t.text FROM item_text t JOIN items i ON i.id = t.item_id
+            SELECT \(columns), t.text, i.rowid AS rid FROM item_text t JOIN items i ON i.id = t.item_id
             WHERE \(kind) AND (i.pinned_at IS NOT NULL OR i.rowid >= COALESCE(
               (SELECT rowid FROM items WHERE pinned_at IS NULL ORDER BY rowid DESC LIMIT 1 OFFSET \(memoryWindow - 1)), 0))
             ORDER BY i.pinned_at IS NULL, i.pinned_at, i.rowid DESC
             """
             : """
             SELECT * FROM (
-              SELECT \(columns), NULL AS recognized, i.rowid AS rid FROM items i
+              SELECT \(columns), t.text AS recognized, i.rowid AS rid
+                FROM items i JOIN item_text t ON t.item_id = i.id
                 WHERE i.pinned_at IS NULL AND i.rowid IN (
                 SELECT i.rowid FROM item_text_fts f
                   JOIN item_text t ON t.rowid = f.rowid JOIN items i ON i.id = t.item_id
@@ -790,30 +814,49 @@ final class ClipboardStore {
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return [] }
         defer { sqlite3_finalize(stmt) }
         if !isShort {
-            let match = "\"" + query.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+            let match = ftsTokens
+                .map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
+                .joined(separator: " ")
             sqlite3_bind_text(stmt, 1, match, -1, SQLITE_TRANSIENT)
         }
-        var matches: [ClipboardItem] = []
+        var matches: [(item: ClipboardItem, rowid: Int64)] = []
         var unpinned = 0
         while !Task.isCancelled, sqlite3_step(stmt) == SQLITE_ROW {
             guard let item = row(stmt) else { continue }
             if let residentIDs, !residentIDs.contains(item.id) { continue }
-            if isShort || item.isPinned,
-                columnString(stmt, 7)?.localizedCaseInsensitiveContains(query) != true
-            {
-                continue
+            if isShort || hasShortTokens || item.isPinned {
+                guard let recognized = columnString(stmt, 7),
+                    tokens.allSatisfy({ recognized.localizedStandardContains($0) })
+                else { continue }
             }
-            matches.append(item)
+            matches.append((item, sqlite3_column_int64(stmt, 8)))
             if !item.isPinned { unpinned += 1 }
             if unpinned == searchLimit { break }
         }
         return Task.isCancelled ? [] : matches
     }
 
+    /// Rebuilds pre-diacritics FTS tables in place so existing OCR text matches accent-insensitively.
+    private func upgradeExtractionFTSIfNeeded(in db: OpaquePointer) {
+        guard let stmt = Self.prepare(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'item_text_fts'", in: db)
+        else { return }
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_step(stmt) == SQLITE_ROW,
+            let definition = Self.columnString(stmt, 0),
+            !definition.localizedCaseInsensitiveContains("remove_diacritics")
+        else { return }
+        sqlite3_exec(db, "DROP TABLE IF EXISTS item_text_fts;", nil, nil, nil)
+        sqlite3_exec(db, Self.extractionSchema, nil, nil, nil)
+        sqlite3_exec(db, "INSERT INTO item_text_fts(item_text_fts) VALUES('rebuild');", nil, nil, nil)
+    }
+
     // MARK: - Private
 
-    private func fallbackSearch(_ q: String) -> [ClipboardItem] {
-        items.filter { $0.matches(q) }
+    private func fallbackSearch(_ q: String) -> [(item: ClipboardItem, rowid: Int64)] {
+        items.enumerated().compactMap { index, item in
+            item.matches(q) ? (item, Int64.max - Int64(index)) : nil
+        }
     }
 
     private var orderedItems: [ClipboardItem] {
@@ -936,7 +979,7 @@ final class ClipboardStore {
 
     private func prune() {
         let cutoff = Date().addingTimeInterval(-maxAge)
-        textSearchMatches.removeAll { $0.createdAt < cutoff && !$0.isPinned }
+        textSearchMatches.removeAll { $0.item.createdAt < cutoff && !$0.item.isPinned }
         if let imagesStmt = staleImagesStmt, let deleteStmt = deleteStaleStmt {
             sqlite3_bind_double(imagesStmt, 1, cutoff.timeIntervalSince1970)
             var staleOwnedPaths: [String] = []
@@ -1003,7 +1046,7 @@ final class ClipboardStore {
             "SELECT rowid FROM items WHERE pinned_at IS NULL ORDER BY rowid DESC LIMIT 1 OFFSET ?")
         searchStmt = prepare(
             """
-            SELECT i.id, i.kind, i.text, i.image_path, i.created_at, i.source_app, i.pinned_at
+            SELECT i.id, i.kind, i.text, i.image_path, i.created_at, i.source_app, i.pinned_at, i.rowid
             FROM (
               SELECT rowid FROM items_fts WHERE items_fts MATCH ?
               ORDER BY rowid DESC LIMIT \(Self.searchLimit)
