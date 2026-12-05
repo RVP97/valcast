@@ -268,14 +268,11 @@ final class NotchDragMonitor {
                 let clamped = NotchGeometry.clampedDragLocation(
                     event.location, barriers: decision.barriers)
             {
+                // Rewriting the HID tap event clamps the hardware cursor without warp's 250ms freeze.
                 event.location = clamped
                 if event.getIntegerValueField(.mouseEventDeltaY) < 0 {
                     event.setIntegerValueField(.mouseEventDeltaY, value: 0)
                 }
-                // Disassociating around warp bypasses Quartz's 250ms local-event suppression freeze.
-                CGAssociateMouseAndMouseCursorPosition(0)
-                CGWarpMouseCursorPosition(clamped)
-                CGAssociateMouseAndMouseCursorPosition(1)
             }
             return unchanged
         }

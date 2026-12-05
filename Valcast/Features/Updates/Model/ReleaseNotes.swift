@@ -139,6 +139,29 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.10.5")!,
+            title: "Zero-Warp Smooth Notch Top Barrier",
+            date: "Dec 2026",
+            summary: """
+                Removed cursor warping from the Notch file-drag top barrier so real trackpads \
+                glide smoothly left and right along the top edge without Quartz's 250ms hardware \
+                input suppression freeze, while still blocking Mission Control.
+                """,
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.10.5-notch-nowarp",
+                    symbol: "macbook",
+                    title: "Native-Feel Horizontal Trackpad Glide at the Notch",
+                    detail: """
+                        Rewriting drag event coordinates directly inside the HID event tap keeps \
+                        the cursor below the menu bar without calling CGWarpMouseCursorPosition, \
+                        eliminating real-trackpad sticking when moving horizontally at the top.
+                        """
+                )
+            ],
+            changes: []
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.10.4")!,
             title: "Butter-Smooth Notch Top Glide, Persistent Keep Awake & Safer Folder Rules",
             date: "Dec 2026",
