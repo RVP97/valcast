@@ -33,6 +33,7 @@ final class NotchNowPlayingService {
     @ObservationIgnored private var browserJSSupported: Set<String> = []
     @ObservationIgnored private var oEmbedCache: [String: NotchBrowserMedia.YouTubeOEmbed] = [:]
     @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private var settleTask: Task<Void, Never>?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private var artworkKey: String?
@@ -61,6 +62,13 @@ final class NotchNowPlayingService {
             guard let self, self.isRunning else { return }
             self.activeAudioProcesses = processes
             self.scheduleRefresh(allowPrompt: false)
+            self.reconcilePolling()
+            if !processes.isEmpty {
+                self.scheduleAudioSettleRefresh()
+            } else {
+                self.settleTask?.cancel()
+                self.settleTask = nil
+            }
         }
         audioMonitor.start()
         activeAudioProcesses = audioMonitor.activeOutputProcesses()
@@ -82,6 +90,8 @@ final class NotchNowPlayingService {
         oEmbedCache = [:]
         pollTask?.cancel()
         pollTask = nil
+        settleTask?.cancel()
+        settleTask = nil
         refreshTask?.cancel()
         refreshTask = nil
         artworkTask?.cancel()
@@ -472,10 +482,23 @@ final class NotchNowPlayingService {
         return created
     }
 
-    /// Runs a lightweight progress resync only while playing or expanded; zero timers when idle.
+    /// Chromium debounces its tab speaker indicator ~300ms after CoreAudio starts; re-check once settled.
+    private func scheduleAudioSettleRefresh() {
+        settleTask?.cancel()
+        settleTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled, let self, self.isRunning else { return }
+            self.activeAudioProcesses = self.audioMonitor.activeOutputProcesses()
+            self.scheduleRefresh(allowPrompt: false)
+        }
+    }
+
+    /// Runs a lightweight progress/tab resync while playing, outputting audio, or expanded; zero timers when idle.
     private func reconcilePolling() {
         let hasSources = !runningPlayers.isEmpty || !activeAudioProcesses.isEmpty || lastExternalTrack != nil
-        let shouldPoll = isRunning && hasSources && (isExpanded || track?.isPlaying == true)
+        let shouldPoll =
+            isRunning && hasSources
+            && (isExpanded || track?.isPlaying == true || !activeAudioProcesses.isEmpty)
         guard shouldPoll else {
             pollTask?.cancel()
             pollTask = nil
@@ -484,7 +507,7 @@ final class NotchNowPlayingService {
         guard pollTask == nil else { return }
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2))
+                try? await Task.sleep(for: .milliseconds(1500))
                 guard !Task.isCancelled, let self, self.isRunning else { break }
                 self.activeAudioProcesses = self.audioMonitor.activeOutputProcesses()
                 self.scheduleRefresh(allowPrompt: false)

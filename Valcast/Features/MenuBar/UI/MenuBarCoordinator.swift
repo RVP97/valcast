@@ -31,6 +31,7 @@ final class MenuBarCoordinator {
     @ObservationIgnored private var lastActivityAt = Date.now
     @ObservationIgnored private var isMouseInMenuBar = false
     @ObservationIgnored private var isMouseInPanel = false
+    @ObservationIgnored private var isContextMenuOpen = false
     @ObservationIgnored private var isCommandDragging = false
     @ObservationIgnored private var isForwardingClick = false
     @ObservationIgnored private var didNotifyPanelFallback = false
@@ -69,8 +70,22 @@ final class MenuBarCoordinator {
         panelController.onActivate = { [weak self] item, rightClick in
             self?.activate(item, rightClick: rightClick)
         }
+        panelController.onMoveItem = { [weak self] item, section in
+            self?.collapse()
+            self?.moveLayoutItem(id: item.id, to: section)
+        }
         panelController.onHoverChanged = { [weak self] hovered in
             self?.handlePanelHoverChanged(hovered)
+        }
+        panelController.onContextMenuOpenChanged = { [weak self] isOpen in
+            guard let self else { return }
+            self.isContextMenuOpen = isOpen
+            self.lastActivityAt = .now
+            if isOpen {
+                self.cancelRehideTask()
+            } else if self.machine.state.isRevealed {
+                self.scheduleRehideCheck()
+            }
         }
         panelController.onSearch = { [weak self] in
             self?.collapse()
@@ -79,6 +94,9 @@ final class MenuBarCoordinator {
         panelController.onOpenSettings = { [weak self] in
             self?.collapse()
             self?.core.settingsCoordinator.showSettings(tab: .menuBar)
+        }
+        panelController.onHidePanel = { [weak self] in
+            self?.collapse()
         }
 
         eventMonitor.onMouseMoved = { [weak self] location, modifiers in
@@ -404,6 +422,12 @@ final class MenuBarCoordinator {
             }
 
             let targetFrame = MenuBarItemScanner.liveFrame(for: item) ?? item.frame
+            let screenWidth = (NSScreen.primary ?? NSScreen.main)?.frame.width ?? 1440
+            guard targetFrame.minX >= 0, targetFrame.maxX <= screenWidth, targetFrame.minY <= 80 else {
+                // Status item stayed off-screen (e.g. clipped behind notch); activate its app cleanly.
+                NSRunningApplication(processIdentifier: item.ownerPID)?.activate()
+                return
+            }
             let targetPoint = CGPoint(x: targetFrame.midX, y: targetFrame.midY)
             let clicked = await MenuBarClickForwarder.click(at: targetPoint, rightClick: rightClick)
             guard !Task.isCancelled, settings.menuBarEnabled else { return }
@@ -417,7 +441,8 @@ final class MenuBarCoordinator {
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled, settings.menuBarEnabled else { return }
 
-            let ignored = statusItems.dividerWindowIDs
+            var ignored = statusItems.dividerWindowIDs
+            if let panelID = panelController.windowID { ignored.insert(panelID) }
             if MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored) {
                 // Keep the divider open only while the app's right-click menu stays on screen.
                 while !Task.isCancelled, settings.menuBarEnabled,
@@ -489,7 +514,8 @@ final class MenuBarCoordinator {
             items: panelItems,
             images: [:],
             toggleFrame: toggleAppKitFrame,
-            screen: screen)
+            screen: screen,
+            alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled)
         lastActivityAt = .now
         updateEventMonitors()
         scheduleRehideCheck()
@@ -510,7 +536,8 @@ final class MenuBarCoordinator {
                 items: panelItems,
                 images: images,
                 toggleFrame: toggleAppKitFrame,
-                screen: screen)
+                screen: screen,
+                alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled)
         }
     }
 
@@ -597,7 +624,9 @@ final class MenuBarCoordinator {
             return
         }
 
-        if inBar || inPanel || modifiers.contains(.command) || isClickInsideValcastWindow(location) {
+        if inBar || inPanel || isContextMenuOpen || modifiers.contains(.command)
+            || isClickInsideValcastWindow(location)
+        {
             lastActivityAt = .now
             return
         }
@@ -711,9 +740,10 @@ final class MenuBarCoordinator {
         var ignored = statusItems.dividerWindowIDs
         if let panelID = panelController.windowID { ignored.insert(panelID) }
         let menuOpen =
-            machine.state.isRevealed
-            ? MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored)
-            : false
+            isContextMenuOpen
+            || (machine.state.isRevealed
+                ? MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored)
+                : false)
         return MenuBarRehideContext(
             isRevealed: machine.state.isRevealed,
             autoRehideEnabled: settings.menuBarAutoRehide,
@@ -878,6 +908,7 @@ final class MenuBarCoordinator {
         machine.disable()
         isMouseInMenuBar = false
         isMouseInPanel = false
+        isContextMenuOpen = false
         isCommandDragging = false
         eventMonitor.tearDown()
         panelController.tearDown()
