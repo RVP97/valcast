@@ -71,10 +71,13 @@ private struct OnePasswordPaletteView: View {
         VStack(spacing: 0) {
             if let detail = coordinator.inspectedDetail {
                 detailView(detail)
+                    .transition(.opacity)
             } else {
                 listView
+                    .transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.14), value: coordinator.inspectedDetail?.summary.id)
         .onAppear {
             coordinator.store.loadIfNeeded(customPath: coordinator.cliPath)
         }

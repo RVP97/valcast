@@ -390,7 +390,9 @@ final class ScreenCaptureQuickAccessController {
     private func dismiss(_ card: ScreenCaptureQuickAccessCard) {
         if scrollCard === card { resetScrollSwipe() }
         guard let index = stack.cards.firstIndex(where: { $0 === card }) else { return }
-        stack.cards.remove(at: index)
+        _ = withAnimation(Self.animation) {
+            stack.cards.remove(at: index)
+        }
         release(card)
         resize?.cancel()
         resize = Task { [weak self] in

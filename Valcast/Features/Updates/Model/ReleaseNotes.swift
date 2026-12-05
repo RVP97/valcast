@@ -186,6 +186,11 @@ enum ReleaseNotesCatalog {
                 """
                 Fixed hover tooltips on Shelf list and grid item actions (Quick Look, Reveal, \
                 Remove) being clipped by the header or ScrollView bounds.
+                """,
+                """
+                Fixed Shelf expand/collapse (< Back) and List/Grid morph animations so the glass \
+                card resizes smoothly instead of snapping, and polished transitions across Quick \
+                Access, 1Password detail view, and File Preview's Inspector sidebar.
                 """
             ]
         ),

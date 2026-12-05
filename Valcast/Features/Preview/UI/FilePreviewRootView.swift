@@ -23,19 +23,23 @@ struct FilePreviewRootView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 if session.showInspector, let doc = session.document {
-                    Divider()
-                    FilePreviewInspectorView(
-                        document: doc,
-                        sha256: session.computedSHA256,
-                        isComputingSHA256: session.isComputingSHA256,
-                        onComputeSHA256: { coordinator.computeSHA256() },
-                        onCopyText: { text, message in
-                            coordinator.copyText(text, hudMessage: message)
-                        }
-                    )
-                    .frame(width: 268)
+                    HStack(spacing: 0) {
+                        Divider()
+                        FilePreviewInspectorView(
+                            document: doc,
+                            sha256: session.computedSHA256,
+                            isComputingSHA256: session.isComputingSHA256,
+                            onComputeSHA256: { coordinator.computeSHA256() },
+                            onCopyText: { text, message in
+                                coordinator.copyText(text, hudMessage: message)
+                            }
+                        )
+                        .frame(width: 268)
+                    }
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
+            .animation(.spring(duration: 0.24, bounce: 0), value: session.showInspector)
         }
         .background(.background)
     }

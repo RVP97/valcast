@@ -128,6 +128,7 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
     /// The card's final size and its insets inside the grown panel, until the morph settles.
     private var pendingMorph: (size: CGSize, insets: EdgeInsets)?
     private var expandedFromRight: Bool?
+    private var hadFooter = false
     private var settleTask: Task<Void, Never>?
     private var shadowLink: CADisplayLink?
     private var shadowTrackingUntil: CFTimeInterval = 0
@@ -278,9 +279,9 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
             threshold: 0
         )
         let target = NSRect(origin: NSPoint(x: clamped.x, y: clamped.y), size: targetSize)
-        let footerOnlyChange = showsInstantTrigger || showsInstantTray
-            || abs(current.width - ShelfDropContainerView.instantTrayWidth) < 0.5
-            || current.height > Self.cardSize(for: shelf, overlay: state.overlay).height + 0.5
+        let hasFooter = showsInstantTrigger || showsInstantTray
+        let footerOnlyChange = hasFooter || hadFooter
+        hadFooter = hasFooter
         if footerOnlyChange {
             settle(at: target)
             trackShadow(for: 0.35)

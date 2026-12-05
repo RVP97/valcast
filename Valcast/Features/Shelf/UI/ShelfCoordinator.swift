@@ -260,8 +260,12 @@ final class ShelfCoordinator {
     }
 
     func toggleLayout(shelfID: UUID) {
-        store.updateShelf(id: shelfID) { shelf in
-            shelf.layoutMode = shelf.layoutMode == .list ? .grid : .list
+        let morph = ShelfChrome.morph(
+            reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        withAnimation(morph) {
+            store.updateShelf(id: shelfID) { shelf in
+                shelf.layoutMode = shelf.layoutMode == .list ? .grid : .list
+            }
         }
         syncWindowSize(for: shelfID)
     }

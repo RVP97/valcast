@@ -62,6 +62,7 @@ struct ShelfPanelView: View {
         let showsInstantTray =
             windowState.isDragHovering && windowState.isInstantActionsExpanded && !actions.isEmpty
         let showsDropHighlight = windowState.isDragHovering && !showsInstantTray
+        let showsFooter = showsInstantTrigger || showsInstantTray
         let cardSize = ShelfWindowController.cardSize(for: shelf, overlay: windowState.overlay)
 
         VStack(spacing: 0) {
@@ -84,7 +85,14 @@ struct ShelfPanelView: View {
                     }
                 }
             }
-            .frame(width: cardSize.width, height: cardSize.height)
+            .frame(
+                width: showsFooter ? cardSize.width : nil,
+                height: showsFooter ? cardSize.height : nil
+            )
+            .frame(
+                maxWidth: showsFooter ? nil : .infinity,
+                maxHeight: showsFooter ? nil : .infinity
+            )
             .background {
                 ZStack {
                     ShelfChrome.cardScrim
@@ -164,8 +172,9 @@ struct ShelfPanelView: View {
     private var contentSwap: AnyTransition {
         guard Motion.isEnabled, !reduceMotion else { return .identity }
         return .asymmetric(
-            insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.08)),
-            removal: .opacity.animation(.easeIn(duration: 0.08)))
+            insertion: .opacity.combined(with: .scale(scale: 0.96))
+                .animation(.easeOut(duration: 0.16).delay(0.06)),
+            removal: .opacity.animation(.easeIn(duration: 0.07)))
     }
 
     private func specularRim(for colorTint: Color?) -> some View {
