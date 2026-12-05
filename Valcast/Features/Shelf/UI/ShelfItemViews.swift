@@ -398,6 +398,7 @@ struct ShelfListRowView: View {
                             label: String(localized: "Quick Look"),
                             size: 22,
                             glyphSize: 11,
+                            usesNativeTooltip: true,
                             action: onQuickLook
                         )
                     }
@@ -407,6 +408,7 @@ struct ShelfListRowView: View {
                             label: String(localized: "Reveal in Finder"),
                             size: 22,
                             glyphSize: 11,
+                            usesNativeTooltip: true,
                             action: onReveal
                         )
                     }
@@ -416,6 +418,7 @@ struct ShelfListRowView: View {
                         size: 22,
                         glyphSize: 10,
                         tooltipAlignment: .trailing,
+                        usesNativeTooltip: true,
                         action: onRemove
                     )
                 }
@@ -527,6 +530,7 @@ struct ShelfGridCellView: View {
                             size: 18,
                             glyphSize: 9,
                             tooltipAlignment: .trailing,
+                            usesNativeTooltip: true,
                             action: onQuickLook
                         )
                     }
@@ -536,6 +540,7 @@ struct ShelfGridCellView: View {
                         size: 18,
                         glyphSize: 9,
                         tooltipAlignment: .trailing,
+                        usesNativeTooltip: true,
                         action: onRemove
                     )
                 }
@@ -569,6 +574,7 @@ struct ShelfMicroIconButton: View {
     var usesRestingCircle = false
     var tooltipEdge: VerticalEdge = .top
     var tooltipAlignment: HorizontalAlignment = .center
+    var usesNativeTooltip = false
     let action: () -> Void
 
     @State private var isHovered = false
@@ -599,7 +605,8 @@ struct ShelfMicroIconButton: View {
         .animation(ShelfChrome.quick(reduceMotion: reduceMotion), value: isHovered)
         .animation(ShelfChrome.bouncy(reduceMotion: reduceMotion), value: symbol)
         .onHover { isHovered = $0 }
-        .tooltip(label, alignment: tooltipAlignment, edge: tooltipEdge)
+        .tooltip(usesNativeTooltip ? nil : label, alignment: tooltipAlignment, edge: tooltipEdge)
+        .help(usesNativeTooltip ? label : "")
         .accessibilityLabel(label)
     }
 }

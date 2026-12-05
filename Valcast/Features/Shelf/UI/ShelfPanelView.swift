@@ -357,17 +357,20 @@ struct ShelfPanelView: View {
     private func expandedBody(for shelf: ShelfRecord) -> some View {
         VStack(spacing: 0) {
             expandedHeaderBar(for: shelf)
+                .zIndex(2)
             if shelf.isEmpty {
                 emptyDropArea(compact: false)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 expandedItemsArea(for: shelf)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .zIndex(1)
             }
             if let operation {
                 progressBar(operation)
             } else if !shelf.isEmpty {
                 bottomActionBar(for: shelf)
+                    .zIndex(2)
             }
         }
     }

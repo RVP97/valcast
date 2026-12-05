@@ -182,6 +182,10 @@ enum ReleaseNotesCatalog {
                 """
                 Fixed global hotkeys (like ⌘⇧3 Screenshot) switching focus back to a previously \
                 visited app when the palette was already closed.
+                """,
+                """
+                Fixed hover tooltips on Shelf list and grid item actions (Quick Look, Reveal, \
+                Remove) being clipped by the header or ScrollView bounds.
                 """
             ]
         ),
