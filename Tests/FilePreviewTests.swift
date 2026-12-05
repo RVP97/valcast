@@ -43,6 +43,17 @@ struct FilePreviewTests {
         check("Binary plist magic classified", PreviewFileKind.classify(
             fileName: "mystery", headerBytes: Data("bplist00\u{01}\u{02}".utf8)) == .structuredData(.plist))
         check("Compound tar.gz classified", PreviewFileKind.classify(fileName: "release.tar.gz") == .archive(.tarGz))
+        let zipMagic = Data([0x50, 0x4B, 0x03, 0x04])
+        check("Word docx classified as document, not ZIP",
+            PreviewFileKind.classify(fileName: "contract.docx", headerBytes: zipMagic) == .document(.word))
+        check("Excel xlsx classified as document, not ZIP",
+            PreviewFileKind.classify(fileName: "budget.xlsx", headerBytes: zipMagic) == .document(.excel))
+        check("PowerPoint pptx classified as document, not ZIP",
+            PreviewFileKind.classify(fileName: "deck.pptx", headerBytes: zipMagic) == .document(.powerPoint))
+        check("Pages document classified as document",
+            PreviewFileKind.classify(fileName: "letter.pages", headerBytes: zipMagic) == .document(.pages))
+        check("RTF classified as document",
+            PreviewFileKind.classify(fileName: "notes.rtf") == .document(.richText))
         check("Notebook classified", PreviewFileKind.classify(fileName: "analysis.ipynb") == .jupyterNotebook)
         check("SVG classified", PreviewFileKind.classify(fileName: "logo.svg") == .image(isSVG: true, isAnimatedCandidate: false))
         check("GIF classified as animated candidate", PreviewFileKind.classify(fileName: "demo.gif") == .image(isSVG: false, isAnimatedCandidate: true))

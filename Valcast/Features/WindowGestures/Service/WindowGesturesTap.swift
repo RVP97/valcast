@@ -160,7 +160,10 @@ final class WindowGesturesTap {
 
             let ownerName = entry[kCGWindowOwnerName as String] as? String
             if layer == dockLevel && ownerName == "Dock" {
-                dockRects.append(frame)
+                // Skip macOS's full-screen transparent Dock backdrop; only thin strips are real Docks.
+                if frame.width >= 20, frame.height >= 20, min(frame.width, frame.height) <= 220 {
+                    dockRects.append(frame)
+                }
                 continue
             }
 
@@ -208,6 +211,7 @@ final class WindowGesturesTap {
             let ownBundleID: String?
             var captureMode: GestureCaptureMode = .idle
             var suppressMomentum = false
+            var lastCaptureActivityNs: UInt64 = 0
             var recognizer = WindowGestureSwipeRecognizer()
             var isNaturalScrolling = true
             var installation: Installation?
@@ -345,8 +349,13 @@ final class WindowGesturesTap {
                 truncatingIfNeeded: event.getIntegerValueField(.scrollWheelEventMomentumPhase))
 
             if rawMomentum != CGMomentumScrollPhase.none.rawValue {
+                let now = DispatchTime.now().uptimeNanoseconds
                 let shouldConsume = state.withLock { state -> Bool in
                     guard state.isRunning, state.suppressMomentum else { return false }
+                    if now &- state.lastCaptureActivityNs > 1_500_000_000 {
+                        state.suppressMomentum = false
+                        return false
+                    }
                     if rawMomentum == CGMomentumScrollPhase.end.rawValue {
                         state.suppressMomentum = false
                     }
@@ -434,6 +443,7 @@ final class WindowGesturesTap {
             let naturalScrolling = Self.readNaturalScrolling()
             let (dx, dy) = Self.fingerDeltas(from: event, naturalScrolling: naturalScrolling)
 
+            let now = DispatchTime.now().uptimeNanoseconds
             let initialUpdate = state.withLock { state -> WindowGestureSwipeUpdate? in
                 guard state.isRunning else {
                     state.captureMode = .idle
@@ -441,6 +451,7 @@ final class WindowGesturesTap {
                     return nil
                 }
                 state.captureMode = .captured
+                state.lastCaptureActivityNs = now
                 state.isNaturalScrolling = naturalScrolling
                 state.recognizer.begin()
                 return state.recognizer.update(
@@ -464,8 +475,17 @@ final class WindowGesturesTap {
             unchanged: Unmanaged<CGEvent>
         ) -> Unmanaged<CGEvent>? {
             let modifierFlags = event.flags.rawValue
+            let now = DispatchTime.now().uptimeNanoseconds
             let result = state.withLock { state -> (captured: Bool, update: WindowGestureSwipeUpdate) in
                 guard state.isRunning, state.captureMode == .captured else { return (false, .idle) }
+                // Watchdog: never stay stuck in captured mode if an input device skips .ended.
+                if now &- state.lastCaptureActivityNs > 1_500_000_000 {
+                    state.captureMode = .idle
+                    state.suppressMomentum = false
+                    state.recognizer.reset()
+                    return (false, .idle)
+                }
+                state.lastCaptureActivityNs = now
                 let (dx, dy) = Self.fingerDeltas(from: event, naturalScrolling: state.isNaturalScrolling)
                 let update = state.recognizer.update(
                     fingerDeltaX: dx,
@@ -486,6 +506,7 @@ final class WindowGesturesTap {
             unchanged: Unmanaged<CGEvent>
         ) -> Unmanaged<CGEvent>? {
             let modifierFlags = event.flags.rawValue
+            let now = DispatchTime.now().uptimeNanoseconds
             let result = state.withLock { state -> (captured: Bool, update: WindowGestureSwipeUpdate) in
                 guard state.isRunning, state.captureMode == .captured else {
                     state.captureMode = .idle
@@ -494,6 +515,7 @@ final class WindowGesturesTap {
                 let update = state.recognizer.end()
                 state.captureMode = .idle
                 state.suppressMomentum = true
+                state.lastCaptureActivityNs = now
                 return (true, update)
             }
 

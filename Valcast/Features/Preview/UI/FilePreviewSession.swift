@@ -61,6 +61,8 @@ final class FilePreviewSession {
             return isSVG ? [.rendered, .source, .hex] : [.rendered, .hex]
         case .code, .archive, .pdf, .media, .font, .sqlite:
             return [.rendered, .hex]
+        case .quickLook:
+            return doc.metadata.isDirectory ? [.rendered] : [.rendered, .hex]
         case .hexBinary, .directory:
             return [.rendered]
         }

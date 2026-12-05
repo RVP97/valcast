@@ -312,6 +312,38 @@ struct WindowGesturesTests {
         )
         check("cursor in dock rect classifies as dock", dock == .dock(cursor: CGPoint(x: 600, y: 1080)))
 
+        // Full-screen transparent Dock overlay must NEVER swallow normal window scrolling!
+        let fullScreenDockOverlay = CGRect(x: 0, y: 0, width: 1728, height: 1117)
+        let bodyWithFullScreenDock = WindowGestureTargetClassifier.classify(
+            cursor: CGPoint(x: 300, y: 400),
+            screens: [primary],
+            windows: [safariWindow],
+            dockRects: [fullScreenDockOverlay],
+            modifierFlags: 0,
+            config: config
+        )
+        check(
+            "full-screen Dock overlay window never captures scrolling in window body",
+            bodyWithFullScreenDock == .none
+        )
+        let screenWithVisibleDock = WindowPlacementEngine.Screen(
+            id: 2,
+            frame: CGRect(x: 0, y: 0, width: 1728, height: 1117),
+            visibleFrame: CGRect(x: 0, y: 33, width: 1728, height: 1014)
+        )
+        let bottomDockFallback = WindowGestureTargetClassifier.classify(
+            cursor: CGPoint(x: 600, y: 1080),
+            screens: [screenWithVisibleDock],
+            windows: [safariWindow],
+            dockRects: [fullScreenDockOverlay],
+            modifierFlags: 0,
+            config: config
+        )
+        check(
+            "visible bottom Dock strip still classifies as dock when overlay is filtered out",
+            bottomDockFallback == .dock(cursor: CGPoint(x: 600, y: 1080))
+        )
+
         let titlebar = WindowGestureTargetClassifier.classify(
             cursor: CGPoint(x: 300, y: 120),
             screens: [primary],

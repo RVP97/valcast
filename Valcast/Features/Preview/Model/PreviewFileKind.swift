@@ -162,12 +162,38 @@ enum ArchiveFormat: String, Hashable, Sendable {
     }
 }
 
+enum DocumentFormat: String, Hashable, Sendable {
+    case word, excel, powerPoint, pages, numbers, keynote, richText, openDocument
+
+    var displayName: String {
+        switch self {
+        case .word: "Word Document"
+        case .excel: "Excel Spreadsheet"
+        case .powerPoint: "PowerPoint"
+        case .pages: "Pages Document"
+        case .numbers: "Numbers Spreadsheet"
+        case .keynote: "Keynote Presentation"
+        case .richText: "Rich Text"
+        case .openDocument: "Document"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .word, .pages, .richText, .openDocument: "doc.richtext"
+        case .excel, .numbers: "tablecells"
+        case .powerPoint, .keynote: "play.rectangle"
+        }
+    }
+}
+
 /// Format classification driving which specialized renderer opens a file.
 enum PreviewFileKind: Hashable, Sendable {
     case code(CodeLanguage)
     case markdown
     case structuredData(StructuredDataFormat)
     case delimitedTable(DelimitedFormat)
+    case document(DocumentFormat)
     case archive(ArchiveFormat)
     case jupyterNotebook
     case image(isSVG: Bool, isAnimatedCandidate: Bool)
@@ -183,6 +209,7 @@ enum PreviewFileKind: Hashable, Sendable {
         case .markdown: "Markdown"
         case .structuredData(let format): format.displayName
         case .delimitedTable(let format): format.displayName
+        case .document(let format): format.displayName
         case .archive(let format): format.displayName
         case .jupyterNotebook: "Jupyter Notebook"
         case .image(let isSVG, _): isSVG ? "SVG" : "Image"
@@ -200,6 +227,7 @@ enum PreviewFileKind: Hashable, Sendable {
         case .markdown: "doc.richtext"
         case .structuredData: "curlybraces"
         case .delimitedTable: "tablecells"
+        case .document(let format): format.symbolName
         case .archive: "archivebox"
         case .jupyterNotebook: "book.pages"
         case .image: "photo"
@@ -300,7 +328,23 @@ enum PreviewFileKind: Hashable, Sendable {
             return .delimitedTable(.csv)
         case "tsv", "tab":
             return .delimitedTable(.tsv)
-        case "zip", "whl", "apk", "xpi", "docx", "xlsx", "pptx":
+        case "docx", "doc", "docm", "dotx":
+            return .document(.word)
+        case "xlsx", "xls", "xlsm", "xlsb", "xltx":
+            return .document(.excel)
+        case "pptx", "ppt", "pptm", "potx":
+            return .document(.powerPoint)
+        case "pages":
+            return .document(.pages)
+        case "numbers":
+            return .document(.numbers)
+        case "key":
+            return .document(.keynote)
+        case "rtf", "rtfd":
+            return .document(.richText)
+        case "odt", "ods", "odp":
+            return .document(.openDocument)
+        case "zip", "whl", "apk", "xpi":
             return .archive(.zip)
         case "jar", "war", "ear":
             return .archive(.jar)

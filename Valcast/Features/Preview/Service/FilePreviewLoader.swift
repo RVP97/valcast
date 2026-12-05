@@ -69,6 +69,7 @@ enum FilePreviewPayload: Equatable, Sendable {
     case markdown(PreviewMarkdownDocument)
     case structuredData(StructuredDataDocument)
     case delimitedTable(DelimitedTableDocument)
+    case quickLook
     case archive(ArchiveInspectionDocument)
     case jupyterNotebook(JupyterNotebookDocument)
     case image(ImagePreviewMetadata, isSVG: Bool, svgSource: String?)
@@ -97,6 +98,17 @@ enum FilePreviewLoader {
         let metadata = readMetadata(url: url)
 
         if metadata.isDirectory {
+            let packageKind = PreviewFileKind.classify(fileName: url.lastPathComponent)
+            if case .document = packageKind {
+                return FilePreviewDocument(
+                    url: url,
+                    kind: packageKind,
+                    metadata: metadata,
+                    payload: .quickLook,
+                    rawSourceText: nil,
+                    isTruncated: false
+                )
+            }
             let entries = listDirectoryEntries(url: url)
             return FilePreviewDocument(
                 url: url,
@@ -164,6 +176,11 @@ enum FilePreviewLoader {
                 url: url, kind: kind, metadata: enrichedMetadata,
                 payload: .delimitedTable(table), rawSourceText: text,
                 isTruncated: table.isTruncated)
+
+        case .document:
+            return FilePreviewDocument(
+                url: url, kind: kind, metadata: enrichedMetadata,
+                payload: .quickLook, rawSourceText: nil, isTruncated: false)
 
         case .archive(let format):
             let archiveDoc = inspectArchive(url: url, format: format)

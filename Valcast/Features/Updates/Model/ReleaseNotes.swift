@@ -140,12 +140,13 @@ enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
             version: AppVersion("0.10.6")!,
-            title: "Redesigned Menu Bar Manager with Visual Layout Editor & macOS 27 Fixes",
+            title: "Redesigned Menu Bar Manager, Window Gestures Scroll Fix & Word/Office Preview",
             date: "Dec 2026",
             summary: """
-                Fixed the crash when clicking the Menu Bar toggle on macOS 27, fixed icon hiding \
-                under macOS 27's MenuBarAgent, and replaced manual ⌘-drag setup with a Bartender/Ice-style \
-                visual drag-and-drop Menu Bar Layout editor in Settings.
+                Rebuilt Menu Bar Manager with a Bartender/Ice-style visual drag-and-drop layout \
+                editor and macOS 27 fixes, fixed Window Gestures blocking scrolling on Macs with \
+                a visible Dock, and added native Quick Look previews for Word, Excel, PowerPoint, \
+                and iWork documents.
                 """,
             highlights: [
                 ReleaseNoteHighlight(
@@ -155,18 +156,27 @@ enum ReleaseNotesCatalog {
                     detail: """
                         See all your live menu bar icons in Settings → Menu Bar and drag them \
                         between Always Visible, Hidden, and Always Hidden — or single-click any \
-                        icon to toggle it — and Valcast arranges them in the menu bar for you.
+                        icon to toggle it — while fixing the macOS 27 toggle crash and hiding cap.
                         """
                 ),
                 ReleaseNoteHighlight(
-                    id: "0.10.6-menubar-macos27",
-                    symbol: "checkmark.shield.fill",
-                    title: "macOS 27 Crash & Hiding Fixes",
+                    id: "0.10.6-window-gestures-scroll",
+                    symbol: "hand.draw.fill",
+                    title: "Fixed Window Gestures Scroll Lockup",
                     detail: """
-                        Fixed the 64-bit virtual NSStatusBarWindow number overflow crash on toggle \
-                        click, sized collapsed dividers below MenuBarAgent's half-screen eviction \
-                        cap so hidden icons actually hide on macOS 27, and defaulted to the \
-                        notch-aware Floating Menu Bar Panel.
+                        Filtered out macOS's full-screen transparent Dock backdrop window so \
+                        enabling Window Gestures on Macs with a permanently visible Dock never \
+                        swallows scrolling, and added a 1.5s capture watchdog.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.10.6-office-preview",
+                    symbol: "doc.richtext",
+                    title: "Native Word, Excel, PowerPoint & iWork File Preview",
+                    detail: """
+                        Word (.docx/.doc), Excel (.xlsx/.xls), PowerPoint (.pptx/.ppt), Pages, \
+                        Numbers, Keynote, and RTF files now render natively via Quick Look \
+                        instead of opening as raw ZIP archives.
                         """
                 )
             ],

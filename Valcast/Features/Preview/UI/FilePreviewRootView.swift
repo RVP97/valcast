@@ -61,14 +61,15 @@ struct FilePreviewRootView: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                 if let doc = coordinator.session.document {
+                    let isFolder = doc.metadata.isDirectory && doc.payload != .quickLook
                     HStack(spacing: Theme.Spacing.xs) {
-                        Text(verbatim: doc.metadata.isDirectory ? String(localized: "Folder") : doc.kind.formatBadge)
+                        Text(verbatim: isFolder ? String(localized: "Folder") : doc.kind.formatBadge)
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(Color.accentColor)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Color.accentColor.opacity(0.14)))
-                        if !doc.metadata.isDirectory {
+                        if !isFolder {
                             Text(verbatim: doc.metadata.formattedSize)
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.secondary)
@@ -347,6 +348,10 @@ struct FilePreviewRootView: View {
                     coordinator.copyText(text, hudMessage: msg)
                 }
             )
+
+        case .quickLook:
+            QuickLookSurface(url: doc.url)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .directory(let items):
             directoryBrowserView(items: items)
