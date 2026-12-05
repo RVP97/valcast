@@ -425,6 +425,24 @@ struct MenuBarTests {
                 isOffScreen: false,
                 dividerFrames: collapsedDividers) == .visible,
             "item right of toggle classifies as visible")
+
+        // macOS 27 collapsed divider reports minX at its slot with width extending past toggle.
+        let macOS27Collapsed = MenuBarDividerFrames(
+            toggle: CGRect(x: 1210, y: 4, width: 24, height: 24),
+            hiddenDivider: CGRect(x: 1174, y: 4, width: 762, height: 24),
+            alwaysHiddenDivider: nil)
+        expect(
+            MenuBarItemParser.classifySection(
+                frame: CGRect(x: 1101, y: 4, width: 24, height: 25),
+                isOffScreen: false,
+                dividerFrames: macOS27Collapsed) == .hidden,
+            "macOS 27 hidden item left of toggle classifies as hidden without expanding")
+        expect(
+            MenuBarItemParser.classifySection(
+                frame: CGRect(x: 1286, y: 4, width: 24, height: 24),
+                isOffScreen: false,
+                dividerFrames: macOS27Collapsed) == .visible,
+            "macOS 27 visible item right of toggle stays visible even when divider maxX overflows")
     }
 
     private static func testSpacing() {

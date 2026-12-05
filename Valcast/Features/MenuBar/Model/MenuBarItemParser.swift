@@ -164,11 +164,22 @@ enum MenuBarItemParser {
     static func classifySection(
         frame: CGRect, isOffScreen: Bool, dividerFrames: MenuBarDividerFrames
     ) -> MenuBarSection {
-        let alwaysBoundary = dividerFrames.alwaysHiddenDivider.map {
-            $0.width >= MenuBarDividerLengths.collapsedThreshold ? $0.maxX : $0.minX
+        let hiddenBoundary: CGFloat? = dividerFrames.hiddenDivider.map { hidden in
+            guard hidden.width >= MenuBarDividerLengths.collapsedThreshold else { return hidden.minX }
+            if let toggle = dividerFrames.toggle {
+                return min(hidden.maxX, toggle.minX)
+            }
+            return hidden.minX > 0 ? hidden.minX : hidden.maxX
         }
-        let hiddenBoundary = dividerFrames.hiddenDivider.map {
-            $0.width >= MenuBarDividerLengths.collapsedThreshold ? $0.maxX : $0.minX
+        let alwaysBoundary: CGFloat? = dividerFrames.alwaysHiddenDivider.map { always in
+            guard always.width >= MenuBarDividerLengths.collapsedThreshold else { return always.minX }
+            if let hiddenBoundary {
+                return min(always.maxX, hiddenBoundary)
+            }
+            if let toggle = dividerFrames.toggle {
+                return min(always.maxX, toggle.minX)
+            }
+            return always.minX > 0 ? always.minX : always.maxX
         }
         if isOffScreen {
             if let alwaysBoundary, frame.midX < alwaysBoundary {

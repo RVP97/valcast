@@ -131,10 +131,20 @@ enum MenuBarItemScanner {
 
     static func icon(for item: MenuBarItem) -> NSImage? {
         guard !MenuBarItem.isSystemHost(item.ownerName) else { return nil }
+        if item.ownerPID == ProcessInfo.processInfo.processIdentifier,
+            ownSymbol(for: item.itemTitle) != nil
+        {
+            return nil
+        }
         return NSRunningApplication(processIdentifier: item.ownerPID)?.icon
     }
 
     static func fallbackSymbol(for item: MenuBarItem) -> String {
+        if item.ownerPID == ProcessInfo.processInfo.processIdentifier,
+            let symbol = ownSymbol(for: item.itemTitle)
+        {
+            return symbol
+        }
         switch item.identifier {
         case "com.apple.menuextra.wifi": return "wifi"
         case "com.apple.menuextra.battery": return "battery.100percent"
@@ -147,6 +157,12 @@ enum MenuBarItemScanner {
         case "com.apple.menuextra.airdrop": return "airplayaudio"
         default: return "menubar.rectangle"
         }
+    }
+
+    private static func ownSymbol(for title: String) -> String? {
+        if title == String(localized: "Shelf") { return "tray.2.fill" }
+        if title == String(localized: "Keep Awake") { return "cup.and.saucer.fill" }
+        return nil
     }
 
     private static func readWindows(
@@ -241,9 +257,11 @@ enum MenuBarItemScanner {
     }
 
     private static func axLabels(of element: AXUIElement) -> (title: String, identifier: String) {
-        let ownTitle = axString(element, kAXTitleAttribute) ?? axString(element, kAXDescriptionAttribute)
+        let title = nonEmptyAXString(element, kAXTitleAttribute)
+        let desc = nonEmptyAXString(element, kAXDescriptionAttribute)
+        let ownTitle = title ?? desc
         let ownID = axString(element, kAXIdentifierAttribute) ?? ""
-        if let ownTitle, !ownTitle.isEmpty {
+        if let ownTitle {
             return (ownTitle, ownID)
         }
         // macOS 27 wraps MenuBarAgent extras in an AXHostingView whose first child holds the label.
@@ -253,11 +271,18 @@ enum MenuBarItemScanner {
             let first = (childrenRef as? [AXUIElement])?.first
         {
             let childTitle =
-                axString(first, kAXDescriptionAttribute) ?? axString(first, kAXTitleAttribute) ?? ""
+                nonEmptyAXString(first, kAXDescriptionAttribute)
+                ?? nonEmptyAXString(first, kAXTitleAttribute) ?? ""
             let childID = axString(first, kAXIdentifierAttribute) ?? ownID
             return (childTitle, childID)
         }
         return ("", ownID)
+    }
+
+    private static func nonEmptyAXString(_ element: AXUIElement, _ attribute: String) -> String? {
+        guard let raw = axString(element, attribute) else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     private static func axString(_ element: AXUIElement, _ attribute: String) -> String? {

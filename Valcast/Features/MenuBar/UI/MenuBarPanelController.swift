@@ -81,6 +81,7 @@ final class MenuBarPanelController {
             avoidingNotchRightEdge: notchRight)
 
         panel.contentView = hosting
+        panel.makeFirstResponder(nil)
         panel.setFrame(targetFrame, display: true)
         panel.invalidateShadow()
         panel.ignoresMouseEvents = false
@@ -155,11 +156,8 @@ private struct MenuBarPanelContentView: View {
                 .padding(.vertical, Theme.Spacing.sm)
             } else {
                 HStack(spacing: Theme.Spacing.xs) {
-                    ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                        MenuBarPanelItemButton(
-                            entry: entry,
-                            revealDelay: Self.revealDelay(index: index, count: entries.count),
-                            onActivate: onActivate)
+                    ForEach(entries) { entry in
+                        MenuBarPanelItemButton(entry: entry, onActivate: onActivate)
                     }
                     Divider()
                         .frame(height: 16)
@@ -186,12 +184,6 @@ private struct MenuBarPanelContentView: View {
                 .strokeBorder(Theme.Colors.border, lineWidth: Theme.Size.hairline)
         }
         .onHover(perform: onHoverChanged)
-    }
-
-    /// Items nearest the toggle (trailing) land first, as if sliding out from under it.
-    private static func revealDelay(index: Int, count: Int) -> Double {
-        let fromToggle = max(0, count - 1 - index)
-        return min(Double(fromToggle) * 0.018, 0.12)
     }
 }
 
@@ -220,22 +212,17 @@ private struct MenuBarPanelToolButton: View {
 }
 
 private struct MenuBarPanelItemButton: View {
-    private static let revealOffset: CGFloat = 4
-
     let entry: MenuBarPanelController.Entry
-    let revealDelay: Double
     let onActivate: (MenuBarItem, Bool) -> Void
     @State private var hovered = false
     @State private var pressed = false
-    @State private var revealed = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var slotWidth: CGFloat {
         if let image = entry.image, image.height > 0 {
             let ratio = CGFloat(image.width) / CGFloat(image.height)
-            return min(max(round(22 * ratio), 26), 120)
+            return min(max(round(20 * ratio), 28), 120)
         }
-        return 28
+        return 30
     }
 
     var body: some View {
@@ -245,7 +232,7 @@ private struct MenuBarPanelItemButton: View {
                     .resizable()
                     .interpolation(.high)
                     .scaledToFit()
-                    .frame(height: 22)
+                    .frame(height: 20)
             } else if let icon = entry.fallbackIcon {
                 Image(nsImage: icon)
                     .resizable()
@@ -266,8 +253,6 @@ private struct MenuBarPanelItemButton: View {
                 .fill(hovered ? Theme.Colors.rowHover : .clear)
         )
         .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
-        .opacity(revealed ? 1 : 0)
-        .offset(y: revealed || reduceMotion ? 0 : -Self.revealOffset)
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .overlay {
@@ -275,9 +260,6 @@ private struct MenuBarPanelItemButton: View {
                 onPress: { pressed = $0 },
                 onLeftClick: { onActivate(entry.item, false) },
                 onRightClick: { onActivate(entry.item, true) })
-        }
-        .onAppear {
-            withAnimation(.easeOut(duration: Theme.Duration.enter).delay(revealDelay)) { revealed = true }
         }
         .tooltip(entry.item.displayName, edge: .bottom)
         .accessibilityElement(children: .ignore)

@@ -147,25 +147,11 @@ final class MenuBarCoordinator {
     func refreshLayoutSnapshot() {
         guard settings.menuBarEnabled, !isArrangingLayout else { return }
         layoutTask?.cancel()
-        layoutTask = Task { [weak self] in
-            guard let self else { return }
-            let wasCollapsed = !machine.state.isRevealed
-            if wasCollapsed {
-                statusItems.applyLengths(
-                    MenuBarDividerLengths(
-                        hidden: MenuBarDividerLengths.expanded,
-                        alwaysHidden: MenuBarDividerLengths.expanded))
-                try? await Task.sleep(for: .milliseconds(110))
-                guard !Task.isCancelled, settings.menuBarEnabled else { return }
-            }
-            let scanned = MenuBarItemScanner.scan(
-                dividerWindowIDs: statusItems.dividerWindowIDs,
-                dividerFrames: statusItems.dividerFramesInQuartz())
-            if wasCollapsed {
-                applyDividerLengths()
-            }
-            layoutItems = Self.makeLayoutItems(from: scanned)
-        }
+        layoutTask = nil
+        let scanned = MenuBarItemScanner.scan(
+            dividerWindowIDs: statusItems.dividerWindowIDs,
+            dividerFrames: statusItems.dividerFramesInQuartz())
+        layoutItems = Self.makeLayoutItems(from: scanned)
     }
 
     /// Moves a menu bar icon into `targetSection` using native ⌘-drag and refreshes the board.
@@ -434,62 +420,48 @@ final class MenuBarCoordinator {
 
     private func openFloatingPanel(includeAlwaysHidden: Bool) {
         panelCaptureTask?.cancel()
+        panelCaptureTask = nil
+        guard let screen = NSScreen.primary ?? NSScreen.main else { return }
         let toggleAppKitFrame = statusItems.toggleAppKitFrame
-        let targetScreen = NSScreen.primary ?? NSScreen.main
+        let dividerFrames = statusItems.dividerFramesInQuartz()
+        let allItems = MenuBarItemScanner.scan(
+            dividerWindowIDs: statusItems.dividerWindowIDs,
+            dividerFrames: dividerFrames)
+        let panelItems = allItems.filter { item in
+            switch item.section {
+            case .hidden: true
+            case .alwaysHidden: includeAlwaysHidden
+            case .visible: false
+            }
+        }
 
+        // Present immediately without expanding the top bar so icons never flash left before opening.
+        panelController.show(
+            items: panelItems,
+            images: [:],
+            toggleFrame: toggleAppKitFrame,
+            screen: screen)
+        lastActivityAt = .now
+        updateEventMonitors()
+        scheduleRehideCheck()
+
+        guard panelItems.contains(where: { $0.windowID != nil }) else { return }
+        let screenQuartzBounds = CGRect(
+            x: 0, y: 0, width: screen.frame.width,
+            height: MenuBarItemScanner.menuBarHeight(for: screen) + 12)
         panelCaptureTask = Task { [weak self] in
-            guard let self, let screen = targetScreen else { return }
-            // Temporarily expand in place using order-safe lengths so the toggle is never pushed off-screen.
-            var captureMachine = machine
-            if includeAlwaysHidden {
-                _ = captureMachine.showAlwaysHidden()
-            }
-            let safeFrames = statusItems.dividerFramesInQuartz()
-            let safeLengths = captureMachine.dividerLengths(
-                for: safeFrames, screenWidth: screen.frame.width)
-            let expandedLengths = MenuBarDividerLengths(
-                hidden: MenuBarDividerLengths.expanded,
-                alwaysHidden: includeAlwaysHidden ? MenuBarDividerLengths.expanded : safeLengths.alwaysHidden)
-            statusItems.applyLengths(expandedLengths)
-            try? await Task.sleep(for: .milliseconds(110))
-            guard !Task.isCancelled, settings.menuBarEnabled, machine.state.showsPanel else {
-                return
-            }
-
-            let dividerFrames = statusItems.dividerFramesInQuartz()
-            let allItems = MenuBarItemScanner.scan(
-                dividerWindowIDs: statusItems.dividerWindowIDs,
-                dividerFrames: dividerFrames)
-            let panelItems = allItems.filter { item in
-                switch item.section {
-                case .hidden: true
-                case .alwaysHidden: includeAlwaysHidden
-                case .visible: false
-                }
-            }
-
-            let screenQuartzBounds = CGRect(
-                x: 0, y: 0, width: screen.frame.width,
-                height: MenuBarItemScanner.menuBarHeight(for: screen) + 12)
+            guard let self else { return }
             let images = await MenuBarItemCapturer.capture(
                 items: panelItems,
                 screenBounds: screenQuartzBounds,
                 scale: screen.backingScaleFactor)
-
-            guard !Task.isCancelled, settings.menuBarEnabled, machine.state.showsPanel else {
-                return
-            }
-
-            // Re-collapse the real menu bar dividers now that we have the snapshot strip.
-            applyDividerLengths()
+            guard !Task.isCancelled, !images.isEmpty, settings.menuBarEnabled, machine.state.showsPanel
+            else { return }
             panelController.show(
                 items: panelItems,
                 images: images,
                 toggleFrame: toggleAppKitFrame,
                 screen: screen)
-            lastActivityAt = .now
-            updateEventMonitors()
-            scheduleRehideCheck()
         }
     }
 

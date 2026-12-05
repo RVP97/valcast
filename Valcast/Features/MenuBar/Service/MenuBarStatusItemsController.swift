@@ -194,6 +194,7 @@ final class MenuBarStatusItemsController: NSObject {
     }
 
     @objc private func handleToggleClick(_ sender: NSStatusBarButton) {
+        sender.highlight(false)
         guard let event = NSApp.currentEvent else {
             onToggle?(false)
             return
