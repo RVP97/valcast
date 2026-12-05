@@ -7,6 +7,16 @@ enum FolderSafetyPolicy {
         "/private", "/var", "/etc", "/Volumes"
     ]
 
+    /// macOS folder metadata entries that custom rules must never move, rename, or trash.
+    static let systemMetadataFiles: Set<String> = [
+        ".DS_Store", ".localized", "Icon\r", ".fseventsd", ".Spotlight-V100",
+        ".Trashes", ".TemporaryItems"
+    ]
+
+    static func isSystemMetadataFile(_ fileName: String) -> Bool {
+        systemMetadataFiles.contains(fileName)
+    }
+
     static func isSafeWatchedFolder(path: String, homePath: String) -> Bool {
         let normalizedHome = URL(filePath: homePath).standardizedFileURL.path
         let expandedRaw: String

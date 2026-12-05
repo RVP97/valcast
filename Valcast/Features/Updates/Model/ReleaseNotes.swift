@@ -139,6 +139,49 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.10.4")!,
+            title: "Butter-Smooth Notch Top Glide, Persistent Keep Awake & Safer Folder Rules",
+            date: "Dec 2026",
+            summary: """
+                Eliminated horizontal stickiness along the Notch file-drag top barrier, made \
+                Keep Awake hold both display and system assertions while surviving app restarts, \
+                and protected macOS folder metadata like .localized from custom Folder Rules.
+                """,
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.10.4-notch-glide",
+                    symbol: "macbook",
+                    title: "Smooth Horizontal Glide Along the Notch Barrier",
+                    detail: """
+                        Disassociated and re-associated the mouse cursor around top-edge barrier \
+                        warps to bypass Quartz's 250ms local-event suppression freeze, so dragging \
+                        horizontally near the Notch glides effortlessly.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.10.4-keep-awake",
+                    symbol: "cup.and.saucer.fill",
+                    title: "Rock-Solid Indefinite Keep Awake",
+                    detail: """
+                        Display mode now holds both PreventUserIdleDisplaySleep and \
+                        PreventUserIdleSystemSleep so locking your screen never lets the Mac fall \
+                        asleep, and active manual sessions automatically resume across Valcast \
+                        updates and relaunches.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.10.4-folder-rules-safety",
+                    symbol: "folder.badge.gearshape",
+                    title: "System Metadata Protection in Folder Rules",
+                    detail: """
+                        Custom Folder Rules now skip macOS folder metadata files like .localized \
+                        and Icon\\r so Finder's folder styling stays intact.
+                        """
+                )
+            ],
+            changes: []
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.10.3")!,
             title: "Rock-Solid Notch File Drag & Top-Match Clipboard Search",
             date: "Dec 2026",

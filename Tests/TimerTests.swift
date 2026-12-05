@@ -120,7 +120,12 @@ struct TimerTests {
         for refused in ["", "tea", "25:00", "13pm", "until", "5 min tea"] {
             expect(end(refused) == nil, "\"\(refused)\" is not an end")
         }
-        expect(KeepAwakeMode.display.assertionType == "PreventUserIdleDisplaySleep", "display type")
-        expect(KeepAwakeMode.system.assertionType == "PreventUserIdleSystemSleep", "system type")
+        expect(
+            KeepAwakeMode.display.assertionTypes
+                == ["PreventUserIdleDisplaySleep", "PreventUserIdleSystemSleep"],
+            "display mode holds display and system assertions")
+        expect(
+            KeepAwakeMode.system.assertionTypes == ["PreventUserIdleSystemSleep"],
+            "system mode holds system assertion only")
     }
 }

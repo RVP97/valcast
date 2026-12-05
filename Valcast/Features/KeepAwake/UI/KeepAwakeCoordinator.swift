@@ -5,6 +5,8 @@ import Foundation
 @MainActor
 @Observable
 final class KeepAwakeCoordinator {
+    private static let persistedSessionKey = "keepAwake.activeManualSession"
+
     let session: KeepAwakeSession
     let closedLid = KeepAwakeClosedLidService()
 
@@ -65,6 +67,9 @@ final class KeepAwakeCoordinator {
                 }
             }
         }
+        if settings.keepAwakeEnabled {
+            _ = restorePersistedSessionIfNeeded()
+        }
         applyEnabled()
         if settings.keepAwakeEnabled, settings.keepAwakeStartAtLaunch, !session.isActive {
             startWithDefaultDuration(announceHUD: false)
@@ -107,6 +112,7 @@ final class KeepAwakeCoordinator {
         teardownTimersAndMonitors()
         session.stop()
         activeSource = nil
+        clearPersistedSession()
         menuBar?.remove()
         menuBar = nil
     }
@@ -173,6 +179,7 @@ final class KeepAwakeCoordinator {
         session.extend(by: seconds)
         if let end = session.end {
             activeSource = .manual(.until(end))
+            persistManualSession(activeSource)
         }
         downloadMonitor.stop()
         syncMonitors()
@@ -369,6 +376,7 @@ final class KeepAwakeCoordinator {
             return
         }
         activeSource = source
+        persistManualSession(source)
         lastPowerSource = KeepAwakePowerMonitor.currentPowerSource()
         if case .manual(.whileDownloading) = source {
             downloadMonitor.start { [weak self] in
@@ -393,6 +401,7 @@ final class KeepAwakeCoordinator {
         downloadMonitor.stop()
         session.stop()
         activeSource = nil
+        clearPersistedSession()
         if isClosedLidActive || closedLid.isOwnedByUs || closedLid.hasPendingChange || desiredClosedLid {
             setClosedLid(false, announceHUD: false)
         }
@@ -535,6 +544,7 @@ final class KeepAwakeCoordinator {
 
     private func didExpire() {
         activeSource = nil
+        clearPersistedSession()
         downloadMonitor.stop()
         if isClosedLidActive || closedLid.isOwnedByUs || closedLid.hasPendingChange || desiredClosedLid {
             setClosedLid(false, announceHUD: false)
@@ -693,6 +703,7 @@ final class KeepAwakeCoordinator {
         teardownTimersAndMonitors()
         session.stop()
         activeSource = nil
+        clearPersistedSession()
         menuBar?.remove()
         menuBar = nil
         if shouldRestoreClosedLid {
@@ -744,6 +755,35 @@ final class KeepAwakeCoordinator {
             return false
         }
         return true
+    }
+
+    private func persistManualSession(_ source: KeepAwakeSessionSource?) {
+        guard case .manual(let reason) = source,
+            let data = try? JSONEncoder().encode(KeepAwakePersistedSession(reason: reason))
+        else { return }
+        UserDefaults.standard.set(data, forKey: Self.persistedSessionKey)
+    }
+
+    private func clearPersistedSession() {
+        UserDefaults.standard.removeObject(forKey: Self.persistedSessionKey)
+    }
+
+    /// Resumes an active manual session after an app update or relaunch without re-enabling closed-lid.
+    private func restorePersistedSessionIfNeeded() -> Bool {
+        guard let data = UserDefaults.standard.data(forKey: Self.persistedSessionKey),
+            let saved = try? JSONDecoder().decode(KeepAwakePersistedSession.self, from: data)
+        else { return false }
+        let running = KeepAwakeAppMonitor.runningBundleIDs()
+        guard let restored = saved.restorable(now: .now, runningBundleIDs: running) else {
+            clearPersistedSession()
+            return false
+        }
+        startSession(
+            source: .manual(restored.reason),
+            end: restored.end,
+            closedLid: false,
+            announceHUD: false)
+        return session.isActive
     }
 
     private func dismissPalette() {

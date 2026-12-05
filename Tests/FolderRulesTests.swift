@@ -526,6 +526,9 @@ struct FolderRulesTests {
         expect(!FolderSafetyPolicy.isSafeWatchedFolder(path: home, homePath: home), "refuses raw home")
         expect(!FolderSafetyPolicy.isSafeWatchedFolder(path: "~/Library", homePath: home), "refuses ~/Library")
         expect(FolderSafetyPolicy.isSafeWatchedFolder(path: "~/Downloads", homePath: home), "allows ~/Downloads")
+        expect(FolderSafetyPolicy.isSystemMetadataFile(".localized"), "protects .localized metadata")
+        expect(FolderSafetyPolicy.isSystemMetadataFile(".DS_Store"), "protects .DS_Store from custom rules")
+        expect(!FolderSafetyPolicy.isSystemMetadataFile("report.pdf"), "allows normal files")
 
         let folder = FolderRuleTemplates.makeWatchedFolder(from: FolderRuleTemplates.smartDownloads())
         let library = FolderRulesLibrary(folders: [folder])

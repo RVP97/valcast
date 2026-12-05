@@ -272,8 +272,10 @@ final class NotchDragMonitor {
                 if event.getIntegerValueField(.mouseEventDeltaY) < 0 {
                     event.setIntegerValueField(.mouseEventDeltaY, value: 0)
                 }
-                // Warping moves the hardware cursor too so Dock cannot trigger Mission Control.
+                // Disassociating around warp bypasses Quartz's 250ms local-event suppression freeze.
+                CGAssociateMouseAndMouseCursorPosition(0)
                 CGWarpMouseCursorPosition(clamped)
+                CGAssociateMouseAndMouseCursorPosition(1)
             }
             return unchanged
         }

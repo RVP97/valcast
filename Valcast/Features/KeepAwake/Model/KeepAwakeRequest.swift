@@ -7,11 +7,11 @@ enum KeepAwakeMode: String, CaseIterable, Identifiable, Sendable {
 
     var id: Self { self }
 
-    /// IOKit's assertion type names, spelled out so this file stays Foundation-only.
-    var assertionType: String {
+    /// Display mode holds both display and system assertions so screen lock never allows idle sleep.
+    var assertionTypes: [String] {
         switch self {
-        case .display: "PreventUserIdleDisplaySleep"
-        case .system: "PreventUserIdleSystemSleep"
+        case .display: ["PreventUserIdleDisplaySleep", "PreventUserIdleSystemSleep"]
+        case .system: ["PreventUserIdleSystemSleep"]
         }
     }
 }

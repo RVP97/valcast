@@ -24,6 +24,7 @@ struct KeepAwakeTests {
         testPmsetParser()
         testCountdown()
         testPresets()
+        testPersistedSessionRestore()
         print("\(passed) passed, \(failed) failed")
         if failed > 0 { exit(1) }
     }
@@ -294,5 +295,37 @@ struct KeepAwakeTests {
         expect(KeepAwakePresets.sanitized([]) == KeepAwakePresets.defaults, "empty falls back to defaults")
         expect(KeepAwakePresets.clampedBatteryThreshold(2) == 5, "clamps low battery floor")
         expect(KeepAwakePresets.clampedBatteryThreshold(90) == 50, "clamps low battery ceiling")
+    }
+
+    static func testPersistedSessionRestore() {
+        let now = date(dayOffset: 0, hour: 12, minute: 0)
+        let indefinite = KeepAwakePersistedSession(reason: .indefinite)
+        let encoded = try? JSONEncoder().encode(indefinite)
+        let decoded = encoded.flatMap { try? JSONDecoder().decode(KeepAwakePersistedSession.self, from: $0) }
+        expect(decoded == indefinite, "indefinite session round-trips through JSON")
+        let restoredIndef = indefinite.restorable(now: now, runningBundleIDs: [])
+        expect(restoredIndef?.reason == .indefinite && restoredIndef?.end == nil, "indefinite restores")
+
+        let futureEnd = now.addingTimeInterval(1800)
+        let timed = KeepAwakePersistedSession(reason: .until(futureEnd))
+        let restoredTimed = timed.restorable(now: now, runningBundleIDs: [])
+        expect(restoredTimed?.end == futureEnd, "future timed session restores")
+
+        let expired = KeepAwakePersistedSession(reason: .until(now.addingTimeInterval(-60)))
+        expect(expired.restorable(now: now, runningBundleIDs: []) == nil, "expired timed session drops")
+
+        let appBound = KeepAwakePersistedSession(
+            reason: .whileAppRunning(bundleID: "com.apple.Safari", name: "Safari"))
+        expect(
+            appBound.restorable(now: now, runningBundleIDs: ["com.apple.Safari"]) != nil,
+            "running app session restores while app is open")
+        expect(
+            appBound.restorable(now: now, runningBundleIDs: []) == nil,
+            "running app session drops once app closed")
+
+        let downloads = KeepAwakePersistedSession(reason: .whileDownloading)
+        expect(
+            downloads.restorable(now: now, runningBundleIDs: [])?.reason == .whileDownloading,
+            "download session restores")
     }
 }

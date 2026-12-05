@@ -58,7 +58,9 @@ nonisolated enum FolderRulesRunner {
 
         for file in entries {
             if Task.isCancelled { return [] }
-            if file.fullName == ".DS_Store" || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName) {
+            if FolderSafetyPolicy.isSystemMetadataFile(file.fullName)
+                || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName)
+            {
                 continue
             }
             let context = makeContext(now: now, duplicates: dupes)
@@ -174,7 +176,9 @@ nonisolated enum FolderRulesRunner {
 
         for file in entries {
             if Task.isCancelled { return [] }
-            if file.fullName == ".DS_Store" || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName) {
+            if FolderSafetyPolicy.isSystemMetadataFile(file.fullName)
+                || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName)
+            {
                 continue
             }
             let context = makeContext(now: now, duplicates: dupes)
@@ -207,7 +211,7 @@ nonisolated enum FolderRulesRunner {
     ) -> [DedupeGroup] {
         let entries = FileContentInspector.scanEntries(in: folderURL, maxDepth: 0)
         let candidates = entries.compactMap { entry -> DedupeCandidate? in
-            guard !entry.isDirectory, entry.fullName != ".DS_Store",
+            guard !entry.isDirectory, !FolderSafetyPolicy.isSystemMetadataFile(entry.fullName),
                 !DownloadStabilityPolicy.isPartialDownload(fullName: entry.fullName)
             else { return nil }
             return DedupeCandidate(
@@ -357,7 +361,9 @@ nonisolated enum FolderRulesRunner {
             for file in freshEntries {
                 if Task.isCancelled { break }
                 guard !consumedPaths.contains(file.url.path) else { continue }
-                if file.fullName == ".DS_Store" || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName) {
+                if FolderSafetyPolicy.isSystemMetadataFile(file.fullName)
+                    || DownloadStabilityPolicy.isPartialDownload(fullName: file.fullName)
+                {
                     continue
                 }
                 if suppressedPaths.contains(file.url.path) { continue }

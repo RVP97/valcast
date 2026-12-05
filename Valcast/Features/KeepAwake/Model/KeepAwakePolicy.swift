@@ -38,11 +38,32 @@ struct KeepAwakeSystemSnapshot: Equatable, Sendable {
     }
 }
 
-enum KeepAwakeManualReason: Equatable, Hashable, Sendable {
+enum KeepAwakeManualReason: Codable, Equatable, Hashable, Sendable {
     case indefinite
     case until(Date)
     case whileAppRunning(bundleID: String, name: String)
     case whileDownloading
+}
+
+/// Snapshot persisted across relaunches and updates so an active manual session resumes automatically.
+struct KeepAwakePersistedSession: Codable, Equatable, Sendable {
+    var reason: KeepAwakeManualReason
+
+    /// Returns the reason and optional end date if still valid at relaunch, or nil when expired.
+    func restorable(
+        now: Date, runningBundleIDs: Set<String>
+    ) -> (reason: KeepAwakeManualReason, end: Date?)? {
+        switch reason {
+        case .indefinite:
+            (.indefinite, nil)
+        case .until(let end):
+            end > now ? (.until(end), end) : nil
+        case .whileAppRunning(let bundleID, let name):
+            runningBundleIDs.contains(bundleID) ? (.whileAppRunning(bundleID: bundleID, name: name), nil) : nil
+        case .whileDownloading:
+            (.whileDownloading, nil)
+        }
+    }
 }
 
 enum KeepAwakeSessionSource: Equatable, Hashable, Sendable {

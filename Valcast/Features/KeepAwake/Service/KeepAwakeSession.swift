@@ -13,7 +13,7 @@ final class KeepAwakeSession {
     private(set) var end: Date?
     private(set) var mode: KeepAwakeMode = .display
 
-    @ObservationIgnored private var assertion: IOPMAssertionID = IOPMAssertionID(kIOPMNullAssertionID)
+    @ObservationIgnored private var assertions: [IOPMAssertionID] = []
     @ObservationIgnored private var activityAssertion: IOPMAssertionID = IOPMAssertionID(
         kIOPMNullAssertionID)
     @ObservationIgnored private var expiry: Task<Void, Never>?
@@ -39,17 +39,22 @@ final class KeepAwakeSession {
         warningMinutes: Int = 0
     ) -> Bool {
         releaseAll()
-        var id = IOPMAssertionID(kIOPMNullAssertionID)
-        let result = IOPMAssertionCreateWithName(
-            mode.assertionType as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            "Valcast Keep Awake" as CFString, &id)
-        guard result == kIOReturnSuccess else {
-            log.error("IOPMAssertionCreateWithName failed: \(result)")
-            stop()
-            return false
+        var created: [IOPMAssertionID] = []
+        for assertionType in mode.assertionTypes {
+            var id = IOPMAssertionID(kIOPMNullAssertionID)
+            let result = IOPMAssertionCreateWithName(
+                assertionType as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                "Valcast Keep Awake" as CFString, &id)
+            guard result == kIOReturnSuccess else {
+                log.error("IOPMAssertionCreateWithName(\(assertionType)) failed: \(result)")
+                for held in created { IOPMAssertionRelease(held) }
+                stop()
+                return false
+            }
+            created.append(id)
         }
         sessionToken &+= 1
-        assertion = id
+        assertions = created
         isActive = true
         self.mode = mode
         self.end = end
@@ -109,9 +114,11 @@ final class KeepAwakeSession {
         warningTask?.cancel()
         warningTask = nil
         stopActivityNudge()
-        guard assertion != IOPMAssertionID(kIOPMNullAssertionID) else { return }
-        IOPMAssertionRelease(assertion)
-        assertion = IOPMAssertionID(kIOPMNullAssertionID)
+        guard !assertions.isEmpty else { return }
+        for id in assertions {
+            IOPMAssertionRelease(id)
+        }
+        assertions.removeAll()
     }
 
     private func scheduleExpiry() {
