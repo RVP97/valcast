@@ -1,4 +1,5 @@
 import AppKit
+@preconcurrency import ApplicationServices
 import CoreGraphics
 import ImageIO
 import OSLog
@@ -43,7 +44,7 @@ final class NotchNowPlayingService {
     private nonisolated static let logger = Logger(
         subsystem: "com.rovapin.valcast", category: "NotchNowPlaying")
     private nonisolated static let automationDeniedError = -1743
-    private nonisolated static let pausedExternalLifetime: TimeInterval = 600
+    private nonisolated static let pausedExternalLifetime: TimeInterval = 180
     private nonisolated static let nxKeyPlay: Int32 = 16
     private nonisolated static let nxKeyNext: Int32 = 17
     private nonisolated static let nxKeyPrevious: Int32 = 18
@@ -197,7 +198,9 @@ final class NotchNowPlayingService {
 
     func openActiveSource() {
         guard let source = track?.source else { return }
-        if case .browserTab(let tab) = source, let browser = BrowserApp.with(bundleID: tab.browserBundleID) {
+        if case .browserTab(let tab) = source, tab.tabIndex > 0, !tab.windowID.isEmpty,
+            let browser = BrowserApp.with(bundleID: tab.browserBundleID)
+        {
             let location = BrowserItem.TabLocation(
                 windowID: tab.windowID, tabIndex: tab.tabIndex, isActive: true)
             let script = BrowserTabScript.activation(browser, location: location)
@@ -364,7 +367,9 @@ final class NotchNowPlayingService {
         mediaKey: Int32?
     ) {
         guard isRunning else { return }
-        let tryJS = browserJSSupported.contains(tab.browserBundleID) || mediaKey == nil
+        let tryJS =
+            tab.tabIndex > 0 && !tab.windowID.isEmpty
+            && (browserJSSupported.contains(tab.browserBundleID) || mediaKey == nil)
         Task { [weak self] in
             var handledByJS = false
             if tryJS, let browser = BrowserApp.with(bundleID: tab.browserBundleID) {
@@ -541,18 +546,20 @@ final class NotchNowPlayingService {
 
         for proc in externalActive {
             guard !Task.isCancelled else { break }
-            if let browser = BrowserApp.with(bundleID: proc.bundleID) {
-                let resolved = await queryBrowser(
-                    browser, isPlaying: true, cachedOEmbed: cachedOEmbed, session: session)
+            if NotchBrowserMedia.isBrowserBundleID(proc.bundleID) {
+                let resolved = await queryBrowserProcess(
+                    proc, cachedOEmbed: cachedOEmbed, session: session)
                 if let oEmbedPair = resolved.oEmbed {
                     fetchedOEmbed[oEmbedPair.0] = oEmbedPair.1
                 }
-                if resolved.usedJS { jsVerifiedBrowser = browser.bundleID }
+                if resolved.usedJS { jsVerifiedBrowser = proc.bundleID }
                 if let browserTrack = resolved.track {
                     return QueryResult(
                         track: browserTrack, unauthorizedPlayer: nil, fetchedOEmbed: fetchedOEmbed,
                         jsVerifiedBrowser: jsVerifiedBrowser)
                 }
+                // Never fall back to a browser's random frontmost window (e.g. Gmail/ChatGPT).
+                continue
             }
             if let genericTrack = buildGenericAppTrack(proc, isPlaying: true) {
                 return QueryResult(
@@ -605,21 +612,61 @@ final class NotchNowPlayingService {
         let usedJS: Bool
     }
 
+    private struct AXTabSnapshot: Sendable {
+        let cleanTitle: String
+        let isAudible: Bool
+        let siteName: String?
+    }
+
     @concurrent
-    private static func queryBrowser(
-        _ browser: BrowserApp,
-        isPlaying: Bool,
+    private static func queryBrowserProcess(
+        _ proc: NotchAudioProcessMonitor.ActiveProcess,
         cachedOEmbed: [String: NotchBrowserMedia.YouTubeOEmbed],
         session: URLSession
     ) async -> BrowserQueryOutcome {
-        let listing = await BrowserTabAccess.listAuthorized([browser])
-        let candidates = tabCandidates(from: listing.items)
-        guard let best = NotchBrowserMedia.selectBestTab(candidates) else {
+        let axTabs = readBrowserAXTabs(forPID: proc.pid)
+        let audibleAXTab = axTabs.first(where: \.isAudible)
+
+        // Chromium holds CoreAudio output open ~15s after pause; AX tab strip reflects pause instantly.
+        if !axTabs.isEmpty, audibleAXTab == nil {
             return BrowserQueryOutcome(track: nil, oEmbed: nil, usedJS: false)
         }
-        return await resolveBrowserCandidate(
-            best, browser: browser, isPlaying: isPlaying, cachedOEmbed: cachedOEmbed,
-            session: session)
+
+        if let browser = BrowserApp.with(bundleID: proc.bundleID) {
+            let listing = await BrowserTabAccess.listAuthorized([browser])
+            let candidates = tabCandidates(from: listing.items)
+            if let best = NotchBrowserMedia.selectBestTab(
+                candidates, matchingAudibleTitle: audibleAXTab?.cleanTitle)
+            {
+                return await resolveBrowserCandidate(
+                    best, browser: browser, isPlaying: true, cachedOEmbed: cachedOEmbed,
+                    session: session)
+            }
+        }
+
+        // Without browser Automation permission, still show the exact audible tab from AX (never the active non-media tab).
+        guard let audibleAXTab, !audibleAXTab.cleanTitle.isEmpty else {
+            return BrowserQueryOutcome(track: nil, oEmbed: nil, usedJS: false)
+        }
+        let ref = NotchBrowserTabRef(
+            browserBundleID: proc.bundleID,
+            browserName: proc.appName,
+            windowID: "",
+            tabIndex: 0,
+            pageURL: "",
+            siteName: audibleAXTab.siteName)
+        let track = NotchNowPlayingTrack(
+            source: .browserTab(ref),
+            title: audibleAXTab.cleanTitle,
+            artist: audibleAXTab.siteName ?? proc.appName,
+            album: "",
+            duration: 0,
+            position: 0,
+            isPlaying: true,
+            artworkURL: nil,
+            capturedAt: .now,
+            canSeek: false)
+        return BrowserQueryOutcome(track: track, oEmbed: nil, usedJS: false)
     }
 
     @concurrent
@@ -632,8 +679,25 @@ final class NotchNowPlayingService {
     ) async -> BrowserQueryOutcome {
         let listing = await BrowserTabAccess.listAuthorized([browser])
         let candidates = tabCandidates(from: listing.items)
-        // If Automation isn't enabled for this browser, keep the paused card while the app stays open.
         if candidates.isEmpty, !isAuthorized(bundleID: browser.bundleID) {
+            if let pid = NSRunningApplication.runningApplications(
+                withBundleIdentifier: browser.bundleID).first?.processIdentifier
+            {
+                let axTabs = readBrowserAXTabs(forPID: pid)
+                if !axTabs.isEmpty {
+                    guard let match = axTabs.first(where: {
+                        $0.cleanTitle.localizedCaseInsensitiveCompare(previous.title) == .orderedSame
+                    }) else {
+                        return BrowserQueryOutcome(track: nil, oEmbed: nil, usedJS: false)
+                    }
+                    let updated = NotchNowPlayingTrack(
+                        source: previous.source, title: previous.title, artist: previous.artist,
+                        album: previous.album, duration: previous.duration, position: previous.position,
+                        isPlaying: match.isAudible, artworkURL: previous.artworkURL, capturedAt: .now,
+                        canSeek: previous.canSeek)
+                    return BrowserQueryOutcome(track: updated, oEmbed: nil, usedJS: false)
+                }
+            }
             let paused = NotchNowPlayingTrack(
                 source: previous.source, title: previous.title, artist: previous.artist,
                 album: previous.album, duration: previous.duration, position: previous.position,
@@ -642,14 +706,76 @@ final class NotchNowPlayingService {
             return BrowserQueryOutcome(track: paused, oEmbed: nil, usedJS: false)
         }
         let matching =
-            candidates.first(where: { $0.url == tab.pageURL })
-            ?? candidates.first(where: { $0.windowID == tab.windowID && $0.tabIndex == tab.tabIndex })
+            (!tab.pageURL.isEmpty ? candidates.first(where: { $0.url == tab.pageURL }) : nil)
+            ?? (tab.tabIndex > 0
+                ? candidates.first(where: { $0.windowID == tab.windowID && $0.tabIndex == tab.tabIndex })
+                : nil)
+            ?? candidates.first(where: {
+                let site = NotchBrowserMedia.siteInfo(for: $0.url)?.name
+                return NotchBrowserMedia.cleanTabTitle($0.title, siteName: site)
+                    .localizedCaseInsensitiveCompare(previous.title) == .orderedSame
+            })
         guard let matching else {
             return BrowserQueryOutcome(track: nil, oEmbed: nil, usedJS: false)
         }
         return await resolveBrowserCandidate(
             matching, browser: browser, isPlaying: false, cachedOEmbed: cachedOEmbed,
             session: session)
+    }
+
+    /// Reads Chrome/Chromium AXTabButton titles to pinpoint which tab is currently playing audio.
+    private nonisolated static func readBrowserAXTabs(forPID pid: pid_t) -> [AXTabSnapshot] {
+        guard AXIsProcessTrusted(), pid > 0 else { return [] }
+        let appElement = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(appElement, 0.15)
+        var winsRef: AnyObject?
+        guard AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &winsRef)
+            == .success,
+            let windows = winsRef as? [AXUIElement]
+        else { return [] }
+
+        var tabs: [AXTabSnapshot] = []
+        for window in windows.prefix(4) {
+            collectAXTabs(from: window, depth: 0, into: &tabs)
+            if tabs.count >= 120 { break }
+        }
+        return tabs
+    }
+
+    private nonisolated static func collectAXTabs(
+        from element: AXUIElement, depth: Int, into tabs: inout [AXTabSnapshot]
+    ) {
+        guard depth <= 9, tabs.count < 120 else { return }
+        var subroleRef: AnyObject?
+        if AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subroleRef)
+            == .success,
+            (subroleRef as? String) == "AXTabButton"
+        {
+            var titleRef: AnyObject?
+            var descRef: AnyObject?
+            _ = AXUIElementCopyAttributeValue(element, kAXTitleAttribute as CFString, &titleRef)
+            _ = AXUIElementCopyAttributeValue(element, kAXDescriptionAttribute as CFString, &descRef)
+            let raw = (descRef as? String) ?? (titleRef as? String) ?? ""
+            if !raw.isEmpty {
+                let parsed = NotchBrowserMedia.parseAXTabTitle(raw)
+                tabs.append(
+                    AXTabSnapshot(
+                        cleanTitle: parsed.cleanTitle,
+                        isAudible: parsed.isAudible,
+                        siteName: parsed.siteName))
+            }
+            return
+        }
+        var childrenRef: AnyObject?
+        guard
+            AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &childrenRef)
+                == .success,
+            let children = childrenRef as? [AXUIElement]
+        else { return }
+        for child in children.prefix(80) {
+            collectAXTabs(from: child, depth: depth + 1, into: &tabs)
+            if tabs.count >= 120 { break }
+        }
     }
 
     @concurrent

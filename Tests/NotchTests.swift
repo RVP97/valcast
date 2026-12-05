@@ -285,6 +285,27 @@ struct NotchTests {
             NotchBrowserMedia.normalizeAudioBundleID("com.apple.audio.DriverHelper") == nil)
         check("ignores Valcast itself",
             NotchBrowserMedia.normalizeAudioBundleID("com.rovapin.valcast") == nil)
+        check("ignores non-media IDE and chat apps",
+            NotchBrowserMedia.normalizeAudioBundleID("com.t3code.nightly") == nil
+                && NotchBrowserMedia.normalizeAudioBundleID("ru.keepcoder.Telegram") == nil)
+        check("allows VLC media player",
+            NotchBrowserMedia.normalizeAudioBundleID("org.videolan.vlc") == "org.videolan.vlc")
+
+        let audibleAX = NotchBrowserMedia.parseAXTabTitle(
+            "(8) The BEST Phone of 2026. - YouTube - Audio playing")
+        check("detects Chrome AX audible tab and strips suffix",
+            audibleAX.isAudible && audibleAX.cleanTitle == "The BEST Phone of 2026."
+                && audibleAX.siteName == "YouTube")
+        let pausedAX = NotchBrowserMedia.parseAXTabTitle("(8) The BEST Phone of 2026. - YouTube")
+        check("detects paused Chrome AX tab", !pausedAX.isAudible)
+        check("ignores YouTube Studio dashboard URLs",
+            NotchBrowserMedia.siteInfo(for: "https://studio.youtube.com/video/abc/edit") == nil)
+        check("ignores non-media webpages when no audible tab matches",
+            NotchBrowserMedia.selectBestTab([
+                NotchBrowserMedia.TabCandidate(
+                    windowID: "1", windowIndex: 0, tabIndex: 1, isActive: true,
+                    title: "ChatGPT", url: "https://chatgpt.com/c/123")
+            ]) == nil)
 
         check("extracts YouTube watch video ID",
             NotchBrowserMedia.youtubeVideoID(

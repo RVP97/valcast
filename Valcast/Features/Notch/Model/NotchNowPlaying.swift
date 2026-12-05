@@ -362,21 +362,118 @@ enum NotchBrowserMedia {
         ("app.zen-browser.zen.plugin", "app.zen-browser.zen")
     ]
 
-    /// Maps browser helper processes back to their parent app and filters system audio daemons.
+    private static let allowedBrowserBundleIDs: Set<String> = [
+        "com.google.Chrome",
+        "com.google.Chrome.canary",
+        "com.apple.Safari",
+        "com.apple.SafariTechnologyPreview",
+        "company.thebrowser.Browser",
+        "company.thebrowser.dia",
+        "com.brave.Browser",
+        "com.microsoft.edgemac",
+        "com.vivaldi.Vivaldi",
+        "com.kagi.kagimacOS",
+        "org.mozilla.firefox",
+        "app.zen-browser.zen",
+        "com.operasoftware.Opera"
+    ]
+
+    private static let allowedMediaAppBundleIDs: Set<String> = [
+        "com.apple.Music",
+        "com.spotify.client",
+        "com.apple.podcasts",
+        "com.apple.TV",
+        "com.apple.QuickTimePlayerX",
+        "org.videolan.vlc",
+        "com.colliderli.iina",
+        "com.firecore.infuse",
+        "com.tidal.desktop",
+        "com.deezer.deezer-desktop",
+        "com.qobuz.QobuzDesktop",
+        "tv.plex.plexamp",
+        "au.com.shiftyjelly.PocketCasts",
+        "fm.overcast.overcast",
+        "com.audible.mac",
+        "com.github.th-ch.youtube-music",
+        "app.ytmdesktop.ytmdesktop",
+        "com.swinsian.Swinsian",
+        "co.brushedtype.doppler-macos",
+        "com.eltima.elmedia6",
+        "com.movist.MovistPro",
+        "io.mpv"
+    ]
+
+    private static let audioPlayingSuffixes: [String] = [
+        " - Audio playing",
+        " - Reproduciendo audio",
+        " - Lecture audio",
+        " - Audiowiedergabe",
+        " - 音声再生中",
+        " - 오디오 재생 중",
+        " - Reproduzindo áudio",
+        " - Воспроизведение аудио",
+        " - 正在播放音频"
+    ]
+
+    /// Restricts Notch Now Playing to real browsers and media apps so IDEs and chimes never hijack it.
+    static func isAllowedMediaApp(bundleID: String) -> Bool {
+        allowedBrowserBundleIDs.contains(bundleID) || allowedMediaAppBundleIDs.contains(bundleID)
+    }
+
+    static func isBrowserBundleID(_ bundleID: String) -> Bool {
+        allowedBrowserBundleIDs.contains(bundleID)
+    }
+
+    /// Parses Chrome/Chromium AXTabButton titles to detect active playback without CoreAudio lag.
+    static func parseAXTabTitle(_ raw: String) -> (cleanTitle: String, isAudible: Bool, siteName: String?) {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        var isAudible = false
+        for suffix in audioPlayingSuffixes where text.hasSuffix(suffix) {
+            isAudible = true
+            text = String(text.dropLast(suffix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            break
+        }
+        if let inactiveRange = text.range(of: " - Inactive tab") {
+            text = String(text[..<inactiveRange.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let siteName = inferSiteName(fromTitle: text)
+        let cleaned = cleanTabTitle(text, siteName: siteName)
+        return (cleaned, isAudible, siteName)
+    }
+
+    static func inferSiteName(fromTitle title: String) -> String? {
+        if title.hasSuffix(" - YouTube Music") { return "YouTube Music" }
+        if title.hasSuffix(" - YouTube") || title.hasSuffix(" | YouTube") { return "YouTube" }
+        if title.hasSuffix(" • Spotify") || title.hasSuffix(" | Spotify") { return "Spotify" }
+        if title.hasSuffix(" - Twitch") { return "Twitch" }
+        if title.hasSuffix(" | SoundCloud") || title.hasSuffix(" - SoundCloud") { return "SoundCloud" }
+        if title.hasSuffix(" - Netflix") { return "Netflix" }
+        if title.hasSuffix(" - Vimeo") { return "Vimeo" }
+        return nil
+    }
+
+    /// Maps browser helper processes back to their parent app and filters non-media apps.
     static func normalizeAudioBundleID(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         for prefix in ignoredAudioBundlePrefixes where trimmed.hasPrefix(prefix) {
             return nil
         }
+        var normalized = trimmed
+        var mapped = false
         for mapping in helperBundleMappings where trimmed.hasPrefix(mapping.prefix) {
-            return mapping.parent
+            normalized = mapping.parent
+            mapped = true
+            break
         }
-        for suffix in [".helper.renderer", ".helper.gpu", ".helper.plugin", ".helper"]
-        where trimmed.hasSuffix(suffix) {
-            return String(trimmed.dropLast(suffix.count))
+        if !mapped {
+            for suffix in [".helper.renderer", ".helper.gpu", ".helper.plugin", ".helper"]
+            where trimmed.hasSuffix(suffix) {
+                normalized = String(trimmed.dropLast(suffix.count))
+                break
+            }
         }
-        return trimmed
+        return isAllowedMediaApp(bundleID: normalized) ? normalized : nil
     }
 
     /// Extracts the YouTube video ID from watch, shorts, live, Music, and youtu.be URLs.
@@ -430,11 +527,12 @@ enum NotchBrowserMedia {
         let path = URLComponents(string: urlString)?.path.lowercased() ?? ""
 
         if host == "music.youtube.com" { return SiteInfo(name: "YouTube Music", priority: 100) }
+        if host == "studio.youtube.com" { return nil }
         if host == "youtu.be" || host == "youtube.com" || host.hasSuffix(".youtube.com") {
             let isPlayback =
                 path.hasPrefix("/watch") || path.hasPrefix("/shorts") || path.hasPrefix("/live")
                 || host == "youtu.be"
-            return SiteInfo(name: "YouTube", priority: isPlayback ? 98 : 40)
+            return isPlayback ? SiteInfo(name: "YouTube", priority: 98) : nil
         }
         if host == "open.spotify.com" { return SiteInfo(name: "Spotify", priority: 96) }
         if host == "soundcloud.com" || host.hasSuffix(".soundcloud.com") {
@@ -500,9 +598,24 @@ enum NotchBrowserMedia {
         return nil
     }
 
-    /// Selects the most likely playing tab: active media tab first, then background media tabs, then active tab.
-    static func selectBestTab(_ candidates: [TabCandidate]) -> TabCandidate? {
-        candidates.max { lhs, rhs in
+    /// Selects the most likely playing media tab; ignores ordinary non-media webpages.
+    static func selectBestTab(_ candidates: [TabCandidate], matchingAudibleTitle: String? = nil) -> TabCandidate? {
+        if let audibleTitle = matchingAudibleTitle, !audibleTitle.isEmpty {
+            if let exact = candidates.first(where: { candidate in
+                let site = siteInfo(for: candidate.url)?.name
+                return cleanTabTitle(candidate.title, siteName: site)
+                    .localizedCaseInsensitiveCompare(audibleTitle) == .orderedSame
+            }) {
+                return exact
+            }
+            if let partial = candidates.first(where: { candidate in
+                candidate.title.localizedCaseInsensitiveContains(audibleTitle)
+            }) {
+                return partial
+            }
+        }
+        let mediaOnly = candidates.filter { siteInfo(for: $0.url) != nil }
+        return mediaOnly.max { lhs, rhs in
             tabScore(lhs) < tabScore(rhs)
         }
     }
