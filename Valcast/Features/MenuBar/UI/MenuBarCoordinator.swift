@@ -129,11 +129,24 @@ final class MenuBarCoordinator {
             alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled,
             isExpanded: machine.state.isRevealed)
         updateEventMonitors()
-        // Wait one runloop turn so AppKit assigns real window frames before evaluating collapse order.
-        DispatchQueue.main.async { [weak self] in
-            guard let self, settings.menuBarEnabled else { return }
-            applyDividerLengths()
-            refreshLayoutSnapshot()
+        // macOS 27 MenuBarAgent assigns status item frames asynchronously after install.
+        layoutTask?.cancel()
+        layoutTask = Task { [weak self] in
+            for delayMs in [20, 200, 600] {
+                try? await Task.sleep(for: .milliseconds(delayMs))
+                guard let self, !Task.isCancelled, settings.menuBarEnabled else { return }
+                applyDividerLengths()
+                let frames = statusItems.dividerFramesInQuartz()
+                let scanned = MenuBarItemScanner.scan(
+                    dividerWindowIDs: statusItems.dividerWindowIDs,
+                    dividerFrames: frames)
+                layoutItems = Self.makeLayoutItems(from: scanned)
+                if let toggle = frames.toggle, let hidden = frames.hiddenDivider,
+                    toggle.minX > 0, hidden.minX < toggle.minX
+                {
+                    return
+                }
+            }
         }
     }
 
