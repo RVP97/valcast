@@ -6,25 +6,35 @@ import Foundation
 @MainActor
 enum MenuBarClickForwarder {
     @discardableResult
-    static func click(at point: CGPoint, rightClick: Bool = false) -> Bool {
+    static func click(at point: CGPoint, rightClick: Bool = false) async -> Bool {
         guard Permissions.isAccessibilityTrusted() else { return false }
+        let savedCursor = CGEvent(source: nil)?.location
+        let source = CGEventSource(stateID: .hidSystemState)
         let downType: CGEventType = rightClick ? .rightMouseDown : .leftMouseDown
         let upType: CGEventType = rightClick ? .rightMouseUp : .leftMouseUp
         let button: CGMouseButton = rightClick ? .right : .left
         guard
             let move = CGEvent(
-                mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point,
+                mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: point,
                 mouseButton: button),
             let down = CGEvent(
-                mouseEventSource: nil, mouseType: downType, mouseCursorPosition: point,
+                mouseEventSource: source, mouseType: downType, mouseCursorPosition: point,
                 mouseButton: button),
             let up = CGEvent(
-                mouseEventSource: nil, mouseType: upType, mouseCursorPosition: point,
+                mouseEventSource: source, mouseType: upType, mouseCursorPosition: point,
                 mouseButton: button)
         else { return false }
         move.post(tap: .cghidEventTap)
+        try? await Task.sleep(for: .milliseconds(30))
         down.post(tap: .cghidEventTap)
+        try? await Task.sleep(for: .milliseconds(40))
         up.post(tap: .cghidEventTap)
+        try? await Task.sleep(for: .milliseconds(30))
+        if let savedCursor {
+            CGEvent(
+                mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: savedCursor,
+                mouseButton: .left)?.post(tap: .cghidEventTap)
+        }
         return true
     }
 
@@ -96,6 +106,16 @@ enum MenuBarClickForwarder {
     /// Triggers a menu bar item via AXPress off-main so its menu opens without expanding the top bar.
     @concurrent
     static func pressAXItem(for item: MenuBarItem) async -> Bool {
+        performAXAction(kAXPressAction, for: item)
+    }
+
+    /// Triggers a menu bar item's secondary menu via AXShowMenu when the app exposes one.
+    @concurrent
+    static func showAXMenu(for item: MenuBarItem) async -> Bool {
+        performAXAction(kAXShowMenuAction, for: item)
+    }
+
+    private nonisolated static func performAXAction(_ action: String, for item: MenuBarItem) -> Bool {
         guard AXIsProcessTrusted() else { return false }
         let appElement = AXUIElementCreateApplication(item.ownerPID)
         AXUIElementSetMessagingTimeout(appElement, 0.25)
@@ -113,8 +133,25 @@ enum MenuBarClickForwarder {
         else { return false }
 
         guard let target = bestMatchingElement(in: children, for: item) else { return false }
-        AXUIElementSetMessagingTimeout(target, 0.25)
-        let err = AXUIElementPerformAction(target, kAXPressAction as CFString)
+        if trigger(action, on: target) { return true }
+        // macOS 27 wraps MenuBarAgent extras in an AXHostingView whose first child owns AXPress.
+        var nestedRef: AnyObject?
+        if AXUIElementCopyAttributeValue(target, kAXChildrenAttribute as CFString, &nestedRef)
+            == .success,
+            let first = (nestedRef as? [AXUIElement])?.first
+        {
+            return trigger(action, on: first)
+        }
+        return false
+    }
+
+    private nonisolated static func trigger(_ action: String, on element: AXUIElement) -> Bool {
+        var actionsRef: CFArray?
+        guard AXUIElementCopyActionNames(element, &actionsRef) == .success,
+            let actions = actionsRef as? [String], actions.contains(action)
+        else { return false }
+        AXUIElementSetMessagingTimeout(element, 0.25)
+        let err = AXUIElementPerformAction(element, action as CFString)
         // Modal NSMenu tracking blocks the target's main thread, causing a harmless timeout reply.
         return err == .success || err == .cannotComplete
     }

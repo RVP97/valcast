@@ -382,25 +382,56 @@ final class MenuBarCoordinator {
             defer {
                 isForwardingClick = false
                 lastActivityAt = .now
-                if machine.state.isRevealed { scheduleRehideCheck() }
+                if !machine.state.isRevealed {
+                    applyDividerLengths()
+                } else {
+                    scheduleRehideCheck()
+                }
             }
 
             if !rightClick, await MenuBarClickForwarder.pressAXItem(for: item) {
                 return
             }
+            if rightClick, await MenuBarClickForwarder.showAXMenu(for: item) {
+                return
+            }
 
             guard !Task.isCancelled, settings.menuBarEnabled else { return }
             if needsExpand {
-                expandInPlaceTemporarily(includeAlwaysHidden: includeAlwaysHidden)
-                try? await Task.sleep(for: .milliseconds(70))
+                expandDividersTemporarily(includeAlwaysHidden: includeAlwaysHidden)
+                try? await Task.sleep(for: .milliseconds(140))
                 guard !Task.isCancelled, settings.menuBarEnabled else { return }
             }
 
             let targetFrame = MenuBarItemScanner.liveFrame(for: item) ?? item.frame
             let targetPoint = CGPoint(x: targetFrame.midX, y: targetFrame.midY)
-            if !MenuBarClickForwarder.click(at: targetPoint, rightClick: rightClick) {
+            let clicked = await MenuBarClickForwarder.click(at: targetPoint, rightClick: rightClick)
+            guard !Task.isCancelled, settings.menuBarEnabled else { return }
+            if !clicked {
                 core.showMessage(
                     String(localized: "Couldn't click \(item.displayName)"), tone: .danger)
+                return
+            }
+
+            guard needsExpand else { return }
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled, settings.menuBarEnabled else { return }
+
+            let ignored = statusItems.dividerWindowIDs
+            if MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored) {
+                // Keep the divider open only while the app's right-click menu stays on screen.
+                while !Task.isCancelled, settings.menuBarEnabled,
+                    MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored)
+                {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                return
+            }
+
+            // Many apps have no separate right-click menu; re-collapse and open their main menu in place.
+            applyDividerLengths()
+            if rightClick {
+                _ = await MenuBarClickForwarder.pressAXItem(for: item)
             }
         }
     }
@@ -483,18 +514,19 @@ final class MenuBarCoordinator {
         }
     }
 
-    private func expandInPlaceTemporarily(includeAlwaysHidden: Bool) {
-        syncMachineConfiguration()
-        let state: MenuBarRevealState = includeAlwaysHidden ? .expandedAll : .expandedHidden
-        machine = MenuBarVisibilityMachine(
-            isEnabled: true,
-            displayMode: .inPlace,
-            hasScreenRecording: Permissions.hasScreenRecording(),
-            alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled,
-            state: state)
-        applyDividerLengths()
-        statusItems.updateToggleAppearance(icon: settings.menuBarToggleIcon, isExpanded: true)
-        updateEventMonitors()
+    /// Expands dividers without altering `machine.displayMode`, so panel mode stays intact afterward.
+    private func expandDividersTemporarily(includeAlwaysHidden: Bool) {
+        let frames = statusItems.dividerFramesInQuartz()
+        let screenWidth = (NSScreen.primary ?? NSScreen.main)?.frame.width
+        let collapsed = MenuBarDividerLengths.collapsedLength(forScreenWidth: screenWidth)
+        let alwaysLength: CGFloat =
+            includeAlwaysHidden || !settings.menuBarAlwaysHiddenEnabled
+            ? MenuBarDividerLengths.expanded
+            : (frames.alwaysHiddenDivider != nil ? collapsed : MenuBarDividerLengths.expanded)
+        statusItems.applyLengths(
+            MenuBarDividerLengths(
+                hidden: MenuBarDividerLengths.expanded,
+                alwaysHidden: alwaysLength))
     }
 
     // MARK: - Event Handling & Auto-Rehide

@@ -115,7 +115,7 @@ final class MenuBarPanelController {
 
     private func ensurePanel() -> NSPanel {
         if let panel { return panel }
-        let created = NSPanel(
+        let created = MenuBarFloatingPanel(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
@@ -129,6 +129,12 @@ final class MenuBarPanelController {
         panel = created
         return created
     }
+}
+
+/// Non-activating floating panel that absorbs background right-clicks so they never leak underneath.
+private final class MenuBarFloatingPanel: NSPanel {
+    override func rightMouseDown(with event: NSEvent) {}
+    override func rightMouseUp(with event: NSEvent) {}
 }
 
 private struct MenuBarPanelContentView: View {
@@ -293,6 +299,8 @@ private struct MenuBarPanelClickOverlay: NSViewRepresentable {
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+        override func menu(for event: NSEvent) -> NSMenu? { nil }
+
         override func mouseDown(with event: NSEvent) {
             onPress?(true)
         }
@@ -304,10 +312,23 @@ private struct MenuBarPanelClickOverlay: NSViewRepresentable {
         override func mouseUp(with event: NSEvent) {
             onPress?(false)
             guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
-            onLeftClick?()
+            if event.modifierFlags.contains(.control) {
+                onRightClick?()
+            } else {
+                onLeftClick?()
+            }
+        }
+
+        override func rightMouseDown(with event: NSEvent) {
+            onPress?(true)
+        }
+
+        override func rightMouseDragged(with event: NSEvent) {
+            onPress?(bounds.contains(convert(event.locationInWindow, from: nil)))
         }
 
         override func rightMouseUp(with event: NSEvent) {
+            onPress?(false)
             guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
             onRightClick?()
         }
