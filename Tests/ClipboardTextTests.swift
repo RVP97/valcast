@@ -192,6 +192,22 @@ struct ClipboardTextTests {
             generation: store.extractionGeneration)
         try await waitUntil { store.search("que pasa articulo", filter: .all).first?.id == newerImage.id }
         try await waitUntil { store.search("Telmex", filter: .all).first?.id == newerImage.id }
+        // Simulate a pre-0.10.1 database with legacy `tokenize='trigram'` and verify in-place upgrade.
+        store.setTextSearchEnabled(false)
+        var legacyDB: OpaquePointer?
+        expect(sqlite3_open_v2(store.dbURL.path, &legacyDB, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK, "open legacy DB")
+        sqlite3_exec(
+            legacyDB,
+            """
+            DROP TABLE item_text_fts;
+            CREATE VIRTUAL TABLE item_text_fts USING fts5(
+              text, content='item_text', content_rowid='rowid', tokenize='trigram'
+            );
+            INSERT INTO item_text_fts(item_text_fts) VALUES('rebuild');
+            """, nil, nil, nil)
+        sqlite3_close_v2(legacyDB)
+        expect(store.setTextSearchEnabled(true), "reenable upgrades legacy FTS table")
+        try await waitUntil { store.search("articulo", filter: .all).first?.id == newerImage.id }
         let generation = store.extractionGeneration
         store.clearAll()
         expect(

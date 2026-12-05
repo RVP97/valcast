@@ -838,14 +838,17 @@ final class ClipboardStore {
 
     /// Rebuilds pre-diacritics FTS tables in place so existing OCR text matches accent-insensitively.
     private func upgradeExtractionFTSIfNeeded(in db: OpaquePointer) {
-        guard let stmt = Self.prepare(
-            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'item_text_fts'", in: db)
-        else { return }
-        defer { sqlite3_finalize(stmt) }
-        guard sqlite3_step(stmt) == SQLITE_ROW,
-            let definition = Self.columnString(stmt, 0),
-            !definition.localizedCaseInsensitiveContains("remove_diacritics")
-        else { return }
+        let needsUpgrade: Bool = {
+            guard let stmt = Self.prepare(
+                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'item_text_fts'", in: db)
+            else { return false }
+            defer { sqlite3_finalize(stmt) }
+            guard sqlite3_step(stmt) == SQLITE_ROW,
+                let definition = Self.columnString(stmt, 0)
+            else { return false }
+            return !definition.localizedCaseInsensitiveContains("remove_diacritics")
+        }()
+        guard needsUpgrade else { return }
         sqlite3_exec(db, "DROP TABLE IF EXISTS item_text_fts;", nil, nil, nil)
         sqlite3_exec(db, Self.extractionSchema, nil, nil, nil)
         sqlite3_exec(db, "INSERT INTO item_text_fts(item_text_fts) VALUES('rebuild');", nil, nil, nil)
