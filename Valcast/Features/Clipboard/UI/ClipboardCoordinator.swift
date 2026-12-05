@@ -217,6 +217,30 @@ final class ClipboardCoordinator {
         core.showMessage(String(localized: "Nothing left to paste"), tone: .neutral)
     }
 
+    /// For fields that block pasting; running it again while it types stops it.
+    func pasteAsTyping() {
+        if core.keystrokeTyper.isTyping {
+            core.keystrokeTyper.cancel()
+            return
+        }
+        guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else {
+            core.showMessage(String(localized: "The clipboard has no text to type"), tone: .neutral)
+            return
+        }
+        guard let target = paletteCoordinator.targetApp else { return }
+        if paletteCoordinator.isVisible { paletteCoordinator.hidePalette() }
+        core.keystrokeTyper.type(text, into: target)
+    }
+
+    /// Types the entry's plain text, so a file arrives as its path, like Paste as Plain Text.
+    func pasteAsTyping(_ item: ClipboardItem) {
+        guard let text = item.plainText, let target = windowController.previousApp else { return }
+        paletteCoordinator.hidePalette(restoreFocus: false)
+        clipboardStore.promote(item)
+        selectClip(item)
+        core.keystrokeTyper.type(text, into: target)
+    }
+
     /// A copy since the last press, or a long pause, starts the walk over from the newest entry.
     private func continuingPasteSequence(at now: Date) -> PasteSequence {
         let changeCount = NSPasteboard.general.changeCount

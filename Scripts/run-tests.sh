@@ -407,7 +407,7 @@ run DictationFieldTests    Valcast/Features/Dictation/Model/DictationModel.swift
                            Valcast/Features/Dictation/Service/DictationCoordinator.swift \
                            Valcast/Features/Dictation/Service/DictationInsertionContext.swift \
                            Valcast/Features/AI/UI/ChatComposerTextView.swift \
-                           Valcast/Features/TextInjection/Service/*.swift \
+                           Valcast/Features/TextInjection/Model/*.swift Valcast/Features/TextInjection/Service/*.swift \
                            Valcast/Features/Snippets/Model/*.swift \
                            Valcast/Platform/AccessibilityText.swift \
                            Valcast/Platform/PasteboardFiles.swift \
@@ -661,7 +661,7 @@ run slow SnippetsTests     Valcast/Platform/NotificationToken.swift \
                            Valcast/Features/Snippets/Service/*.swift $SYNC \
                            Valcast/Features/Snippets/UI/SnippetEditorSession.swift \
                            Valcast/Features/Snippets/UI/SnippetArgumentsState.swift \
-                           Valcast/Features/TextInjection/Service/*.swift
+                           Valcast/Features/TextInjection/Model/*.swift Valcast/Features/TextInjection/Service/*.swift
 run NotesTests             Valcast/Platform/Signposts.swift \
                            $L/SearchRelevance.swift \
                            Valcast/Features/Notes/Model/*.swift \

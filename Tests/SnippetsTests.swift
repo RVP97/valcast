@@ -910,6 +910,20 @@ struct SnippetsTests {
             })
         check("empty text produces no keystrokes", UnicodeTypingChunk.split("").isEmpty)
         check(
+            "paste as typing presses one key per character",
+            TypedKeystroke.script(for: "héllo") == "héllo".map { .text(Array(String($0).utf16)) })
+        check(
+            "paste as typing presses Return for every line break style, and Tab for a tab",
+            TypedKeystroke.script(for: "a\nb\r\nc\rd\te")
+                == [.text([97]), .returnKey, .text([98]), .returnKey, .text([99]), .returnKey,
+                    .text([100]), .tab, .text([101])])
+        check(
+            "paste as typing keeps a long emoji whole across its four-unit keystrokes",
+            TypedKeystroke.script(for: "👨‍👩‍👧").flatMap { keystroke -> [UInt16] in
+                guard case .text(let units) = keystroke else { return [] }
+                return units
+            } == Array("👨‍👩‍👧".utf16))
+        check(
             "unreadable AX state accepts a posted paste after the conservative delay",
             PasteConfirmationPolicy.acceptsUnconfirmedDelivery(
                 attempt: 15,

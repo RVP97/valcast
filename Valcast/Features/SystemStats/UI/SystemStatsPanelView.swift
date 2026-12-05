@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SystemStatsPanelView: View {
+    static let width: CGFloat = 460
+
     private static let panelRim = LinearGradient(
         colors: [
             Theme.Colors.ramp(dark: 0.24, light: 0.26),
@@ -67,7 +69,7 @@ struct SystemStatsPanelView: View {
                 .overlay(Theme.Colors.separator)
             footer
         }
-        .frame(width: 396)
+        .frame(width: Self.width)
         .background(Theme.Colors.panelScrim)
         .background(GlassEffectView())
         .clipShape(shape)

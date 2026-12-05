@@ -887,81 +887,26 @@ final class TextInjector {
         guard !text.isEmpty else { return [] }
         var groups: [[CGEvent]] = []
         for chunk in UnicodeTypingChunk.split(text) {
-            guard let pair = makeUnicodeEvent(chunk) else { return nil }
+            guard let pair = SyntheticKeyEvent.unicode(chunk) else { return nil }
             groups.append(pair)
         }
         return groups
-    }
-
-    private func makeUnicodeEvent(_ chunk: [UniChar]) -> [CGEvent]? {
-        let source = CGEventSource(stateID: .combinedSessionState)
-        var characters = chunk
-        guard
-            let down = CGEvent(
-                keyboardEventSource: source,
-                virtualKey: 0,
-                keyDown: true),
-            let up = CGEvent(
-                keyboardEventSource: source,
-                virtualKey: 0,
-                keyDown: false)
-        else { return nil }
-        // The source inherits held modifiers, and a hotkey's are still down while this types.
-        down.flags = []
-        up.flags = []
-        tag(down)
-        tag(up)
-        down.keyboardSetUnicodeString(
-            stringLength: characters.count,
-            unicodeString: &characters)
-        up.keyboardSetUnicodeString(
-            stringLength: characters.count,
-            unicodeString: &characters)
-        return [down, up]
     }
 
     private func makeDeletionEvents(count: Int) -> [[CGEvent]]? {
         var events: [[CGEvent]] = []
         events.reserveCapacity(count)
         for _ in 0..<count {
-            guard let pair = makeKeyEvents(code: CGKeyCode(kVK_Delete)) else { return nil }
+            guard let pair = SyntheticKeyEvent.key(CGKeyCode(kVK_Delete)) else { return nil }
             events.append(pair)
         }
         return events
     }
 
-    private func makeKeyEvents(
-        code: CGKeyCode,
-        flags: CGEventFlags = []
-    ) -> [CGEvent]? {
-        let source = CGEventSource(stateID: .combinedSessionState)
-        guard
-            let down = CGEvent(
-                keyboardEventSource: source,
-                virtualKey: code,
-                keyDown: true),
-            let up = CGEvent(
-                keyboardEventSource: source,
-                virtualKey: code,
-                keyDown: false)
-        else { return nil }
-        down.flags = flags
-        up.flags = flags
-        tag(down)
-        tag(up)
-        return [down, up]
-    }
-
     private func postKey(code: CGKeyCode, targetApp: NSRunningApplication?) -> Bool {
-        guard let events = makeKeyEvents(code: code) else { return false }
+        guard let events = SyntheticKeyEvent.key(code) else { return false }
         post(events, targetApp: targetApp)
         return true
-    }
-
-    private func tag(_ event: CGEvent) {
-        event.setIntegerValueField(
-            .eventSourceUserData,
-            value: Paster.valcastEventTag)
     }
 
     private func post(_ events: [CGEvent], targetApp: NSRunningApplication?) {
@@ -983,27 +928,6 @@ final class TextInjector {
         } catch {
             return false
         }
-    }
-}
-
-/// Blink keeps one key event's text in a fixed four-unit array, so Chromium drops everything past it.
-enum UnicodeTypingChunk {
-    static let maxUTF16Units = 4
-
-    /// Split on scalar boundaries: a lone surrogate half is not text, and a scalar always fits four.
-    static func split(_ text: String) -> [[UniChar]] {
-        var chunks: [[UniChar]] = []
-        var current: [UniChar] = []
-        current.reserveCapacity(maxUTF16Units)
-        for scalar in text.unicodeScalars {
-            if current.count + UTF16.width(scalar) > maxUTF16Units {
-                chunks.append(current)
-                current = []
-            }
-            UTF16.encode(scalar) { current.append($0) }
-        }
-        if !current.isEmpty { chunks.append(current) }
-        return chunks
     }
 }
 
