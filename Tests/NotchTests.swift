@@ -12,7 +12,6 @@ struct NotchTests {
         testScreenSelection()
         testActivityPriorityAndQueueing()
         testNowPlayingParsingAndInterpolation()
-        testBrowserAndAudioMediaParsing()
         testBatteryParsingAndTransitions()
 
         print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
@@ -272,92 +271,6 @@ struct NotchTests {
         check("seek script uses POSIX decimal",
             NotchNowPlayingScript.seekScript(for: .spotify, seconds: 12.5)
                 == "tell application \"Spotify\" to set player position to 12.50")
-    }
-
-    private static func testBrowserAndAudioMediaParsing() {
-        check("normalizes Chrome helper bundle ID",
-            NotchBrowserMedia.normalizeAudioBundleID("com.google.Chrome.helper.renderer")
-                == "com.google.Chrome")
-        check("normalizes WebKit GPU to Safari",
-            NotchBrowserMedia.normalizeAudioBundleID("com.apple.WebKit.GPU")
-                == "com.apple.Safari")
-        check("ignores system audio daemon",
-            NotchBrowserMedia.normalizeAudioBundleID("com.apple.audio.DriverHelper") == nil)
-        check("ignores Valcast itself",
-            NotchBrowserMedia.normalizeAudioBundleID("com.rovapin.valcast") == nil)
-        check("ignores non-media IDE and chat apps",
-            NotchBrowserMedia.normalizeAudioBundleID("com.t3code.nightly") == nil
-                && NotchBrowserMedia.normalizeAudioBundleID("ru.keepcoder.Telegram") == nil)
-        check("allows VLC media player",
-            NotchBrowserMedia.normalizeAudioBundleID("org.videolan.vlc") == "org.videolan.vlc")
-
-        let audibleAX = NotchBrowserMedia.parseAXTabTitle(
-            "(8) The BEST Phone of 2026. - YouTube - Audio playing")
-        check("detects Chrome AX audible tab and strips suffix",
-            audibleAX.isAudible && audibleAX.cleanTitle == "The BEST Phone of 2026."
-                && audibleAX.siteName == "YouTube")
-        let pausedAX = NotchBrowserMedia.parseAXTabTitle("(8) The BEST Phone of 2026. - YouTube")
-        check("detects paused Chrome AX tab", !pausedAX.isAudible)
-        check("ignores YouTube Studio dashboard URLs",
-            NotchBrowserMedia.siteInfo(for: "https://studio.youtube.com/video/abc/edit") == nil)
-        check("ignores non-media webpages when no audible tab matches",
-            NotchBrowserMedia.selectBestTab([
-                NotchBrowserMedia.TabCandidate(
-                    windowID: "1", windowIndex: 0, tabIndex: 1, isActive: true,
-                    title: "ChatGPT", url: "https://chatgpt.com/c/123")
-            ]) == nil)
-
-        check("extracts YouTube watch video ID",
-            NotchBrowserMedia.youtubeVideoID(
-                from: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s") == "dQw4w9WgXcQ")
-        check("extracts YouTube Music video ID",
-            NotchBrowserMedia.youtubeVideoID(
-                from: "https://music.youtube.com/watch?v=dQw4w9WgXcQ") == "dQw4w9WgXcQ")
-        check("extracts YouTube Shorts video ID",
-            NotchBrowserMedia.youtubeVideoID(
-                from: "https://www.youtube.com/shorts/dQw4w9WgXcQ") == "dQw4w9WgXcQ")
-        check("extracts youtu.be video ID",
-            NotchBrowserMedia.youtubeVideoID(from: "https://youtu.be/dQw4w9WgXcQ") == "dQw4w9WgXcQ")
-
-        check("cleans YouTube notification badge and suffix",
-            NotchBrowserMedia.cleanTabTitle("(3) Lofi Beats - YouTube", siteName: "YouTube")
-                == "Lofi Beats")
-
-        let docsTab = NotchBrowserMedia.TabCandidate(
-            windowID: "1", windowIndex: 0, tabIndex: 1, isActive: true,
-            title: "Docs", url: "https://developer.apple.com/documentation")
-        let youtubeTab = NotchBrowserMedia.TabCandidate(
-            windowID: "1", windowIndex: 0, tabIndex: 2, isActive: false,
-            title: "Daft Punk - Instant Crush - YouTube",
-            url: "https://www.youtube.com/watch?v=a5uQMwRMHcs")
-        let chosen = NotchBrowserMedia.selectBestTab([docsTab, youtubeTab])
-        check("prefers background YouTube watch tab over non-media active tab",
-            chosen == youtubeTab)
-
-        let t0 = Date(timeIntervalSince1970: 2_000)
-        let oEmbedData = Data(
-            #"{"title":"Instant Crush","author_name":"Daft Punk","thumbnail_url":"https://i.ytimg.com/vi/a5uQMwRMHcs/hqdefault.jpg"}"#.utf8)
-        let oEmbed = NotchBrowserMedia.parseYouTubeOEmbed(oEmbedData)
-        check("parses YouTube oEmbed author", oEmbed?.authorName == "Daft Punk")
-        let track = NotchBrowserMedia.trackFromTab(
-            youtubeTab, browserBundleID: "com.google.Chrome", browserName: "Google Chrome",
-            isPlaying: true, oEmbed: oEmbed, capturedAt: t0)
-        check("builds YouTube track with channel and thumbnail",
-            track?.title == "Instant Crush" && track?.artist == "Daft Punk"
-                && track?.source.displayName == "YouTube"
-                && track?.artworkURL == "https://i.ytimg.com/vi/a5uQMwRMHcs/hqdefault.jpg")
-
-        let sep = NotchNowPlayingScript.fieldSeparator
-        let ref = NotchBrowserTabRef(
-            browserBundleID: "com.google.Chrome", browserName: "Google Chrome",
-            windowID: "1", tabIndex: 2, pageURL: youtubeTab.url, siteName: "YouTube")
-        let jsRaw = ["playing", "Instant Crush", "Daft Punk", "RAM", "337.5", "45.0", ""]
-            .joined(separator: sep)
-        let jsTrack = NotchBrowserMedia.parseJSStatus(jsRaw, tab: ref, capturedAt: t0)
-        check("parses browser JS media status with duration and fallback YT thumbnail",
-            jsTrack?.isPlaying == true && jsTrack?.duration == 337.5 && jsTrack?.position == 45.0
-                && jsTrack?.canSeek == true
-                && jsTrack?.artworkURL == "https://i.ytimg.com/vi/a5uQMwRMHcs/hqdefault.jpg")
     }
 
     // MARK: - Battery

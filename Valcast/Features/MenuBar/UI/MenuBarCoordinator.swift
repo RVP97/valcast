@@ -411,14 +411,17 @@ final class MenuBarCoordinator {
         collapse()
         forwardTask?.cancel()
 
-        let needsExpand = item.isOffScreen || item.section != .visible
-        let includeAlwaysHidden = item.section == .alwaysHidden
+        let needsTemporaryMove = (item.isOffScreen || item.section != .visible) && !item.isPinnedSystemItem
+        let originalSection = item.section
+        let includeAlwaysHidden = originalSection == .alwaysHidden
 
         forwardTask = Task { [weak self] in
             guard let self else { return }
             isForwardingClick = true
+            isArrangingLayout = needsTemporaryMove
             defer {
                 isForwardingClick = false
+                isArrangingLayout = false
                 lastActivityAt = .now
                 if !machine.state.isRevealed {
                     applyDividerLengths()
@@ -428,73 +431,106 @@ final class MenuBarCoordinator {
             }
 
             let screenWidth = (NSScreen.primary ?? NSScreen.main)?.frame.width ?? 1440
-            let initialFrame = MenuBarItemScanner.liveFrame(for: item) ?? item.frame
-            let initiallyOnScreen = Self.isFrameOnScreen(initialFrame, screenWidth: screenWidth)
 
-            // Only invoke AXPress/AXShowMenu in place when the status item is on-screen (off-screen anchors at 0,0).
-            if initiallyOnScreen {
-                if !rightClick, await MenuBarClickForwarder.pressAXItem(for: item) {
-                    try? await Task.sleep(for: .milliseconds(90))
-                    guard !Task.isCancelled, settings.menuBarEnabled else { return }
-                    if MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignoredMenuWindowIDs())
-                        || item.ownerPID == ProcessInfo.processInfo.processIdentifier
-                    {
-                        return
-                    }
-                } else if rightClick, await MenuBarClickForwarder.showAXMenu(for: item) {
+            // Visible or pinned items are already live on the menu bar: click them directly.
+            guard needsTemporaryMove else {
+                let targetFrame = MenuBarItemScanner.liveFrame(for: item) ?? item.frame
+                guard Self.isFrameOnScreen(targetFrame, screenWidth: screenWidth) else {
+                    NSRunningApplication(processIdentifier: item.ownerPID)?.activate()
                     return
                 }
+                let point = CGPoint(x: targetFrame.midX, y: targetFrame.midY)
+                if !(await MenuBarClickForwarder.click(at: point, rightClick: rightClick)) {
+                    core.showMessage(
+                        String(localized: "Couldn't click \(item.displayName)"), tone: .danger)
+                }
+                return
             }
 
-            guard !Task.isCancelled, settings.menuBarEnabled else { return }
-            var targetFrame = initialFrame
-            if needsExpand {
+            // Ice-style single-item flow: bring only the clicked item next to `<`, click natively, then restore it.
+            var sourceFrame = MenuBarItemScanner.liveFrame(for: item) ?? item.frame
+            if !Self.isFrameOnScreen(sourceFrame, screenWidth: screenWidth) {
                 expandDividersTemporarily(includeAlwaysHidden: includeAlwaysHidden)
-                // Wait until MenuBarAgent repositions off-screen items (e.g. behind the notch) onto the bar.
                 for _ in 0..<8 {
                     try? await Task.sleep(for: .milliseconds(30))
                     guard !Task.isCancelled, settings.menuBarEnabled else { return }
-                    let live = MenuBarItemScanner.liveFrame(for: item) ?? targetFrame
-                    targetFrame = live
-                    if Self.isFrameOnScreen(live, screenWidth: screenWidth) {
-                        break
-                    }
+                    let live = MenuBarItemScanner.liveFrame(for: item) ?? sourceFrame
+                    sourceFrame = live
+                    if Self.isFrameOnScreen(live, screenWidth: screenWidth) { break }
                 }
             }
 
-            guard Self.isFrameOnScreen(targetFrame, screenWidth: screenWidth) else {
+            guard Self.isFrameOnScreen(sourceFrame, screenWidth: screenWidth) else {
                 NSRunningApplication(processIdentifier: item.ownerPID)?.activate()
                 return
             }
 
-            let targetPoint = CGPoint(x: targetFrame.midX, y: targetFrame.midY)
-            let clicked = await MenuBarClickForwarder.click(at: targetPoint, rightClick: rightClick)
-            guard !Task.isCancelled, settings.menuBarEnabled else { return }
+            let dividerFramesBeforeMove = statusItems.dividerFramesInQuartz()
+            let visibleDestination = destinationPoint(
+                for: .visible, itemFrame: sourceFrame, dividerFrames: dividerFramesBeforeMove)
+
+            var movedToVisible = false
+            if let visibleDestination {
+                let sourceCenter = CGPoint(x: sourceFrame.midX, y: sourceFrame.midY)
+                movedToVisible = await MenuBarClickForwarder.commandDrag(
+                    from: sourceCenter, to: visibleDestination)
+                // Re-collapse immediately so only this single item sits visibly next to the toggle.
+                applyDividerLengths()
+                try? await Task.sleep(for: .milliseconds(90))
+            }
+
+            guard !Task.isCancelled, settings.menuBarEnabled else {
+                if movedToVisible {
+                    await restoreTemporarilyMovedItem(item, to: originalSection, screenWidth: screenWidth)
+                }
+                return
+            }
+
+            let liveAfterMove = MenuBarItemScanner.liveFrame(for: item) ?? sourceFrame
+            let clickFrame =
+                Self.isFrameOnScreen(liveAfterMove, screenWidth: screenWidth)
+                ? liveAfterMove : sourceFrame
+            let clickPoint = CGPoint(x: clickFrame.midX, y: clickFrame.midY)
+            let clicked = await MenuBarClickForwarder.click(at: clickPoint, rightClick: rightClick)
+
             if !clicked {
                 core.showMessage(
                     String(localized: "Couldn't click \(item.displayName)"), tone: .danger)
-                return
-            }
-
-            guard needsExpand else { return }
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled, settings.menuBarEnabled else { return }
-
-            let ignored = ignoredMenuWindowIDs()
-            if MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored) {
-                await waitUntilMenuCloses(ignored: ignored)
-                return
-            }
-
-            // App has no separate right-click menu; press while still on-screen so it never opens at (0,0).
-            if rightClick, await MenuBarClickForwarder.pressAXItem(for: item) {
-                try? await Task.sleep(for: .milliseconds(120))
-                guard !Task.isCancelled, settings.menuBarEnabled else { return }
+            } else {
+                try? await Task.sleep(for: .milliseconds(180))
+                let ignored = ignoredMenuWindowIDs()
                 if MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored) {
                     await waitUntilMenuCloses(ignored: ignored)
+                } else {
+                    // Brief pause so popovers or window activations finish before moving the item back.
+                    try? await Task.sleep(for: .milliseconds(160))
                 }
             }
+
+            if movedToVisible {
+                await restoreTemporarilyMovedItem(item, to: originalSection, screenWidth: screenWidth)
+            }
+            refreshLayoutSnapshot()
         }
+    }
+
+    private func restoreTemporarilyMovedItem(
+        _ item: MenuBarItem, to section: MenuBarSection, screenWidth: CGFloat
+    ) async {
+        guard settings.menuBarEnabled else { return }
+        expandDividersTemporarily(includeAlwaysHidden: section == .alwaysHidden)
+        try? await Task.sleep(for: .milliseconds(90))
+        let currentFrame = MenuBarItemScanner.liveFrame(for: item) ?? item.frame
+        let dividerFrames = statusItems.dividerFramesInQuartz()
+        if Self.isFrameOnScreen(currentFrame, screenWidth: screenWidth),
+            let returnPoint = destinationPoint(
+                for: section, itemFrame: currentFrame, dividerFrames: dividerFrames)
+        {
+            let currentCenter = CGPoint(x: currentFrame.midX, y: currentFrame.midY)
+            _ = await MenuBarClickForwarder.commandDrag(from: currentCenter, to: returnPoint)
+            try? await Task.sleep(for: .milliseconds(80))
+        }
+        applyDividerLengths()
     }
 
     private static func isFrameOnScreen(_ frame: CGRect, screenWidth: CGFloat) -> Bool {
@@ -509,7 +545,8 @@ final class MenuBarCoordinator {
     }
 
     private func waitUntilMenuCloses(ignored: Set<CGWindowID>) async {
-        while !Task.isCancelled, settings.menuBarEnabled,
+        let deadline = ContinuousClock.now + .seconds(60)
+        while !Task.isCancelled, settings.menuBarEnabled, ContinuousClock.now < deadline,
             MenuBarItemScanner.isAnyMenuOpen(ignoredWindowIDs: ignored)
         {
             try? await Task.sleep(for: .milliseconds(250))

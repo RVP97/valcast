@@ -2538,7 +2538,7 @@ final class AppSettings {
         menuBarEnabled = defaults.bool(forKey: Key.menuBarEnabled.rawValue)
         menuBarDisplayMode =
             defaults.string(forKey: Key.menuBarDisplayMode.rawValue)
-            .flatMap(MenuBarDisplayMode.init(rawValue:)) ?? .panel
+            .flatMap(MenuBarDisplayMode.init(rawValue:)) ?? .inPlace
         menuBarAlwaysHiddenEnabled =
             defaults.object(forKey: Key.menuBarAlwaysHiddenEnabled.rawValue) as? Bool ?? false
         menuBarToggleIcon =

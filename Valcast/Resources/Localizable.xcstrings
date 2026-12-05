@@ -190683,54 +190683,54 @@
         }
       }
     },
-    "Play audio in Music, Spotify, Chrome, or Safari to control it here.": {
+    "Play audio in Music or Spotify to control it here.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spiele Audio in Musik, Spotify, Chrome oder Safari ab, um es hier zu steuern."
+            "value": "Spiele Audio in Musik oder Spotify ab, um es hier zu steuern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reproduce audio en Música, Spotify, Chrome o Safari para controlarlo aquí."
+            "value": "Reproduce audio en Música o Spotify para controlarlo aquí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancez de l’audio dans Musique, Spotify, Chrome ou Safari pour le contrôler ici."
+            "value": "Lancez de l’audio dans Musique ou Spotify pour le contrôler ici."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ミュージック、Spotify、Chrome、またはSafariでオーディオを再生するとここから操作できます。"
+            "value": "ミュージックまたはSpotifyで再生するとここで操作できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "음악, Spotify, Chrome 또는 Safari에서 오디오를 재생하면 여기에서 제어할 수 있습니다."
+            "value": "음악 또는 Spotify에서 오디오를 재생하면 여기에서 제어할 수 있습니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reproduza áudio no Música, Spotify, Chrome ou Safari para controlá-lo aqui."
+            "value": "Reproduza áudio no Música ou Spotify para controlar aqui."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Включите аудио в «Музыке», Spotify, Chrome или Safari, чтобы управлять им здесь."
+            "value": "Включите аудио в Музыке или Spotify, чтобы управлять им здесь."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在音乐、Spotify、Chrome 或 Safari 中播放音频即可在此控制。"
+            "value": "在音乐或 Spotify 中播放音频即可在此控制。"
           }
         }
       }
@@ -190887,58 +190887,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "播放提示音"
-          }
-        }
-      }
-    },
-    "Playing Audio": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Audio wird wiedergegeben"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reproduciendo audio"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture audio"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オーディオ再生中"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "오디오 재생 중"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reproduzindo áudio"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Воспроизведение аудио"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在播放音频"
           }
         }
       }

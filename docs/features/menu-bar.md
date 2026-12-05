@@ -50,17 +50,16 @@ are throttled (`80 ms`) before reaching `MenuBarCoordinator`.
 
 ## Floating Menu Bar Panel (notched displays)
 
-When `menuBarDisplayMode == .panel` and Screen Recording is granted, `MenuBarCoordinator` briefly
-expands the target divider(s), scans live item frames, captures the visible strip in one off-main
-`SCScreenshotManager.captureScreenshot(rect:)` call via `MenuBarItemCapturer` (with per-window
-fallback for independent layer-25 windows), re-collapses the real dividers, and displays
-`MenuBarPanelController` directly below the menu bar. Clicking an item hides the panel, expands the
-real section if needed, re-reads the item's live frame, and posts a left- or right-click `CGEvent`
-via `MenuBarClickForwarder`. Closing the panel drops all captured `CGImage` bitmaps once its
-fade-out (`Theme.Duration.exit`) ends; it ignores the mouse and reports `isVisible`/`frame` as gone
-from the moment the hide starts, so the rehide policy never sees the pointer in a fading panel.
-The panel fades in; its items rise into place, staggered from the toggle side (≤ 0.12 s total), and
-press with a 0.95 scale. Reduce Motion keeps the fades and drops the rise.
+When `menuBarDisplayMode == .panel` (optional; in-place expansion is the default for 100% native
+left/right clicks and popovers), `MenuBarCoordinator` scans collapsed hidden items off-main in
+parallel (`MenuBarItemScanner.scanAsync`) and presents `MenuBarPanelController` immediately from
+`cachedScannedItems` directly below the menu bar without expanding the top bar. Clicking or
+right-clicking a hidden item hides the panel, temporarily `⌘-drag`s only that single item into a
+visible slot next to the toggle, re-collapses the hidden divider, sends a real left- or right-click
+`CGEvent` (`clickState = 1`) via `MenuBarClickForwarder`, waits until its menu closes, and `⌘-drag`s
+the item back to its original section. Closing the panel drops all captured `CGImage` bitmaps once
+its fade-out (`Theme.Duration.exit`) ends; it ignores the mouse and reports `isVisible`/`frame` as
+gone from the moment the hide starts, so the rehide policy never sees the pointer in a fading panel.
 
 ## Search Menu Bar Icons
 
@@ -80,7 +79,8 @@ and Control Center must relaunch (or the user logs out and back in) for spacing 
 
 The **Menu Bar** tab (`SettingsTab.menuBar`) holds the master switch, an interactive visual **Menu
 Bar Layout** board (drag-and-drop or one-click Hide/Show backed by `SettingsAction.moveMenuBarItem`
-and `MainAppStatus.MenuBar`), display/panel controls (defaulting to the floating **Menu Bar Panel**),
+and `MainAppStatus.MenuBar`), display/panel controls (defaulting to in-place expansion, with the
+floating **Menu Bar Panel** available for crowded notched displays),
 triggers, auto-rehide delay, spacing sliders, and the three commands (`Toggle Hidden Menu Bar Items`,
 `Show Always-Hidden Items`, `Search Menu Bar Icons`).
 All preferences except `menuBarEnabled` travel in `settings.json` (`menuBar.*`), backups, and iCloud

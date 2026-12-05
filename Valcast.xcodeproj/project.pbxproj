@@ -287,7 +287,6 @@
 		3182AFCB59D139A6E58C0D33 /* OnboardingIntro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76282EA59ACF829A281BF4F8 /* OnboardingIntro.swift */; };
 		31D08DF2FD6A122AFE8A6581 /* ProcessSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3925C8448FDF6E5CBC9C677 /* ProcessSession.swift */; };
 		320C1FED049D2C3B0578675D /* WindowSwitchSweep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 487DBACEFAACC0013D999881 /* WindowSwitchSweep.swift */; };
-		32330F17D2BB009FC2BE18F6 /* NotchAudioProcessMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B096018EC3F86A0D768E09C5 /* NotchAudioProcessMonitor.swift */; };
 		3247BA71F54569ECFB86CF69 /* SettingsRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64FDCF7598AA245FA62986D8 /* SettingsRequest.swift */; };
 		3258AF8252DF8FAB1C767680 /* DiskSunburstCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EAC5389D2857638E2FF3183 /* DiskSunburstCanvasView.swift */; };
 		325D75BF2F77862CAFE415C6 /* PDFSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DA767DECA90F0B20ECDE76F /* PDFSurface.swift */; };
@@ -2512,7 +2511,6 @@
 		B04808FAC0E22B11A4DF6137 /* FileSearchPreviewKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSearchPreviewKind.swift; sourceTree = "<group>"; };
 		B052F2D5042A12C2FC09AEE0 /* ProcessDisplayName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessDisplayName.swift; sourceTree = "<group>"; };
 		B06B2248200929CC9DD0CA54 /* ColorHistoryScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorHistoryScreen.swift; sourceTree = "<group>"; };
-		B096018EC3F86A0D768E09C5 /* NotchAudioProcessMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchAudioProcessMonitor.swift; sourceTree = "<group>"; };
 		B0ABE9C43AFD0C783ACC4E42 /* AppleShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleShortcut.swift; sourceTree = "<group>"; };
 		B0C36C0A598B19B2F7508C54 /* BluetoothSoundPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothSoundPlayer.swift; sourceTree = "<group>"; };
 		B0CD63C2CACAAF7F40C818E2 /* KeystrokeOverlaySettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeystrokeOverlaySettingsView.swift; sourceTree = "<group>"; };
@@ -5950,7 +5948,6 @@
 		C64DA8F280D13DD5175ED7FD /* Service */ = {
 			isa = PBXGroup;
 			children = (
-				B096018EC3F86A0D768E09C5 /* NotchAudioProcessMonitor.swift */,
 				A36054227049CE2A0B3ED24D /* NotchBatteryMonitor.swift */,
 				35A2977B15B53C21AF223A1C /* NotchDragMonitor.swift */,
 				B9B59B49E5E48E02A76717BC /* NotchNowPlayingService.swift */,
@@ -7908,7 +7905,6 @@
 				EE2CA101F2DC6BC116032C79 /* MouseScrollTap.swift in Sources */,
 				E5207AC62F55C7E70BA5A3B6 /* NavigationSettingsView.swift in Sources */,
 				A762CF90578F9D29A37138DC /* NotchActivity.swift in Sources */,
-				32330F17D2BB009FC2BE18F6 /* NotchAudioProcessMonitor.swift in Sources */,
 				6B13518D501AEE578A62A47F /* NotchBattery.swift in Sources */,
 				F2A8F4B86E9F01C3CD50E110 /* NotchBatteryMonitor.swift in Sources */,
 				6FFDE52A526161841E2B613F /* NotchBatteryView.swift in Sources */,
