@@ -236,6 +236,7 @@ run ClipboardSearchTests   Valcast/Features/Clipboard/Model/*.swift Valcast/Plat
 run PasteSequenceTests     Valcast/Features/Clipboard/Model/*.swift Valcast/Platform/Images/ImageDerivative.swift $Q
 run ClipboardTextTests     Valcast/Features/Clipboard/Model/*.swift Valcast/Platform/Images/ImageDerivative.swift $Q \
                            Valcast/Features/Clipboard/Service/ClipboardTextExtractor.swift \
+                           Valcast/Features/Clipboard/Service/ClipboardImageHighlighter.swift \
                            Valcast/Features/Clipboard/Service/ClipboardTextIndexer.swift \
                            Valcast/Features/Clipboard/Service/ClipboardTextWorker.swift \
                            Valcast/Platform/ProcessExit.swift

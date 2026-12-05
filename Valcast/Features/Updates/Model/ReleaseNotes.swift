@@ -139,6 +139,53 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.10.2")!,
+            title: "Notch Top-Edge Drag Barrier, OCR Image Highlights & Fluid Quick Access Swipe",
+            date: "Dec 2026",
+            summary: """
+                Stopped macOS Mission Control from popping open when dragging files into the \
+                Notch, added yellow OCR match highlights directly on Clipboard image previews, \
+                and eliminated Quick Access trackpad swipe stalls.
+                """,
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.10.2-notch-barrier",
+                    symbol: "macbook",
+                    title: "Notch Top-Edge File Drag Barrier",
+                    detail: """
+                        Active only during file drags, a lightweight top-bezel barrier keeps your \
+                        pointer inside the Notch drop tray instead of touching y=0 so macOS never \
+                        triggers Mission Control / Spaces while dropping files.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.10.2-clipboard-highlights",
+                    symbol: "highlighter",
+                    title: "Highlighted Text Matches on Clipboard Image Previews",
+                    detail: """
+                        Searching Clipboard History now highlights every matched word directly on \
+                        the screenshot preview with crisp yellow Live Text-style callouts.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.10.2-quick-access-swipe",
+                    symbol: "hand.point.left.fill",
+                    title: "Butter-Smooth Quick Access Side-Swipe",
+                    detail: """
+                        Consolidated trackpad scroll-swipe handling at the panel level with an \
+                        automatic settle watchdog so swiping a card away is just as fluid as \
+                        clicking X and never gets stuck mid-swipe.
+                        """
+                )
+            ],
+            changes: [
+                """
+                Fixed global hotkeys (like ⌘⇧3 Screenshot) switching focus back to a previously \
+                visited app when the palette was already closed.
+                """
+            ]
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.10.1")!,
             title: "Clipboard Image Search, Copy-to-Close Annotate & Earlier Notch Drop",
             date: "Dec 2026",

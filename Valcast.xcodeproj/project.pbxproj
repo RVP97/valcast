@@ -1011,6 +1011,7 @@
 		B81FA5DD8D3DC16A87F650D8 /* OnePasswordModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C77D05DC86AA10CB2C2194C /* OnePasswordModels.swift */; };
 		B8399059C19A5CEC93F1D615 /* PseudoTerminal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FC0CF752F135FD53FD0F78C /* PseudoTerminal.swift */; };
 		B87A03152A2E9B9847893911 /* MeetingDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93469CB3D8B800E62F99B54C /* MeetingDetailsView.swift */; };
+		B87D126FD8D3D399265E6662 /* ClipboardImageHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 152DBE71282D5A5F4B94D693 /* ClipboardImageHighlighter.swift */; };
 		B8D006772ADAB4FD3F181328 /* SnippetCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5579D7F5D2F916E3D284B6C9 /* SnippetCoordinator.swift */; };
 		B8D1D67A079647D1CCCB368A /* KeystrokeOverlayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36A24CCDCCA49DBB48BECE2C /* KeystrokeOverlayPanel.swift */; };
 		B8F0B6A86AE5E53A156CBF82 /* ScreenCaptureOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96826DB3DE282EAB0F3E813E /* ScreenCaptureOverlayView.swift */; };
@@ -1624,6 +1625,7 @@
 		1498780E26A77630305F9DA4 /* WindowLayoutDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowLayoutDisplay.swift; sourceTree = "<group>"; };
 		149ADA249E4FFD3EAE421FE2 /* FileIndexHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileIndexHelper.swift; sourceTree = "<group>"; };
 		150D84135A037C0D09628BDC /* ScriptCommandArgumentsAccessory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptCommandArgumentsAccessory.swift; sourceTree = "<group>"; };
+		152DBE71282D5A5F4B94D693 /* ClipboardImageHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardImageHighlighter.swift; sourceTree = "<group>"; };
 		155C96FC0808D7381F4B7B5B /* HUDPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDPresenter.swift; sourceTree = "<group>"; };
 		159466D48C8E6C871C6B73B0 /* CalcMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalcMath.swift; sourceTree = "<group>"; };
 		15B3230B6667B336BFC8F43A /* ScreenCaptureSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureSettingsView.swift; sourceTree = "<group>"; };
@@ -4117,6 +4119,7 @@
 		50C74496930A1BCB965C45A4 /* Service */ = {
 			isa = PBXGroup;
 			children = (
+				152DBE71282D5A5F4B94D693 /* ClipboardImageHighlighter.swift */,
 				141AA29FF5A4C89E96D2C8D9 /* ClipboardManager.swift */,
 				EB6375E45EDF7F93D65254EC /* ClipboardSyncSource.swift */,
 				45BAD55EEA6BF5F9945885B5 /* ClipboardTextExtractor.swift */,
@@ -7332,6 +7335,7 @@
 				46EBE73C54908AD2DA21150B /* ClipboardFileKind.swift in Sources */,
 				C72F5DEE6B1355F8ED94DCB0 /* ClipboardFilter.swift in Sources */,
 				3B6541240A591294BF00D126 /* ClipboardFilterButton.swift in Sources */,
+				B87D126FD8D3D399265E6662 /* ClipboardImageHighlighter.swift in Sources */,
 				13CB15350B665221B0AED1C7 /* ClipboardManager.swift in Sources */,
 				71321DB9557A9395A5DCFDB1 /* ClipboardScreen.swift in Sources */,
 				5214F9E73A44C4A8694945FD /* ClipboardSettingsView.swift in Sources */,

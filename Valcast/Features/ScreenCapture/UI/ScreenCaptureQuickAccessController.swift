@@ -65,6 +65,12 @@ final class ScreenCaptureQuickAccessController {
     private var panel: ScreenCaptureQuickAccessPanel?
     private var visibleFrame: CGRect = .zero
     private var resize: Task<Void, Never>?
+    private var scrollCard: ScreenCaptureQuickAccessCard?
+    private var scrollTranslation: CGFloat = 0
+    private var scrollLastSample: (time: TimeInterval, x: CGFloat)?
+    private var scrollLastVelocity: CGFloat = 0
+    private var scrollPeakOutwardSpeed: CGFloat = 0
+    private var scrollSettleWatchdog: Task<Void, Never>?
 
     init(report: @escaping (String, DialogTone) -> Void) {
         self.report = report
@@ -105,6 +111,7 @@ final class ScreenCaptureQuickAccessController {
     }
 
     func dismissAll() {
+        resetScrollSwipe()
         stack.cards.forEach(release)
         stack.cards = []
         resize?.cancel()
@@ -244,6 +251,96 @@ final class ScreenCaptureQuickAccessController {
         stack.cards.first(where: \.isHovered) ?? stack.cards.first
     }
 
+    /// Single panel-level scroll swipe handler so sliding under buttons or off-card never splits events.
+    func handleScrollSwipe(_ event: NSEvent) -> Bool {
+        guard event.hasPreciseScrollingDeltas else { return false }
+        let corner = stack.corner
+        let fingers = event.scrollingDeltaX * (event.isDirectionInvertedFromDevice ? 1 : -1)
+        if event.momentumPhase == .began {
+            if let card = scrollCard ?? cardForScrollSwipe() {
+                if fingers * corner.outward > 1.0, card.swipeOffset * corner.outward > 6 {
+                    resetScrollSwipe()
+                    dismissBySwipe(card)
+                } else {
+                    finishScrollSwipe(card)
+                }
+            }
+            return true
+        }
+        guard event.momentumPhase.isEmpty else { return true }
+        switch event.phase {
+        case .began, .mayBegin:
+            if let previous = scrollCard, previous.swipeOffset != 0 {
+                finishScrollSwipe(previous)
+            }
+            scrollCard = cardForScrollSwipe()
+            scrollTranslation = 0
+            scrollLastSample = nil
+            scrollLastVelocity = 0
+            scrollPeakOutwardSpeed = 0
+            armScrollWatchdog()
+            return true
+        case .changed:
+            let card = scrollCard ?? cardForScrollSwipe()
+            guard let card else { return false }
+            if scrollCard == nil {
+                guard abs(event.scrollingDeltaX) >= abs(event.scrollingDeltaY) * 0.75 else { return false }
+                scrollCard = card
+            }
+            scrollTranslation += fingers
+            if let last = scrollLastSample, event.timestamp > last.time {
+                scrollLastVelocity = (scrollTranslation - last.x) / (event.timestamp - last.time)
+                let outwardSpeed = scrollLastVelocity * corner.outward
+                if outwardSpeed > scrollPeakOutwardSpeed { scrollPeakOutwardSpeed = outwardSpeed }
+            }
+            scrollLastSample = (event.timestamp, scrollTranslation)
+            swipe(card, translation: scrollTranslation)
+            if card.swipeOffset * corner.outward >= card.size.width * 0.42 {
+                resetScrollSwipe()
+                dismissBySwipe(card)
+                return true
+            }
+            armScrollWatchdog()
+            return true
+        case .ended, .cancelled:
+            if let card = scrollCard {
+                finishScrollSwipe(card)
+            } else {
+                resetScrollSwipe()
+            }
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func finishScrollSwipe(_ card: ScreenCaptureQuickAccessCard) {
+        let peak = scrollPeakOutwardSpeed * stack.corner.outward
+        let finalVelocity = abs(peak) > abs(scrollLastVelocity) ? peak : scrollLastVelocity
+        resetScrollSwipe()
+        endSwipe(card, velocity: finalVelocity)
+    }
+
+    private func resetScrollSwipe() {
+        scrollSettleWatchdog?.cancel()
+        scrollSettleWatchdog = nil
+        scrollCard = nil
+        scrollTranslation = 0
+        scrollLastSample = nil
+        scrollLastVelocity = 0
+        scrollPeakOutwardSpeed = 0
+    }
+
+    /// Guarantees a swipe always commits or springs back even if AppKit drops `.ended`.
+    private func armScrollWatchdog() {
+        scrollSettleWatchdog?.cancel()
+        scrollSettleWatchdog = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(220))
+            guard !Task.isCancelled, let self, let card = self.scrollCard else { return }
+            self.finishScrollSwipe(card)
+        }
+    }
+
     func makeContextMenu(for card: ScreenCaptureQuickAccessCard) -> NSMenu {
         let menu = NSMenu()
         let saveTitle = card.savedURL == nil ? String(localized: "Save") : String(localized: "Reveal")
@@ -291,6 +388,7 @@ final class ScreenCaptureQuickAccessController {
     // MARK: - Stack
 
     private func dismiss(_ card: ScreenCaptureQuickAccessCard) {
+        if scrollCard === card { resetScrollSwipe() }
         guard let index = stack.cards.firstIndex(where: { $0 === card }) else { return }
         stack.cards.remove(at: index)
         release(card)
@@ -341,8 +439,10 @@ final class ScreenCaptureQuickAccessController {
         let host = ScreenCaptureQuickAccessHostingView(rootView: root)
         host.sizingOptions = []
         host.safeAreaRegions = []
-        host.controller = self
         let panel = ScreenCaptureQuickAccessPanel(content: host)
+        panel.onScrollWheel = { [weak self] event in
+            self?.handleScrollSwipe(event) ?? false
+        }
         self.panel = panel
         return panel
     }
@@ -357,79 +457,15 @@ private final class QuickAccessMenuTarget: NSObject {
     }
 }
 
-/// Routes first clicks and two-finger trackpad swipes even when hovering over SwiftUI buttons.
+/// Accepts first clicks on a non-activating Quick Access panel.
 private final class ScreenCaptureQuickAccessHostingView<Content: View>: NSHostingView<Content> {
-    weak var controller: ScreenCaptureQuickAccessController?
-    private var scrollCard: ScreenCaptureQuickAccessCard?
-    private var scrollTranslation: CGFloat = 0
-    private var lastSample: (time: TimeInterval, x: CGFloat)?
-    private var lastVelocity: CGFloat = 0
-    private var peakOutwardSpeed: CGFloat = 0
-
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func scrollWheel(with event: NSEvent) {
-        guard event.hasPreciseScrollingDeltas, let controller else {
-            super.scrollWheel(with: event)
-            return
-        }
-        let corner = controller.stackCorner
-        let fingers = event.scrollingDeltaX * (event.isDirectionInvertedFromDevice ? 1 : -1)
-        if event.momentumPhase == .began {
-            if let card = scrollCard ?? controller.cardForScrollSwipe(),
-                fingers * corner.outward > 1.5, card.swipeOffset * corner.outward > 6
-            {
-                resetScroll()
-                controller.dismissBySwipe(card)
-            }
-            return
-        }
-        guard event.momentumPhase.isEmpty else { return }
-        switch event.phase {
-        case .began, .mayBegin:
-            scrollCard = controller.cardForScrollSwipe()
-            scrollTranslation = 0
-            lastSample = nil
-            lastVelocity = 0
-            peakOutwardSpeed = 0
-        case .changed:
-            let card = scrollCard ?? controller.cardForScrollSwipe()
-            guard let card else { return }
-            if scrollCard == nil {
-                guard abs(event.scrollingDeltaX) >= abs(event.scrollingDeltaY) * 0.75 else { return }
-                scrollCard = card
-            }
-            scrollTranslation += fingers
-            if let lastSample, event.timestamp > lastSample.time {
-                lastVelocity = (scrollTranslation - lastSample.x) / (event.timestamp - lastSample.time)
-                let outwardSpeed = lastVelocity * corner.outward
-                if outwardSpeed > peakOutwardSpeed { peakOutwardSpeed = outwardSpeed }
-            }
-            lastSample = (event.timestamp, scrollTranslation)
-            controller.swipe(card, translation: scrollTranslation)
-        case .ended, .cancelled:
-            if let card = scrollCard {
-                let peak = peakOutwardSpeed * corner.outward
-                let finalVel = abs(peak) > abs(lastVelocity) ? peak : lastVelocity
-                controller.endSwipe(card, velocity: finalVel)
-            }
-            resetScroll()
-        default:
-            break
-        }
-    }
-
-    private func resetScroll() {
-        scrollCard = nil
-        scrollTranslation = 0
-        lastSample = nil
-        lastVelocity = 0
-        peakOutwardSpeed = 0
-    }
 }
 
 /// Never key and never main, so a card can be used without the app in front losing focus.
 final class ScreenCaptureQuickAccessPanel: NSPanel {
+    var onScrollWheel: ((NSEvent) -> Bool)?
+
     init(content: NSView) {
         super.init(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
@@ -448,4 +484,9 @@ final class ScreenCaptureQuickAccessPanel: NSPanel {
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .scrollWheel, onScrollWheel?(event) == true { return }
+        super.sendEvent(event)
+    }
 }

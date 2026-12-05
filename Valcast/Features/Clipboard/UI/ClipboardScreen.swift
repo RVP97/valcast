@@ -167,7 +167,7 @@ struct ClipboardScreen: PaletteScreen {
                 Rectangle()
                     .fill(Theme.Colors.separator)
                     .frame(width: 1)
-                ClipboardPreview(item: selected)
+                ClipboardPreview(item: selected, searchQuery: vm.query)
             }
         }
     }

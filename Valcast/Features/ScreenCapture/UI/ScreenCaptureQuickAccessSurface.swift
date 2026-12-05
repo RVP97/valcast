@@ -25,7 +25,6 @@ final class ScreenCaptureQuickAccessSurfaceView: NSView, NSDraggingSource {
         case idle
         case pending(start: CGPoint)
         case swiping(start: CGPoint)
-        case scrolling(translation: CGFloat)
         case draggingOut
     }
 
@@ -84,53 +83,6 @@ final class ScreenCaptureQuickAccessSurfaceView: NSView, NSDraggingSource {
         guard let card, let controller else { return }
         let menu = controller.makeContextMenu(for: card)
         NSMenu.popUpContextMenu(menu, with: event, for: self)
-    }
-
-    /// Trackpad two-finger swipe is also routed from the hosting view so hovering buttons never blocks it.
-    override func scrollWheel(with event: NSEvent) {
-        guard let card else { return }
-        handleScrollSwipe(event, for: card)
-    }
-
-    func handleScrollSwipe(_ event: NSEvent, for card: ScreenCaptureQuickAccessCard) {
-        guard event.hasPreciseScrollingDeltas else { return }
-        let fingers = event.scrollingDeltaX * (event.isDirectionInvertedFromDevice ? 1 : -1)
-        if event.momentumPhase == .began {
-            if fingers * corner.outward > 1.5, card.swipeOffset * corner.outward > 6 {
-                gesture = .idle
-                peakOutwardSpeed = 0
-                controller?.dismissBySwipe(card)
-            }
-            return
-        }
-        guard event.momentumPhase.isEmpty else { return }
-        switch (event.phase, gesture) {
-        case (.began, .idle), (.mayBegin, .idle):
-            gesture = .scrolling(translation: 0)
-            lastSample = nil
-            peakOutwardSpeed = 0
-        case (.changed, .idle):
-            guard abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return }
-            gesture = .scrolling(translation: fingers)
-            lastSample = nil
-            peakOutwardSpeed = 0
-            track(fingers, at: event.timestamp)
-        case (.changed, .scrolling(let translation)):
-            guard translation != 0 || abs(event.scrollingDeltaX) >= abs(event.scrollingDeltaY) * 0.75 else {
-                gesture = .idle
-                return
-            }
-            let next = translation + fingers
-            gesture = .scrolling(translation: next)
-            track(next, at: event.timestamp)
-        case (.ended, .scrolling), (.cancelled, .scrolling):
-            gesture = .idle
-            let effectiveVelocity = peakOutwardSpeed * corner.outward
-            controller?.endSwipe(card, velocity: abs(effectiveVelocity) > abs(velocity) ? effectiveVelocity : velocity)
-            peakOutwardSpeed = 0
-        default:
-            break
-        }
     }
 
     private func track(_ translation: CGFloat, at time: TimeInterval) {

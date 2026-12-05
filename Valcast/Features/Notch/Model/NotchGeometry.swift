@@ -226,4 +226,24 @@ enum NotchGeometry {
             width: closed.width + padX * 2,
             height: height)
     }
+
+    /// Keeps file drags 10pt below the top bezel over the notch so macOS never triggers Mission Control.
+    static let dragTopBarrierInset: CGFloat = 10
+
+    struct DragTopBarrier: Equatable, Sendable {
+        let minX: CGFloat
+        let maxX: CGFloat
+        let screenTopY: CGFloat
+        let clampY: CGFloat
+    }
+
+    static func clampedDragLocation(_ point: CGPoint, barriers: [DragTopBarrier]) -> CGPoint? {
+        for barrier in barriers {
+            guard point.x >= barrier.minX, point.x <= barrier.maxX else { continue }
+            if point.y >= barrier.screenTopY && point.y < barrier.clampY {
+                return CGPoint(x: point.x, y: barrier.clampY)
+            }
+        }
+        return nil
+    }
 }

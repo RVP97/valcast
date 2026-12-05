@@ -26,6 +26,14 @@ struct ClipboardTextTests {
             try await ClipboardTextExtractor.extract(at: imageURL, isPDF: false)
         }.value
         expect(imageText.localizedCaseInsensitiveContains("ALPINE RECEIPT 7391"), "Vision recognizes image")
+        let highlightLines = await ClipboardImageHighlighter.recognizeLines(at: imageURL)
+        let highlightRects = ClipboardImageHighlighter.matchRects(in: highlightLines, query: "alpine 7391")
+        expect(highlightRects.count >= 2, "image highlighter locates matched word bounding boxes")
+        expect(
+            highlightRects.allSatisfy {
+                $0.minX >= 0 && $0.minY >= 0 && $0.maxX <= 1.01 && $0.maxY <= 1.01 && $0.width > 0 && $0.height > 0
+            },
+            "highlight bounding boxes stay within normalized image bounds")
         let pdfURL = directory.appendingPathComponent("mixed.pdf")
         makePDF(at: pdfURL, scan: image)
         let pdfText = try await Task.detached {

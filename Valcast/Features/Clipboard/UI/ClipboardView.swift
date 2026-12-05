@@ -336,6 +336,7 @@ struct ClipboardPreview: View {
 
     @Environment(\.metrics) private var metrics
     let item: ClipboardItem?
+    var searchQuery: String = ""
     @Environment(ClipboardStore.self) private var store
     @Environment(LinkPreviewStore.self) private var linkPreviews
     @Environment(AppSettings.self) private var settings
@@ -382,13 +383,21 @@ struct ClipboardPreview: View {
                 }
             }
         case .image:
+            let imageURL = store.imageURL(for: item)
             AsyncThumbnail(
-                url: store.imageURL(for: item), maxPixel: metrics.size.clipboardPreviewPixel,
+                url: imageURL, maxPixel: metrics.size.clipboardPreviewPixel,
                 source: .image(derived: store.ownsImage(of: item))
             ) { image in
                 image
                     .resizable()
                     .scaledToFit()
+                    .overlay {
+                        if let imageURL, settings.clipboardTextSearchEnabled,
+                            !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty
+                        {
+                            ClipboardImageHighlightOverlay(url: imageURL, query: searchQuery)
+                        }
+                    }
                     .clipShape(
                         RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
                     )
@@ -402,6 +411,58 @@ struct ClipboardPreview: View {
             }
         case .file:
             if let path = item.filePath { FilePreviewStage(path: path) }
+        }
+    }
+}
+
+/// Highlights matched OCR search terms directly over a clipboard image preview.
+private struct ClipboardImageHighlightOverlay: View {
+    let url: URL
+    let query: String
+
+    @State private var loaded: (url: URL, lines: [ClipboardImageHighlighter.Line])?
+
+    private var lines: [ClipboardImageHighlighter.Line] {
+        if let loaded, loaded.url == url { return loaded.lines }
+        return ClipboardImageHighlighter.cachedLines(for: url) ?? []
+    }
+
+    var body: some View {
+        let rects = ClipboardImageHighlighter.matchRects(in: lines, query: query)
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let height = proxy.size.height
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(rects.enumerated()), id: \.offset) { _, norm in
+                    let padX: CGFloat = 3
+                    let padY: CGFloat = 2
+                    let boxW = max(8, norm.width * width + padX * 2)
+                    let boxH = max(8, norm.height * height + padY * 2)
+                    let originX = max(0, min(width - boxW, norm.minX * width - padX))
+                    let originY = max(0, min(height - boxH, norm.minY * height - padY))
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Color(red: 1.0, green: 0.86, blue: 0.12).opacity(0.42))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .strokeBorder(Color(red: 1.0, green: 0.84, blue: 0.0).opacity(0.95), lineWidth: 1.5)
+                        )
+                        .shadow(color: Color.black.opacity(0.45), radius: 2, y: 1)
+                        .frame(width: boxW, height: boxH)
+                        .offset(x: originX, y: originY)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(.easeOut(duration: 0.16), value: rects)
+        .task(id: url) {
+            if let hit = ClipboardImageHighlighter.cachedLines(for: url) {
+                loaded = (url, hit)
+                return
+            }
+            let recognized = await ClipboardImageHighlighter.recognizeLines(at: url)
+            guard !Task.isCancelled else { return }
+            ClipboardImageHighlighter.storeLines(recognized, for: url)
+            loaded = (url, recognized)
         }
     }
 }

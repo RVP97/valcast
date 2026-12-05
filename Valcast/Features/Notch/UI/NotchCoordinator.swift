@@ -74,6 +74,22 @@ final class NotchCoordinator {
         }
     }
 
+    private func topDragBarriersAX() -> [NotchGeometry.DragTopBarrier] {
+        guard isRunning else { return [] }
+        let geometry = AXGeometry(screens: NSScreen.screens)
+        return windowController.activeDisplayIDs.compactMap { displayID in
+            guard let metrics = windowController.metrics(for: displayID) else { return nil }
+            let expanded = NotchGeometry.expandedFrame(
+                on: metrics, nonNotchStyle: settings.notchNonNotchStyle)
+            let screenTopY = geometry.anchorHeight - metrics.frame.maxY
+            return NotchGeometry.DragTopBarrier(
+                minX: expanded.minX - 80,
+                maxX: expanded.maxX + 80,
+                screenTopY: screenTopY,
+                clampY: screenTopY + NotchGeometry.dragTopBarrierInset)
+        }
+    }
+
     private func notifySafeZonesChanged() {
         onSafeZonesChanged?(safeZoneRectsAX)
     }
@@ -160,6 +176,9 @@ final class NotchCoordinator {
         }
         dragMonitor.onFileDragEnd = { [weak self] in
             self?.handleGlobalFileDragEnd()
+        }
+        dragMonitor.topBarriersProvider = { [weak self] in
+            self?.topDragBarriersAX() ?? []
         }
 
         screenMonitor.start()
