@@ -86,11 +86,12 @@ final class NotchCoordinator {
                 minX: expanded.minX - 80,
                 maxX: expanded.maxX + 80,
                 screenTopY: screenTopY,
-                clampY: screenTopY + NotchGeometry.dragTopBarrierInset)
+                clampY: screenTopY + NotchGeometry.dragTopBarrierClampY(for: metrics))
         }
     }
 
     private func notifySafeZonesChanged() {
+        dragMonitor.updateBarriers(topDragBarriersAX())
         onSafeZonesChanged?(safeZoneRectsAX)
     }
 
@@ -170,15 +171,13 @@ final class NotchCoordinator {
                 nonNotchStyle: self.settings.notchNonNotchStyle,
                 allowsFullScreen: self.settings.notchShowInFullScreen)
             self.recomputePresentation()
+            self.notifySafeZonesChanged()
         }
         dragMonitor.onFileDragMove = { [weak self] point in
             self?.handleGlobalFileDrag(at: point)
         }
         dragMonitor.onFileDragEnd = { [weak self] in
             self?.handleGlobalFileDragEnd()
-        }
-        dragMonitor.topBarriersProvider = { [weak self] in
-            self?.topDragBarriersAX() ?? []
         }
 
         screenMonitor.start()
@@ -374,6 +373,7 @@ final class NotchCoordinator {
 
     func handleDirectDragEntered(displayID: CGDirectDisplayID) {
         guard isRunning else { return }
+        dragMonitor.noteDirectDragActive(true)
         state.isDraggingFiles = true
         state.isDropTargeted = true
         expand(on: displayID, module: dropTargetModule(for: displayID), haptic: true)
@@ -386,6 +386,7 @@ final class NotchCoordinator {
     func handleFilesDropped(_ urls: [URL], on displayID: CGDirectDisplayID) {
         guard isRunning, !urls.isEmpty else { return }
         dropTarget.accept(urls: urls)
+        dragMonitor.noteDirectDragActive(false)
         state.isDraggingFiles = false
         state.isDropTargeted = false
         expand(on: displayID, module: dropTargetModule(for: displayID), haptic: true)

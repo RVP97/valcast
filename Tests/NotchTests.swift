@@ -105,11 +105,26 @@ struct NotchTests {
         check("expanded safe zone encloses hover keep-open rect",
             expandedSafe.contains(NotchGeometry.hoverKeepOpenRect(on: external, nonNotchStyle: .pill)))
 
-        let barrier = NotchGeometry.DragTopBarrier(minX: 400, maxX: 1100, screenTopY: 0, clampY: 10)
+        let externalClampY = NotchGeometry.dragTopBarrierClampY(for: external)
+        check("non-notch barrier clamps below menu bar", externalClampY == 42)
+        let macBookForBarrier = NotchScreenMetrics(
+            displayID: 1, frame: CGRect(x: 0, y: 0, width: 1728, height: 1117),
+            safeAreaTop: 32, auxiliaryTopLeftWidth: 760, auxiliaryTopRightWidth: 760,
+            menuBarHeight: 37, isBuiltIn: true, isMain: true)
+        check("notch display barrier clears 37pt menu bar",
+            NotchGeometry.dragTopBarrierClampY(for: macBookForBarrier) == 43)
+
+        let barrier = NotchGeometry.DragTopBarrier(
+            minX: 400, maxX: 1100, screenTopY: 0, clampY: externalClampY)
         check("top barrier clamps pointer at y=0 over notch",
-            NotchGeometry.clampedDragLocation(CGPoint(x: 750, y: 0), barriers: [barrier]) == CGPoint(x: 750, y: 10))
+            NotchGeometry.clampedDragLocation(CGPoint(x: 750, y: 0), barriers: [barrier])
+                == CGPoint(x: 750, y: externalClampY))
+        check("top barrier clamps pointer inside menu bar strip",
+            NotchGeometry.clampedDragLocation(CGPoint(x: 750, y: 20), barriers: [barrier])
+                == CGPoint(x: 750, y: externalClampY))
         check("top barrier ignores pointer below clamp line",
-            NotchGeometry.clampedDragLocation(CGPoint(x: 750, y: 12), barriers: [barrier]) == nil)
+            NotchGeometry.clampedDragLocation(CGPoint(x: 750, y: externalClampY + 2), barriers: [barrier])
+                == nil)
         check("top barrier ignores pointer outside notch horizontal band",
             NotchGeometry.clampedDragLocation(CGPoint(x: 100, y: 0), barriers: [barrier]) == nil)
     }

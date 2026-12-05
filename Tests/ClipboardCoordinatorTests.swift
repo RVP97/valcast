@@ -15,6 +15,7 @@ struct ClipboardCoordinatorTests {
         await tooLongEditIsRefused()
         await changedScreenKeepsItsSelection()
         await cancelledAndEmptyEditsChangeNothing()
+        followSearchResultsKeepsTopMatchOrFollowsExplicitRow()
         print("\(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
     }
@@ -168,6 +169,31 @@ struct ClipboardCoordinatorTests {
             fixture.palette.mode == .launcher && fixture.palette.query == "launcher query"
                 && fixture.palette.selection == 2,
             "a screen opened during editing keeps its own query and selection")
+    }
+
+    static func followSearchResultsKeepsTopMatchOrFollowsExplicitRow() {
+        let fixture = Fixture()
+        defer { fixture.cleanUp() }
+        fixture.palette.noteVisible(true)
+        fixture.palette.query = "invoice"
+        let ocrFirst = ClipboardItem(text: "ocr newer 1", sourceBundleID: nil)
+        let ocrSecond = ClipboardItem(text: "ocr newer 2", sourceBundleID: nil)
+        let ordinaryFirst = ClipboardItem(text: "ordinary 1", sourceBundleID: nil)
+        let ordinarySecond = ClipboardItem(text: "ordinary 2", sourceBundleID: nil)
+        let previous = [ordinaryFirst, ordinarySecond]
+        let current = [ocrFirst, ocrSecond, ordinaryFirst, ordinarySecond]
+
+        fixture.palette.selection = 0
+        fixture.coordinator.followSearchResults(query: "invoice", previous: previous, current: current)
+        expect(
+            fixture.palette.selection == 0,
+            "top selection stays at index 0 when newer OCR matches arrive ahead of ordinary hits")
+
+        fixture.palette.selection = 1
+        fixture.coordinator.followSearchResults(query: "invoice", previous: previous, current: current)
+        expect(
+            fixture.palette.selection == 3,
+            "non-zero selection follows the row the user moved onto")
     }
 
     static func expect(_ condition: Bool, _ message: String) {

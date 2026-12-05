@@ -139,6 +139,44 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.10.3")!,
+            title: "Rock-Solid Notch File Drag & Top-Match Clipboard Search",
+            date: "Dec 2026",
+            summary: """
+                Moved Notch file-drag tracking onto a dedicated event tap that expands the drop \
+                tray early and stops the pointer below the menu bar so Mission Control never pops \
+                open, and kept Clipboard History search pinned to the top result when OCR hits arrive.
+                """,
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.10.3-notch-drag-tap",
+                    symbol: "macbook",
+                    title: "Reliable Notch File Drag Without Mission Control",
+                    detail: """
+                        Replaced the global NSEvent monitor with a dedicated event tap so Finder \
+                        drags always open the Notch as you approach and clamp the hardware cursor \
+                        just below the menu bar inside the drop tray.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.10.3-clipboard-top-selection",
+                    symbol: "list.bullet.rectangle",
+                    title: "Clipboard Search Stays on the Top Match",
+                    detail: """
+                        Searching Clipboard History now keeps selection on the newest top result \
+                        when async OCR matches arrive ahead of older text clips, instead of jumping \
+                        down the list.
+                        """
+                )
+            ],
+            changes: [
+                """
+                Required a fresh drag pasteboard change before activating the Notch file-drag \
+                barrier so normal window titlebar drags and text selections stay completely untouched.
+                """
+            ]
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.10.2")!,
             title: "Notch Top-Edge Drag Barrier, OCR Image Highlights & Fluid Quick Access Swipe",
             date: "Dec 2026",

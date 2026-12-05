@@ -54,12 +54,17 @@ final class ClipboardCoordinator {
     }
 
     func followSearchResults(query: String, previous: [ClipboardItem], current: [ClipboardItem]) {
+        // Keep row 0 on the top match when async OCR results land ahead of ordinary hits.
         guard palette.isVisible, palette.mode == .clipboard,
             palette.query.trimmingCharacters(in: .whitespaces) == query,
-            previous.indices.contains(palette.selection)
+            palette.selection > 0
         else { return }
-        let selectedID = previous[palette.selection].id
-        if let index = current.firstIndex(where: { $0.id == selectedID }) {
+        let sourceID = palette.clipboardSourceBundleID
+        let prev = sourceID.map { id in previous.filter { $0.sourceBundleID == id } } ?? previous
+        let next = sourceID.map { id in current.filter { $0.sourceBundleID == id } } ?? current
+        guard prev.indices.contains(palette.selection) else { return }
+        let selectedID = prev[palette.selection].id
+        if let index = next.firstIndex(where: { $0.id == selectedID }) {
             palette.selection = index
         }
     }

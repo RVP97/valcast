@@ -227,8 +227,10 @@ enum NotchGeometry {
             height: height)
     }
 
-    /// Keeps file drags 10pt below the top bezel over the notch so macOS never triggers Mission Control.
-    static let dragTopBarrierInset: CGFloat = 10
+    /// Keeps file drags just below the menu bar over the notch so macOS never triggers Mission Control.
+    static func dragTopBarrierClampY(for screen: NotchScreenMetrics) -> CGFloat {
+        ceil(max(screen.menuBarHeight, screen.safeAreaTop, 36)) + 6
+    }
 
     struct DragTopBarrier: Equatable, Sendable {
         let minX: CGFloat
