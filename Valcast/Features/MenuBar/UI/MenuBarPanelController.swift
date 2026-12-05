@@ -58,7 +58,8 @@ final class MenuBarPanelController {
                 self?.onActivate?(item, rightClick)
             },
             onHoverChanged: { [weak self] hovered in
-                self?.onHoverChanged?(hovered)
+                guard let self, self.isPresented else { return }
+                self.onHoverChanged?(hovered)
             },
             onSearch: { [weak self] in
                 self?.onSearch?()
@@ -101,7 +102,6 @@ final class MenuBarPanelController {
             guard self?.isPresented == false else { return }
             panel?.contentView = nil
         }
-        onHoverChanged?(false)
     }
 
     func tearDown() {

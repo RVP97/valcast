@@ -195,7 +195,7 @@ final class MenuBarCoordinator {
             }
 
             let wasCollapsed = !machine.state.isRevealed
-            panelController.hide()
+            hidePanel()
             statusItems.applyLengths(
                 MenuBarDividerLengths(
                     hidden: MenuBarDividerLengths.expanded,
@@ -241,7 +241,7 @@ final class MenuBarCoordinator {
             icon: settings.menuBarToggleIcon,
             isExpanded: machine.state.isRevealed)
         if !machine.state.showsPanel {
-            panelController.hide()
+            hidePanel()
         }
         applyDividerLengths()
         updateEventMonitors()
@@ -255,12 +255,12 @@ final class MenuBarCoordinator {
     func resetDividerPositions() {
         guard settings.menuBarEnabled else { return }
         cancelTransientTasks()
-        panelController.hide()
         machine.collapse()
+        isRevealedState = false
+        hidePanel()
         statusItems.resetPositions(
             toggleIcon: settings.menuBarToggleIcon,
             alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled)
-        isRevealedState = false
         applyDividerLengths()
         updateEventMonitors()
         refreshLayoutSnapshot()
@@ -292,9 +292,9 @@ final class MenuBarCoordinator {
     func collapse() {
         guard machine.state.isRevealed || panelController.isVisible else { return }
         cancelTransientTasks()
-        panelController.hide()
         machine.collapse()
         isRevealedState = false
+        hidePanel()
         applyDividerLengths()
         statusItems.updateToggleAppearance(
             icon: settings.menuBarToggleIcon,
@@ -362,7 +362,7 @@ final class MenuBarCoordinator {
         guard settings.menuBarEnabled else { return }
         guard Permissions.isAccessibilityTrusted() else {
             dismissPaletteIfNeeded()
-            panelController.hide()
+            hidePanel()
             Permissions.ensureAccessibility()
             core.showMessage(
                 String(localized: "Accessibility access is needed to click menu bar icons"),
@@ -371,7 +371,7 @@ final class MenuBarCoordinator {
         }
 
         dismissPaletteIfNeeded()
-        panelController.hide()
+        hidePanel()
         forwardTask?.cancel()
 
         let needsExpand = item.isOffScreen || item.section != .visible
@@ -422,7 +422,7 @@ final class MenuBarCoordinator {
         if transition.state.showsPanel {
             openFloatingPanel(includeAlwaysHidden: transition.state.showsAlwaysHidden)
         } else {
-            panelController.hide()
+            hidePanel()
             applyDividerLengths()
             warnIfDividersMisordered()
             updateEventMonitors()
@@ -841,6 +841,11 @@ final class MenuBarCoordinator {
         isForwardingClick = false
     }
 
+    private func hidePanel() {
+        isMouseInPanel = false
+        panelController.hide()
+    }
+
     private func tearDown() {
         cancelTransientTasks()
         layoutTask?.cancel()
@@ -848,13 +853,13 @@ final class MenuBarCoordinator {
         isArrangingLayout = false
         isRevealedState = false
         layoutItems = []
-        eventMonitor.tearDown()
-        panelController.tearDown()
-        statusItems.tearDown()
         machine.disable()
-        searchSession.reset()
         isMouseInMenuBar = false
         isMouseInPanel = false
         isCommandDragging = false
+        eventMonitor.tearDown()
+        panelController.tearDown()
+        statusItems.tearDown()
+        searchSession.reset()
     }
 }

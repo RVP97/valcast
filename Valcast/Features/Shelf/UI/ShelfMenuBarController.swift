@@ -16,6 +16,7 @@ final class ShelfMenuBarController: NSObject {
             systemSymbolName: "tray.2.fill",
             accessibilityDescription: String(localized: "Shelf")
         )
+        button.setAccessibilityLabel(String(localized: "Shelf"))
         button.target = self
         button.action = #selector(handleClick)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])

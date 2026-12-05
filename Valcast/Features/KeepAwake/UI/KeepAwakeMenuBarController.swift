@@ -20,6 +20,7 @@ final class KeepAwakeMenuBarController: NSObject, NSMenuDelegate {
         menu.delegate = self
         if let button = status.button {
             button.imagePosition = .imageLeading
+            button.setAccessibilityLabel(String(localized: "Keep Awake"))
             button.target = self
             button.action = #selector(handleClick(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
