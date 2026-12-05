@@ -6,6 +6,9 @@ import Observation
 @Observable
 final class MenuBarCoordinator {
     let searchSession = MenuBarSearchSession()
+    private(set) var layoutItems: [MenuBarLayoutItem] = []
+    private(set) var isArrangingLayout = false
+    private(set) var isRevealedState = false
 
     private let settings: AppSettings
     private let appIndex: AppIndex
@@ -21,6 +24,7 @@ final class MenuBarCoordinator {
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
     @ObservationIgnored private var panelCaptureTask: Task<Void, Never>?
     @ObservationIgnored private var forwardTask: Task<Void, Never>?
+    @ObservationIgnored private var layoutTask: Task<Void, Never>?
 
     @ObservationIgnored private var hoverEnteredAt: Date?
     @ObservationIgnored private var lastScrollTriggerAt: Date?
@@ -67,6 +71,14 @@ final class MenuBarCoordinator {
         }
         panelController.onHoverChanged = { [weak self] hovered in
             self?.handlePanelHoverChanged(hovered)
+        }
+        panelController.onSearch = { [weak self] in
+            self?.collapse()
+            self?.showSearch()
+        }
+        panelController.onOpenSettings = { [weak self] in
+            self?.collapse()
+            self?.core.settingsCoordinator.showSettings(tab: .menuBar)
         }
 
         eventMonitor.onMouseMoved = { [weak self] location, modifiers in
@@ -121,6 +133,103 @@ final class MenuBarCoordinator {
         DispatchQueue.main.async { [weak self] in
             guard let self, settings.menuBarEnabled else { return }
             applyDividerLengths()
+            refreshLayoutSnapshot()
+        }
+    }
+
+    func mainAppStatus() -> MainAppStatus.MenuBar {
+        MainAppStatus.MenuBar(
+            items: layoutItems,
+            isArranging: isArrangingLayout,
+            isRevealed: isRevealedState)
+    }
+
+    func refreshLayoutSnapshot() {
+        guard settings.menuBarEnabled, !isArrangingLayout else { return }
+        layoutTask?.cancel()
+        layoutTask = Task { [weak self] in
+            guard let self else { return }
+            let wasCollapsed = !machine.state.isRevealed
+            if wasCollapsed {
+                statusItems.applyLengths(
+                    MenuBarDividerLengths(
+                        hidden: MenuBarDividerLengths.expanded,
+                        alwaysHidden: MenuBarDividerLengths.expanded))
+                try? await Task.sleep(for: .milliseconds(110))
+                guard !Task.isCancelled, settings.menuBarEnabled else { return }
+            }
+            let scanned = MenuBarItemScanner.scan(
+                dividerWindowIDs: statusItems.dividerWindowIDs,
+                dividerFrames: statusItems.dividerFramesInQuartz())
+            if wasCollapsed {
+                applyDividerLengths()
+            }
+            layoutItems = Self.makeLayoutItems(from: scanned)
+        }
+    }
+
+    /// Moves a menu bar icon into `targetSection` using native ⌘-drag and refreshes the board.
+    func moveLayoutItem(id: String, to targetSection: MenuBarSection) {
+        guard settings.menuBarEnabled, !isArrangingLayout else { return }
+        guard Permissions.isAccessibilityTrusted() else {
+            Permissions.ensureAccessibility()
+            core.showMessage(
+                String(localized: "Accessibility access is needed to arrange menu bar icons"),
+                tone: .danger)
+            return
+        }
+        if targetSection == .alwaysHidden, !settings.menuBarAlwaysHiddenEnabled {
+            return
+        }
+
+        layoutTask?.cancel()
+        layoutTask = Task { [weak self] in
+            guard let self else { return }
+            isArrangingLayout = true
+            isForwardingClick = true
+            defer {
+                isArrangingLayout = false
+                isForwardingClick = false
+                lastActivityAt = .now
+                if machine.state.isRevealed { scheduleRehideCheck() }
+            }
+
+            let wasCollapsed = !machine.state.isRevealed
+            panelController.hide()
+            statusItems.applyLengths(
+                MenuBarDividerLengths(
+                    hidden: MenuBarDividerLengths.expanded,
+                    alwaysHidden: MenuBarDividerLengths.expanded))
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled, settings.menuBarEnabled else { return }
+
+            let dividerFrames = statusItems.dividerFramesInQuartz()
+            let scanned = MenuBarItemScanner.scan(
+                dividerWindowIDs: statusItems.dividerWindowIDs,
+                dividerFrames: dividerFrames)
+            guard let item = scanned.first(where: { $0.id == id }), !item.isPinnedSystemItem else {
+                if wasCollapsed { applyDividerLengths() }
+                layoutItems = Self.makeLayoutItems(from: scanned)
+                return
+            }
+
+            if item.section != targetSection,
+                let destination = destinationPoint(
+                    for: targetSection, itemFrame: item.frame, dividerFrames: dividerFrames)
+            {
+                _ = await MenuBarClickForwarder.commandDrag(from: item.center, to: destination)
+                try? await Task.sleep(for: .milliseconds(180))
+            }
+
+            guard !Task.isCancelled, settings.menuBarEnabled else { return }
+            let updatedFrames = statusItems.dividerFramesInQuartz()
+            let updatedItems = MenuBarItemScanner.scan(
+                dividerWindowIDs: statusItems.dividerWindowIDs,
+                dividerFrames: updatedFrames)
+            if wasCollapsed {
+                applyDividerLengths()
+            }
+            layoutItems = Self.makeLayoutItems(from: updatedItems)
         }
     }
 
@@ -151,8 +260,10 @@ final class MenuBarCoordinator {
         statusItems.resetPositions(
             toggleIcon: settings.menuBarToggleIcon,
             alwaysHiddenEnabled: settings.menuBarAlwaysHiddenEnabled)
+        isRevealedState = false
         applyDividerLengths()
         updateEventMonitors()
+        refreshLayoutSnapshot()
         core.showMessage(String(localized: "Menu Bar Dividers Reset"))
     }
 
@@ -183,6 +294,7 @@ final class MenuBarCoordinator {
         cancelTransientTasks()
         panelController.hide()
         machine.collapse()
+        isRevealedState = false
         applyDividerLengths()
         statusItems.updateToggleAppearance(
             icon: settings.menuBarToggleIcon,
@@ -302,6 +414,7 @@ final class MenuBarCoordinator {
                 tone: .neutral)
         }
 
+        isRevealedState = transition.state.isRevealed
         statusItems.updateToggleAppearance(
             icon: settings.menuBarToggleIcon,
             isExpanded: transition.state.isRevealed)
@@ -332,12 +445,13 @@ final class MenuBarCoordinator {
                 _ = captureMachine.showAlwaysHidden()
             }
             let safeFrames = statusItems.dividerFramesInQuartz()
-            let safeLengths = captureMachine.dividerLengths(for: safeFrames)
+            let safeLengths = captureMachine.dividerLengths(
+                for: safeFrames, screenWidth: screen.frame.width)
             let expandedLengths = MenuBarDividerLengths(
                 hidden: MenuBarDividerLengths.expanded,
                 alwaysHidden: includeAlwaysHidden ? MenuBarDividerLengths.expanded : safeLengths.alwaysHidden)
             statusItems.applyLengths(expandedLengths)
-            try? await Task.sleep(for: .milliseconds(70))
+            try? await Task.sleep(for: .milliseconds(110))
             guard !Task.isCancelled, settings.menuBarEnabled, machine.state.showsPanel else {
                 return
             }
@@ -414,7 +528,7 @@ final class MenuBarCoordinator {
         }
 
         guard settings.menuBarShowOnHover else { return }
-        if inBar {
+        if inBar, isPointInRightMenuBarZone(location) {
             if hoverEnteredAt == nil {
                 hoverEnteredAt = .now
                 scheduleHoverDwellCheck()
@@ -603,8 +717,59 @@ final class MenuBarCoordinator {
 
     private func applyDividerLengths() {
         let frames = statusItems.dividerFramesInQuartz()
-        let lengths = machine.dividerLengths(for: frames)
+        let screenWidth = (NSScreen.primary ?? NSScreen.main)?.frame.width
+        let lengths = machine.dividerLengths(for: frames, screenWidth: screenWidth)
         statusItems.applyLengths(lengths)
+    }
+
+    /// Keeps hover triggers out of the frontmost app's File/Edit/View menus on the left.
+    private func isPointInRightMenuBarZone(_ point: CGPoint) -> Bool {
+        guard let screen = NSScreen.primary else { return true }
+        let appMenuRight = MenuBarItemScanner.frontmostAppMenuRightEdge(on: screen)
+        return point.x > appMenuRight
+    }
+
+    private func destinationPoint(
+        for targetSection: MenuBarSection,
+        itemFrame: CGRect,
+        dividerFrames: MenuBarDividerFrames
+    ) -> CGPoint? {
+        let y = itemFrame.midY
+        let screen = NSScreen.primary ?? NSScreen.main
+        let notchRight = (screen?.safeAreaInsets.top ?? 0) > 0 ? screen?.auxiliaryTopRightArea?.minX : nil
+        switch targetSection {
+        case .visible:
+            guard let anchor = dividerFrames.toggle ?? dividerFrames.hiddenDivider else { return nil }
+            return CGPoint(x: anchor.maxX + 22, y: y)
+        case .hidden:
+            guard let hidden = dividerFrames.hiddenDivider else { return nil }
+            let rawX = hidden.minX - 20
+            let safeX = notchRight.map { max($0 + 6, rawX) } ?? rawX
+            return CGPoint(x: safeX, y: y)
+        case .alwaysHidden:
+            guard let always = dividerFrames.alwaysHiddenDivider else { return nil }
+            let rawX = always.minX - 20
+            let safeX = notchRight.map { max($0 + 6, rawX) } ?? rawX
+            return CGPoint(x: safeX, y: y)
+        }
+    }
+
+    private static func makeLayoutItems(from items: [MenuBarItem]) -> [MenuBarLayoutItem] {
+        items.map { item in
+            let bundleID =
+                MenuBarItem.isSystemHost(item.ownerName)
+                ? nil
+                : NSRunningApplication(processIdentifier: item.ownerPID)?.bundleIdentifier
+            return MenuBarLayoutItem(
+                id: item.id,
+                ownerPID: item.ownerPID,
+                ownerName: item.ownerName,
+                displayName: item.displayName,
+                identifier: item.identifier,
+                bundleID: bundleID,
+                section: item.section,
+                isPinned: item.isPinnedSystemItem)
+        }
     }
 
     private func warnIfDividersMisordered() {
@@ -678,6 +843,11 @@ final class MenuBarCoordinator {
 
     private func tearDown() {
         cancelTransientTasks()
+        layoutTask?.cancel()
+        layoutTask = nil
+        isArrangingLayout = false
+        isRevealedState = false
+        layoutItems = []
         eventMonitor.tearDown()
         panelController.tearDown()
         statusItems.tearDown()

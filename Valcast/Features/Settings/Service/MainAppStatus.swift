@@ -65,6 +65,12 @@ struct MainAppStatus: Codable, Equatable, Sendable {
         var lastError: String?
     }
 
+    struct MenuBar: Codable, Equatable, Sendable {
+        var items: [MenuBarLayoutItem] = []
+        var isArranging = false
+        var isRevealed = false
+    }
+
     var hiddenCommands: Set<CommandID> = []
     var unlistedCommands: Set<CommandID> = []
     var launcherRankingIsEmpty = true
@@ -82,4 +88,5 @@ struct MainAppStatus: Codable, Equatable, Sendable {
     var keystrokeOverlayPositionUnlocked = false
     var idleApps = IdleApps()
     var agentMCP = AgentMCP()
+    var menuBar = MenuBar()
 }

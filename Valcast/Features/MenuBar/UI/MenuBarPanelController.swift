@@ -15,6 +15,8 @@ final class MenuBarPanelController {
 
     var onActivate: ((_ item: MenuBarItem, _ rightClick: Bool) -> Void)?
     var onHoverChanged: ((_ hovered: Bool) -> Void)?
+    var onSearch: (() -> Void)?
+    var onOpenSettings: (() -> Void)?
 
     private var panel: NSPanel?
     private var entries: [Entry] = []
@@ -24,8 +26,10 @@ final class MenuBarPanelController {
     var isVisible: Bool { isPresented && (panel?.isVisible ?? false) }
 
     var windowID: CGWindowID? {
-        guard let number = panel?.windowNumber, number > 0 else { return nil }
-        return CGWindowID(number)
+        guard let number = panel?.windowNumber, number > 0,
+            let wid = CGWindowID(exactly: number)
+        else { return nil }
+        return wid
     }
 
     var frame: CGRect? {
@@ -55,6 +59,12 @@ final class MenuBarPanelController {
             },
             onHoverChanged: { [weak self] hovered in
                 self?.onHoverChanged?(hovered)
+            },
+            onSearch: { [weak self] in
+                self?.onSearch?()
+            },
+            onOpenSettings: { [weak self] in
+                self?.onOpenSettings?()
             })
             .motionScope()
 
@@ -62,10 +72,12 @@ final class MenuBarPanelController {
         hosting.sizingOptions = []
         let fitting = hosting.fittingSize
         let size = CGSize(width: max(fitting.width, 84), height: max(fitting.height, 40))
+        let notchRight = screen.safeAreaInsets.top > 0 ? screen.auxiliaryTopRightArea?.minX : nil
         let targetFrame = MenuBarPanelPlacement.frame(
             contentSize: size,
             toggleFrame: toggleFrame,
-            screenVisibleFrame: screen.visibleFrame)
+            screenVisibleFrame: screen.visibleFrame,
+            avoidingNotchRightEdge: notchRight)
 
         panel.contentView = hosting
         panel.setFrame(targetFrame, display: true)
@@ -122,20 +134,25 @@ private struct MenuBarPanelContentView: View {
     let entries: [MenuBarPanelController.Entry]
     let onActivate: (MenuBarItem, Bool) -> Void
     let onHoverChanged: (Bool) -> Void
+    let onSearch: () -> Void
+    let onOpenSettings: () -> Void
 
     var body: some View {
         Group {
             if entries.isEmpty {
-                HStack(spacing: Theme.Spacing.sm) {
+                HStack(spacing: Theme.Spacing.md) {
                     Image(systemName: "menubar.rectangle")
                         .foregroundStyle(Theme.Colors.textSecondary)
-                    Text("⌘-drag icons left of the divider to hide them")
+                    Text("No hidden icons yet")
                         .font(Theme.Typography.rowTrailing)
                         .foregroundStyle(Theme.Colors.textSecondary)
                         .lineLimit(1)
+                    Button("Arrange…", action: onOpenSettings)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                 }
-                .padding(.horizontal, Theme.Spacing.xl)
-                .padding(.vertical, Theme.Spacing.md)
+                .padding(.horizontal, Theme.Spacing.lg)
+                .padding(.vertical, Theme.Spacing.sm)
             } else {
                 HStack(spacing: Theme.Spacing.xs) {
                     ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
@@ -144,6 +161,17 @@ private struct MenuBarPanelContentView: View {
                             revealDelay: Self.revealDelay(index: index, count: entries.count),
                             onActivate: onActivate)
                     }
+                    Divider()
+                        .frame(height: 16)
+                        .padding(.horizontal, 2)
+                    MenuBarPanelToolButton(
+                        symbol: "magnifyingglass",
+                        label: String(localized: "Search Menu Bar Icons"),
+                        action: onSearch)
+                    MenuBarPanelToolButton(
+                        symbol: "slider.horizontal.3",
+                        label: String(localized: "Arrange Menu Bar Icons"),
+                        action: onOpenSettings)
                 }
                 .padding(.horizontal, Theme.Spacing.md)
                 .padding(.vertical, Theme.Spacing.sm)
@@ -164,6 +192,30 @@ private struct MenuBarPanelContentView: View {
     private static func revealDelay(index: Int, count: Int) -> Double {
         let fromToggle = max(0, count - 1 - index)
         return min(Double(fromToggle) * 0.018, 0.12)
+    }
+}
+
+private struct MenuBarPanelToolButton: View {
+    let symbol: String
+    let label: String
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(hovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                .frame(width: 26, height: 26)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.Radius.menuRow, style: .continuous)
+                        .fill(hovered ? Theme.Colors.rowHover : .clear)
+                )
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .tooltip(label, edge: .bottom)
+        .accessibilityLabel(label)
     }
 }
 

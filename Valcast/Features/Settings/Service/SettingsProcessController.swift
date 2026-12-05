@@ -298,6 +298,12 @@ final class SettingsProcessController {
             core.filePreviewCoordinator.previewChosenFile()
         case .resetMenuBarDividers:
             core.menuBarCoordinator.resetDividerPositions()
+        case .refreshMenuBarLayout:
+            core.menuBarCoordinator.refreshLayoutSnapshot()
+        case .moveMenuBarItem(let id, let section):
+            core.menuBarCoordinator.moveLayoutItem(id: id, to: section)
+        case .toggleMenuBarHidden:
+            core.menuBarCoordinator.toggleHidden()
         case .runFolderRulesAll:
             core.folderRulesCoordinator.runAllNow()
         case .runFolderRules(let id):
@@ -531,7 +537,8 @@ final class SettingsProcessController {
                 isSocketRunning: core.agentMCPCoordinator.isSocketRunning,
                 isHTTPRunning: core.agentMCPCoordinator.isHTTPRunning,
                 activeHTTPPort: core.agentMCPCoordinator.activeHTTPPort,
-                lastError: core.agentMCPCoordinator.lastError))
+                lastError: core.agentMCPCoordinator.lastError),
+            menuBar: core.settings.menuBarEnabled ? core.menuBarCoordinator.mainAppStatus() : .init())
     }
 
     private func extensionsStatus() -> MainAppStatus.Extensions {

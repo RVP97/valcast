@@ -139,6 +139,45 @@ enum ReleaseNotesParser {
 enum ReleaseNotesCatalog {
     static let bundled: [ReleaseNoteEntry] = [
         ReleaseNoteEntry(
+            version: AppVersion("0.10.6")!,
+            title: "Redesigned Menu Bar Manager with Visual Layout Editor & macOS 27 Fixes",
+            date: "Dec 2026",
+            summary: """
+                Fixed the crash when clicking the Menu Bar toggle on macOS 27, fixed icon hiding \
+                under macOS 27's MenuBarAgent, and replaced manual ⌘-drag setup with a Bartender/Ice-style \
+                visual drag-and-drop Menu Bar Layout editor in Settings.
+                """,
+            highlights: [
+                ReleaseNoteHighlight(
+                    id: "0.10.6-menubar-layout",
+                    symbol: "menubar.rectangle",
+                    title: "Visual Drag-and-Drop Menu Bar Layout Editor",
+                    detail: """
+                        See all your live menu bar icons in Settings → Menu Bar and drag them \
+                        between Always Visible, Hidden, and Always Hidden — or single-click any \
+                        icon to toggle it — and Valcast arranges them in the menu bar for you.
+                        """
+                ),
+                ReleaseNoteHighlight(
+                    id: "0.10.6-menubar-macos27",
+                    symbol: "checkmark.shield.fill",
+                    title: "macOS 27 Crash & Hiding Fixes",
+                    detail: """
+                        Fixed the 64-bit virtual NSStatusBarWindow number overflow crash on toggle \
+                        click, sized collapsed dividers below MenuBarAgent's half-screen eviction \
+                        cap so hidden icons actually hide on macOS 27, and defaulted to the \
+                        notch-aware Floating Menu Bar Panel.
+                        """
+                )
+            ],
+            changes: [
+                """
+                Added quick Search and Arrange buttons right inside the Floating Menu Bar Panel, \
+                and scoped hover reveal to the right side of the menu bar so app menus never trigger it.
+                """
+            ]
+        ),
+        ReleaseNoteEntry(
             version: AppVersion("0.10.5")!,
             title: "Zero-Warp Smooth Notch Top Barrier",
             date: "Dec 2026",

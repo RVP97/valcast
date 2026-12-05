@@ -4952,16 +4952,16 @@
     },
     "%@ · clears in %llds": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · clears in %2$llds"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · wird in %2$lld s gelöscht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · clears in %2$llds"
           }
         },
         "es": {
@@ -28622,6 +28622,58 @@
         }
       }
     },
+    "Accessibility access is needed to arrange menu bar icons": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für das Anordnen von Menüleisten-Symbolen ist Bedienungshilfen-Zugriff erforderlich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se necesita acceso de Accesibilidad para organizar los íconos de la barra de menús"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’accès Accessibilité est requis pour organiser les icônes de la barre des menus"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーアイコンを配置するにはアクセシビリティの権限が必要です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴 막대 아이콘을 정렬하려면 손쉬운 사용 권한이 필요합니다"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O acesso de Acessibilidade é necessário para organizar os ícones da barra de menus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для упорядочивания значков строки меню требуется доступ к Универсальному доступу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理菜单栏图标需要“辅助功能”权限"
+          }
+        }
+      }
+    },
     "Accessibility access is needed to click menu bar icons": {
       "localizations": {
         "de": {
@@ -28722,6 +28774,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要辅助功能权限"
+          }
+        }
+      }
+    },
+    "Accessibility access required to arrange icons": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedienungshilfen-Zugriff zum Anordnen von Symbolen erforderlich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se requiere acceso de Accesibilidad para organizar íconos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accès Accessibilité requis pour organiser les icônes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコンを配置するにはアクセシビリティ権限が必要です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아이콘을 정렬하려면 손쉬운 사용 권한이 필요합니다"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acesso de Acessibilidade necessário para organizar ícones"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для упорядочивания значков нужен доступ к Универсальному доступу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理图标需要辅助功能权限"
           }
         }
       }
@@ -33089,58 +33193,6 @@
         }
       }
     },
-    "Adds a second divider for items revealed only on Option-click or command.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fügt einen zweiten Trenner für Objekte hinzu, die nur per Wahltaste+Klick oder Befehl erscheinen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añade un segundo separador para los elementos que solo se muestran con Opción+clic o comando."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoute un second séparateur pour les éléments affichés uniquement par Option-clic ou commande."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optionクリックまたはコマンド実行時のみ表示される項目用の2つ目の区切りを追加します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Option-클릭 또는 명령으로만 표시되는 항목을 위한 두 번째 구분선을 추가합니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adiciona um segundo divisor para itens exibidos apenas com Option+clique ou comando."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Добавляет второй разделитель для элементов, показываемых только по Option+клику или команде."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加第二个分隔符，用于仅在按住 Option 点击或执行命令时显示的图标。"
-          }
-        }
-      }
-    },
     "Adds a status icon to toggle casting and switch capture modes.": {
       "localizations": {
         "de": {
@@ -33189,6 +33241,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "在菜单栏添加状态图标，方便开关投屏和切换捕获模式。"
+          }
+        }
+      }
+    },
+    "Adds a third lane for items revealed only on Option-click or command.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt einen dritten Bereich für Symbole hinzu, die nur per Wahltaste-Klick oder Befehl erscheinen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade una tercera sección para íconos que solo aparecen con Opción-clic o un comando."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoute une troisième section pour les icônes affichées uniquement par Option-clic ou commande."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionクリックまたはコマンドでのみ表示される3つ目のセクションを追加します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option-클릭 또는 명령어로만 표시되는 세 번째 영역을 추가합니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adiciona uma terceira seção para itens exibidos apenas com Option-clique ou comando."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавляет третий раздел для значков, открываемых только по Option-клику или команде."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加第三个区域，仅在按住 Option 点击或运行命令时显示其中的图标。"
           }
         }
       }
@@ -37973,6 +38077,58 @@
         }
       }
     },
+    "Always Visible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer sichtbar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siempre visible"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours visible"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常に表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항상 표시"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sempre visível"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда видимые"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终显示"
+          }
+        }
+      }
+    },
     "Always detected before input is swallowed, even when the trackpad is locked.": {
       "localizations": {
         "de": {
@@ -42016,6 +42172,58 @@
         }
       }
     },
+    "Arrange Menu Bar Icons": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüleisten-Symbole anordnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizar íconos de la barra de menús"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organiser les icônes de la barre des menus"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーアイコンを配置"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴 막대 아이콘 정렬"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizar ícones da barra de menus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Упорядочить значки строки меню"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理菜单栏图标"
+          }
+        }
+      }
+    },
     "Arrange Windows": {
       "localizations": {
         "de": {
@@ -42064,6 +42272,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "排列窗口"
+          }
+        }
+      }
+    },
+    "Arrange…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anordnen …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizar…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organiser…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정렬…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizar…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Упорядочить…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理…"
           }
         }
       }
@@ -42168,6 +42428,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "排列窗口使用与粘贴相同的权限。"
+          }
+        }
+      }
+    },
+    "Arranging…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird angeordnet …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizando…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organisation…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정렬 중…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizando…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Упорядочивание…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在整理…"
           }
         }
       }
@@ -63066,6 +63378,110 @@
         }
       }
     },
+    "Click or drag to hide %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicken oder ziehen, um „%@“ auszublenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic o arrastra para ocultar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez ou faites glisser pour masquer %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリックまたはドラッグして「%@」を非表示にします"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클릭하거나 드래그하여 %@ 숨기기"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clique ou arraste para ocultar %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите или перетащите, чтобы скрыть %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击或拖移以隐藏 %@"
+          }
+        }
+      }
+    },
+    "Click or drag to show %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicken oder ziehen, um „%@“ einzublenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic o arrastra para mostrar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez ou faites glisser pour afficher %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリックまたはドラッグして「%@」を表示します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클릭하거나 드래그하여 %@ 표시"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clique ou arraste para mostrar %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите или перетащите, чтобы показать %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击或拖移以显示 %@"
+          }
+        }
+      }
+    },
     "Click or press arrows to cycle colors · Esc to exit": {
       "localizations": {
         "de": {
@@ -63166,58 +63582,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "单击图标即可打开计算草稿弹窗；右键单击可执行快捷操作。"
-          }
-        }
-      }
-    },
-    "Click the toggle icon in your menu bar to reveal the divider, then hold ⌘ and drag any icon left of | to hide it.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klicke auf das Umschaltsymbol in der Menüleiste, um den Trenner einzublenden, halte dann ⌘ gedrückt und ziehe Symbole links von |, um sie auszublenden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz clic en el icono de la barra de menús para mostrar el divisor y mantén pulsado ⌘ para arrastrar cualquier icono a la izquierda de | y ocultarlo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cliquez sur l’icône dans la barre des menus pour afficher le séparateur, puis maintenez ⌘ et glissez une icône à gauche de | pour la masquer."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "メニューバーの切り替えアイコンをクリックして区切りを表示し、⌘ を押しながらアイコンを | の左へドラッグすると非表示になります。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "메뉴 막대의 전환 아이콘을 클릭해 구분선을 표시한 뒤 ⌘ 키를 누른 채 아이콘을 | 왼쪽으로 드래그해 숨기세요."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clique no ícone na barra de menus para revelar o divisor, depois segure ⌘ e arraste qualquer ícone à esquerda de | para ocultá-lo."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нажмите значок в строке меню, чтобы показать разделитель, затем удерживайте ⌘ и перетащите значки левее |, чтобы скрыть их."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点击菜单栏中的切换图标显示分隔符，然后按住 ⌘ 将任意图标拖到 | 左侧即可隐藏。"
           }
         }
       }
@@ -76683,58 +77047,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制并关闭 (⌘C)"
-          }
-        }
-      }
-    },
-    "Copy (⌘C)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kopieren (⌘C)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copiar (⌘C)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copier (⌘C)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "コピー (⌘C)"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "복사 (⌘C)"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copiar (⌘C)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Скопировать (⌘C)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拷贝 (⌘C)"
           }
         }
       }
@@ -96898,6 +97210,214 @@
           "stringUnit": {
             "state": "translated",
             "value": "将文件拖到刘海区域以暂存并在应用间移动。"
+          }
+        }
+      }
+    },
+    "Drag icons between sections or click an icon to toggle Hidden. You can also ⌘-drag icons directly in the menu bar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziehe Symbole zwischen Bereichen oder klicke auf ein Symbol, um es auszublenden. Du kannst Symbole auch direkt mit ⌘ in der Menüleiste ziehen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra íconos entre secciones o haz clic en uno para ocultarlo o mostrarlo. También puedes arrastrar con ⌘ directamente en la barra de menús."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez des icônes entre les sections ou cliquez sur une icône pour la masquer ou l’afficher. Vous pouvez aussi maintenir ⌘ dans la barre des menus."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコンをセクション間でドラッグするか、クリックして表示・非表示を切り替えます。メニューバー上で直接⌘ドラッグすることもできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "섹션 간에 아이콘을 드래그하거나 클릭하여 숨김 상태를 전환하세요. 메뉴 막대에서 직접 ⌘-드래그할 수도 있습니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arraste ícones entre seções ou clique em um ícone para ocultar ou mostrar. Você também pode arrastar com ⌘ diretamente na barra de menus."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетаскивайте значки между разделами или нажимайте на них, чтобы скрыть или показать. Также можно перетаскивать значки с ⌘ прямо в строке меню."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在各区域之间拖移图标，或点击图标切换隐藏状态。你也可以直接在菜单栏中按住 ⌘ 拖移图标。"
+          }
+        }
+      }
+    },
+    "Drag icons here or click any icon above to hide it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbole hierher ziehen oder oben auf ein Symbol klicken, um es auszublenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra íconos aquí o haz clic en cualquier ícono de arriba para ocultarlo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez des icônes ici ou cliquez sur une icône ci-dessus pour la masquer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここにアイコンをドラッグするか、上のアイコンをクリックして非表示にします"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아이콘을 여기로 드래그하거나 위 아이콘을 클릭하여 숨기세요"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arraste ícones aqui ou clique em qualquer ícone acima para ocultá-lo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетащите значки сюда или нажмите на любой значок выше, чтобы скрыть его"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将图标拖移到此处，或点击上方的任意图标将其隐藏"
+          }
+        }
+      }
+    },
+    "Drag icons here to keep them tucked away": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbole hierher ziehen, um sie dauerhaft auszublenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra íconos aquí para mantenerlos guardados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez des icônes ici pour les garder hors de vue"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常に隠しておきたいアイコンをここにドラッグします"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항상 숨겨둘 아이콘을 여기로 드래그하세요"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arraste ícones aqui para mantê-los sempre ocultos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетащите значки сюда, чтобы они всегда оставались скрытыми"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将图标拖移到此处以始终收起"
+          }
+        }
+      }
+    },
+    "Drag icons here to keep them visible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbole hierher ziehen, um sie sichtbar zu halten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra íconos aquí para mantenerlos visibles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez des icônes ici pour les garder visibles"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示したままにしたいアイコンをここにドラッグします"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항상 표시할 아이콘을 여기로 드래그하세요"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arraste ícones aqui para mantê-los visíveis"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетащите значки сюда, чтобы оставить их видимыми"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将图标拖移到此处以保持显示"
           }
         }
       }
@@ -122341,58 +122861,6 @@
         }
       }
     },
-    "Hidden icons": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ausgeblendete Symbole"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iconos ocultos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icônes masquées"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "非表示のアイコン"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "숨겨진 아이콘"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ícones ocultos"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Скрытые значки"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隐藏的图标"
-          }
-        }
-      }
-    },
     "Hidden. Shortcuts still work.": {
       "localizations": {
         "de": {
@@ -123751,54 +124219,54 @@
         }
       }
     },
-    "Hide, organize, and search menu bar icons with native dividers.": {
+    "Hide, arrange, and search menu bar icons with a floating bar.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menüleisten-Symbole mit nativen Trennern ausblenden, ordnen und durchsuchen."
+            "value": "Menüleisten-Symbole mit einer schwebenden Leiste ausblenden, anordnen und suchen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oculta, organiza y busca iconos de la barra de menús con separadores nativos."
+            "value": "Oculta, organiza y busca íconos de la barra de menús con una barra flotante."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquez, organisez et recherchez les icônes de la barre des menus avec des séparateurs natifs."
+            "value": "Masquez, organisez et recherchez les icônes de la barre des menus avec une barre flottante."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ネイティブの区切りを使ってメニューバーアイコンを非表示・整理・検索します。"
+            "value": "フローティングバーでメニューバーアイコンの非表示・配置・検索を行います。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "네이티브 구분선으로 메뉴 막대 아이콘을 가리고 정리하며 검색합니다."
+            "value": "플로팅 바로 메뉴 막대 아이콘을 숨기고, 정렬하고, 검색합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oculte, organize e pesquise ícones da barra de menus com divisores nativos."
+            "value": "Oculte, organize e pesquise ícones da barra de menus com uma barra flutuante."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Скрывайте, упорядочивайте и ищите значки строки меню с помощью нативных разделителей."
+            "value": "Скрывайте, упорядочивайте и ищите значки строки меню с помощью плавающей панели."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用原生分隔符隐藏、整理并搜索菜单栏图标。"
+            "value": "使用浮动栏隐藏、整理和搜索菜单栏图标。"
           }
         }
       }
@@ -151572,6 +152040,58 @@
         }
       }
     },
+    "Menu bar layout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüleisten-Layout"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diseño de la barra de menús"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disposition de la barre des menus"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーのレイアウト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴 막대 레이아웃"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layout da barra de menus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Макет строки меню"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏布局"
+          }
+        }
+      }
+    },
     "Menu bar style": {
       "localizations": {
         "de": {
@@ -157315,6 +157835,110 @@
         }
       }
     },
+    "Move to Always Hidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Immer ausgeblendet“ bewegen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover a Siempre oculto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer vers Toujours masqué"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「常に非表示」に移動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항상 숨김으로 이동"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover para Sempre oculto"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переместить в «Всегда скрытые»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移至“始终隐藏”"
+          }
+        }
+      }
+    },
+    "Move to Always Visible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Immer sichtbar“ bewegen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover a Siempre visible"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer vers Toujours visible"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「常に表示」に移動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항상 표시로 이동"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover para Sempre visível"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переместить в «Всегда видимые»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移至“始终显示”"
+          }
+        }
+      }
+    },
     "Move to Bottom Edge": {
       "localizations": {
         "de": {
@@ -157415,6 +158039,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "移至文件夹…"
+          }
+        }
+      }
+    },
+    "Move to Hidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Ausgeblendet“ bewegen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover a Oculto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer vers Masqué"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「非表示」に移動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "숨김으로 이동"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover para Oculto"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переместить в «Скрытые»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移至“隐藏”"
           }
         }
       }
@@ -166628,6 +167304,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有可暂停的前台应用"
+          }
+        }
+      }
+    },
+    "No hidden icons yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine ausgeblendeten Symbole"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay íconos ocultos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune icône masquée pour le moment"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非表示のアイコンはまだありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "숨겨진 아이콘이 아직 없습니다"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum ícone oculto ainda"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрытых значков пока нет"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无隐藏的图标"
           }
         }
       }
@@ -189220,6 +189948,58 @@
         }
       }
     },
+    "Pinned by macOS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von macOS angeheftet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijado por macOS"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épinglé par macOS"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOSにより固定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS에서 고정됨"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixado pelo macOS"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закреплено macOS"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 macOS 固定"
+          }
+        }
+      }
+    },
     "Pinned to the top": {
       "localizations": {
         "de": {
@@ -193235,6 +194015,58 @@
         }
       }
     },
+    "Preview Bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leiste anzeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver barra"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aperçu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バーを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바 미리보기"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visualizar barra"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать панель"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览栏"
+          }
+        }
+      }
+    },
     "Preview File…": {
       "localizations": {
         "de": {
@@ -195617,54 +196449,54 @@
         }
       }
     },
-    "Put the toggle and dividers back in order if you dragged them past each other.": {
+    "Put dividers back in default order": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stellt die Reihenfolge von Schalter und Trennern wieder her, falls sie vertauscht wurden."
+            "value": "Trenner in die Standardreihenfolge zurücksetzen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelve a ordenar el botón y los separadores si los arrastraste uno sobre otro."
+            "value": "Volver a colocar los divisores en su orden predeterminado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remet le bouton et les séparateurs dans l’ordre si vous les avez inversés."
+            "value": "Remettre les séparateurs dans leur ordre par défaut"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "トグルと区切りの順序が入れ替わった場合に元の並びに戻します。"
+            "value": "区切り線をデフォルトの順序に戻します"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "토글과 구분선의 순서가 뒤바뀐 경우 기본 순서로 되돌립니다."
+            "value": "구분선을 기본 순서로 복원합니다"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coloca o alternador e os divisores de volta em ordem caso tenham sido trocados."
+            "value": "Colocar os divisores de volta na ordem padrão"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Возвращает переключатель и разделители в правильный порядок, если они перепутались."
+            "value": "Вернуть разделители в исходный порядок"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "如果意外将切换图标与分隔符拖乱，可将其恢复默认顺序。"
+            "value": "将分隔符恢复为默认顺序"
           }
         }
       }
@@ -208237,6 +209069,58 @@
         }
       }
     },
+    "Rescan menu bar icons": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüleisten-Symbole neu einlesen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a escanear íconos de la barra de menús"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réanalyser les icônes de la barre des menus"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーアイコンを再スキャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴 막대 아이콘 다시 스캔"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reescanear ícones da barra de menus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пересканировать значки строки меню"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新扫描菜单栏图标"
+          }
+        }
+      }
+    },
     "Reset": {
       "localizations": {
         "de": {
@@ -208539,58 +209423,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сбросить позицию"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重置位置"
-          }
-        }
-      }
-    },
-    "Reset Positions": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Positionen zurücksetzen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restablecer posiciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réinitialiser les positions"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "位置をリセット"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "위치 재설정"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redefinir posições"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сбросить позиции"
           }
         },
         "zh-Hans": {
@@ -210738,58 +211570,6 @@
         }
       }
     },
-    "Restores the toggle and dividers to their default order.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stellt die Standardreihenfolge von Schalter und Trennern wieder her."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaura el botón y los separadores a su orden predeterminado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rétablit l’ordre par défaut du bouton et des séparateurs."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "トグルと区切りをデフォルトの順序に戻します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "토글과 구분선을 기본 순서로 복원합니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaura o alternador e os divisores para a ordem padrão."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Восстанавливает порядок переключателя и разделителей по умолчанию."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将切换图标和分隔符恢复为默认顺序。"
-          }
-        }
-      }
-    },
     "Restores your microphone automatically if Valcast muted it.": {
       "localizations": {
         "de": {
@@ -211522,54 +212302,54 @@
         }
       }
     },
-    "Reveal hidden icons after resting the pointer in the menu bar.": {
+    "Reveal hidden icons after resting the pointer on the right side of the menu bar.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blendet verborgene Symbole ein, wenn der Zeiger kurz in der Menüleiste ruht."
+            "value": "Blendet ausgeblendete Symbole ein, wenn der Zeiger rechts in der Menüleiste ruht."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra los iconos ocultos al dejar el puntero sobre la barra de menús."
+            "value": "Muestra los íconos ocultos al mantener el cursor en el lado derecho de la barra de menús."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Affiche les icônes masquées lorsque le pointeur reste sur la barre des menus."
+            "value": "Affiche les icônes masquées lorsque le pointeur reste à droite de la barre des menus."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メニューバー上にポインタを置くと非表示アイコンを表示します。"
+            "value": "メニューバーの右側にポインタを置くと非表示のアイコンを表示します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "메뉴 막대에 포인터를 잠시 올려두면 가려진 아이콘을 표시합니다."
+            "value": "메뉴 막대 오른쪽에 포인터를 올려두면 숨겨진 아이콘을 표시합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra os ícones ocultos ao pausar o ponteiro na barra de menus."
+            "value": "Mostra ícones ocultos ao repousar o cursor no lado direito da barra de menus."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Показывает скрытые значки при наведении указателя на строку меню."
+            "value": "Показывает скрытые значки при наведении курсора на правую часть строки меню."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将指针停留在菜单栏时自动显示隐藏图标。"
+            "value": "将指针停留在菜单栏右侧时显示隐藏的图标。"
           }
         }
       }
@@ -211778,6 +212558,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "已在访达中显示"
+          }
+        }
+      }
+    },
+    "Revealed via click, hover, or floating panel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per Klick, Zeiger oder schwebender Leiste sichtbar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se muestran al hacer clic, pasar el cursor o en la barra flotante"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichées par clic, survol ou panneau flottant"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリック、ホバー、またはフローティングパネルで表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클릭, 호버 또는 플로팅 패널로 표시"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exibidos por clique, passar o cursor ou painel flutuante"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открываются по клику, наведению или в плавающей панели"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过点击、悬停或浮动面板显示"
           }
         }
       }
@@ -233701,6 +234533,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示在每次搜索下方，作为“使用…搜索”。包含带有 {argument} 的快速链接。"
+          }
+        }
+      }
+    },
+    "Shown in your menu bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In deiner Menüleiste sichtbar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visibles en tu barra de menús"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichées dans votre barre des menus"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーに表示されます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴 막대에 표시됨"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exibidos na barra de menus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отображаются в строке меню"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示在菜单栏中"
+          }
+        }
+      }
+    },
+    "Shown only on Option-click or command": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur per Wahltaste-Klick oder Befehl sichtbar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo visibles con Opción-clic o comando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichées uniquement par Option-clic ou commande"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionクリックまたはコマンドでのみ表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option-클릭 또는 명령어로만 표시"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exibidos apenas com Option-clique ou comando"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показываются только по Option-клику или команде"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在按住 Option 点击或运行命令时显示"
           }
         }
       }
@@ -276207,6 +277143,58 @@
         }
       }
     },
+    "Valcast needs Accessibility permission to discover and move menu bar icons.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast benötigt Bedienungshilfen-Zugriff, um Menüleisten-Symbole zu erkennen und zu bewegen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast necesita permiso de Accesibilidad para detectar y mover íconos de la barra de menús."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast a besoin de l’autorisation Accessibilité pour détecter et déplacer les icônes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーアイコンを検出して移動するには、Valcast にアクセシビリティの許可が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴 막대 아이콘을 감지하고 이동하려면 Valcast에 손쉬운 사용 권한이 필요합니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Valcast precisa da permissão de Acessibilidade para detectar e mover ícones da barra de menus."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast требуется разрешение «Универсальный доступ» для поиска и перемещения значков строки меню."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valcast 需要“辅助功能”权限来识别和移动菜单栏图标。"
+          }
+        }
+      }
+    },
     "Valcast needs OpenCode 2. Update OpenCode, then Check Again.": {
       "localizations": {
         "de": {
@@ -278085,58 +279073,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "可见"
-          }
-        }
-      }
-    },
-    "Visible icons": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sichtbare Symbole"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iconos visibles"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icônes visibles"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "表示中のアイコン"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "표시되는 아이콘"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ícones visíveis"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Видимые значки"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可见图标"
           }
         }
       }
@@ -290557,13 +291493,13 @@
     },
     "op %@ · %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "op %1$@ · %2$@"
           }
         },
-        "de": {
+        "en": {
           "stringUnit": {
             "state": "translated",
             "value": "op %1$@ · %2$@"
@@ -292166,7 +293102,6 @@
         }
       }
     },
-    "|": {},
     "· %@": {},
     "“%@/%@” is unavailable in the Raycast Store.": {
       "localizations": {
@@ -293177,58 +294112,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "⌃⌥⌘U"
-          }
-        }
-      }
-    },
-    "⌘-drag icons left of the divider to hide them": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Symbole mit ⌘ links vom Trenner ziehen, um sie auszublenden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrastra iconos con ⌘ a la izquierda del separador para ocultarlos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glissez les icônes avec ⌘ à gauche du séparateur pour les masquer"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌘を押しながらアイコンを区切りの左にドラッグして隠す"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌘ 키를 누른 채 아이콘을 구분선 왼쪽으로 드래그해 가리세요"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arraste ícones com ⌘ para a esquerda do divisor para ocultá-los"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перетащите значки с ⌘ левее разделителя, чтобы скрыть их"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按住 ⌘ 将图标拖到分隔符左侧即可隐藏"
           }
         }
       }

@@ -9,7 +9,8 @@ enum MenuBarPanelPlacement {
     static func frame(
         contentSize: CGSize,
         toggleFrame: CGRect?,
-        screenVisibleFrame: CGRect
+        screenVisibleFrame: CGRect,
+        avoidingNotchRightEdge: CGFloat? = nil
     ) -> CGRect {
         let clampedWidth = min(
             max(contentSize.width, 80),
@@ -23,7 +24,14 @@ enum MenuBarPanelPlacement {
         }
         let minX = screenVisibleFrame.minX + horizontalMargin
         let maxX = max(minX, screenVisibleFrame.maxX - clampedWidth - horizontalMargin)
-        let originX = min(max(preferredX, minX), maxX)
+        var originX = min(max(preferredX, minX), maxX)
+        // On notched screens, keep the floating bar clear of the camera housing when it fits on the right.
+        if let notchRight = avoidingNotchRightEdge,
+            originX < notchRight + horizontalMargin,
+            notchRight + horizontalMargin + clampedWidth <= screenVisibleFrame.maxX - horizontalMargin
+        {
+            originX = min(notchRight + horizontalMargin, maxX)
+        }
         let originY = screenVisibleFrame.maxY - topGap - height
         return CGRect(
             x: originX.rounded(),

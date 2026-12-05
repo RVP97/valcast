@@ -1095,11 +1095,8 @@ enum SettingsSearchCatalog {
             .menuBarMenuBar, "Enable Menu Bar Manager",
             keywords: ["hide", "organize", "status bar", "turn on"]),
         .init(
-            .menuBarMenuBar, "Arranging icons",
-            keywords: ["drag", "command", "order", "divider"]),
-        .init(
-            .menuBarMenuBar, "Reset divider positions",
-            keywords: ["restore", "order", "fix", "toggle"]),
+            .menuBarMenuBar, "Menu bar layout",
+            keywords: ["arrange", "drag", "command", "order", "divider", "reset", "restore", "hide", "visible"]),
         .init(
             .menuBarDisplay, "Show hidden items",
             keywords: ["panel", "ice bar", "notch", "expand", "in place"]),

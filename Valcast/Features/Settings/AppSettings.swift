@@ -2538,14 +2538,15 @@ final class AppSettings {
         menuBarEnabled = defaults.bool(forKey: Key.menuBarEnabled.rawValue)
         menuBarDisplayMode =
             defaults.string(forKey: Key.menuBarDisplayMode.rawValue)
-            .flatMap(MenuBarDisplayMode.init(rawValue:)) ?? .inPlace
+            .flatMap(MenuBarDisplayMode.init(rawValue:)) ?? .panel
         menuBarAlwaysHiddenEnabled =
             defaults.object(forKey: Key.menuBarAlwaysHiddenEnabled.rawValue) as? Bool ?? false
         menuBarToggleIcon =
             defaults.string(forKey: Key.menuBarToggleIcon.rawValue)
             .flatMap(MenuBarToggleIcon.init(rawValue:)) ?? .chevron
         menuBarShowOnHover = defaults.bool(forKey: Key.menuBarShowOnHover.rawValue)
-        menuBarShowOnClick = defaults.bool(forKey: Key.menuBarShowOnClick.rawValue)
+        menuBarShowOnClick =
+            defaults.object(forKey: Key.menuBarShowOnClick.rawValue) as? Bool ?? true
         menuBarShowOnScroll = defaults.bool(forKey: Key.menuBarShowOnScroll.rawValue)
         menuBarAutoRehide =
             defaults.object(forKey: Key.menuBarAutoRehide.rawValue) as? Bool ?? true

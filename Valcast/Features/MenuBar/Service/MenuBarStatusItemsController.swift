@@ -91,13 +91,13 @@ final class MenuBarStatusItemsController: NSObject {
     func applyLengths(_ lengths: MenuBarDividerLengths) {
         if let hidden = hiddenDividerItem {
             hidden.length = lengths.hidden
-            let isCollapsed = lengths.hidden >= MenuBarDividerLengths.collapsed - 1
-            hidden.button?.alphaValue = isCollapsed ? 0 : 0.65
+            let isCollapsed = lengths.hidden >= MenuBarDividerLengths.collapsedThreshold
+            hidden.button?.alphaValue = isCollapsed ? 0 : 0.55
         }
         if let always = alwaysHiddenDividerItem {
             always.length = lengths.alwaysHidden
-            let isCollapsed = lengths.alwaysHidden >= MenuBarDividerLengths.collapsed - 1
-            always.button?.alphaValue = isCollapsed ? 0 : 0.65
+            let isCollapsed = lengths.alwaysHidden >= MenuBarDividerLengths.collapsedThreshold
+            always.button?.alphaValue = isCollapsed ? 0 : 0.55
         }
     }
 
@@ -145,8 +145,11 @@ final class MenuBarStatusItemsController: NSObject {
     var dividerWindowIDs: Set<CGWindowID> {
         var ids: Set<CGWindowID> = []
         for item in [toggleItem, hiddenDividerItem, alwaysHiddenDividerItem] {
-            if let number = item?.button?.window?.windowNumber, number > 0 {
-                ids.insert(CGWindowID(number))
+            // macOS 27 virtual status windows use 64-bit numbers above UInt32.max.
+            if let number = item?.button?.window?.windowNumber, number > 0,
+                let wid = CGWindowID(exactly: number)
+            {
+                ids.insert(wid)
             }
         }
         return ids
@@ -185,7 +188,7 @@ final class MenuBarStatusItemsController: NSObject {
     }
 
     @objc private func handleDividerClick(_ sender: NSStatusBarButton) {
-        let isCollapsed = (sender.window?.frame.width ?? 0) >= MenuBarDividerLengths.collapsed - 10
+        let isCollapsed = (sender.window?.frame.width ?? 0) >= MenuBarDividerLengths.collapsedThreshold
         guard isCollapsed else { return }
         onEmptyBarClick?()
     }

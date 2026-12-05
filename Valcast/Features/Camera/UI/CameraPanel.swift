@@ -96,9 +96,9 @@ final class CameraPanel: NSPanel, AnimatedPanel {
     private static var systemUIIsUnderPointer: Bool {
         let pointer = NSEvent.mouseLocation
         let number = NSWindow.windowNumber(at: pointer, belowWindowWithWindowNumber: 0)
-        guard number > 0,
+        guard number > 0, let windowID = CGWindowID(exactly: number),
             let info = CGWindowListCopyWindowInfo(
-                [.optionOnScreenAboveWindow, .optionIncludingWindow], CGWindowID(number))
+                [.optionOnScreenAboveWindow, .optionIncludingWindow], windowID)
                 as? [[String: Any]],
             let window = info.first(where: { ($0[kCGWindowNumber as String] as? Int) == number }),
             let layer = window[kCGWindowLayer as String] as? Int

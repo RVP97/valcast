@@ -11,11 +11,13 @@ notched displays, and optional spacing controls. Code lives in `Valcast/Features
   `AXUIElement`, or `ScreenCaptureKit` calls. Disabling the feature tears down every status item
   (restoring normal divider lengths first so no icon stays pushed off-screen), closes the floating
   panel, releases captured `CGImage`s, cancels every task, and removes all monitors.
-- **Public APIs only.** Hiding relies solely on `NSStatusItem.length` (`10_000` collapsed, `20`
-  expanded) with `autosaveName` persistence. Item discovery combines `CGWindowListCopyWindowInfo`
-  (status-window layer) and `kAXExtrasMenuBarAttribute` (Accessibility) so it works across macOS 26
-  and 27. Floating panel previews use `SCScreenshotManager` (`ScreenCaptureKit`), and click
-  forwarding uses `CGEvent` (`Accessibility`). Spacing writes `NSStatusItemSpacing` and
+- **Public APIs only.** Hiding relies solely on `NSStatusItem.length` (sized below half-screen width
+  via `MenuBarDividerLengths.collapsedLength(forScreenWidth:)` so macOS 27 `MenuBarAgent` never
+  evicts the divider, `20` expanded) with `autosaveName` persistence and safe `CGWindowID(exactly:)`
+  conversion for 64-bit macOS 27 virtual status window numbers. Item discovery combines
+  `CGWindowListCopyWindowInfo` and `kAXExtrasMenuBarAttribute` (Accessibility) so it works across
+  macOS 26 and 27. Floating panel previews use `SCScreenshotManager` (`ScreenCaptureKit`), and
+  click/reordering uses `CGEvent` (`Accessibility`). Spacing writes `NSStatusItemSpacing` and
   `NSStatusItemSelectionPadding` via `CFPreferences` in the current-host global domain.
 - **The toggle can never be hidden.** `MenuBarVisibilityMachine.dividerLengths(for:)` checks divider
   x-coordinates before collapsing and refuses to set a divider to `10_000` if the user ⌘-dragged it
@@ -76,8 +78,10 @@ and Control Center must relaunch (or the user logs out and back in) for spacing 
 
 ## Settings & persistence
 
-The **Menu Bar** tab (`SettingsTab.menuBar`) holds the master switch, ⌘-drag instructions, Reset
-Positions button, display/panel controls, triggers, auto-rehide delay, spacing sliders, and the
-three commands (`Toggle Hidden Menu Bar Items`, `Show Always-Hidden Items`, `Search Menu Bar Icons`).
+The **Menu Bar** tab (`SettingsTab.menuBar`) holds the master switch, an interactive visual **Menu
+Bar Layout** board (drag-and-drop or one-click Hide/Show backed by `SettingsAction.moveMenuBarItem`
+and `MainAppStatus.MenuBar`), display/panel controls (defaulting to the floating **Menu Bar Panel**),
+triggers, auto-rehide delay, spacing sliders, and the three commands (`Toggle Hidden Menu Bar Items`,
+`Show Always-Hidden Items`, `Search Menu Bar Icons`).
 All preferences except `menuBarEnabled` travel in `settings.json` (`menuBar.*`), backups, and iCloud
 Sync; `menuBarEnabled` stays local to this Mac.

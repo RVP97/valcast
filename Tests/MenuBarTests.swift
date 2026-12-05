@@ -391,6 +391,40 @@ struct MenuBarTests {
         expect(
             placed.maxY == visible.maxY - MenuBarPanelPlacement.topGap,
             "places panel directly beneath menu bar")
+
+        // Notch avoidance: shifts right of the camera housing when the panel fits on the right side.
+        let notchedVisible = CGRect(x: 0, y: 0, width: 1728, height: 1080)
+        let nearNotchToggle = CGRect(x: 1040, y: 1080, width: 24, height: 33)
+        let notchPlaced = MenuBarPanelPlacement.frame(
+            contentSize: CGSize(width: 280, height: 40),
+            toggleFrame: nearNotchToggle,
+            screenVisibleFrame: notchedVisible,
+            avoidingNotchRightEdge: 960)
+        expect(
+            notchPlaced.minX >= 960 + MenuBarPanelPlacement.horizontalMargin,
+            "keeps floating panel clear of the camera notch right edge")
+
+        // macOS 27 MenuBarAgent caps single-item width below half-screen width.
+        let collapsed1728 = MenuBarDividerLengths.collapsedLength(forScreenWidth: 1728)
+        expect(collapsed1728 > 320 && collapsed1728 < 864, "collapsed divider stays below half-screen cap")
+
+        // Collapsed divider classification uses maxX so macOS 27 overflowed items classify as hidden.
+        let collapsedDividers = MenuBarDividerFrames(
+            toggle: CGRect(x: 1130, y: 0, width: 38, height: 33),
+            hiddenDivider: CGRect(x: 356, y: 0, width: 774, height: 33),
+            alwaysHiddenDivider: nil)
+        expect(
+            MenuBarItemParser.classifySection(
+                frame: CGRect(x: 1084, y: 4, width: 24, height: 24),
+                isOffScreen: false,
+                dividerFrames: collapsedDividers) == .hidden,
+            "overflowed macOS 27 item left of collapsed divider maxX classifies as hidden")
+        expect(
+            MenuBarItemParser.classifySection(
+                frame: CGRect(x: 1175, y: 4, width: 24, height: 24),
+                isOffScreen: false,
+                dividerFrames: collapsedDividers) == .visible,
+            "item right of toggle classifies as visible")
     }
 
     private static func testSpacing() {

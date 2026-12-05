@@ -33,9 +33,17 @@ struct MenuBarDividerFrames: Equatable, Sendable {
 struct MenuBarDividerLengths: Equatable, Sendable {
     static let collapsed: CGFloat = 10_000
     static let expanded: CGFloat = 20
+    /// Any divider wider than this is collapsed (macOS 27 caps single items below half-screen width).
+    static let collapsedThreshold: CGFloat = 120
 
     let hidden: CGFloat
     let alwaysHidden: CGFloat
+
+    /// Stays below macOS 27 MenuBarAgent's half-screen eviction cap while filling the right bar.
+    static func collapsedLength(forScreenWidth screenWidth: CGFloat?) -> CGFloat {
+        guard let screenWidth, screenWidth > 0 else { return collapsed }
+        return min(max(floor(screenWidth * 0.44), 320), collapsed)
+    }
 }
 
 struct MenuBarVisibilityTransition: Equatable, Sendable {
@@ -186,12 +194,15 @@ struct MenuBarVisibilityMachine: Equatable, Sendable {
     }
 
     /// Never collapses a divider that sits to the right of the toggle, or the toggle would vanish.
-    func dividerLengths(for frames: MenuBarDividerFrames) -> MenuBarDividerLengths {
+    func dividerLengths(
+        for frames: MenuBarDividerFrames, screenWidth: CGFloat? = nil
+    ) -> MenuBarDividerLengths {
         guard isEnabled else {
             return MenuBarDividerLengths(
                 hidden: MenuBarDividerLengths.expanded,
                 alwaysHidden: MenuBarDividerLengths.expanded)
         }
+        let collapsedWidth = MenuBarDividerLengths.collapsedLength(forScreenWidth: screenWidth)
         let canCollapseHidden = Self.isStrictlyLeft(frames.hiddenDivider, of: frames.toggle)
         let canCollapseAlwaysHidden =
             alwaysHiddenEnabled
@@ -202,12 +213,12 @@ struct MenuBarVisibilityMachine: Equatable, Sendable {
         let hiddenLength: CGFloat =
             state.expandsHiddenDivider || !canCollapseHidden
             ? MenuBarDividerLengths.expanded
-            : MenuBarDividerLengths.collapsed
+            : collapsedWidth
 
         let alwaysHiddenLength: CGFloat =
             !alwaysHiddenEnabled || state.expandsAlwaysHiddenDivider || !canCollapseAlwaysHidden
             ? MenuBarDividerLengths.expanded
-            : MenuBarDividerLengths.collapsed
+            : collapsedWidth
 
         return MenuBarDividerLengths(hidden: hiddenLength, alwaysHidden: alwaysHiddenLength)
     }

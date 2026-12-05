@@ -47,6 +47,9 @@ enum SettingsAction: Codable, Sendable {
     case showSupport
     case showOnboarding
     case resetMenuBarDividers
+    case refreshMenuBarLayout
+    case moveMenuBarItem(id: String, section: MenuBarSection)
+    case toggleMenuBarHidden
     case runFolderRulesAll
     case runFolderRules(UUID)
     case runFolderRule(folderID: UUID, ruleID: UUID)

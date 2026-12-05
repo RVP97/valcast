@@ -41,9 +41,31 @@ struct MenuBarItem: Identifiable, Hashable, Sendable {
         return section.title
     }
 
+    var isPinnedSystemItem: Bool {
+        Self.pinnedSystemIdentifiers.contains(identifier)
+    }
+
+    static let pinnedSystemIdentifiers: Set<String> = [
+        "com.apple.menuextra.clock",
+        "com.apple.menuextra.controlcenter",
+        "com.apple.menuextra.siri"
+    ]
+
     static func isSystemHost(_ ownerName: String) -> Bool {
         ownerName == "Control Center" || ownerName == "MenuBarAgent" || ownerName == "SystemUIServer"
     }
+}
+
+/// Lightweight layout snapshot mirrored to Settings for the visual drag-and-drop Menu Bar board.
+struct MenuBarLayoutItem: Identifiable, Codable, Equatable, Hashable, Sendable {
+    let id: String
+    let ownerPID: pid_t
+    let ownerName: String
+    let displayName: String
+    let identifier: String
+    let bundleID: String?
+    let section: MenuBarSection
+    let isPinned: Bool
 }
 
 enum MenuBarItemParser {
@@ -94,10 +116,17 @@ enum MenuBarItemParser {
             dividerFrames.toggle, dividerFrames.hiddenDivider, dividerFrames.alwaysHiddenDivider
         ].compactMap { $0 }
 
+        let ownDividerLabels: Set<String> = [
+            "Toggle Hidden Menu Bar Items",
+            "Hidden Items Divider",
+            "Always-Hidden Items Divider"
+        ]
+
         for (index, candidate) in axCandidates.enumerated() {
             guard isStatusItemFrame(candidate.frame, maxHeight: maxHeight) else { continue }
             if candidate.ownerPID == ownPID,
                 ownDividerRects.contains(where: { framesOverlap($0, candidate.frame) })
+                    || ownDividerLabels.contains(candidate.title)
             {
                 continue
             }
@@ -135,20 +164,22 @@ enum MenuBarItemParser {
     static func classifySection(
         frame: CGRect, isOffScreen: Bool, dividerFrames: MenuBarDividerFrames
     ) -> MenuBarSection {
+        let alwaysBoundary = dividerFrames.alwaysHiddenDivider.map {
+            $0.width >= MenuBarDividerLengths.collapsedThreshold ? $0.maxX : $0.minX
+        }
+        let hiddenBoundary = dividerFrames.hiddenDivider.map {
+            $0.width >= MenuBarDividerLengths.collapsedThreshold ? $0.maxX : $0.minX
+        }
         if isOffScreen {
-            if let alwaysHidden = dividerFrames.alwaysHiddenDivider,
-                frame.midX < alwaysHidden.minX
-            {
+            if let alwaysBoundary, frame.midX < alwaysBoundary {
                 return .alwaysHidden
             }
             return .hidden
         }
-        if let alwaysHidden = dividerFrames.alwaysHiddenDivider,
-            frame.midX < alwaysHidden.minX
-        {
+        if let alwaysBoundary, frame.midX < alwaysBoundary {
             return .alwaysHidden
         }
-        if let hidden = dividerFrames.hiddenDivider, frame.midX < hidden.minX {
+        if let hiddenBoundary, frame.midX < hiddenBoundary {
             return .hidden
         }
         return .visible
