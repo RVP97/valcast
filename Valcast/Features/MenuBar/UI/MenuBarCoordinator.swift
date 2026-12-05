@@ -370,7 +370,7 @@ final class MenuBarCoordinator {
         }
 
         dismissPaletteIfNeeded()
-        hidePanel()
+        collapse()
         forwardTask?.cancel()
 
         let needsExpand = item.isOffScreen || item.section != .visible
@@ -382,9 +382,14 @@ final class MenuBarCoordinator {
             defer {
                 isForwardingClick = false
                 lastActivityAt = .now
-                scheduleRehideCheck()
+                if machine.state.isRevealed { scheduleRehideCheck() }
             }
 
+            if !rightClick, await MenuBarClickForwarder.pressAXItem(for: item) {
+                return
+            }
+
+            guard !Task.isCancelled, settings.menuBarEnabled else { return }
             if needsExpand {
                 expandInPlaceTemporarily(includeAlwaysHidden: includeAlwaysHidden)
                 try? await Task.sleep(for: .milliseconds(70))

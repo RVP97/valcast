@@ -1,3 +1,4 @@
+@preconcurrency import ApplicationServices
 import CoreGraphics
 import Foundation
 
@@ -90,5 +91,124 @@ enum MenuBarClickForwarder {
             postMouse(.mouseMoved, at: savedCursor, flags: [])
         }
         return true
+    }
+
+    /// Triggers a menu bar item via AXPress off-main so its menu opens without expanding the top bar.
+    @concurrent
+    static func pressAXItem(for item: MenuBarItem) async -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        let appElement = AXUIElementCreateApplication(item.ownerPID)
+        AXUIElementSetMessagingTimeout(appElement, 0.25)
+        var extrasRef: AnyObject?
+        guard
+            AXUIElementCopyAttributeValue(appElement, kAXExtrasMenuBarAttribute as CFString, &extrasRef)
+                == .success,
+            let bar = asAXElement(extrasRef)
+        else { return false }
+        var childrenRef: AnyObject?
+        guard
+            AXUIElementCopyAttributeValue(bar, kAXChildrenAttribute as CFString, &childrenRef)
+                == .success,
+            let children = childrenRef as? [AXUIElement], !children.isEmpty
+        else { return false }
+
+        guard let target = bestMatchingElement(in: children, for: item) else { return false }
+        AXUIElementSetMessagingTimeout(target, 0.25)
+        let err = AXUIElementPerformAction(target, kAXPressAction as CFString)
+        // Modal NSMenu tracking blocks the target's main thread, causing a harmless timeout reply.
+        return err == .success || err == .cannotComplete
+    }
+
+    private nonisolated static func bestMatchingElement(
+        in elements: [AXUIElement], for item: MenuBarItem
+    ) -> AXUIElement? {
+        if !item.identifier.isEmpty {
+            if let match = elements.first(where: { axIdentifier(of: $0) == item.identifier }) {
+                return match
+            }
+        }
+        if !item.itemTitle.isEmpty {
+            if let match = elements.first(where: {
+                axTitle(of: $0).localizedCaseInsensitiveCompare(item.itemTitle) == .orderedSame
+            }) {
+                return match
+            }
+        }
+        if elements.count == 1 { return elements[0] }
+        let targetCenter = item.center
+        return elements.min { lhs, rhs in
+            let lDist = axCenter(of: lhs).map { hypot($0.x - targetCenter.x, $0.y - targetCenter.y) }
+                ?? .greatestFiniteMagnitude
+            let rDist = axCenter(of: rhs).map { hypot($0.x - targetCenter.x, $0.y - targetCenter.y) }
+                ?? .greatestFiniteMagnitude
+            return lDist < rDist
+        }
+    }
+
+    private nonisolated static func axIdentifier(of element: AXUIElement) -> String {
+        if let direct = axString(element, kAXIdentifierAttribute), !direct.isEmpty { return direct }
+        var childrenRef: AnyObject?
+        if AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &childrenRef)
+            == .success,
+            let first = (childrenRef as? [AXUIElement])?.first
+        {
+            return axString(first, kAXIdentifierAttribute) ?? ""
+        }
+        return ""
+    }
+
+    private nonisolated static func axTitle(of element: AXUIElement) -> String {
+        for attr in [kAXTitleAttribute, kAXDescriptionAttribute] {
+            if let text = axString(element, attr)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                !text.isEmpty
+            {
+                return text
+            }
+        }
+        var childrenRef: AnyObject?
+        if AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &childrenRef)
+            == .success,
+            let first = (childrenRef as? [AXUIElement])?.first
+        {
+            for attr in [kAXDescriptionAttribute, kAXTitleAttribute] {
+                if let text = axString(first, attr)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                    !text.isEmpty
+                {
+                    return text
+                }
+            }
+        }
+        return ""
+    }
+
+    private nonisolated static func axCenter(of element: AXUIElement) -> CGPoint? {
+        var posRef: AnyObject?
+        var sizeRef: AnyObject?
+        guard
+            AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &posRef)
+                == .success,
+            AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &sizeRef)
+                == .success,
+            let posRef, CFGetTypeID(posRef) == AXValueGetTypeID(),
+            let sizeRef, CFGetTypeID(sizeRef) == AXValueGetTypeID()
+        else { return nil }
+        var pt = CGPoint.zero
+        var sz = CGSize.zero
+        guard AXValueGetValue(unsafeDowncast(posRef, to: AXValue.self), .cgPoint, &pt),
+            AXValueGetValue(unsafeDowncast(sizeRef, to: AXValue.self), .cgSize, &sz)
+        else { return nil }
+        return CGPoint(x: pt.x + sz.width / 2, y: pt.y + sz.height / 2)
+    }
+
+    private nonisolated static func axString(_ element: AXUIElement, _ attribute: String) -> String? {
+        var value: AnyObject?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success
+        else { return nil }
+        return value as? String
+    }
+
+    private nonisolated static func asAXElement(_ ref: AnyObject?) -> AXUIElement? {
+        guard let ref, CFGetTypeID(ref) == AXUIElementGetTypeID() else { return nil }
+        return unsafeDowncast(ref, to: AXUIElement.self)
     }
 }

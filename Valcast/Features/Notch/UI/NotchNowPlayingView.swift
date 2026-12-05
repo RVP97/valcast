@@ -94,8 +94,14 @@ struct NotchNowPlayingView: View {
     private func compactTrackLayout(_ track: NotchNowPlayingTrack, tint: Color) -> some View {
         VStack(spacing: 7) {
             HStack(spacing: 10) {
-                artworkThumbnail(size: 48, cornerRadius: 10, isPlaying: track.isPlaying, tint: tint)
-                NotchTrackLabels(track: track, subtitleOpacity: 0.64, reduceMotion: reduceMotion)
+                Button(action: service.openActiveSource) {
+                    HStack(spacing: 10) {
+                        artworkThumbnail(size: 48, cornerRadius: 10, isPlaying: track.isPlaying, tint: tint)
+                        NotchTrackLabels(track: track, subtitleOpacity: 0.64, reduceMotion: reduceMotion)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 Spacer(minLength: 4)
                 NotchEqualizerBars(
                     isPlaying: track.isPlaying,
@@ -105,7 +111,11 @@ struct NotchNowPlayingView: View {
                     reduceMotion: reduceMotion)
             }
 
-            progressSection(track, tint: tint)
+            if track.duration > 0 {
+                progressSection(track, tint: tint)
+            } else {
+                Spacer(minLength: 0)
+            }
 
             HStack(spacing: 16) {
                 Spacer(minLength: 0)
@@ -138,10 +148,16 @@ struct NotchNowPlayingView: View {
 
     private func fullTrackLayout(_ track: NotchNowPlayingTrack, tint: Color) -> some View {
         HStack(spacing: 14) {
-            artworkThumbnail(size: 76, cornerRadius: 13, isPlaying: track.isPlaying, tint: tint)
+            Button(action: service.openActiveSource) {
+                artworkThumbnail(size: 76, cornerRadius: 13, isPlaying: track.isPlaying, tint: tint)
+            }
+            .buttonStyle(.plain)
             VStack(alignment: .leading, spacing: 7) {
                 HStack(alignment: .top, spacing: 8) {
-                    NotchTrackLabels(track: track, subtitleOpacity: 0.65, reduceMotion: reduceMotion)
+                    Button(action: service.openActiveSource) {
+                        NotchTrackLabels(track: track, subtitleOpacity: 0.65, reduceMotion: reduceMotion)
+                    }
+                    .buttonStyle(.plain)
                     Spacer(minLength: 6)
                     HStack(spacing: 6) {
                         NotchEqualizerBars(
@@ -150,7 +166,7 @@ struct NotchNowPlayingView: View {
                             barWidth: 2.2,
                             maxHeight: 12,
                             reduceMotion: reduceMotion)
-                        Text(verbatim: track.player.displayName)
+                        Text(verbatim: track.source.displayName)
                             .font(.caption2.weight(.medium))
                             .foregroundStyle(.white.opacity(0.62))
                             .padding(.horizontal, 7)
@@ -159,7 +175,11 @@ struct NotchNowPlayingView: View {
                     }
                 }
 
-                progressSection(track, tint: tint)
+                if track.duration > 0 {
+                    progressSection(track, tint: tint)
+                } else {
+                    Spacer(minLength: 0)
+                }
 
                 HStack(spacing: 20) {
                     Spacer(minLength: 0)
@@ -304,7 +324,7 @@ struct NotchNowPlayingView: View {
                 Text("Nothing Playing")
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.white)
-                Text("Play audio in Music or Spotify to control it here.")
+                Text("Play audio in Music, Spotify, Chrome, or Safari to control it here.")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.55))
             }

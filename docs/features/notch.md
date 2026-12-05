@@ -20,10 +20,13 @@ live activities, transient system HUDs, and a file Drop Tray to the top centre o
   panel's frame is tightened to the exact notch plus active live-activity wings, and
   `NotchHostingView.hitTest(_:)` rejects points outside the active silhouette.
 - **Public APIs only.** Media playback reads and controls Music and Spotify via AppleScript with
-  Automation consent (`AEDeterminePermissionToAutomateTarget`), never launching a stopped player and
-  never loading MediaRemote. Spotify artwork fetches on a private `.ephemeral`, `urlCache = nil`
-  `URLSession`. Volume monitoring uses CoreAudio `AudioObjectAddPropertyListenerBlock`; battery
-  monitoring uses `IOKit.ps`.
+  Automation consent (`AEDeterminePermissionToAutomateTarget`), and detects browsers (Chrome,
+  Safari, Arc, Brave, Edge, Vivaldi, Orion) and other audio-outputting apps via CoreAudio
+  (`kAudioHardwarePropertyProcessObjectList` / `kAudioProcessPropertyIsRunningOutput`), combining
+  browser tab/JS inspection, YouTube oEmbed metadata, and standard HID media keys — never launching
+  a stopped player and never loading MediaRemote. Artwork and YouTube oEmbed fetch on a private
+  `.ephemeral`, `urlCache = nil` `URLSession`. Volume monitoring uses CoreAudio
+  `AudioObjectAddPropertyListenerBlock`; battery monitoring uses `IOKit.ps`.
 - **Mount, then morph.** Opening commits the host-frame resize and the expanded pages in one frame
   while the island still draws closed; `NotchIslandView.presented` flips a frame later to start the
   spring, so the costly mount never swallows its first frames. Pages lay out once at their final
@@ -42,11 +45,13 @@ live activities, transient system HUDs, and a file Drop Tray to the top centre o
   (physical notch measurement from `NSScreen.safeAreaInsets` and auxiliary menu-bar widths, closed,
   wing, expanded, host, drag-activation, and hover-keep-open rects), `NotchActivity` (live activity
   priority and transient HUD coalescing queue), `NotchNowPlaying` (Music and Spotify AppleScript
-  builders, locale-safe parser, progress interpolation), `NotchBattery` (IOKit snapshot parsing and
-  AC plug/unplug transition detection), and `NotchModuleID` / `NotchDropItem`.
-- **`Service/`**: `NotchNowPlayingService`, `NotchBatteryMonitor`, `NotchVolumeMonitor`,
-  `NotchScreenMonitor`, and `NotchDragMonitor`. Optional monitors start only when enabled by the
-  user's live-activity/notification switches or when the expanded island needs them.
+  builders, browser/YouTube media parser and tab ranker, locale-safe parser, progress interpolation),
+  `NotchBattery` (IOKit snapshot parsing and AC plug/unplug transition detection), and
+  `NotchModuleID` / `NotchDropItem`.
+- **`Service/`**: `NotchNowPlayingService`, `NotchAudioProcessMonitor`, `NotchBatteryMonitor`,
+  `NotchVolumeMonitor`, `NotchScreenMonitor`, and `NotchDragMonitor`. Optional monitors start only
+  when enabled by the user's live-activity/notification switches or when the expanded island needs
+  them.
 - **`UI/`**: `NotchModule` and `NotchDropTarget` protocols so other features can contribute pages,
   live activities, or replace the built-in `NotchDropTrayStore` (e.g. with `ShelfCoordinator`).
   `NotchWindowController` manages one `NotchPanel` per selected display; `NotchShape` draws the
