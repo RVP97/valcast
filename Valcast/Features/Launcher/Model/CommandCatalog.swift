@@ -66,7 +66,7 @@ extension SettingsTab {
                 .createWindowLayout, .captureWindowLayout, .switchRoom, .createRoom,
                 .switchToPreviousRoom, .tidyCurrentRoom
             ]
-        case .clipboard: [.clipboardHistory, .pasteSequentially]
+        case .clipboard: [.clipboardHistory, .pasteSequentially, .pasteAsTyping]
         case .emoji: [.searchEmoji]
         case .colorPicker: [.pickColor, .colorHistory]
         case .browser: [.searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory]

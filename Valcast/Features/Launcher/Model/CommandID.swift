@@ -11,6 +11,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case calculatorHistory = "command:calculator-history"
     case clipboardHistory = "command:clipboard-history"
     case pasteSequentially = "command:paste-sequentially"
+    case pasteAsTyping = "command:paste-as-typing"
     case searchEmoji = "command:search-emoji"
     case searchFiles = "command:search-files"
     case searchMenuItems = "command:search-menu-items"
@@ -173,6 +174,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory: return "Calculator History"
         case .clipboardHistory: return "Clipboard History"
         case .pasteSequentially: return "Paste Sequentially"
+        case .pasteAsTyping: return "Paste as Typing"
         case .searchEmoji: return "Search Emoji & Symbols"
         case .searchFiles: return "Search Files"
         case .searchMenuItems: return "Search Menu Bar Items"
@@ -311,6 +313,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory: return "plus.forwardslash.minus"
         case .clipboardHistory: return "list.clipboard.fill"
         case .pasteSequentially: return "arrow.right.doc.on.clipboard"
+        case .pasteAsTyping: return "keyboard.badge.ellipsis"
         case .searchEmoji: return "face.smiling.inverse"
         case .searchFiles: return "doc.text.magnifyingglass"
         case .searchMenuItems: return "menubar.rectangle"
@@ -435,7 +438,8 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     var tint: IconTint {
         switch self {
         case .quickAI, .aiChat: return .purple
-        case .fixGrammar, .rewrite, .translate, .summarize, .clipboardHistory, .pasteSequentially:
+        case .fixGrammar, .rewrite, .translate, .summarize, .clipboardHistory, .pasteSequentially,
+            .pasteAsTyping:
             return .indigo
         case .calculatorHistory, .checkForUpdates: return .green
         case .searchEmoji: return .orange

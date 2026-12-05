@@ -249,11 +249,20 @@ final class AppCore {
     let cloudSyncCoordinator = CloudSyncCoordinator()
     let fileSearchCoordinator = FileSearchCoordinator()
     let linkPreviews = LinkPreviewStore()
+    let keystrokeTyper = KeystrokeTyper()
     func editClipboardText(_ text: String) async -> String? { onEdit?(); return editedText }
     func showMessage(_ text: String, tone: DialogTone = .neutral) { messages.append(text) }
     func showProgress(_ text: String) {}
     func applyClipboardTextSearch() {}
     func confirm(title: String, message: String, symbol: String, confirmTitle: String) async -> Bool { false }
+}
+
+@MainActor
+final class KeystrokeTyper {
+    var isTyping = false
+    var typed: [String] = []
+    func cancel() { isTyping = false }
+    func type(_ text: String, into app: NSRunningApplication) { typed.append(text) }
 }
 
 @MainActor

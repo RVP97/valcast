@@ -88,7 +88,7 @@ struct SystemStatsCPUCard: View {
                 maxValue: 100,
                 primaryColor: .cyan,
                 secondaryColor: .orange)
-                .frame(height: 60)
+                .frame(height: 76)
 
             if let snap, !snap.cores.isEmpty {
                 coreGrid(cores: snap.cores, clusters: snap.clusters)
@@ -206,7 +206,7 @@ struct SystemStatsMemoryCard: View {
                 primary: monitor.memoryHistory.values,
                 maxValue: 100,
                 primaryColor: pressureColor)
-                .frame(height: 54)
+                .frame(height: 68)
 
             if let snap {
                 segmentedMemoryBar(snap)
@@ -333,7 +333,7 @@ struct SystemStatsNetworkCard: View {
                 maxValue: peak,
                 primaryColor: .cyan,
                 secondaryColor: .purple)
-                .frame(height: 54)
+                .frame(height: 68)
 
             if let snap {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
@@ -422,7 +422,7 @@ struct SystemStatsDiskCard: View {
                 maxValue: peak,
                 primaryColor: .blue,
                 secondaryColor: .orange)
-                .frame(height: 54)
+                .frame(height: 68)
 
             if let volumes = snap?.volumes, !volumes.isEmpty {
                 VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
@@ -514,7 +514,7 @@ struct SystemStatsBatteryCard: View {
                         primary: monitor.batteryHistory.values,
                         maxValue: 100,
                         primaryColor: accent)
-                        .frame(height: 46)
+                        .frame(height: 58)
                 }
 
                 LazyVGrid(

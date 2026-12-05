@@ -565,6 +565,27 @@ any other Valcast paste.
 pasteboard only when it handles that ⌘V. A press inside that gap would swap the pasteboard first:
 one entry pasted twice, another skipped. A queue would replay a held shortcut as a burst.
 
+## Paste as Typing
+
+A command for fields that block pasting. It reads the plain text on the system pasteboard (not
+history, so it works with history off) and `KeystrokeTyper` types it into
+`PaletteCoordinator.targetApp` one character per key event, 12ms apart. The page sees ordinary
+keystrokes and never a paste event. `TypedKeystroke.script` is the pure half: one `.text` press per
+character, split into `UnicodeTypingChunk`s only when a character is longer than Blink's four-unit
+cap, and every line break style becomes Return and a tab becomes Tab, as if typed.
+
+The same action sits on every history entry with text, in the row's actions menu. There it types
+the entry's `plainText` (a file arrives as its path) into `previousApp` and promotes the entry, as
+Paste as Plain Text does.
+
+**It waits for the chord's modifiers to come up** (up to 2s) before the first key, so ⌘ or ⌃ still
+held from the shortcut cannot turn letters into the app's shortcuts. Every event also carries empty
+flags.
+
+**It stops the moment the target is no longer frontmost**, on Escape (a global key monitor that
+lives only while it types), or when the command runs again. Unlike snippet delivery it does not
+refuse secure event input, because a password-confirmation field is exactly where pasting is blocked.
+
 ## Link previews
 
 **Show link previews** (Clipboard settings) gives a link row its page title, host and favicon, and

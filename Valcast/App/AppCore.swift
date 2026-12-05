@@ -25,6 +25,7 @@ final class AppCore {
     let snippetListener = SnippetKeywordListener(
         syntheticEventTag: Paster.valcastEventTag)
     let textInjector: TextInjector
+    let keystrokeTyper = KeystrokeTyper()
     let hotKeys = HotKeyManager()
     let dictationAudioDucker = DictationAudioDucker()
     @ObservationIgnored private(set) lazy var dictationModels =
@@ -996,6 +997,7 @@ final class AppCore {
         }
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
+        keystrokeTyper.cancel()
         snippetListener.stop()
         snippetsStore.stop()
         aiChats.reset()

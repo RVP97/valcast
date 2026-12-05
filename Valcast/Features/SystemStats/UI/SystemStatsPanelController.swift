@@ -4,8 +4,7 @@ import SwiftUI
 /// Borderless non-activating floating panel displaying System Stats below the menu bar.
 @MainActor
 final class SystemStatsPanelController {
-    private static let panelWidth: CGFloat = 396
-    private static let maxPanelHeight: CGFloat = 620
+    private static let maxPanelHeight: CGFloat = 780
     private static let screenMargin: CGFloat = 10
 
     var onClose: (() -> Void)?
@@ -30,9 +29,9 @@ final class SystemStatsPanelController {
 
         let screen = anchorButton?.window?.screen ?? cursorScreen() ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
-        let fitting = hosting.fittingSize
-        let height = min(max(fitting.height, 260), min(Self.maxPanelHeight, visible.height - 24))
-        let size = CGSize(width: Self.panelWidth, height: height)
+        // Not `fittingSize`: a ScrollView reports almost no height, so the panel came out a sliver.
+        let height = min(Self.maxPanelHeight, visible.height - 2 * Self.screenMargin)
+        let size = CGSize(width: SystemStatsPanelView.width, height: height)
         let frame = targetFrame(size: size, anchorButton: anchorButton, visible: visible)
 
         panel.contentView = hosting

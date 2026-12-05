@@ -204,6 +204,14 @@ enum ClipboardActionsMenu {
             ) {
                 core.clipboardCoordinator.pasteKeepingWindowOpen(item)
             })
+        if item.plainText != nil {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Paste as Typing"), systemImage: "keyboard.badge.ellipsis"
+                ) {
+                    core.clipboardCoordinator.pasteAsTyping(item)
+                })
+        }
         if item.kind == .text {
             items.append(
                 PopoverMenuItem(
