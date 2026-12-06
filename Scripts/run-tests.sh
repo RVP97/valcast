@@ -336,6 +336,7 @@ run PaletteEscapeTests     Valcast/Palette/PaletteMode.swift \
                            Valcast/Features/Quicklinks/Model/Quicklink.swift \
                            Valcast/Features/Quicklinks/Model/QuicklinkDestination.swift \
                            Valcast/Features/CustomCommands/Model/CustomCommand.swift
+run PaletteToggleTests     Valcast/Palette/PaletteToggleAction.swift
 run PaletteNavigationTests Valcast/Palette/PaletteState.swift \
                            Valcast/Palette/PaletteMode.swift \
                            Valcast/Palette/HoverArming.swift \

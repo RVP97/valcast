@@ -48,6 +48,13 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
 
     var isVisible: Bool { panel?.isVisible ?? false }
 
+    /// The keyboard is still in the palette's session: the panel, its menu, a dialog or Quick Look.
+    var holdsKeyboard: Bool {
+        guard let panel, panel.isVisible, let key = NSApp.keyWindow else { return false }
+        return key === panel || key.parent === panel || core.isShowingDialog
+            || core.fileSearchCoordinator.isQuickLookVisible
+    }
+
     /// Where the panel sits in screen coordinates, so an overlay drawn under it can avoid it.
     var visibleFrame: CGRect? { panel.flatMap { $0.isVisible ? $0.frame : nil } }
 

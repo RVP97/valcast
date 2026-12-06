@@ -507,6 +507,7 @@
 		59CAE5FCA79A29AB3A061EC1 /* KeepAwakeTriggerEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11DCAD8F53BB1F8C45ACE7A /* KeepAwakeTriggerEditorSheet.swift */; };
 		5A4B3BE2B1FE5CBD987FB4DB /* ExtensionSyncSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 391E6757E724EF212EE2C1D6 /* ExtensionSyncSource.swift */; };
 		5A4D0C0D38EFB5C6C1E1BB8D /* DeepLinkCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C5E80B719BC4C9A775160A /* DeepLinkCoordinator.swift */; };
+		5A7D12E3B163EC28374EEB9E /* PaletteToggleAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A53E3D6E55EC805CE7ECBC /* PaletteToggleAction.swift */; };
 		5A9034DE7D928B97A0E0D870 /* PaletteMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F0B534E9B599FD557AA0C9A /* PaletteMode.swift */; };
 		5AEBDE9C83FC6F3EDF2C393D /* ScriptCommandTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7989BB25E70A03CE484F8E5 /* ScriptCommandTemplate.swift */; };
 		5B181B721F4CCD66AF4D3FD0 /* IdleAppRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EAB98368FB7D1A9DC3033F4 /* IdleAppRule.swift */; };
@@ -2226,6 +2227,7 @@
 		7139666B841EF604A8A48A2D /* CommandsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandsSettingsView.swift; sourceTree = "<group>"; };
 		716E17D0A3F581B479E839C3 /* ContactsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsSettingsView.swift; sourceTree = "<group>"; };
 		719115869A3CB1361EAD7114 /* SnippetSyncSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetSyncSource.swift; sourceTree = "<group>"; };
+		71A53E3D6E55EC805CE7ECBC /* PaletteToggleAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteToggleAction.swift; sourceTree = "<group>"; };
 		71B4147439D547C638666BE9 /* AIRequestHeaders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIRequestHeaders.swift; sourceTree = "<group>"; };
 		71DD1BD03153173DB4010400 /* CustomWindowSize+DeepLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CustomWindowSize+DeepLink.swift"; sourceTree = "<group>"; };
 		720851AC98AAD46518301C7D /* CustomWindowSizeEditorPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWindowSizeEditorPanel.swift; sourceTree = "<group>"; };
@@ -4008,6 +4010,7 @@
 				F02AFDD3F74D768E41C13CBF /* PaletteShortcut.swift */,
 				ABF29D46CC7B6F80AB590470 /* PaletteState.swift */,
 				2CD90A411AD0CE26DFF0B97E /* PaletteTabAction.swift */,
+				71A53E3D6E55EC805CE7ECBC /* PaletteToggleAction.swift */,
 				127E91FBFD48FBAD1E307CC3 /* PaletteWindowController.swift */,
 				74111C727A72A715A5004027 /* RootPaletteView.swift */,
 				1E0726043FBF36E6FB7EB08E /* SlotChordReveal.swift */,
@@ -8236,6 +8239,7 @@
 				53E885051B1F4BF3CA54A585 /* PaletteShortcut.swift in Sources */,
 				1813BAACDE3A0FA305AE25F9 /* PaletteState.swift in Sources */,
 				5BE8D53D5BE3CFB406408449 /* PaletteTabAction.swift in Sources */,
+				5A7D12E3B163EC28374EEB9E /* PaletteToggleAction.swift in Sources */,
 				00CB4828F982B0C5AF5B2EF3 /* PaletteWindowController.swift in Sources */,
 				F3264A8A5908948E04E3AA3E /* PanelTransition.swift in Sources */,
 				8241461764E87BC6714B1114 /* PasteSequence.swift in Sources */,
