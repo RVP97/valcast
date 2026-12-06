@@ -12,6 +12,7 @@ final class NotchState {
     var isDropTargeted = false
     var closedPresentation: NotchClosedPresentation = .idle
     var batteryStatus: NotchBatteryStatus = .desktopAC
+    var showsLyrics = false
 
     func isExpanded(on displayID: CGDirectDisplayID) -> Bool {
         expandedDisplayID == displayID

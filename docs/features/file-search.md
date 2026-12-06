@@ -1,8 +1,9 @@
 # Search Files
 
 Search Files is a palette screen for opening any file or folder on the disk. It searches Valcast's own
-filename index, built by crawling the search scopes and kept current from FSEvents. Spotlight is not
-involved. It is reached from the built-in Search Files launcher command, or its own global shortcut, after the
+filename index, built by crawling the search scopes and kept current from FSEvents. A query of three
+or more characters also runs a Spotlight pass for file contents, merged in after the index's rows. It
+is reached from the built-in Search Files launcher command, or its own global shortcut, after the
 feature is enabled in Settings; with **Show in launcher** on, root search lists the top hits too. The
 design follows [fsearch](https://github.com/noahdunnagan/fsearch).
 
@@ -35,6 +36,11 @@ design follows [fsearch](https://github.com/noahdunnagan/fsearch).
   so changing `FileSearchIgnoreList.defaults` reaches installs that already ran. Every row can be
   removed, and **Restore Defaults** clears both lists. Scopes are one stored list that `defaultScopes`
   only seeds.
+- **A Spotlight query never blocks a thread.** `SpotlightQueryRun` executes the `MDQuery`
+  asynchronously on its own queue, stops it when the search is cancelled, and returns what it has after
+  five seconds. A synchronous query once hung in mds and pinned every Swift worker thread, which stalled
+  screen capture and Settings app-wide. `MDQueryStop` runs on a separate queue: on the delivery queue it
+  deadlocks.
 - **Indexed hits in the launcher are off by default.** With **Show in launcher** off, a keystroke
   never reaches the index or observes the session. Explicit file favorites still answer by filename
   from their saved paths, while disabling File Search hides them too.

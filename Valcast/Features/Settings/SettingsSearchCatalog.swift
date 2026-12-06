@@ -959,7 +959,10 @@ enum SettingsSearchCatalog {
             keywords: ["dictation", "recording", "privacy", "grant"]),
         .init(
             .permissionsScreenRecording, "Screen Recording",
-            keywords: ["capture", "screenshot", "menu bar", "panel", "privacy", "grant"])
+            keywords: ["capture", "screenshot", "menu bar", "panel", "privacy", "grant"]),
+        .init(
+            .permissionsSystemAudioRecording, "System Audio Recording",
+            keywords: ["audio capture", "app volume", "mixer", "notch", "privacy", "grant"])
     ]
 
     private static let iCloudSync: [SettingsSearchEntry] = [
@@ -1053,6 +1056,15 @@ enum SettingsSearchCatalog {
             .notchDisplay, "Show in full-screen apps",
             keywords: ["fullscreen", "video", "space"]),
         .init(
+            .notchAppearance, "Island Material",
+            keywords: ["glass", "liquid glass", "black", "translucent", "background"]),
+        .init(
+            .notchAppearance, "Home Page",
+            keywords: ["summary", "dashboard", "tiles", "overview", "home"]),
+        .init(
+            .notchAppearance, "Agent Face",
+            keywords: ["claude", "codex", "face", "mood", "agent", "status"]),
+        .init(
             .notchInteraction, "Open on hover",
             keywords: ["mouse", "pointer", "expand"]),
         .init(
@@ -1082,6 +1094,33 @@ enum SettingsSearchCatalog {
         .init(
             .notchNotifications, "Timer Finished",
             keywords: ["countdown", "done", "alert", "hud"]),
+        .init(
+            .notchNotifications, "Finished Downloads",
+            keywords: ["download", "browser", "file", "tray", "hud"]),
+        .init(
+            .notchNotifications, "New Screenshots",
+            keywords: ["screenshot", "screen capture", "file", "tray", "hud"]),
+        .init(
+            .notchActivities, "Microphone in Use",
+            keywords: ["call", "mic", "meeting", "zoom", "recording", "privacy"]),
+        .init(
+            .notchMonitors, "Brightness & Input Control",
+            keywords: ["ddc", "monitor", "brightness", "contrast", "input", "hdmi", "displayport"]),
+        .init(
+            .notchAudio, "Volume Mixer",
+            keywords: ["per-app", "app volume", "mixer", "mute", "boost", "sound"]),
+        .init(
+            .notchAudio, "Synced Lyrics",
+            keywords: ["lyrics", "karaoke", "lrclib", "music", "spotify", "song"]),
+        .init(
+            .notchAgents, "Show AI agents",
+            keywords: ["claude", "codex", "permission", "hooks", "coding", "agent"]),
+        .init(
+            .notchAgents, "Claude Code hooks",
+            keywords: ["claude", "hooks", "permission", "install", "settings.json"]),
+        .init(
+            .notchAgents, "Codex notifications",
+            keywords: ["codex", "notify", "openai", "config.toml"]),
         .init(
             group: .notchCommands, "Commands",
             keywords: ["shortcut", "hotkey", "toggle", "open"])

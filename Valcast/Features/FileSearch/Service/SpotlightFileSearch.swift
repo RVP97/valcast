@@ -26,13 +26,14 @@ enum SpotlightFileSearch {
     ]
 
     /// Runs a multi-word Spotlight search (content + display name) sorted by most recent modification.
+    /// Cancelling the caller stops the query; one that outlives `queryTimeout` returns what it gathered.
     static func search(
         _ rawQuery: String,
         filter: FileSearchFilter,
         scopedFolder: URL? = nil,
         includesHiddenFiles: Bool = false,
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
-    ) -> [FileSearchResult] {
+    ) async -> [FileSearchResult] {
         let query = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard query.count >= minimumQueryLength,
               !query.hasPrefix("/"),
@@ -76,17 +77,31 @@ enum SpotlightFileSearch {
         }
         MDQuerySetMaxCount(mdQuery, maxResults)
 
-        guard MDQueryExecute(mdQuery, CFOptionFlags(kMDQuerySynchronous.rawValue)) else {
-            return []
-        }
-
         let foldedTokens = tokens.map(FileSearchQuery.fold)
+        let run = SpotlightQueryRun(query: mdQuery) { mdQuery in
+            collect(
+                mdQuery, foldedTokens: foldedTokens, filter: filter, scopedFolder: scopedFolder,
+                includesHiddenFiles: includesHiddenFiles, homeDirectory: homeDirectory)
+        }
+        return await run.results(timeout: queryTimeout)
+    }
+
+    /// Past this, mds is stuck or the disk is huge; either way the palette has waited long enough.
+    private static let queryTimeout: DispatchTimeInterval = .seconds(5)
+
+    private static func collect(
+        _ mdQuery: MDQuery,
+        foldedTokens: [String],
+        filter: FileSearchFilter,
+        scopedFolder: URL?,
+        includesHiddenFiles: Bool,
+        homeDirectory: URL
+    ) -> [FileSearchResult] {
         let count = MDQueryGetResultCount(mdQuery)
         var scored: [(result: FileSearchResult, modified: Date)] = []
         scored.reserveCapacity(min(count, maxResults))
 
         for index in 0..<count {
-            if Task.isCancelled { break }
             guard let rawPtr = MDQueryGetResultAtIndex(mdQuery, index) else { continue }
             let item = Unmanaged<MDItem>.fromOpaque(rawPtr).takeUnretainedValue()
             guard let path = MDItemCopyAttribute(item, kMDItemPath) as? String else { continue }
@@ -110,7 +125,9 @@ enum SpotlightFileSearch {
 
             let foldedName = FileSearchQuery.fold(url.lastPathComponent)
             let isNameMatch = foldedTokens.allSatisfy { foldedName.contains($0) }
-            let modified = (MDItemCopyAttribute(item, kMDItemFSContentChangeDate) as? Date) ?? .distantPast
+            // A sorting attribute comes back with the results, so this costs no call to mds.
+            let modified =
+                attribute(kMDItemFSContentChangeDate, of: mdQuery, at: index) as? Date ?? .distantPast
             let result = FileSearchResult(
                 url: url,
                 isDirectory: isDirectory,
@@ -127,6 +144,11 @@ enum SpotlightFileSearch {
             return lhs.modified > rhs.modified
         }
         return scored.map(\.result)
+    }
+
+    private static func attribute(_ name: CFString, of mdQuery: MDQuery, at index: CFIndex) -> Any? {
+        guard let value = MDQueryGetAttributeValueOfResultAtIndex(mdQuery, name, index) else { return nil }
+        return Unmanaged<AnyObject>.fromOpaque(value).takeUnretainedValue()
     }
 
     /// Lists immediate children of a folder (for Tab-into-folder browsing when query is empty,
@@ -179,5 +201,67 @@ enum SpotlightFileSearch {
             return lhs.result.name.localizedStandardCompare(rhs.result.name) == .orderedAscending
         }
         return Array(entries.prefix(FileSearchQuery.resultLimit).map(\.result))
+    }
+}
+
+/// An asynchronous `MDQuery`: no thread waits on mds, so a stuck one can't starve the Swift pool.
+private final class SpotlightQueryRun: @unchecked Sendable {
+    /// `MDQueryStop` waits on a sync hop onto `queue`, so stopping there would deadlock.
+    private static let stopQueue = DispatchQueue(label: "com.rovapin.valcast.spotlight-stop", qos: .utility)
+
+    /// One per run, so a slow collect never delays another run's cancellation.
+    private let queue = DispatchQueue(label: "com.rovapin.valcast.spotlight-search", qos: .utility)
+    private let query: MDQuery
+    private let collect: (MDQuery) -> [FileSearchResult]
+    // Why @unchecked: these two are read and written only on the serial `queue`.
+    private var continuation: CheckedContinuation<[FileSearchResult], Never>?
+    private var isFinished = false
+
+    init(query: MDQuery, collect: @escaping (MDQuery) -> [FileSearchResult]) {
+        self.query = query
+        self.collect = collect
+    }
+
+    func results(timeout: DispatchTimeInterval) async -> [FileSearchResult] {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                queue.async { self.start(continuation, timeout: timeout) }
+            }
+        } onCancel: {
+            queue.async { self.finish(collecting: false) }
+        }
+    }
+
+    private func start(
+        _ continuation: CheckedContinuation<[FileSearchResult], Never>, timeout: DispatchTimeInterval
+    ) {
+        guard !isFinished else { return continuation.resume(returning: []) }
+        self.continuation = continuation
+        MDQuerySetDispatchQueue(query, queue)
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetLocalCenter(), Unmanaged.passUnretained(self).toOpaque(),
+            { _, observer, _, _, _ in
+                guard let observer else { return }
+                let run = Unmanaged<SpotlightQueryRun>.fromOpaque(observer).takeUnretainedValue()
+                run.finish(collecting: true)
+            },
+            kMDQueryDidFinishNotification, Unmanaged.passUnretained(query).toOpaque(), .deliverImmediately)
+        guard MDQueryExecute(query, 0) else { return finish(collecting: false) }
+        queue.asyncAfter(deadline: .now() + timeout) { self.finish(collecting: true) }
+    }
+
+    private func finish(collecting: Bool) {
+        guard !isFinished else { return }
+        isFinished = true
+        guard let continuation else { return }
+        self.continuation = nil
+        CFNotificationCenterRemoveEveryObserver(
+            CFNotificationCenterGetLocalCenter(), Unmanaged.passUnretained(self).toOpaque())
+        continuation.resume(returning: collecting ? collect(query) : [])
+        Self.stopQueue.async { self.stop() }
+    }
+
+    private func stop() {
+        MDQueryStop(query)
     }
 }

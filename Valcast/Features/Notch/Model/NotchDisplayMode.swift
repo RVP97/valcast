@@ -52,3 +52,30 @@ enum NotchHoverDelay: String, CaseIterable, Sendable {
         }
     }
 }
+
+/// What the expanded island is made of; the closed notch stays black either way.
+enum NotchIslandMaterial: String, CaseIterable, Sendable {
+    case solid
+    case glass
+
+    var title: String {
+        switch self {
+        case .solid: String(localized: "Solid")
+        case .glass: String(localized: "Liquid Glass")
+        }
+    }
+}
+
+enum NotchHomeLayout: String, CaseIterable, Sendable {
+    /// Large tiles for whatever has something to say, each opening its page.
+    case summary
+    /// The media, calendar, tray and utility cards.
+    case dashboard
+
+    var title: String {
+        switch self {
+        case .summary: String(localized: "Summary")
+        case .dashboard: String(localized: "Dashboard")
+        }
+    }
+}

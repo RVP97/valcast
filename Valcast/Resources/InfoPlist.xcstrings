@@ -60,6 +60,65 @@
         }
       }
     },
+    "NSAudioCaptureUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast liest den Ton anderer Apps nur, um ihre Lautstärke im Lautstärkemixer der Notch zu ändern, und nimmt ihn nie auf."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast reads other apps' audio only to change their volume in the Notch volume mixer, and never records it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast lee el audio de otras apps solo para cambiar su volumen en el mezclador de volumen del Notch, y nunca lo graba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast lit l’audio des autres apps uniquement pour modifier leur volume dans le mélangeur de volume de l’encoche, et ne l’enregistre jamais."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcastは、ノッチの音量ミキサーで音量を変更するためだけに他のアプリの音声を読み取り、録音することはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast는 노치 볼륨 믹서에서 음량을 변경하기 위해서만 다른 앱의 오디오를 읽으며, 절대 녹음하지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valcast lê o áudio de outros apps apenas para alterar o volume deles no mixer de volume do Notch, e nunca o grava."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast считывает звук других приложений только для изменения их громкости в микшере громкости выреза и никогда его не записывает."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valcast 仅为在刘海音量混音器中调整其他 App 的音量而读取其音频，绝不录制。"
+          }
+        }
+      }
+    },
     "NSBluetoothAlwaysUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -160,6 +160,7 @@ extension SettingsAnchor {
     static let permissionsCalendars = Self(tab: .permissions, title: "Calendars")
     static let permissionsMicrophone = Self(tab: .permissions, title: "Microphone")
     static let permissionsScreenRecording = Self(tab: .permissions, title: "Screen Recording")
+    static let permissionsSystemAudioRecording = Self(tab: .permissions, title: "System Audio Recording")
 
     static let iCloudSyncSwitch = Self(tab: .iCloudSync, title: "iCloud Sync")
     static let iCloudSyncContent = Self(tab: .iCloudSync, title: "Content")
@@ -185,9 +186,13 @@ extension SettingsAnchor {
 
     static let notchNotch = Self(tab: .notch, title: "Notch")
     static let notchDisplay = Self(tab: .notch, title: "Display")
+    static let notchAppearance = Self(tab: .notch, title: "Appearance")
     static let notchInteraction = Self(tab: .notch, title: "Interaction")
     static let notchActivities = Self(tab: .notch, title: "Live Activities")
     static let notchNotifications = Self(tab: .notch, title: "Notifications")
+    static let notchAudio = Self(tab: .notch, title: "Audio")
+    static let notchMonitors = Self(tab: .notch, title: "External Displays")
+    static let notchAgents = Self(tab: .notch, title: "AI Agents")
     static let notchCommands = Self(tab: .notch, title: "Commands")
     static let menuBarMenuBar = Self(tab: .menuBar, title: "Menu Bar")
     static let menuBarDisplay = Self(tab: .menuBar, title: "Display & Panel")

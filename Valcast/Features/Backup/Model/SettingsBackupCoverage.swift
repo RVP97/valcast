@@ -368,6 +368,12 @@ enum SettingsBackupCoverage {
             "Notch preferences stay local until backup supports them.",
         AppSettingsKey.notchNonNotchStyle.rawValue:
             "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchIslandMaterial.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchHomeLayout.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsAgentFace.rawValue:
+            "Notch preferences stay local until backup supports them.",
         AppSettingsKey.notchShowInFullScreen.rawValue:
             "Notch preferences stay local until backup supports them.",
         AppSettingsKey.notchOpenOnHover.rawValue:
@@ -390,6 +396,18 @@ enum SettingsBackupCoverage {
             "Notch preferences stay local until backup supports them.",
         AppSettingsKey.notchShowsTimerFinishedHUD.rawValue:
             "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchLyricsEnabled.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsMicrophone.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsDownloadsHUD.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchShowsScreenshotsHUD.rawValue:
+            "Notch preferences stay local until backup supports them.",
+        AppSettingsKey.notchDisplayControlEnabled.rawValue:
+            "DDC/CI control belongs to the displays wired to this Mac.",
+        AppSettingsKey.notchVolumeMixerEnabled.rawValue:
+            "Tapping other apps' audio is an opt-in capability on this Mac; a backup must not enable it.",
         AppSettingsKey.menuBarEnabled.rawValue:
             "Menu bar monitoring and status-item manipulation are opt-in on this Mac; a backup must not enable them.",
         AppSettingsKey.diskUsageEnabled.rawValue:
@@ -560,6 +578,8 @@ enum SettingsBackupCoverage {
             "File Preview preferences stay local until backup supports them.",
         AppSettingsKey.filePreviewImageBackdrop.rawValue:
             "File Preview preferences stay local until backup supports them.",
+        AppSettingsKey.notchAIAgentsEnabled.rawValue:
+            "AI agent hooks are installed per Mac; a backup must never start answering them.",
         AppSettingsKey.agentMCPEnabled.rawValue:
             "Local Agent MCP server grants local agent control; a backup must never enable it.",
         AppSettingsKey.agentMCPHTTPEnabled.rawValue:

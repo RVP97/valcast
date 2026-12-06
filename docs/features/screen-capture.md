@@ -181,7 +181,8 @@ while Quick Access is off, and a text preview or the
 folder a screenshot was saved in. Failures go through `showMessage` with a tone.
 
 Saving names the file `Screenshot <yyyy-MM-dd> at <HH.mm.ss>.png` (localized) and never overwrites:
-`ScreenCaptureFileName.unique` appends ` (2)` and up. The folder is the chosen one or the Desktop;
+`ScreenCaptureFileName.unique` appends ` (2)` and up. Every save is reported to
+`NotchCoordinator.noteScreenshotSaved(_:)`, which flashes it when the Notch's New Screenshots is on. The folder is the chosen one or the Desktop;
 `screenCapture.folder` is `null` for the Desktop and is a per-Mac setting that iCloud Sync does not
 carry.
 

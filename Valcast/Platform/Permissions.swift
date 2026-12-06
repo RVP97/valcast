@@ -137,4 +137,14 @@ enum Permissions {
         else { return }
         NSWorkspace.shared.open(url)
     }
+
+    /// No public API reads this grant; macOS asks when the first process tap starts playing.
+    @MainActor
+    static func openSystemAudioRecordingSettings() {
+        guard
+            let url = URL(
+                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")
+        else { return }
+        NSWorkspace.shared.open(url)
+    }
 }

@@ -58,6 +58,7 @@ final class ScreenCaptureCoordinator {
         self.hud = hud
         self.core = core
         quickAccess = ScreenCaptureQuickAccessController { [unowned core] in core.showMessage($0, tone: $1) }
+        quickAccess.onSaved = { [unowned core] in core.notchCoordinator.noteScreenshotSaved($0) }
         quickAccess.folder = { [weak self] in
             self?.screenshotFolder
                 ?? FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0]
@@ -398,6 +399,7 @@ final class ScreenCaptureCoordinator {
         let folder = existing?.deletingLastPathComponent() ?? screenshotFolder
         do {
             let url = try await ScreenCaptureRunner.save(png, in: folder, baseName: baseName)
+            core.notchCoordinator.noteScreenshotSaved(url)
             core.showMessage(
                 String(localized: "Saved to \(FileManager.default.displayName(atPath: folder.path))"),
                 tone: .success)
@@ -471,6 +473,7 @@ final class ScreenCaptureCoordinator {
             let folder = screenshotFolder
             do {
                 saved = try await ScreenCaptureRunner.save(png, in: folder, baseName: baseName)
+                if let saved { core.notchCoordinator.noteScreenshotSaved(saved) }
                 savedIn = FileManager.default.displayName(atPath: folder.path)
             } catch {
                 return core.showMessage(

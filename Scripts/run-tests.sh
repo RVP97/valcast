@@ -1000,6 +1000,14 @@ run AgentMCPTests          Valcast/App/ProcessRole.swift \
                            Valcast/Features/Settings/Model/SettingsFileJSON.swift \
                            Valcast/Features/AgentMCP/Model/*.swift \
                            Valcast/Features/AgentMCP/Service/AgentMCPSocketServer.swift
+run AIAgentsTests          Valcast/App/ProcessRole.swift \
+                           Valcast/Platform/AppPaths.swift \
+                           Valcast/Features/AI/Model/JSONValue.swift \
+                           Valcast/Features/Settings/Model/SettingsFileJSON.swift \
+                           Valcast/Features/AgentMCP/Model/*.swift \
+                           Valcast/Features/AgentMCP/Service/AgentMCPSocketServer.swift \
+                           Valcast/Features/AgentMCP/Service/AgentMCPBridge.swift \
+                           Valcast/Features/AIAgents/Model/*.swift
 run -O TextDiffTests       Valcast/Features/QuickActions/Model/TextDiffEngine.swift
 run index TextDiffPerformanceTests Valcast/Features/QuickActions/Model/TextDiffEngine.swift
 run QuickActionTests       Valcast/Features/Settings/AppSettingsKey.swift \
@@ -1063,6 +1071,8 @@ run KeepAwakeTests         Valcast/Features/KeepAwake/Model/*.swift \
 run ProcessTests           Valcast/Features/Processes/Model/*.swift
 run ContactsTests          Valcast/Features/Contacts/Model/*.swift
 run NotchTests             Valcast/Features/Notch/Model/*.swift
+run NotchMediaTests        Valcast/Features/Notch/Model/*.swift
+run NotchSystemTests       Valcast/Features/Notch/Model/*.swift
 run MenuBarTests           $L/SearchRelevance.swift \
                            Valcast/Features/MenuBar/Model/*.swift
 run ShelfTests             Valcast/Features/Shelf/Model/*.swift

@@ -37,6 +37,9 @@ struct NotchTactileButtonStyle: ButtonStyle {
 struct NotchNowPlayingView: View {
     let service: NotchNowPlayingService
     var compact: Bool = false
+    /// Nil while Synced Lyrics is off, which also hides the toggle.
+    var lyrics: NotchLyricsStore?
+    var state: NotchState?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scrubFraction: Double?
@@ -156,37 +159,48 @@ struct NotchNowPlayingView: View {
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2.5)
                             .background(.white.opacity(0.09), in: Capsule())
+                        if lyrics != nil, let state { NotchLyricsToggle(state: state) }
                     }
                 }
 
-                progressSection(track, tint: tint)
-
-                HStack(spacing: 20) {
-                    Spacer(minLength: 0)
-                    NotchTransportButton(
-                        symbol: "backward.fill",
-                        label: String(localized: "Previous Track"),
-                        symbolSize: 13,
-                        buttonSize: 28,
-                        prominent: false,
-                        action: service.previousTrack)
-                    NotchTransportButton(
-                        symbol: track.isPlaying ? "pause.fill" : "play.fill",
-                        label: track.isPlaying
-                            ? String(localized: "Pause") : String(localized: "Play"),
-                        symbolSize: 15,
-                        buttonSize: 32,
-                        prominent: true,
-                        action: service.togglePlayPause)
-                    NotchTransportButton(
-                        symbol: "forward.fill",
-                        label: String(localized: "Next Track"),
-                        symbolSize: 13,
-                        buttonSize: 28,
-                        prominent: false,
-                        action: service.nextTrack)
-                    Spacer(minLength: 0)
+                if let lyrics, state?.showsLyrics == true {
+                    NotchLyricsView(track: track, store: lyrics, onSeek: service.seek(to:))
+                } else {
+                    transportSection(track, tint: tint)
                 }
+            }
+        }
+    }
+
+    private func transportSection(_ track: NotchNowPlayingTrack, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            progressSection(track, tint: tint)
+
+            HStack(spacing: 20) {
+                Spacer(minLength: 0)
+                NotchTransportButton(
+                    symbol: "backward.fill",
+                    label: String(localized: "Previous Track"),
+                    symbolSize: 13,
+                    buttonSize: 28,
+                    prominent: false,
+                    action: service.previousTrack)
+                NotchTransportButton(
+                    symbol: track.isPlaying ? "pause.fill" : "play.fill",
+                    label: track.isPlaying
+                        ? String(localized: "Pause") : String(localized: "Play"),
+                    symbolSize: 15,
+                    buttonSize: 32,
+                    prominent: true,
+                    action: service.togglePlayPause)
+                NotchTransportButton(
+                    symbol: "forward.fill",
+                    label: String(localized: "Next Track"),
+                    symbolSize: 13,
+                    buttonSize: 28,
+                    prominent: false,
+                    action: service.nextTrack)
+                Spacer(minLength: 0)
             }
         }
     }
@@ -339,16 +353,21 @@ private struct NotchScrubBar: View {
     let onScrubChanged: (Double) -> Void
     let onScrubEnded: (TimeInterval) -> Void
 
-    @State private var isHovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hoverX: CGFloat?
     @State private var isDragging = false
 
+    private static let knob: CGFloat = 10
+
     var body: some View {
-        let active = isHovering || isDragging
-        let trackHeight: CGFloat = active ? 5.5 : 3.5
+        let active = hoverX != nil || isDragging
+        let trackHeight: CGFloat = active ? 6 : 3.5
         GeometryReader { proxy in
             let width = max(1, proxy.size.width)
             let clamped = min(1, max(0, fraction))
             let fillWidth = max(trackHeight, width * clamped)
+            // Dragging pins the knob to the playhead it moves; hovering puts it under the pointer.
+            let knobX = isDragging ? width * clamped : (hoverX ?? width * clamped)
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(.white.opacity(active ? 0.22 : 0.16))
@@ -360,17 +379,22 @@ private struct NotchScrubBar: View {
                             startPoint: .leading,
                             endPoint: .trailing))
                     .frame(width: fillWidth, height: trackHeight)
-                if active {
-                    Circle()
-                        .fill(.white)
-                        .frame(width: 9, height: 9)
-                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                        .offset(x: min(max(0, width * clamped - 4.5), width - 9))
-                }
+                Circle()
+                    .fill(.white)
+                    .frame(width: Self.knob, height: Self.knob)
+                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                    .scaleEffect(active ? 1 : 0.2)
+                    .opacity(active ? 1 : 0)
+                    .offset(x: min(max(0, knobX - Self.knob / 2), width - Self.knob))
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            .onHover { isHovering = $0 }
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let location): hoverX = min(max(0, location.x), width)
+                case .ended: hoverX = nil
+                }
+            }
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
@@ -386,7 +410,9 @@ private struct NotchScrubBar: View {
                     })
         }
         .frame(height: 12)
-        .animation(Motion.isEnabled ? .spring(response: 0.2, dampingFraction: 0.8) : nil, value: active)
+        .animation(
+            Motion.isEnabled && !reduceMotion ? .spring(response: 0.26, dampingFraction: 0.68) : nil,
+            value: active)
     }
 }
 
@@ -454,5 +480,27 @@ private struct NotchTrackLabels: View {
             .transition(NotchMicroMotion.swap(reduceMotion: reduceMotion))
         }
         .animation(NotchMicroMotion.ifEnabled(NotchMicroMotion.state), value: [track.title, subtitle])
+    }
+}
+
+/// Swaps the transport for lyrics; the choice holds across tracks until Valcast quits.
+private struct NotchLyricsToggle: View {
+    let state: NotchState
+
+    var body: some View {
+        Button {
+            state.showsLyrics.toggle()
+        } label: {
+            Image(systemName: "quote.bubble.fill")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(state.showsLyrics ? .black : .white.opacity(0.7))
+                .frame(width: 20, height: 18)
+                .background(.white.opacity(state.showsLyrics ? 0.9 : 0.09), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(NotchTactileButtonStyle())
+        .help(state.showsLyrics ? String(localized: "Hide Lyrics") : String(localized: "Show Lyrics"))
+        .accessibilityLabel(
+            state.showsLyrics ? String(localized: "Hide Lyrics") : String(localized: "Show Lyrics"))
     }
 }

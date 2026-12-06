@@ -6,21 +6,35 @@ import OSLog
 @MainActor
 final class AgentMCPSocketServer {
     typealias Handler = @MainActor @Sendable (Data) async -> Data?
+    /// The connection number lets a handler drop work its client hung up on.
+    typealias ConnectionHandler = @MainActor @Sendable (Data, UInt64) async -> Data?
 
     private static let logger = Logger(subsystem: "Valcast", category: "AgentMCP")
     private let socketURL: URL
-    private let handler: Handler
+    private let handler: ConnectionHandler
+    private let onDisconnect: (@MainActor @Sendable (UInt64) -> Void)?
     private let queue = DispatchQueue(label: "com.rovapin.valcast.agent-mcp.socket")
     private var listenFD: Int32 = -1
     private var acceptSource: DispatchSourceRead?
     private var clients: [Int32: ClientConnection] = [:]
+    private var lastConnectionID: UInt64 = 0
 
     private(set) var isRunning = false
     private(set) var lastError: String?
 
-    init(socketURL: URL = AppPaths.agentMCPSocket(), handler: @escaping Handler) {
+    convenience init(socketURL: URL = AppPaths.agentMCPSocket(), handler: @escaping Handler) {
+        self.init(
+            socketURL: socketURL, connectionHandler: { line, _ in await handler(line) },
+            onDisconnect: nil)
+    }
+
+    init(
+        socketURL: URL, connectionHandler: @escaping ConnectionHandler,
+        onDisconnect: (@MainActor @Sendable (UInt64) -> Void)?
+    ) {
         self.socketURL = socketURL
-        self.handler = handler
+        self.handler = connectionHandler
+        self.onDisconnect = onDisconnect
     }
 
     isolated deinit { stop() }
@@ -125,10 +139,16 @@ final class AgentMCPSocketServer {
             close(fd)
             return
         }
+        lastConnectionID += 1
+        let connectionID = lastConnectionID
         let connection = ClientConnection(
-            fd: fd, queue: queue, handler: handler,
+            fd: fd, connectionID: connectionID, queue: queue, handler: handler,
             onClose: { [weak self] closedFD in
-                self?.clients.removeValue(forKey: closedFD)
+                guard let self else { return }
+                if self.clients[closedFD]?.connectionID == connectionID {
+                    self.clients.removeValue(forKey: closedFD)
+                }
+                self.onDisconnect?(connectionID)
             })
         clients[fd] = connection
         connection.start()
@@ -149,8 +169,9 @@ final class AgentMCPSocketServer {
 
 private final class ClientConnection: @unchecked Sendable {
     private let fd: Int32
+    let connectionID: UInt64
     private let queue: DispatchQueue
-    private let handler: AgentMCPSocketServer.Handler
+    private let handler: AgentMCPSocketServer.ConnectionHandler
     private let onClose: @MainActor @Sendable (Int32) -> Void
     private var readSource: DispatchSourceRead?
     private var lineBuffer = AgentMCPLineBuffer()
@@ -158,10 +179,12 @@ private final class ClientConnection: @unchecked Sendable {
     private let writeLock = NSLock()
 
     init(
-        fd: Int32, queue: DispatchQueue, handler: @escaping AgentMCPSocketServer.Handler,
+        fd: Int32, connectionID: UInt64, queue: DispatchQueue,
+        handler: @escaping AgentMCPSocketServer.ConnectionHandler,
         onClose: @escaping @MainActor @Sendable (Int32) -> Void
     ) {
         self.fd = fd
+        self.connectionID = connectionID
         self.queue = queue
         self.handler = handler
         self.onClose = onClose
@@ -221,8 +244,9 @@ private final class ClientConnection: @unchecked Sendable {
 
     private func dispatch(_ line: Data) {
         let handler = self.handler
+        let connectionID = self.connectionID
         Task { @MainActor [weak self] in
-            guard let response = await handler(line) else { return }
+            guard let response = await handler(line, connectionID) else { return }
             self?.write(response)
         }
     }

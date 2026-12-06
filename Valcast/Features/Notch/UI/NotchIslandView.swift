@@ -73,6 +73,12 @@ struct NotchIslandView: View {
             topCornerRadius: corners.top,
             bottomCornerRadius: corners.bottom,
             isFloatingPill: isPill)
+        let closedCorners = NotchGeometry.corners(
+            for: screen, nonNotchStyle: nonNotchStyle, expanded: false)
+        let housingShape = NotchShape(
+            topCornerRadius: closedCorners.top,
+            bottomCornerRadius: closedCorners.bottom,
+            isFloatingPill: false)
         let borderShape = NotchBorderShape(
             topCornerRadius: corners.top,
             bottomCornerRadius: corners.bottom,
@@ -90,6 +96,7 @@ struct NotchIslandView: View {
                         presentation: state.closedPresentation,
                         artwork: coordinator.nowPlaying.artwork,
                         artworkTint: coordinator.nowPlaying.artworkTint,
+                        microphoneApp: coordinator.microphoneApp,
                         centerGapWidth: isPill ? 24 : closedBase.width)
                         .padding(.horizontal, isPill ? 4 : corners.top)
                         .frame(width: closedTotalWidth, height: closedBase.height)
@@ -122,25 +129,16 @@ struct NotchIslandView: View {
             .frame(width: width, height: height, alignment: .top)
             .clipShape(shape)
             .background {
-                shape
-                    .fill(.black)
-                    .overlay {
-                        borderShape
-                            .stroke(
-                                LinearGradient(
-                                    colors: [
-                                        .white.opacity(expanded ? 0.22 : 0.18),
-                                        .white.opacity(expanded ? 0.11 : 0.12)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom),
-                                lineWidth: 0.5)
-                            .opacity(expanded || isPill ? 1 : 0)
-                    }
-                    .shadow(
-                        color: .black.opacity(expanded ? 0.56 : (isPill ? 0.34 : 0)),
-                        radius: expanded ? 22 : 8,
-                        y: expanded ? 10 : 3)
+                NotchIslandSurface(
+                    shape: shape,
+                    borderShape: borderShape,
+                    expanded: expanded,
+                    isPill: isPill,
+                    housing: screen.hasHardwareNotch && !isPill ? housingShape : nil,
+                    housingSize: CGSize(
+                        width: closedBase.width + closedCorners.top * 2, height: closedBase.height),
+                    mountsGlass: keepsExpandedContent || isExpanded || expanded,
+                    material: coordinator.islandMaterial)
             }
             .padding(.top, topInset)
             Spacer(minLength: 0)

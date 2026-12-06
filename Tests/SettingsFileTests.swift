@@ -66,7 +66,7 @@ struct SettingsFileTests {
             "diskUsage.enabled", "bluetooth.enabled", "systemStats.enabled", "audio.enabled",
             "keystrokeOverlay.enabled", "idleApps.enabled", "defaultApps.enabled", "keyboardClean.enabled",
             "windowGestures.enabled", "scratchpadCalc.enabled", "filePreview.enabled",
-            "onePassword.enabled", "onePassword.cliPath"
+            "onePassword.enabled", "onePassword.cliPath", "notch.volumeMixerEnabled"
         ]
         check(
             "no capability grant has a settings.json key",

@@ -62,14 +62,13 @@ final class FileSearchSession {
                 return index.search(prepared, filter: filter)
             }.value
         }
+        // Awaited in place, not detached, so cancelling `spotlightTask` stops the query in mds.
         spotlightOperation = { query, filter, scopedFolder in
-            await Task.detached(priority: .utility) {
-                SpotlightFileSearch.search(
-                    query,
-                    filter: filter,
-                    scopedFolder: scopedFolder,
-                    includesHiddenFiles: includesHiddenFiles())
-            }.value
+            await SpotlightFileSearch.search(
+                query,
+                filter: filter,
+                scopedFolder: scopedFolder,
+                includesHiddenFiles: includesHiddenFiles())
         }
     }
 
