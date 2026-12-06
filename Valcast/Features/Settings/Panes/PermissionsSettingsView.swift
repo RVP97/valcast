@@ -183,6 +183,36 @@ struct PermissionsSettingsView: View {
             } header: {
                 SettingsSectionHeader(.permissionsScreenRecording)
             }
+
+            Section {
+                LabeledContent {
+                    HStack(spacing: Theme.Spacing.lg) {
+                        // No public API reads this grant, so the row explains rather than guesses.
+                        HStack(spacing: Theme.Spacing.xs) {
+                            Image(systemName: "questionmark.circle.fill")
+                                .accessibilityHidden(true)
+                            Text("Asked on first use")
+                        }
+                        .foregroundStyle(.secondary)
+                        Button("Open…") {
+                            Permissions.openSystemAudioRecordingSettings()
+                        }
+                        .help("Opens Privacy & Security › Screen & System Audio Recording.")
+                    }
+                } label: {
+                    HStack(spacing: Theme.Spacing.lg) {
+                        SettingsSymbolTile(
+                            symbol: "speaker.wave.2.fill", tint: SettingsTab.notch.tint, scale: .feature)
+                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                            SettingsRowTitle(.permissionsSystemAudioRecording, "System Audio Recording")
+                            Text("Allows the Notch volume mixer to change each app's volume.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                SettingsSectionHeader(.permissionsSystemAudioRecording)
+            }
         }
         .formStyle(.grouped)
         .settingsScrollTarget(.permissions)

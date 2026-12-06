@@ -8,6 +8,9 @@ struct NotchActivityFilter: Equatable, Sendable {
     var showsVolumeHUD: Bool = true
     var showsBatteryHUD: Bool = true
     var showsTimerFinishedHUD: Bool = true
+    var showsMicrophone: Bool = true
+    var showsDownloadsHUD: Bool = true
+    var showsScreenshotsHUD: Bool = true
 }
 
 enum NotchLiveActivity: Equatable, Sendable {
@@ -15,9 +18,14 @@ enum NotchLiveActivity: Equatable, Sendable {
     case timer(id: UUID, label: String?, endDate: Date, duration: Int)
     case keepAwake(end: Date?)
     case charging(percentage: Int, isCharged: Bool)
+    /// `mood` is set only while the agent face is on, which also keeps a resting session showing.
+    case agents(needsYou: Int, working: Int, mood: NotchAgentMood?)
+    case microphone(NotchCallSession)
 
     var priority: Int {
         switch self {
+        case .agents(let needsYou, _, let mood): mood?.priority ?? (needsYou > 0 ? 50 : 25)
+        case .microphone: 45
         case .timer: 40
         case .nowPlaying: 30
         case .keepAwake: 20
@@ -31,6 +39,8 @@ enum NotchLiveActivity: Equatable, Sendable {
         case .timer: 62
         case .keepAwake: 52
         case .charging: 54
+        case .agents: 48
+        case .microphone: 58
         }
     }
 }
@@ -39,17 +49,23 @@ enum NotchTransientHUD: Equatable, Sendable {
     case volume(level: Double, isMuted: Bool)
     case battery(percentage: Int, isCharging: Bool, isPluggedIn: Bool)
     case timerFinished(title: String)
+    case agentFinished(AgentFinishedBanner)
+    case fileArrived(NotchFileArrival)
 
     var defaultDuration: TimeInterval {
         switch self {
+        case .fileArrived: 4
         case .volume: 1.5
         case .battery: 2.2
         case .timerFinished: 3.5
+        case .agentFinished: 5
         }
     }
 
     var priority: Int {
         switch self {
+        case .agentFinished: 35
+        case .fileArrived: 25
         case .timerFinished: 30
         case .battery: 20
         case .volume: 10
@@ -61,6 +77,7 @@ enum NotchTransientHUD: Equatable, Sendable {
         case .volume: 74
         case .battery: 76
         case .timerFinished: 86
+        case .agentFinished, .fileArrived: 120
         }
     }
 
@@ -69,12 +86,22 @@ enum NotchTransientHUD: Equatable, Sendable {
         case .volume: .volume
         case .battery: .battery
         case .timerFinished: .timerFinished
+        case .agentFinished: .agentFinished
+        case .fileArrived: .fileArrived
         }
     }
 
     enum Kind: Equatable, Sendable {
-        case volume, battery, timerFinished
+        case volume, battery, timerFinished, agentFinished, fileArrived
     }
+}
+
+/// A coding agent's finished turn; the line counts are the working tree's uncommitted diff.
+struct AgentFinishedBanner: Equatable, Sendable {
+    let project: String
+    let duration: TimeInterval?
+    let insertions: Int?
+    let deletions: Int?
 }
 
 struct NotchActiveHUD: Equatable, Sendable {
@@ -133,6 +160,13 @@ struct NotchActivityQueue: Equatable, Sendable {
             hud: next, expiresAt: now.addingTimeInterval(next.defaultDuration))
     }
 
+    /// Ends the showing HUD now, as a click on it has answered it.
+    mutating func dismissCurrent(now: Date) {
+        guard let active = currentHUD else { return }
+        currentHUD = NotchActiveHUD(hud: active.hud, expiresAt: now)
+        expire(at: now)
+    }
+
     mutating func clear() {
         currentHUD = nil
         pendingHUDs = []
@@ -166,6 +200,8 @@ struct NotchActivityQueue: Equatable, Sendable {
         case .timer: filter.showsTimers
         case .keepAwake: filter.showsKeepAwake
         case .charging: filter.showsCharging
+        case .agents: true
+        case .microphone: filter.showsMicrophone
         }
     }
 
@@ -174,6 +210,9 @@ struct NotchActivityQueue: Equatable, Sendable {
         case .volume: filter.showsVolumeHUD
         case .battery: filter.showsBatteryHUD
         case .timerFinished: filter.showsTimerFinishedHUD
+        case .agentFinished: true
+        case .fileArrived(let arrival):
+            arrival.kind == .download ? filter.showsDownloadsHUD : filter.showsScreenshotsHUD
         }
     }
 }

@@ -74,6 +74,7 @@ struct FileSearchSessionTests {
         await blankQueryLoadsRecents()
         await exactRootWorksWithoutASnapshot()
         await filterChangeRerunsTheQuery()
+        await cancelledSpotlightSearchesReleaseTheirThreads()
 
         print(failures == 0 ? "File search session tests passed" : "\(failures) tests failed")
         exit(failures == 0 ? 0 : 1)
@@ -229,6 +230,20 @@ struct FileSearchSessionTests {
         expect(
             snapshot.calls == ["report", "report [Images]"],
             "narrowing the filter re-runs the same words, and re-stating it runs nothing")
+    }
+
+    /// More searches than cores, all cancelled: each must return, or the Swift pool would be pinned.
+    static func cancelledSpotlightSearchesReleaseTheirThreads() async {
+        let searches = (0..<(ProcessInfo.processInfo.activeProcessorCount * 3)).map { index in
+            Task { await SpotlightFileSearch.search("valcast probe \(index)", filter: .all) }
+        }
+        try? await Task.sleep(for: .milliseconds(20))
+        searches.forEach { $0.cancel() }
+        let started = ContinuousClock.now
+        for search in searches { _ = await search.value }
+        expect(
+            ContinuousClock.now - started < .seconds(1),
+            "cancelled Spotlight searches return without waiting on mds")
     }
 
     static func makeSession(probe: FileSearchProbe) -> FileSearchSession {

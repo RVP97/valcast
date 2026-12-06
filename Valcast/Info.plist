@@ -39,6 +39,8 @@
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Valcast uses automation to perform system actions you explicitly run.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Valcast reads other apps' audio only to change their volume in the Notch volume mixer, and never records it.</string>
 	<key>NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>

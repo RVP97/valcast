@@ -3,11 +3,15 @@ import Foundation
 enum NotchModuleID: String, CaseIterable, Identifiable, Hashable, Sendable {
     case home
     case nowPlaying
+    case volume
     case calendar
     case timers
     case keepAwake
     case battery
+    case microphone
+    case displays
     case dropTray
+    case agents
 
     var id: String { rawValue }
 }

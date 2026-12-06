@@ -291,6 +291,7 @@ final class AppCore {
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var notchCoordinator = NotchCoordinator(
         settings: settings, appIndex: appIndex, core: self)
+    @ObservationIgnored private(set) lazy var aiAgentsCoordinator = AIAgentsCoordinator(core: self)
     @ObservationIgnored private(set) lazy var menuBarCoordinator = MenuBarCoordinator(
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var shelfCoordinator = ShelfCoordinator(
@@ -517,6 +518,7 @@ final class AppCore {
                 }
                 if settings.notchEnabled {
                     notchCoordinator.applyEnabled()
+                    if settings.notchAIAgentsEnabled { aiAgentsCoordinator.applyEnabled() }
                 } else {
                     hiddenAtLaunch.formUnion(SettingsTab.notch.ownedCommands)
                 }
@@ -979,6 +981,7 @@ final class AppCore {
             }
             timerCoordinator.prepareForTermination()
             if settings.notchEnabled { notchCoordinator.prepareForTermination() }
+            aiAgentsCoordinator.prepareForTermination()
             if settings.menuBarEnabled { menuBarCoordinator.prepareForTermination() }
             if settings.folderRulesEnabled { folderRulesCoordinator.prepareForTermination() }
             if settings.mouseScrollEnabled { mouseScrollCoordinator.prepareForTermination() }
@@ -1197,8 +1200,16 @@ final class AppCore {
         track({ _ = $0.notchEnabled }, reproject: { $0.notchCoordinator.applyEnabled() })
         track(
             {
+                _ = $0.notchEnabled
+                _ = $0.notchAIAgentsEnabled
+            }, reproject: { $0.aiAgentsCoordinator.applyEnabled() })
+        track(
+            {
                 _ = $0.notchScreenMode
                 _ = $0.notchNonNotchStyle
+                _ = $0.notchIslandMaterial
+                _ = $0.notchHomeLayout
+                _ = $0.notchShowsAgentFace
                 _ = $0.notchShowInFullScreen
                 _ = $0.notchOpenOnHover
                 _ = $0.notchHoverDelay
@@ -1210,6 +1221,13 @@ final class AppCore {
                 _ = $0.notchShowsVolumeHUD
                 _ = $0.notchShowsBatteryHUD
                 _ = $0.notchShowsTimerFinishedHUD
+                _ = $0.notchAIAgentsEnabled
+                _ = $0.notchVolumeMixerEnabled
+                _ = $0.notchLyricsEnabled
+                _ = $0.notchShowsMicrophone
+                _ = $0.notchShowsDownloadsHUD
+                _ = $0.notchShowsScreenshotsHUD
+                _ = $0.notchDisplayControlEnabled
             }, reproject: { $0.notchCoordinator.applySettings() })
         track({ _ = $0.menuBarEnabled }, reproject: { $0.menuBarCoordinator.applyEnabled() })
         track(
@@ -1476,7 +1494,7 @@ final class AppCore {
                 NSApp.setActivationPolicy(policy)
                 _ = settingsCoordinator.focusExisting()
             }
-        case .mcp:
+        case .mcp, .agentHook:
             break
         }
     }

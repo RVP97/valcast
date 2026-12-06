@@ -154,8 +154,11 @@ final class NotchWindowController {
         host.onMouseExited = { [weak coordinator] in
             coordinator?.handleMouseExited(displayID: displayID)
         }
-        host.onClosedClick = { [weak coordinator] in
-            coordinator?.expand(on: displayID, haptic: true)
+        host.onClosedClick = { [weak coordinator] modifiers in
+            coordinator?.handleClosedClick(on: displayID, modifiers: modifiers)
+        }
+        host.closedDragFile = { [weak coordinator] in
+            coordinator?.flashedFile
         }
         host.onDragEntered = { [weak coordinator] in
             coordinator?.handleDirectDragEntered(displayID: displayID)

@@ -38,13 +38,16 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
 
     var onMouseEntered: (() -> Void)?
     var onMouseExited: (() -> Void)?
-    var onClosedClick: (() -> Void)?
+    var onClosedClick: ((NSEvent.ModifierFlags) -> Void)?
+    /// The file a closed-state flash offers, so a press there can drag it out.
+    var closedDragFile: (() -> URL?)?
     var onDragEntered: (() -> Void)?
     var onDragExited: (() -> Void)?
     var onFilesDropped: (([URL]) -> Void)?
 
     private var trackingArea: NSTrackingArea?
     private var isInsideInteractive = false
+    private let fileDragSource = NotchFileDragSource()
 
     required init(rootView: Content) {
         super.init(rootView: rootView)
@@ -101,20 +104,52 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
     override func mouseDown(with event: NSEvent) {
         let local = convert(event.locationInWindow, from: nil)
         if !isExpanded, interactiveRect.contains(local) {
-            onClosedClick?()
+            if let url = closedDragFile?() {
+                trackFilePress(event, url: url)
+            } else {
+                onClosedClick?(event.modifierFlags)
+            }
             return
         }
         super.mouseDown(with: event)
     }
 
+    /// A click answers the flash; moving a few points first drags the file out instead.
+    private func trackFilePress(_ event: NSEvent, url: URL) {
+        let start = event.locationInWindow
+        while let next = window?.nextEvent(matching: [.leftMouseUp, .leftMouseDragged]) {
+            if next.type == .leftMouseUp {
+                onClosedClick?(event.modifierFlags)
+                return
+            }
+            let location = next.locationInWindow
+            if hypot(location.x - start.x, location.y - start.y) >= 4 {
+                beginFileDrag(url, event: next)
+                return
+            }
+        }
+    }
+
+    private func beginFileDrag(_ url: URL, event: NSEvent) {
+        let item = NSDraggingItem(pasteboardWriter: url as NSURL)
+        let point = convert(event.locationInWindow, from: nil)
+        item.setDraggingFrame(
+            NSRect(x: point.x - 16, y: point.y - 16, width: 32, height: 32),
+            contents: NSWorkspace.shared.icon(forFile: url.path))
+        beginDraggingSession(with: [item], event: event, source: fileDragSource)
+    }
+
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        guard !Self.fileURLs(from: sender).isEmpty else { return [] }
+        guard sender.draggingSource as AnyObject? !== fileDragSource,
+            !Self.fileURLs(from: sender).isEmpty
+        else { return [] }
         onDragEntered?()
         return .copy
     }
 
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        Self.fileURLs(from: sender).isEmpty ? [] : .copy
+        guard sender.draggingSource as AnyObject? !== fileDragSource else { return [] }
+        return Self.fileURLs(from: sender).isEmpty ? [] : .copy
     }
 
     override func draggingExited(_ sender: (any NSDraggingInfo)?) {
@@ -145,5 +180,15 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
             forClasses: [NSURL.self],
             options: [.urlReadingFileURLsOnly: true])
         return (objects as? [URL])?.filter(\.isFileURL) ?? []
+    }
+}
+
+/// Lets Finder move or copy a flashed file, as a drag that started in Finder would.
+@MainActor
+private final class NotchFileDragSource: NSObject, NSDraggingSource {
+    func draggingSession(
+        _ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext
+    ) -> NSDragOperation {
+        context == .outsideApplication ? [.copy, .move, .generic] : .copy
     }
 }

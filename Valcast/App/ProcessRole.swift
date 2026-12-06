@@ -5,6 +5,7 @@ nonisolated enum ProcessRole: String, Sendable {
     case main
     case settings
     case mcp
+    case agentHook = "agent-hook"
 
     static let current: ProcessRole =
         CommandLine.arguments.lazy

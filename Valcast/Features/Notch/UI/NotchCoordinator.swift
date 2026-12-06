@@ -10,12 +10,21 @@ final class NotchCoordinator {
     /// Assignable so ShelfCoordinator can replace the built-in self-contained drop tray.
     var dropTarget: any NotchDropTarget
     var onSafeZonesChanged: (([CGRect]) -> Void)?
+    private(set) var microphoneSession: NotchCallSession?
+    private(set) var microphoneApp: NotchMicrophoneApp?
 
     @ObservationIgnored private let defaultDropTray = NotchDropTrayStore()
     @ObservationIgnored private let batteryMonitor = NotchBatteryMonitor()
     @ObservationIgnored private let volumeMonitor = NotchVolumeMonitor()
     @ObservationIgnored private let screenMonitor = NotchScreenMonitor()
     @ObservationIgnored private let dragMonitor = NotchDragMonitor()
+    @ObservationIgnored private let microphoneMonitor = NotchMicrophoneMonitor()
+    @ObservationIgnored private let arrivalWatcher = NotchFileArrivalWatcher()
+    @ObservationIgnored private var callTracker = NotchCallTracker()
+    @ObservationIgnored private var callGraceTask: Task<Void, Never>?
+    @ObservationIgnored private var agentMoodTask: Task<Void, Never>?
+    @ObservationIgnored private var recentArrivals: [URL] = []
+    @ObservationIgnored private var displayControlStorage: NotchDisplayControlCoordinator?
     @ObservationIgnored private lazy var windowController = NotchWindowController(coordinator: self)
 
     @ObservationIgnored private let settings: AppSettings
@@ -31,6 +40,9 @@ final class NotchCoordinator {
     @ObservationIgnored private var hudTask: Task<Void, Never>?
     @ObservationIgnored private var observationGeneration = 0
     @ObservationIgnored private var outsideClickMonitor: Any?
+    @ObservationIgnored private var expandedForAgentPrompt = false
+    @ObservationIgnored private var appVolumeStorage: NotchAppVolumeCoordinator?
+    @ObservationIgnored private var lyricsStorage: NotchLyricsStore?
 
     init(settings: AppSettings, appIndex: AppIndex, core: AppCore) {
         self.settings = settings
@@ -40,10 +52,35 @@ final class NotchCoordinator {
     }
 
     var isShelfEnabled: Bool { settings.shelfEnabled }
+    var islandMaterial: NotchIslandMaterial { settings.notchIslandMaterial }
+    var homeLayout: NotchHomeLayout { settings.notchHomeLayout }
     var calendarStore: CalendarStore { core.calendarStore }
     var calendarCoordinator: CalendarCoordinator { core.calendarCoordinator }
     var keepAwakeCoordinator: KeepAwakeCoordinator { core.keepAwakeCoordinator }
     var timerCoordinator: TimerCoordinator { core.timerCoordinator }
+
+    /// Built on first use, so a Notch with the mixer off never reads its levels file.
+    var appVolume: NotchAppVolumeCoordinator {
+        if let appVolumeStorage { return appVolumeStorage }
+        let created = NotchAppVolumeCoordinator()
+        appVolumeStorage = created
+        return created
+    }
+
+    var lyricsStore: NotchLyricsStore {
+        if let lyricsStorage { return lyricsStorage }
+        let created = NotchLyricsStore()
+        lyricsStorage = created
+        return created
+    }
+
+    /// Built when the Displays page first shows, so DDC is never touched while it stays closed.
+    var displayControl: NotchDisplayControlCoordinator {
+        if let displayControlStorage { return displayControlStorage }
+        let created = NotchDisplayControlCoordinator()
+        displayControlStorage = created
+        return created
+    }
 
     var modules: [any NotchModule] {
         builtInModules() + customModules
@@ -109,11 +146,13 @@ final class NotchCoordinator {
     func applySettings() {
         guard isRunning else { return }
         reconcileOptionalMonitors()
+        reconcileArrivalWatcher()
         windowController.reconcile(
             mode: settings.notchScreenMode,
             nonNotchStyle: settings.notchNonNotchStyle,
             allowsFullScreen: settings.notchShowInFullScreen)
         recomputePresentation()
+        scheduleAgentMoodChange()
         notifySafeZonesChanged()
     }
 
@@ -148,6 +187,7 @@ final class NotchCoordinator {
         }
         screenMonitor.onTopologyChange = { [weak self] in
             guard let self, self.isRunning else { return }
+            self.displayControlStorage?.invalidate()
             self.collapse(immediate: true)
             self.windowController.reconcile(
                 mode: self.settings.notchScreenMode,
@@ -179,10 +219,17 @@ final class NotchCoordinator {
         dragMonitor.onFileDragEnd = { [weak self] in
             self?.handleGlobalFileDragEnd()
         }
+        microphoneMonitor.onChange = { [weak self] users in
+            self?.microphoneUsersChanged(users)
+        }
+        arrivalWatcher.onArrival = { [weak self] arrival in
+            self?.fileArrived(arrival)
+        }
 
         screenMonitor.start()
         dragMonitor.start()
         reconcileOptionalMonitors()
+        reconcileArrivalWatcher()
         observationGeneration += 1
         trackExternalState(generation: observationGeneration)
         windowController.reconcile(
@@ -203,15 +250,24 @@ final class NotchCoordinator {
         collapseTask = nil
         hudTask?.cancel()
         hudTask = nil
+        agentMoodTask?.cancel()
+        agentMoodTask = nil
         observationGeneration += 1
         removeOutsideClickMonitor()
         state.hoveredDisplayID = nil
 
         nowPlaying.stop()
+        appVolumeStorage?.stop()
         batteryMonitor.stop()
         volumeMonitor.stop()
         screenMonitor.stop()
         dragMonitor.stop()
+        microphoneMonitor.stop()
+        arrivalWatcher.stop()
+        resetMicrophone()
+        recentArrivals = []
+        displayControlStorage?.stop()
+        displayControlStorage = nil
 
         activityQueue.clear()
         NotchDropThumbnailCache.purge()
@@ -272,6 +328,7 @@ final class NotchCoordinator {
     }
 
     func collapse(immediate: Bool) {
+        expandedForAgentPrompt = false
         hoverTask?.cancel()
         hoverTask = nil
         collapseTask?.cancel()
@@ -333,9 +390,225 @@ final class NotchCoordinator {
         core.settingsCoordinator.showSettings(tab: .notch)
     }
 
+    // MARK: - Microphone, Arrivals & Displays
+
+    /// Valcast's own saves carry no screen-capture tag, so Screen Capture reports them here.
+    func noteScreenshotSaved(_ url: URL) {
+        guard isRunning, settings.notchShowsScreenshotsHUD else { return }
+        fileArrived(NotchFileArrival(url: url, kind: .screenshot))
+    }
+
+    /// The file the closed notch is flashing, which a click opens and a drag carries out.
+    var flashedFile: URL? {
+        guard case .transient(.fileArrived(let arrival)) = state.closedPresentation else { return nil }
+        return arrival.url
+    }
+
+    func handleClosedClick(on displayID: CGDirectDisplayID, modifiers: NSEvent.ModifierFlags) {
+        guard let url = flashedFile else {
+            expand(on: displayID, haptic: true)
+            return
+        }
+        if modifiers.contains(.command) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } else {
+            NSWorkspace.shared.open(url)
+        }
+        activityQueue.dismissCurrent(now: .now)
+        recomputePresentation()
+        scheduleHUDExpiration()
+    }
+
+    private func fileArrived(_ arrival: NotchFileArrival) {
+        guard isRunning else { return }
+        let url = arrival.url.standardizedFileURL
+        guard !recentArrivals.contains(url) else { return }
+        recentArrivals.append(url)
+        if recentArrivals.count > 16 { recentArrivals.removeFirst() }
+        dropTarget.accept(urls: [url])
+        enqueueTransientHUD(.fileArrived(NotchFileArrival(url: url, kind: arrival.kind)))
+    }
+
+    private func reconcileArrivalWatcher() {
+        guard isRunning else { return }
+        var folders: [NotchFileArrivalWatcher.Folder] = []
+        func add(_ url: URL, _ kind: NotchFileArrivalKind) {
+            let url = url.standardizedFileURL
+            if let index = folders.firstIndex(where: { $0.url == url }) {
+                folders[index].kinds.insert(kind)
+            } else {
+                folders.append(NotchFileArrivalWatcher.Folder(url: url, kinds: [kind]))
+            }
+        }
+        if settings.notchShowsDownloadsHUD {
+            add(URL.downloadsDirectory, .download)
+        }
+        if settings.notchShowsScreenshotsHUD {
+            let location = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location")
+            add(
+                NotchScreenshotLocation.resolve(
+                    rawLocation: location, home: URL.homeDirectory,
+                    isDirectory: { url in
+                        var isDirectory: ObjCBool = false
+                        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+                            && isDirectory.boolValue
+                    }),
+                .screenshot)
+        }
+        arrivalWatcher.configure(folders)
+    }
+
+    private func microphoneUsersChanged(_ users: [String]) {
+        guard isRunning else { return }
+        callTracker.update(users: users, now: .now)
+        refreshMicrophoneSession()
+    }
+
+    private func refreshMicrophoneSession() {
+        let now = Date()
+        callTracker.prune(now: now)
+        let session = callTracker.current(now: now)
+        if session?.appKey != microphoneSession?.appKey {
+            microphoneApp = session.map { NotchMicrophoneApp.resolve($0.appKey) }
+        }
+        if session != microphoneSession { microphoneSession = session }
+        recomputePresentation()
+        callGraceTask?.cancel()
+        callGraceTask = nil
+        guard let expiry = callTracker.nextExpiry() else { return }
+        callGraceTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0.05, expiry.timeIntervalSinceNow)))
+            guard !Task.isCancelled, let self, self.isRunning else { return }
+            self.refreshMicrophoneSession()
+        }
+    }
+
+    private func resetMicrophone() {
+        callGraceTask?.cancel()
+        callGraceTask = nil
+        callTracker = NotchCallTracker()
+        microphoneSession = nil
+        microphoneApp = nil
+    }
+
     func notifyTimerFinished(title: String) {
         guard isRunning else { return }
         enqueueTransientHUD(.timerFinished(title: title))
+    }
+
+    // MARK: - AI Agents
+
+    func agentsDidChange() {
+        recomputePresentation()
+        scheduleAgentMoodChange()
+    }
+
+    private var showsAgentFace: Bool { settings.notchAIAgentsEnabled && settings.notchShowsAgentFace }
+
+    /// One sleep until a recent finish or failure stops counting, so a resting face never polls.
+    private func scheduleAgentMoodChange() {
+        agentMoodTask?.cancel()
+        agentMoodTask = nil
+        guard isRunning, showsAgentFace,
+            let deadline = core.aiAgentsCoordinator.board.tally(now: .now).changesAt
+        else { return }
+        agentMoodTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0.05, deadline.timeIntervalSinceNow)))
+            guard !Task.isCancelled, let self, self.isRunning else { return }
+            self.recomputePresentation()
+            self.scheduleAgentMoodChange()
+        }
+    }
+
+    private func agentsActivity() -> NotchLiveActivity? {
+        let board = core.aiAgentsCoordinator.board
+        guard showsAgentFace else {
+            guard board.needsYouCount > 0 || board.workingCount > 0 else { return nil }
+            return .agents(needsYou: board.needsYouCount, working: board.workingCount, mood: nil)
+        }
+        let tally = board.tally(now: .now)
+        let mood = NotchAgentMood.resolve(
+            sessions: tally.sessions, needsYou: tally.needsYou, working: tally.working,
+            recentlyFailed: tally.recentlyFailed, recentlyDone: tally.recentlyDone)
+        guard let mood else { return nil }
+        return .agents(needsYou: tally.needsYou, working: tally.working, mood: mood)
+    }
+
+    // MARK: - Home
+
+    /// What the Summary home page has to say, already limited and in page order.
+    func homeTiles(now: Date) -> [NotchHomeTile] {
+        var candidates: [NotchHomeTile] = []
+        if settings.notchAIAgentsEnabled {
+            let board = core.aiAgentsCoordinator.board
+            if board.needsYouCount > 0 || board.workingCount > 0 {
+                candidates.append(.agents(needsYou: board.needsYouCount, working: board.workingCount))
+            }
+        }
+        if microphoneSession != nil { candidates.append(.microphone) }
+        if nowPlaying.track != nil { candidates.append(.nowPlaying) }
+        if core.timerCoordinator.store.timers.contains(where: { !$0.isPaused }) {
+            candidates.append(.timer)
+        }
+        if homeEvent(now: now) != nil { candidates.append(.calendar) }
+        if homeArrival(now: now) != nil { candidates.append(.arrival) }
+        if core.keepAwakeCoordinator.session.isActive { candidates.append(.keepAwake) }
+        if state.batteryStatus.hasBattery, state.batteryStatus.isCharging { candidates.append(.charging) }
+        return NotchHomeTiles.arrange(candidates, moduleOrder: modules.map(\.id))
+    }
+
+    func homeEvent(now: Date) -> MeetingEvent? {
+        guard core.calendarStore.access == .granted else { return nil }
+        return UpcomingWindow.agenda(from: core.calendarStore.events, now: now).first {
+            NotchHomeTiles.isEventWorthShowing(start: $0.start, end: $0.end, isAllDay: $0.isAllDay, now: now)
+        }
+    }
+
+    func homeArrival(now: Date) -> NotchDropItem? {
+        dropTarget.items.max { $0.addedAt < $1.addedAt }
+            .flatMap { NotchHomeTiles.isRecentArrival(addedAt: $0.addedAt, now: now) ? $0 : nil }
+    }
+
+    /// Opens on the Agents page without activating Valcast, so the terminal keeps its focus.
+    func presentAgentPrompt() {
+        guard isRunning else { return }
+        if state.expandedDisplayID != nil {
+            if state.selectedModuleID != NotchModuleID.agents.rawValue {
+                selectModule(id: NotchModuleID.agents.rawValue)
+            }
+            return
+        }
+        guard let target = windowController.preferredDisplayID(near: NSEvent.mouseLocation) else {
+            return
+        }
+        expandedForAgentPrompt = true
+        expand(on: target, module: .agents, haptic: true)
+    }
+
+    /// Closes what a prompt opened, unless the pointer has since moved into the island.
+    func agentPromptsCleared() {
+        guard expandedForAgentPrompt else { return }
+        expandedForAgentPrompt = false
+        guard let displayID = state.expandedDisplayID,
+            let metrics = windowController.metrics(for: displayID)
+        else { return }
+        let keepRect = NotchGeometry.hoverKeepOpenRect(
+            on: metrics, nonNotchStyle: settings.notchNonNotchStyle)
+        if !keepRect.contains(NSEvent.mouseLocation) { collapse(immediate: false) }
+    }
+
+    func collapseAfterAgentAction() {
+        expandedForAgentPrompt = false
+        collapse(immediate: false)
+    }
+
+    func notifyAgentFinished(project: String, duration: TimeInterval?, diff: AgentDiffStat?) {
+        guard isRunning else { return }
+        enqueueTransientHUD(
+            .agentFinished(
+                AgentFinishedBanner(
+                    project: project, duration: duration,
+                    insertions: diff?.insertions, deletions: diff?.deletions)))
     }
 
     // MARK: - Pointer & Drag Callbacks
@@ -395,7 +668,8 @@ final class NotchCoordinator {
 
     private func dropTargetModule(for displayID: CGDirectDisplayID) -> NotchModuleID? {
         if state.expandedDisplayID == displayID,
-            state.selectedModuleID == NotchModuleID.home.rawValue
+            state.selectedModuleID == NotchModuleID.home.rawValue,
+            settings.notchHomeLayout == .dashboard
         {
             return nil
         }
@@ -492,7 +766,10 @@ final class NotchCoordinator {
             showsCharging: settings.notchShowsCharging,
             showsVolumeHUD: settings.notchShowsVolumeHUD,
             showsBatteryHUD: settings.notchShowsBatteryHUD,
-            showsTimerFinishedHUD: settings.notchShowsTimerFinishedHUD)
+            showsTimerFinishedHUD: settings.notchShowsTimerFinishedHUD,
+            showsMicrophone: settings.notchShowsMicrophone,
+            showsDownloadsHUD: settings.notchShowsDownloadsHUD,
+            showsScreenshotsHUD: settings.notchShowsScreenshotsHUD)
     }
 
     private func enqueueTransientHUD(_ hud: NotchTransientHUD) {
@@ -561,6 +838,30 @@ final class NotchCoordinator {
         } else {
             nowPlaying.stop()
         }
+
+        if settings.notchShowsMicrophone {
+            microphoneMonitor.start()
+        } else if microphoneSession != nil || !callTracker.isEmpty {
+            microphoneMonitor.stop()
+            resetMicrophone()
+            recomputePresentation()
+        } else {
+            microphoneMonitor.stop()
+        }
+
+        if !settings.notchDisplayControlEnabled {
+            displayControlStorage?.stop()
+            displayControlStorage = nil
+        }
+
+        // Saved levels keep discovery alive while closed, so an app re-gets its level when it plays.
+        if settings.notchVolumeMixerEnabled {
+            appVolume.update(
+                isEnabled: true,
+                isPageVisible: expanded && state.selectedModuleID == NotchModuleID.volume.rawValue)
+        } else {
+            appVolumeStorage?.stop()
+        }
     }
 
     private func onModuleBecameVisible(_ moduleID: String) {
@@ -576,6 +877,8 @@ final class NotchCoordinator {
             }
         case NotchModuleID.battery.rawValue:
             state.batteryStatus = batteryMonitor.readNow()
+        case NotchModuleID.displays.rawValue where settings.notchDisplayControlEnabled:
+            displayControl.pageBecameVisible()
         default:
             break
         }
@@ -600,13 +903,88 @@ final class NotchCoordinator {
     }
 
     private func builtInModules() -> [any NotchModule] {
+        var modules = alwaysOnModules()
+        if settings.notchVolumeMixerEnabled,
+            let media = modules.firstIndex(where: { $0.id == NotchModuleID.nowPlaying.rawValue })
+        {
+            modules.insert(volumeModule(), at: media + 1)
+        }
+        if settings.notchShowsMicrophone, let session = microphoneSession {
+            modules.insert(microphoneModule(session), at: min(1, modules.count))
+        }
+        if settings.notchDisplayControlEnabled,
+            let tray = modules.firstIndex(where: { $0.id == NotchModuleID.dropTray.rawValue })
+        {
+            modules.insert(displaysModule(), at: tray)
+        }
+        guard settings.notchAIAgentsEnabled else { return modules }
+        return modules + [agentsModule()]
+    }
+
+    private func volumeModule() -> any NotchModule {
+        BuiltInNotchModule(
+            id: .volume,
+            title: String(localized: "Sound"),
+            systemImage: "speaker.wave.2.fill",
+            hasActiveBadge: { [weak self] in self?.appVolumeStorage?.hasOverrides == true },
+            page: { [weak self] in
+                if let self { NotchVolumeMixerView(coordinator: self.appVolume) }
+            })
+    }
+
+    private func microphoneModule(_ session: NotchCallSession) -> any NotchModule {
+        BuiltInNotchModule(
+            id: .microphone,
+            title: String(localized: "Microphone"),
+            systemImage: "mic.fill",
+            hasActiveBadge: { true },
+            liveActivity: { .microphone(session) },
+            page: { [weak self] in
+                if let self {
+                    NotchMicrophoneView(
+                        session: session,
+                        app: self.microphoneApp ?? NotchMicrophoneApp.resolve(session.appKey))
+                }
+            })
+    }
+
+    private func displaysModule() -> any NotchModule {
+        BuiltInNotchModule(
+            id: .displays,
+            title: String(localized: "Displays"),
+            systemImage: "display.2",
+            page: { [weak self] in
+                if let self { NotchDisplaysView(coordinator: self.displayControl) }
+            })
+    }
+
+    private func agentsModule() -> any NotchModule {
+        BuiltInNotchModule(
+            id: .agents,
+            title: String(localized: "Agents"),
+            systemImage: "sparkles",
+            hasActiveBadge: { [weak self] in
+                (self?.core.aiAgentsCoordinator.board.needsYouCount ?? 0) > 0
+            },
+            liveActivity: { [weak self] in self?.agentsActivity() },
+            page: { [weak self] in
+                if let self { NotchAgentsView(coordinator: self.core.aiAgentsCoordinator) }
+            })
+    }
+
+    private func alwaysOnModules() -> [any NotchModule] {
         [
             BuiltInNotchModule(
                 id: .home,
                 title: String(localized: "Home"),
                 systemImage: "square.grid.2x2.fill",
                 page: { [weak self] in
-                    if let self { NotchHomeDashboardView(coordinator: self) }
+                    if let self {
+                        switch self.settings.notchHomeLayout {
+                        case .summary: NotchHomeSummaryView(coordinator: self)
+                        case .dashboard: NotchHomeDashboardView(coordinator: self)
+                        }
+                    }
                 }),
             BuiltInNotchModule(
                 id: .nowPlaying,
@@ -619,7 +997,12 @@ final class NotchCoordinator {
                         title: track.title, artist: track.artist, isPlaying: track.isPlaying)
                 },
                 page: { [weak self] in
-                    if let self { NotchNowPlayingView(service: self.nowPlaying) }
+                    if let self {
+                        NotchNowPlayingView(
+                            service: self.nowPlaying,
+                            lyrics: self.settings.notchLyricsEnabled ? self.lyricsStore : nil,
+                            state: self.state)
+                    }
                 }),
             BuiltInNotchModule(
                 id: .calendar,

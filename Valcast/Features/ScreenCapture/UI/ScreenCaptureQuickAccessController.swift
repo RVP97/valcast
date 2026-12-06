@@ -59,6 +59,7 @@ final class ScreenCaptureQuickAccessController {
     var recognizeText: ((Data) -> Void)?
     var onAnnotate: ((Data, String, URL?) -> Void)?
     var onPinWindow: ((Data, String, URL?) -> Void)?
+    var onSaved: ((URL) -> Void)?
 
     private let stack = ScreenCaptureQuickAccessStack()
     private let report: (String, DialogTone) -> Void
@@ -201,7 +202,9 @@ final class ScreenCaptureQuickAccessController {
         Task {
             do {
                 let png = try await ScreenCaptureRunner.read(card.file)
-                card.savedURL = try await ScreenCaptureRunner.save(png, in: folder, baseName: card.baseName)
+                let saved = try await ScreenCaptureRunner.save(png, in: folder, baseName: card.baseName)
+                card.savedURL = saved
+                onSaved?(saved)
                 report(String(localized: "Saved to \(FileManager.default.displayName(atPath: folder.path))"), .success)
                 dismiss(card)
             } catch {

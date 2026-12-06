@@ -972,6 +972,21 @@ final class AppSettings {
         }
     }
 
+    var notchIslandMaterial: NotchIslandMaterial {
+        didSet {
+            defaults.set(notchIslandMaterial.rawValue, forKey: Key.notchIslandMaterial.rawValue)
+        }
+    }
+
+    var notchHomeLayout: NotchHomeLayout {
+        didSet { defaults.set(notchHomeLayout.rawValue, forKey: Key.notchHomeLayout.rawValue) }
+    }
+
+    /// Off by default: no face view or mood deadline exists while disabled.
+    var notchShowsAgentFace: Bool {
+        didSet { defaults.set(notchShowsAgentFace, forKey: Key.notchShowsAgentFace.rawValue) }
+    }
+
     var notchShowInFullScreen: Bool {
         didSet { defaults.set(notchShowInFullScreen, forKey: Key.notchShowInFullScreen.rawValue) }
     }
@@ -1017,6 +1032,41 @@ final class AppSettings {
             defaults.set(
                 notchShowsTimerFinishedHUD, forKey: Key.notchShowsTimerFinishedHUD.rawValue)
         }
+    }
+
+    /// Off by default: no hook socket listens and no agent session is tracked while disabled.
+    var notchAIAgentsEnabled: Bool {
+        didSet { defaults.set(notchAIAgentsEnabled, forKey: Key.notchAIAgentsEnabled.rawValue) }
+    }
+
+    /// Off by default: no process tap, listener or levels file is touched while disabled.
+    var notchVolumeMixerEnabled: Bool {
+        didSet { defaults.set(notchVolumeMixerEnabled, forKey: Key.notchVolumeMixerEnabled.rawValue) }
+    }
+
+    /// Off by default: nothing about the playing track leaves the Mac while disabled.
+    var notchLyricsEnabled: Bool {
+        didSet { defaults.set(notchLyricsEnabled, forKey: Key.notchLyricsEnabled.rawValue) }
+    }
+
+    /// Off by default: no Core Audio listener runs while the microphone indicator is off.
+    var notchShowsMicrophone: Bool {
+        didSet { defaults.set(notchShowsMicrophone, forKey: Key.notchShowsMicrophone.rawValue) }
+    }
+
+    /// Off by default: Downloads is never listed or watched while disabled.
+    var notchShowsDownloadsHUD: Bool {
+        didSet { defaults.set(notchShowsDownloadsHUD, forKey: Key.notchShowsDownloadsHUD.rawValue) }
+    }
+
+    /// Off by default: the screenshot folder is never listed or watched while disabled.
+    var notchShowsScreenshotsHUD: Bool {
+        didSet { defaults.set(notchShowsScreenshotsHUD, forKey: Key.notchShowsScreenshotsHUD.rawValue) }
+    }
+
+    /// Off by default: no IORegistry walk or DDC/CI transfer happens while disabled.
+    var notchDisplayControlEnabled: Bool {
+        didSet { defaults.set(notchDisplayControlEnabled, forKey: Key.notchDisplayControlEnabled.rawValue) }
     }
 
     /// Off by default: zero status items, event monitors, or scans run while disabled.
@@ -1984,6 +2034,9 @@ final class AppSettings {
         case .notchEnabled: adopt(\.notchEnabled, from: stored)
         case .notchScreenMode: adopt(\.notchScreenMode, from: stored)
         case .notchNonNotchStyle: adopt(\.notchNonNotchStyle, from: stored)
+        case .notchIslandMaterial: adopt(\.notchIslandMaterial, from: stored)
+        case .notchHomeLayout: adopt(\.notchHomeLayout, from: stored)
+        case .notchShowsAgentFace: adopt(\.notchShowsAgentFace, from: stored)
         case .notchShowInFullScreen: adopt(\.notchShowInFullScreen, from: stored)
         case .notchOpenOnHover: adopt(\.notchOpenOnHover, from: stored)
         case .notchHoverDelay: adopt(\.notchHoverDelay, from: stored)
@@ -1995,6 +2048,13 @@ final class AppSettings {
         case .notchShowsVolumeHUD: adopt(\.notchShowsVolumeHUD, from: stored)
         case .notchShowsBatteryHUD: adopt(\.notchShowsBatteryHUD, from: stored)
         case .notchShowsTimerFinishedHUD: adopt(\.notchShowsTimerFinishedHUD, from: stored)
+        case .notchAIAgentsEnabled: adopt(\.notchAIAgentsEnabled, from: stored)
+        case .notchVolumeMixerEnabled: adopt(\.notchVolumeMixerEnabled, from: stored)
+        case .notchLyricsEnabled: adopt(\.notchLyricsEnabled, from: stored)
+        case .notchShowsMicrophone: adopt(\.notchShowsMicrophone, from: stored)
+        case .notchShowsDownloadsHUD: adopt(\.notchShowsDownloadsHUD, from: stored)
+        case .notchShowsScreenshotsHUD: adopt(\.notchShowsScreenshotsHUD, from: stored)
+        case .notchDisplayControlEnabled: adopt(\.notchDisplayControlEnabled, from: stored)
         case .menuBarEnabled: adopt(\.menuBarEnabled, from: stored)
         case .menuBarDisplayMode: adopt(\.menuBarDisplayMode, from: stored)
         case .menuBarAlwaysHiddenEnabled: adopt(\.menuBarAlwaysHiddenEnabled, from: stored)
@@ -2513,6 +2573,13 @@ final class AppSettings {
         notchNonNotchStyle =
             defaults.string(forKey: Key.notchNonNotchStyle.rawValue)
             .flatMap(NotchNonNotchStyle.init(rawValue:)) ?? .pill
+        notchIslandMaterial =
+            defaults.string(forKey: Key.notchIslandMaterial.rawValue)
+            .flatMap(NotchIslandMaterial.init(rawValue:)) ?? .solid
+        notchHomeLayout =
+            defaults.string(forKey: Key.notchHomeLayout.rawValue)
+            .flatMap(NotchHomeLayout.init(rawValue:)) ?? .summary
+        notchShowsAgentFace = defaults.bool(forKey: Key.notchShowsAgentFace.rawValue)
         notchShowInFullScreen = defaults.bool(forKey: Key.notchShowInFullScreen.rawValue)
         notchOpenOnHover =
             defaults.object(forKey: Key.notchOpenOnHover.rawValue) as? Bool ?? true
@@ -2535,6 +2602,13 @@ final class AppSettings {
             defaults.object(forKey: Key.notchShowsBatteryHUD.rawValue) as? Bool ?? true
         notchShowsTimerFinishedHUD =
             defaults.object(forKey: Key.notchShowsTimerFinishedHUD.rawValue) as? Bool ?? true
+        notchAIAgentsEnabled = defaults.bool(forKey: Key.notchAIAgentsEnabled.rawValue)
+        notchVolumeMixerEnabled = defaults.bool(forKey: Key.notchVolumeMixerEnabled.rawValue)
+        notchLyricsEnabled = defaults.bool(forKey: Key.notchLyricsEnabled.rawValue)
+        notchShowsMicrophone = defaults.bool(forKey: Key.notchShowsMicrophone.rawValue)
+        notchShowsDownloadsHUD = defaults.bool(forKey: Key.notchShowsDownloadsHUD.rawValue)
+        notchShowsScreenshotsHUD = defaults.bool(forKey: Key.notchShowsScreenshotsHUD.rawValue)
+        notchDisplayControlEnabled = defaults.bool(forKey: Key.notchDisplayControlEnabled.rawValue)
         menuBarEnabled = defaults.bool(forKey: Key.menuBarEnabled.rawValue)
         menuBarDisplayMode =
             defaults.string(forKey: Key.menuBarDisplayMode.rawValue)

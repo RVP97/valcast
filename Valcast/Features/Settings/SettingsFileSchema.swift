@@ -198,6 +198,9 @@ enum SettingsFileSchema {
         case .notchEnabled: return bind(settings, \.notchEnabled)
         case .notchScreenMode: return bind(settings, \.notchScreenMode)
         case .notchNonNotchStyle: return bind(settings, \.notchNonNotchStyle)
+        case .notchIslandMaterial: return bind(settings, \.notchIslandMaterial)
+        case .notchHomeLayout: return bind(settings, \.notchHomeLayout)
+        case .notchShowsAgentFace: return bind(settings, \.notchShowsAgentFace)
         case .notchShowInFullScreen: return bind(settings, \.notchShowInFullScreen)
         case .notchOpenOnHover: return bind(settings, \.notchOpenOnHover)
         case .notchHoverDelay: return bind(settings, \.notchHoverDelay)
@@ -209,6 +212,12 @@ enum SettingsFileSchema {
         case .notchShowsVolumeHUD: return bind(settings, \.notchShowsVolumeHUD)
         case .notchShowsBatteryHUD: return bind(settings, \.notchShowsBatteryHUD)
         case .notchShowsTimerFinishedHUD: return bind(settings, \.notchShowsTimerFinishedHUD)
+        case .notchAIAgentsEnabled: return bind(settings, \.notchAIAgentsEnabled)
+        case .notchLyricsEnabled: return bind(settings, \.notchLyricsEnabled)
+        case .notchShowsMicrophone: return bind(settings, \.notchShowsMicrophone)
+        case .notchShowsDownloadsHUD: return bind(settings, \.notchShowsDownloadsHUD)
+        case .notchShowsScreenshotsHUD: return bind(settings, \.notchShowsScreenshotsHUD)
+        case .notchDisplayControlEnabled: return bind(settings, \.notchDisplayControlEnabled)
         case .notchCommands: return launcher.commandsBinding(for: key, owner: .notch)
         case .menuBarDisplayMode: return bind(settings, \.menuBarDisplayMode)
         case .menuBarAlwaysHiddenEnabled: return bind(settings, \.menuBarAlwaysHiddenEnabled)
@@ -452,6 +461,8 @@ extension ScreenCaptureTimerDelay: SettingsFileRawValue {}
 extension ScreenCaptureRecordingFormat: SettingsFileRawValue {}
 extension NotchScreenMode: SettingsFileRawValue {}
 extension NotchNonNotchStyle: SettingsFileRawValue {}
+extension NotchIslandMaterial: SettingsFileRawValue {}
+extension NotchHomeLayout: SettingsFileRawValue {}
 extension NotchHoverDelay: SettingsFileRawValue {}
 extension KeepAwakeMenuBarVisibility: SettingsFileRawValue {}
 extension KeepAwakeClickAction: SettingsFileRawValue {}

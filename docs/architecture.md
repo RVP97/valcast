@@ -211,6 +211,7 @@ Valcast is the main app and the processes it starts, and each of those links to 
 | Main app              | every engine and every long-lived store                           | launch to quit                         |
 | Settings              | this executable again, `--role=settings`                          | while its window is open               |
 | Agent MCP bridge      | this executable again, `--role=mcp` (stdio → local UNIX socket)   | while an MCP client session is open    |
+| Agent hook relay      | this executable again, `--role=agent-hook` (hook → UNIX socket)   | one hook call; exits if Valcast is off |
 | `ClipboardTextHelper` | text recognition and the thumbnail for one clipboard item         | one item                               |
 | `FileIndexHelper`     | the File Search crawl                                             | one crawl                              |
 | `KeepAwakeHelper`     | privileged `pmset -a disablesleep` XPC daemon (`SMAppService`)    | on demand (closed-lid toggle)          |
@@ -388,7 +389,7 @@ default as `false` (`defaults.bool(forKey:)`); a key that reads absent as `true`
 is listed below. Existing defaults are never flipped: that would change setups users already have.
 
 Audited against `AppSettings.load()` in December 2026. Off by default: File Search, Notes,
-Dictation, AI, MCP, Custom Commands, Snippets (and its keystroke listener), Quick Actions,
+Dictation, AI, MCP, AI agents in the notch, the notch volume mixer, lyrics, microphone indicator, download and screenshot flashes and display control, Custom Commands, Snippets (and its keystroke listener), Quick Actions,
 Navigation (Switch Windows, Menu Bar Search), Extensions, Calendar, Window Management, Quicklinks,
 Apple Shortcuts, clipboard text recognition, clipboard link previews, the `settings.json` mirror and iCloud Sync. Launch at
 login is whatever `SMAppService` reports, so it starts off.

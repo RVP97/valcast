@@ -6,6 +6,7 @@ struct NotchClosedWingsView: View {
     let presentation: NotchClosedPresentation
     let artwork: NSImage?
     let artworkTint: NotchArtworkTint?
+    let microphoneApp: NotchMicrophoneApp?
     let centerGapWidth: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -86,6 +87,38 @@ struct NotchClosedWingsView: View {
                     .foregroundStyle(.green)
                     .contentTransition(.numericText(value: Double(percentage)))
                     .lineLimit(1))
+        case .agents(let needsYou, let working, let mood?):
+            agentFaceWings(mood: mood, needsYou: needsYou, working: working)
+        case .agents(let needsYou, let working, nil):
+            let tint: Color = needsYou > 0 ? .orange : .blue
+            wingPair(
+                leading: Image(systemName: needsYou > 0 ? "hand.raised.fill" : "sparkles")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 20, height: 20)
+                    .background(tint.opacity(0.16), in: Circle()),
+                trailing: Text(verbatim: "\(needsYou > 0 ? needsYou : working)")
+                    .font(.caption2.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(tint)
+                    .lineLimit(1))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                needsYou > 0
+                    ? Text("\(needsYou) agent sessions need you")
+                    : Text("\(working) agent sessions working"))
+        case .microphone(let session):
+            wingPair(
+                leading: NotchMicrophoneGlyph(icon: microphoneApp?.icon, size: 20),
+                trailing: TimelineView(.periodic(from: session.startedAt, by: 1)) { timeline in
+                    Text(verbatim: NotchCallSession.clock(session.elapsed(at: timeline.date)))
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.orange)
+                        .lineLimit(1)
+                })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                Text("\(microphoneApp?.name ?? String(localized: "An app")) is using the microphone"))
         }
     }
 
@@ -138,6 +171,86 @@ struct NotchClosedWingsView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1))
+        case .agentFinished(let banner):
+            wingPair(
+                leading: HStack(spacing: 5) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.green)
+                    Text(verbatim: banner.project)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                },
+                trailing: HStack(spacing: 4) {
+                    if let duration = banner.duration {
+                        Text(verbatim: Self.agentDuration(duration))
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.8))
+                    }
+                    if let insertions = banner.insertions, let deletions = banner.deletions,
+                        insertions + deletions > 0
+                    {
+                        Text(verbatim: "+\(insertions)")
+                            .foregroundStyle(.green)
+                        Text(verbatim: "−\(deletions)")
+                            .foregroundStyle(.red.opacity(0.9))
+                    }
+                }
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .lineLimit(1))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("\(banner.project) finished"))
+        case .fileArrived(let arrival):
+            wingPair(
+                leading: NotchArrivalThumbnail(url: arrival.url),
+                trailing: HStack(spacing: 4) {
+                    Image(systemName: arrival.kind == .download
+                        ? "arrow.down.circle.fill" : "camera.viewfinder")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(arrival.kind == .download ? .blue : .white.opacity(0.85))
+                    Text(verbatim: arrival.name)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                arrival.kind == .download
+                    ? Text("Downloaded \(arrival.name)") : Text("Screenshot \(arrival.name)"))
+        }
+    }
+
+    private func agentFaceWings(mood: NotchAgentMood, needsYou: Int, working: Int) -> some View {
+        wingPair(
+            leading: NotchAgentFaceView(mood: mood, reduceMotion: reduceMotion),
+            trailing: agentFaceTrailing(mood: mood, needsYou: needsYou, working: working)
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .lineLimit(1)
+                .contentTransition(.symbolEffect(.replace)))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(agentFaceLabel(mood: mood, needsYou: needsYou, working: working))
+    }
+
+    @ViewBuilder
+    private func agentFaceTrailing(mood: NotchAgentMood, needsYou: Int, working: Int) -> some View {
+        switch mood {
+        case .needsYou: Text(verbatim: "\(needsYou)").foregroundStyle(.orange)
+        case .working: Text(verbatim: "\(working)").foregroundStyle(.blue)
+        case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .error: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+        case .idle: Image(systemName: "moon.zzz.fill").foregroundStyle(.white.opacity(0.5))
+        }
+    }
+
+    private func agentFaceLabel(mood: NotchAgentMood, needsYou: Int, working: Int) -> Text {
+        switch mood {
+        case .needsYou: Text("\(needsYou) agent sessions need you")
+        case .working: Text("\(working) agent sessions working")
+        case .done: Text("An agent finished its turn")
+        case .error: Text("An agent stopped on an error")
+        case .idle: Text("Agents are idle")
         }
     }
 
@@ -190,6 +303,11 @@ struct NotchClosedWingsView: View {
         }
     }
 
+    static func agentDuration(_ seconds: TimeInterval) -> String {
+        Duration.seconds(max(1, seconds.rounded())).formatted(
+            .units(allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2))
+    }
+
     private func keepAwakeTrailing(end: Date?) -> String {
         guard let end else { return "∞" }
         return end.formatted(date: .omitted, time: .shortened)
@@ -204,6 +322,32 @@ struct NotchClosedWingsView: View {
         if level < 0.33 { return "speaker.wave.1.fill" }
         if level < 0.67 { return "speaker.wave.2.fill" }
         return "speaker.wave.3.fill"
+    }
+}
+
+/// A new file's QuickLook thumbnail, or its icon while that renders.
+private struct NotchArrivalThumbnail: View {
+    let url: URL
+
+    @State private var thumbnail: NotchDropThumbnail?
+
+    var body: some View {
+        Group {
+            if let thumbnail {
+                Image(nsImage: thumbnail.image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                    .resizable()
+                    .scaledToFit()
+            }
+        }
+        .frame(width: 20, height: 20)
+        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .task(id: url) {
+            thumbnail = await NotchDropThumbnailCache.load(for: url, pixelSize: 44)
+        }
     }
 }
 

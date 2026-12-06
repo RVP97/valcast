@@ -30,6 +30,14 @@ enum AppPaths {
             .appending(path: "mcp.sock", directoryHint: .notDirectory)
     }
 
+    /// `~/.config/valcast/agent-hooks.sock`, where the `--role=agent-hook` relay reaches the app.
+    static func agentHookSocket(
+        bundleID: String = Bundle.main.bundleIdentifier ?? "com.rovapin.valcast"
+    ) -> URL {
+        configDirectory(bundleID: bundleID)
+            .appending(path: "agent-hooks.sock", directoryHint: .notDirectory)
+    }
+
     /// `~/.config/valcast/mcp-token`; 0600 bearer token for the optional loopback HTTP MCP server.
     static func agentMCPToken(
         bundleID: String = Bundle.main.bundleIdentifier ?? "com.rovapin.valcast"

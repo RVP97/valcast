@@ -22,6 +22,9 @@ can read, enable, disable, configure, create, edit, delete, and run everything i
   or opens a port.
 - **`Model/` stays Foundation-only.** `AgentMCPTests` compiles the shipped models and exercises a
   live UNIX socket round-trip.
+- **The socket server is shared.** `AgentMCPSocketServer` also serves AI Agents' hook socket
+  through its `connectionHandler` initializer; a change to its framing reaches both
+  ([ai-agents.md](ai-agents.md)).
 
 ## Connecting an Agent
 

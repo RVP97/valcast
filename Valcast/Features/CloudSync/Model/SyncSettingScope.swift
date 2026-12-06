@@ -32,6 +32,12 @@ enum SyncSettingScope {
         // Hardware-specific audio device UID stays on each Mac.
         case .dictationMicrophone:
             nil
+        // Agent hooks are installed per Mac, so the switch that answers them stays with them.
+        case .notchAIAgentsEnabled:
+            nil
+        // DDC support belongs to the displays wired to this Mac.
+        case .notchDisplayControlEnabled:
+            nil
         case .applicationsEnabled, .systemSettingsEnabled, .systemActionsEnabled,
             .builtInCommandsEnabled, .customCommandsEnabled, .quicklinksEnabled,
             .appleShortcutsEnabled, .aiEnabled, .fileSearchEnabled, .notesEnabled,
@@ -94,10 +100,12 @@ enum SyncSettingScope {
             .keepAwakeEndOnLowBattery, .keepAwakeLowBatteryThreshold,
             .keepAwakeEndOnPowerDisconnect, .keepAwakeEndClosedLidOnLowBattery,
             .keepAwakeClosedLidBatteryThreshold, .timersPlaySound, .browserTabsShowInLauncher,
-            .contactsShowInLauncher, .notchScreenMode, .notchNonNotchStyle, .notchShowInFullScreen,
+            .contactsShowInLauncher, .notchScreenMode, .notchNonNotchStyle, .notchIslandMaterial,
+            .notchHomeLayout, .notchShowsAgentFace, .notchShowInFullScreen,
             .notchOpenOnHover, .notchHoverDelay, .notchHapticsEnabled, .notchShowsNowPlaying,
             .notchShowsTimers, .notchShowsKeepAwake, .notchShowsCharging, .notchShowsVolumeHUD,
-            .notchShowsBatteryHUD, .notchShowsTimerFinishedHUD,
+            .notchShowsBatteryHUD, .notchShowsTimerFinishedHUD, .notchLyricsEnabled,
+            .notchShowsMicrophone, .notchShowsDownloadsHUD, .notchShowsScreenshotsHUD,
             .menuBarDisplayMode, .menuBarAlwaysHiddenEnabled,
             .menuBarToggleIcon, .menuBarShowOnHover, .menuBarShowOnClick, .menuBarShowOnScroll,
             .menuBarAutoRehide, .menuBarRehideDelay,

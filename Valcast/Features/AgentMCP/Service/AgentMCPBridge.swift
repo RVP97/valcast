@@ -147,7 +147,7 @@ enum AgentMCPBridge {
         closeSocket()
     }
 
-    private static func connectSocket(at path: String) -> Int32? {
+    static func connectSocket(at path: String) -> Int32? {
         guard path.utf8.count < MemoryLayout.size(ofValue: sockaddr_un().sun_path) else {
             return nil
         }
@@ -183,7 +183,7 @@ enum AgentMCPBridge {
         try? process.run()
     }
 
-    private static func writeAll(fd: Int32, data: Data) -> Bool {
+    static func writeAll(fd: Int32, data: Data) -> Bool {
         data.withUnsafeBytes { raw in
             guard let base = raw.baseAddress else { return true }
             var sent = 0
