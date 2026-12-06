@@ -7,8 +7,7 @@ final class T3CodeMonitor {
     private let home: URL
     private let folder: URL
     private let onRead: (T3CodeReading) -> Void
-    private var launchToken: NotificationToken?
-    private var terminateToken: NotificationToken?
+    private var appsObservation: NSKeyValueObservation?
     private var folderSource: DispatchSourceFileSystemObject?
     private var fileSources: [DispatchSourceFileSystemObject] = []
     private var readTask: Task<Void, Never>?
@@ -33,17 +32,18 @@ final class T3CodeMonitor {
             .contains { !$0.isTerminated }
     }
 
+    /// KVO, not launch notifications: early in our own launch the list can still be filling in.
     func start() {
-        guard launchToken == nil else { return }
-        let center = NSWorkspace.shared.notificationCenter
-        launchToken = observe(NSWorkspace.didLaunchApplicationNotification, on: center)
-        terminateToken = observe(NSWorkspace.didTerminateApplicationNotification, on: center)
+        guard appsObservation == nil else { return }
+        appsObservation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
+            Task { @MainActor in self?.appsDidChange() }
+        }
         appsDidChange()
     }
 
     func stop() {
-        launchToken = nil
-        terminateToken = nil
+        appsObservation?.invalidate()
+        appsObservation = nil
         stopWatching()
     }
 
@@ -54,16 +54,6 @@ final class T3CodeMonitor {
         let folder = T3CodeThreadEngine.dataFolder(home: home)
         guard let snapshot = T3CodeDatabaseReader.read(folder: folder, since: cutoff) else { return .unreadable }
         return .snapshot(snapshot)
-    }
-
-    private func observe(_ name: Notification.Name, on center: NotificationCenter) -> NotificationToken {
-        NotificationToken(
-            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
-                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-                guard app?.bundleIdentifier == T3CodeThreadEngine.bundleIdentifier else { return }
-                Task { @MainActor in self?.appsDidChange() }
-            },
-            center: center)
     }
 
     private func appsDidChange() {
