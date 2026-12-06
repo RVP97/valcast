@@ -55,20 +55,28 @@ final class PaletteCoordinator {
     }
 
     func togglePalette() {
-        if isShowing(.launcher) {
-            hidePalette()
-        } else {
-            showPalette(mode: .launcher, restoreAnyMode: true)
+        switch toggleAction(for: .launcher, carriesQuery: false) {
+        case .hide: hidePalette()
+        case .refocus: windowController.show()
+        case .show: showPalette(mode: .launcher, restoreAnyMode: true)
         }
     }
 
     /// A carried query always opens: it is new input, not the second press that would close.
     func togglePalette(mode: PaletteMode, seeding query: String? = nil) {
-        if isShowing(mode), query == nil {
-            hidePalette()
-        } else {
-            showPalette(mode: mode, seeding: query)
+        switch toggleAction(for: mode, carriesQuery: query != nil) {
+        case .hide: hidePalette()
+        case .refocus: windowController.show()
+        case .show: showPalette(mode: mode, seeding: query)
         }
+    }
+
+    private func toggleAction(for mode: PaletteMode, carriesQuery: Bool) -> PaletteToggleAction {
+        PaletteToggleAction.resolve(
+            isVisible: windowController.isVisible,
+            holdsKeyboard: windowController.holdsKeyboard,
+            showsRequestedMode: palette.mode == mode,
+            carriesQuery: carriesQuery)
     }
 
     /// The screen under becomes the back step; the launcher is the root and never has one.

@@ -40,7 +40,9 @@ uses Spotlight's shortcut.
   per command rather than one per invocation route.
 - **A command that opens a palette mode toggles it.** Every one of them enters through
   `PaletteCoordinator.togglePalette(mode:)`, so a second press closes what the first opened. From a
-  launcher row the palette is in `.launcher`, so the row always re-points instead.
+  launcher row the palette is in `.launcher`, so the row always re-points instead. It closes only a
+  palette that still holds the keyboard (`PaletteToggleAction`): one left ordered in without it, sunk
+  under a modal or after a dropped key request, is brought back, because closing it shows nothing.
 - **`HotKeyBinding` is the one thing an action is bound to, with two engines.** A
   `.combo` is a Carbon registration; all modifier-only bindings are recognized by
   `ModifierTapMonitor`, because Carbon cannot see a lone modifier at all. Its `Codable` is the
