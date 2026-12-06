@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import SQLite3
 
 @main
 @MainActor
@@ -32,6 +33,11 @@ struct AIAgentsTests {
         boardReportsFailuresAndTallies()
         diffStatParses()
         t3CodeSessionsAreFollowedNotAnswered()
+        t3CodeRowsMapToThreads()
+        t3CodeProvidersReadAsTheirNames()
+        t3CodeThreadLinksMatchItsParser()
+        t3CodeDatabaseOwnsItsThreads()
+        t3CodeDatabaseReadsAFixture()
         roleArgumentMatchesProcessRole()
         await socketCarriesDecisionsAndReportsHangUps()
 
@@ -183,6 +189,205 @@ struct AIAgentsTests {
         let session = board.sessions.values.first
         expect(session?.host == .t3Code(threadID: "th_9"), "the session remembers its host")
         expect(session?.phase == .needsYou(.terminal(message: nil)), "the session still needs you")
+    }
+
+    // MARK: - T3 Code database
+
+    static func t3Row(
+        _ id: String, status: String? = "running", requested: String? = "2026-12-06T20:00:00.000Z",
+        completed: String? = nil, request: String? = nil, provider: String? = "claudeAgent"
+    ) -> T3CodeThreadRow {
+        T3CodeThreadRow(
+            threadID: id, title: "Fix the build", providerInstanceID: provider, projectTitle: "valcast",
+            cwd: "/w/valcast", runStatus: status, runRequestedAt: requested, runCompletedAt: completed,
+            requestKind: request, requestCreatedAt: request == nil ? nil : "2026-12-06T20:01:00.000Z")
+    }
+
+    static func t3CodeRowsMapToThreads() {
+        let now = T3CodeThreadEngine.date("2026-12-06T20:10:00.000Z")!
+        let started = T3CodeThreadEngine.date("2026-12-06T20:00:00.000Z")!
+        let threads = T3CodeThreadEngine.threads(
+            from: [
+                t3Row("work"),
+                t3Row("ask", request: "user_input"),
+                t3Row("approve", request: "command"),
+                t3Row("done", status: "completed", completed: "2026-12-06T20:05:30.000Z"),
+                t3Row("failed", status: "failed", completed: "2026-12-06T20:04:00.000Z"),
+                t3Row("old", status: "completed", requested: "2026-12-06T18:00:00.000Z",
+                      completed: "2026-12-06T18:30:00.000Z"),
+                t3Row("stopped", status: "interrupted", completed: "2026-12-06T20:06:00.000Z"),
+                t3Row("waits", status: "waiting"),
+                t3Row("blank", status: nil, requested: nil)
+            ],
+            now: now)
+        let byID = Dictionary(uniqueKeysWithValues: threads.map { ($0.threadID, $0) })
+        expect(byID["work"]?.phase == .working, "a running run is working")
+        expect(byID["waits"]?.phase == .working, "a waiting run has not finished")
+        expect(byID["work"]?.turnStartedAt == started, "the turn starts when the run was requested")
+        expect(byID["ask"]?.phase == .needsYou(.t3Code(.question)), "user_input is a question")
+        expect(byID["approve"]?.phase == .needsYou(.t3Code(.approval)), "a command request is an approval")
+        expect(byID["done"]?.phase == .done, "a completed run is done")
+        expect(byID["done"]?.turnDuration == 330, "a done turn knows how long it ran")
+        expect(byID["done"]?.turnStartedAt == nil, "a finished turn has no running start")
+        expect(byID["failed"]?.phase == .failed(message: nil), "a failed run stopped on an error")
+        expect(byID["old"] == nil, "a turn done longer ago than the board keeps one is left out")
+        expect(byID["stopped"] == nil, "a run the user interrupted is not news")
+        expect(byID["blank"] == nil, "a thread with no run says nothing")
+        expect(threads.first?.threadID == "done", "newest activity first")
+        expect(byID["work"]?.title == "Fix the build" && byID["work"]?.projectTitle == "valcast",
+               "title and project carry through")
+    }
+
+    static func t3CodeProvidersReadAsTheirNames() {
+        let names = ["claudeAgent", "codex", "antigravity", "codex_codexdeepseek", "opencode", "", nil]
+            .map(T3CodeThreadEngine.providerName(instanceID:))
+        expect(
+            names == ["Claude", "Codex", "Antigravity", "DeepSeek", "Opencode", "T3 Code", "T3 Code"],
+            "providers read as Claude, Codex, Antigravity, DeepSeek or the raw id: \(names)")
+    }
+
+    static func t3CodeThreadLinksMatchItsParser() {
+        expect(
+            T3CodeThreadEngine.threadLink(environmentID: "env-1", threadID: "mcp:a b")?.absoluteString
+                == "t3code://threads/env-1/mcp%3Aa%20b",
+            "a thread link encodes each segment as encodeURIComponent does")
+        expect(T3CodeThreadEngine.threadLink(environmentID: nil, threadID: "t") == nil,
+               "no environment, no link")
+        expect(
+            T3CodeThreadEngine.timestamp(Date(timeIntervalSince1970: 0.5)) == "1970-01-01T00:00:00.500Z",
+            "the cutoff is written the way T3 Code writes its timestamps")
+    }
+
+    static func t3CodeDatabaseOwnsItsThreads() {
+        var board = AgentSessionBoard()
+        let now = Date(timeIntervalSince1970: 10_000)
+        let hookPrompt = claude(#""hook_event_name":"UserPromptSubmit""#)!
+        _ = board.apply(hookPrompt, ancestry: [], termProgram: nil, host: .t3Code(threadID: "th_1"), now: now)
+        expect(board.sessions.values.first?.host.threadID == "th_1", "a hook reports the T3 Code thread")
+
+        let working = T3CodeThread(
+            threadID: "th_1", title: "Fix", providerName: "Antigravity", projectTitle: "valcast", cwd: "/w",
+            phase: .working, turnStartedAt: now, lastActivityAt: now, turnDuration: nil)
+        expect(board.followT3Code([working], now: now).isEmpty, "a first read announces nothing")
+        let key = AgentSessionKey(t3CodeThread: "th_1")
+        expect(board.sessions[key]?.phase == .working, "the database's thread is on the board")
+        expect(board.sessions.count == 1, "the hook copy of the same T3 Code thread is dropped")
+        expect(board.sessions[key]?.agentName == "Antigravity", "the provider names the agent")
+        expect(board.sessions[key]?.projectName(home: "/Users/me") == "valcast", "the project names the row")
+        expect(board.sessions[key]?.host == .t3Code(threadID: "th_1"), "the session opens in T3 Code")
+        expect(
+            board.apply(hookPrompt, ancestry: [], termProgram: nil, host: .t3Code(threadID: "th_2"), now: now)
+                == .ignored,
+            "while T3 Code is followed, its hooks are ignored")
+
+        let done = T3CodeThread(
+            threadID: "th_1", title: "Fix", providerName: "Antigravity", projectTitle: "valcast", cwd: "/w",
+            phase: .done, turnStartedAt: nil, lastActivityAt: now + 60, turnDuration: 60)
+        let completions = board.followT3Code([done], now: now + 61)
+        expect(completions == [AgentCompletion(session: key, cwd: "/w", duration: 60)],
+               "a thread that finishes between reads gets the completion banner")
+        expect(board.followT3Code([done], now: now + 62).isEmpty, "a done thread is announced once")
+
+        board.remove(key)
+        _ = board.followT3Code([done], now: now + 63)
+        expect(board.sessions[key] == nil, "a removed thread stays removed while nothing new happens")
+        let again = T3CodeThread(
+            threadID: "th_1", title: "Fix", providerName: "Antigravity", projectTitle: nil, cwd: "/w",
+            phase: .working, turnStartedAt: now + 90, lastActivityAt: now + 90, turnDuration: nil)
+        _ = board.followT3Code([again], now: now + 91)
+        expect(board.sessions[key]?.phase == .working, "new activity brings it back")
+
+        board.prune(now: now + AgentSessionBoard.staleLifetime * 2)
+        expect(board.sessions[key] != nil, "the database, not the hook clock, decides when a thread leaves")
+        _ = board.followT3Code(nil, now: now + 100)
+        expect(board.sessions[key] == nil && !board.followsT3Code, "T3 Code quitting clears its threads")
+        expect(
+            board.apply(hookPrompt, ancestry: [], termProgram: nil, host: .t3Code(threadID: "th_2"), now: now + 100)
+                == .updated,
+            "and its hooks count again")
+    }
+
+    static func t3CodeDatabaseReadsAFixture() {
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "valcast-t3-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let cutoff = T3CodeThreadEngine.date("2026-12-06T19:00:00.000Z")!
+        expect(T3CodeDatabaseReader.read(folder: folder, since: cutoff) == nil, "a missing database is unavailable")
+
+        let schema = """
+            CREATE TABLE orchestration_v2_projection_threads(thread_id TEXT PRIMARY KEY, project_id TEXT,
+              title TEXT, default_provider TEXT, created_at TEXT, updated_at TEXT, archived_at TEXT,
+              deleted_at TEXT, payload_json TEXT, provider_instance_id TEXT);
+            CREATE TABLE orchestration_v2_projection_runs(run_id TEXT PRIMARY KEY, thread_id TEXT,
+              ordinal INTEGER, provider TEXT, provider_thread_id TEXT, status TEXT, requested_at TEXT,
+              completed_at TEXT, payload_json TEXT, provider_instance_id TEXT);
+            CREATE TABLE orchestration_v2_projection_runtime_requests(runtime_request_id TEXT PRIMARY KEY,
+              thread_id TEXT, node_id TEXT, provider_turn_id TEXT, kind TEXT, status TEXT, created_at TEXT,
+              resolved_at TEXT, payload_json TEXT);
+            CREATE TABLE projection_projects(project_id TEXT PRIMARY KEY, title TEXT, workspace_root TEXT);
+            INSERT INTO projection_projects VALUES ('p1', 'valcast', '/w/valcast');
+            INSERT INTO orchestration_v2_projection_threads VALUES
+              ('t-run', 'p1', 'Running', 'claudeAgent', '', '', NULL, NULL,
+               '{"worktreePath":"/w/tree","lineage":{}}', 'claudeAgent'),
+              ('t-ask', 'p1', 'Asking', 'codex', '', '', NULL, NULL, '{}', 'codex_codexdeepseek'),
+              ('t-done', 'p1', 'Done', 'antigravity', '', '', NULL, NULL, 'not json', 'antigravity'),
+              ('t-old', 'p1', 'Old', 'codex', '', '', NULL, NULL, '{}', 'codex'),
+              ('t-child', 'p1', 'Child', 'claudeAgent', '', '', NULL, NULL,
+               '{"lineage":{"parentThreadId":"t-run","relationshipToParent":"subagent"}}', 'claudeAgent'),
+              ('t-archived', 'p1', 'Archived', 'codex', '', '', '2026-12-06T20:00:00.000Z', NULL, '{}', 'codex');
+            INSERT INTO orchestration_v2_projection_runs VALUES
+              ('r1', 't-run', 1, 'claudeAgent', NULL, 'completed', '2026-12-06T18:00:00.000Z',
+               '2026-12-06T18:10:00.000Z', '{}', 'claudeAgent'),
+              ('r2', 't-run', 2, 'claudeAgent', NULL, 'running', '2026-12-06T20:00:00.000Z', NULL, '{}',
+               'claudeAgent'),
+              ('r3', 't-run', 3, 'claudeAgent', NULL, 'queued', '2026-12-06T20:01:00.000Z', NULL, '{}',
+               'claudeAgent'),
+              ('r4', 't-ask', 1, 'codex', NULL, 'running', '2026-12-06T20:02:00.000Z', NULL, '{}',
+               'codex_codexdeepseek'),
+              ('r5', 't-done', 1, 'antigravity', NULL, 'completed', '2026-12-06T20:03:00.000Z',
+               '2026-12-06T20:04:00.000Z', '{}', 'antigravity'),
+              ('r6', 't-old', 1, 'codex', NULL, 'completed', '2026-12-06T10:00:00.000Z',
+               '2026-12-06T10:05:00.000Z', '{}', 'codex'),
+              ('r7', 't-child', 1, 'claudeAgent', NULL, 'running', '2026-12-06T20:00:00.000Z', NULL, '{}',
+               'claudeAgent'),
+              ('r8', 't-archived', 1, 'codex', NULL, 'running', '2026-12-06T20:00:00.000Z', NULL, '{}', 'codex');
+            INSERT INTO orchestration_v2_projection_runtime_requests VALUES
+              ('q1', 't-ask', 'n', NULL, 'user_input', 'pending', '2026-12-06T20:02:30.000Z', NULL, '{}'),
+              ('q2', 't-run', 'n', NULL, 'command', 'resolved', '2026-12-06T20:00:30.000Z',
+               '2026-12-06T20:00:40.000Z', '{}');
+            """
+        let database = folder.appending(path: T3CodeThreadEngine.databaseName)
+        expect(sqliteExec(database, schema), "the fixture builds")
+        try? Data("env-42\n".utf8).write(to: folder.appending(path: T3CodeThreadEngine.environmentIDName))
+
+        guard let snapshot = T3CodeDatabaseReader.read(folder: folder, since: cutoff) else {
+            expect(false, "the fixture reads")
+            return
+        }
+        expect(snapshot.environmentID == "env-42", "the environment id is read and trimmed")
+        let rows = Dictionary(uniqueKeysWithValues: snapshot.rows.map { ($0.threadID, $0) })
+        expect(Set(rows.keys) == ["t-run", "t-ask", "t-done"],
+               "only recent, listed, top-level threads: \(rows.keys.sorted())")
+        expect(rows["t-run"]?.runStatus == "running", "the latest run that is not queued wins")
+        expect(rows["t-run"]?.cwd == "/w/tree", "a worktree is the session's folder")
+        expect(rows["t-run"]?.requestKind == nil, "a resolved request asks nothing")
+        expect(rows["t-ask"]?.requestKind == "user_input", "a pending request is read")
+        expect(rows["t-ask"]?.providerInstanceID == "codex_codexdeepseek", "the run's provider instance")
+        expect(rows["t-done"]?.cwd == "/w/valcast", "malformed payload JSON falls back to the project")
+        expect(rows["t-done"]?.projectTitle == "valcast", "the project title")
+
+        expect(sqliteExec(database, "ALTER TABLE orchestration_v2_projection_runs RENAME COLUMN status TO state;"),
+               "the fixture changes shape")
+        expect(T3CodeDatabaseReader.read(folder: folder, since: cutoff) == nil,
+               "a renamed column reads as unavailable, not a crash")
+    }
+
+    static func sqliteExec(_ database: URL, _ sql: String) -> Bool {
+        var handle: OpaquePointer?
+        guard sqlite3_open(database.path, &handle) == SQLITE_OK, let handle else { return false }
+        defer { sqlite3_close(handle) }
+        return sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK
     }
 
     // MARK: - Wire

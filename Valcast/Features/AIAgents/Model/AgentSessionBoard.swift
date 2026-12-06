@@ -1,8 +1,31 @@
 import Foundation
 
 struct AgentSessionKey: Hashable, Sendable {
-    let agent: AgentKind
+    /// What reports the session: one agent's hooks, or T3 Code's own database.
+    enum Source: Hashable, Sendable {
+        case hook(AgentKind)
+        case t3Code
+    }
+
+    let source: Source
     let sessionID: String
+
+    init(agent: AgentKind, sessionID: String) {
+        self.source = .hook(agent)
+        self.sessionID = sessionID
+    }
+
+    init(t3CodeThread threadID: String) {
+        self.source = .t3Code
+        self.sessionID = threadID
+    }
+
+    var agentName: String {
+        switch source {
+        case .hook(let agent): agent.displayName
+        case .t3Code: "T3 Code"
+        }
+    }
 }
 
 /// Why a session is waiting on the user.
@@ -11,6 +34,13 @@ enum AgentAttention: Equatable, Sendable {
     case permission
     /// A question, plan or prompt Claude Code raised that only the terminal can answer.
     case terminal(message: String?)
+    /// An approval or question T3 Code shows in its own window.
+    case t3Code(T3CodeRequest)
+}
+
+enum T3CodeRequest: Equatable, Sendable {
+    case approval
+    case question
 }
 
 enum AgentSessionPhase: Equatable, Sendable {
@@ -41,12 +71,19 @@ struct AgentSession: Identifiable, Equatable, Sendable {
     var ancestry: [Int32] = []
     var termProgram: String?
     var host: AgentHost = .terminal
+    /// T3 Code's thread title, project name and provider, for a session read from its database.
+    var title: String?
+    var projectTitle: String?
+    var providerName: String?
 
     var id: AgentSessionKey { key }
 
+    var agentName: String { providerName ?? key.agentName }
+
     /// The folder's own name; a session started in the home folder reads as `~`.
     func projectName(home: String) -> String {
-        guard let cwd, !cwd.isEmpty else { return key.agent.displayName }
+        if let projectTitle, !projectTitle.isEmpty { return projectTitle }
+        guard let cwd, !cwd.isEmpty else { return agentName }
         let trimmed = cwd.hasSuffix("/") && cwd.count > 1 ? String(cwd.dropLast()) : cwd
         if trimmed == home { return "~" }
         return (trimmed as NSString).lastPathComponent
@@ -74,6 +111,10 @@ struct AgentCompletion: Equatable, Sendable {
 struct AgentSessionBoard: Equatable, Sendable {
     private(set) var sessions: [AgentSessionKey: AgentSession] = [:]
     private(set) var prompts: [AgentPermissionPrompt] = []
+    /// While true, T3 Code's database owns its threads and their hooks are ignored.
+    private(set) var followsT3Code = false
+    /// Removed threads, with the activity they were removed at; new activity brings one back.
+    private var dismissedT3CodeThreads: [String: Date] = [:]
 
     static let doneLifetime: TimeInterval = 60 * 60
     static let staleLifetime: TimeInterval = 12 * 60 * 60
@@ -137,6 +178,7 @@ struct AgentSessionBoard: Equatable, Sendable {
         decisionWindow: TimeInterval = AgentHookWire.decisionWindow
     ) -> Outcome {
         prune(now: now)
+        if followsT3Code, host.threadID != nil { return .ignored }
         let key = AgentSessionKey(agent: event.agent, sessionID: event.sessionID)
         if event.kind == .sessionEnd {
             sessions[key] = nil
@@ -225,12 +267,49 @@ struct AgentSessionBoard: Equatable, Sendable {
     }
 
     mutating func remove(_ key: AgentSessionKey) {
+        if key.source == .t3Code, let session = sessions[key] {
+            dismissedT3CodeThreads[key.sessionID] = session.lastEventAt
+        }
         sessions[key] = nil
         prompts.removeAll { $0.session == key }
     }
 
+    /// Replaces T3 Code's threads with its database's; returns the turns finished since the last read.
+    mutating func followT3Code(_ threads: [T3CodeThread]?, now: Date) -> [AgentCompletion] {
+        let previous = sessions.filter { $0.key.source == .t3Code }
+        sessions = sessions.filter { $0.key.source != .t3Code }
+        guard let threads else {
+            followsT3Code = false
+            dismissedT3CodeThreads = [:]
+            return []
+        }
+        followsT3Code = true
+        sessions = sessions.filter { $0.value.host.threadID == nil }
+        prompts.removeAll { sessions[$0.session] == nil }
+        let listed = Set(threads.map(\.threadID))
+        dismissedT3CodeThreads = dismissedT3CodeThreads.filter { listed.contains($0.key) }
+        var completions: [AgentCompletion] = []
+        for thread in threads where dismissedT3CodeThreads[thread.threadID] != thread.lastActivityAt {
+            dismissedT3CodeThreads[thread.threadID] = nil
+            let key = AgentSessionKey(t3CodeThread: thread.threadID)
+            var session = AgentSession(
+                key: key, cwd: thread.cwd, phase: thread.phase, turnStartedAt: thread.turnStartedAt,
+                lastEventAt: thread.lastActivityAt, host: .t3Code(threadID: thread.threadID))
+            session.title = thread.title
+            session.projectTitle = thread.projectTitle
+            session.providerName = thread.providerName
+            sessions[key] = session
+            if thread.phase == .done, let before = previous[key], !before.isSettled {
+                completions.append(AgentCompletion(session: key, cwd: thread.cwd, duration: thread.turnDuration))
+            }
+        }
+        return completions
+    }
+
+    /// T3 Code's threads leave when its database says so, not on a hook's clock.
     mutating func prune(now: Date) {
         sessions = sessions.filter { _, session in
+            guard session.key.source != .t3Code else { return true }
             let age = now.timeIntervalSince(session.lastEventAt)
             let lifetime = session.isSettled ? Self.doneLifetime : Self.staleLifetime
             return age < lifetime || session.hasPendingPrompt(in: prompts)

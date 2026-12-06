@@ -13,6 +13,8 @@ final class AIAgentsCoordinator {
     @ObservationIgnored private var deadlines: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var promptConnections: [UInt64: UUID] = [:]
     @ObservationIgnored private var completionTasks: [AgentSessionKey: Task<Void, Never>] = [:]
+    @ObservationIgnored private var t3Code: T3CodeMonitor?
+    @ObservationIgnored private var t3CodeEnvironmentID: String?
 
     init(core: AppCore) {
         self.core = core
@@ -47,12 +49,20 @@ final class AIAgentsCoordinator {
             })
         server.start()
         self.server = server
+        let t3Code = T3CodeMonitor(home: FileManager.default.homeDirectoryForCurrentUser) { [weak self] in
+            self?.t3CodeDidRead($0)
+        }
+        self.t3Code = t3Code
+        t3Code.start()
     }
 
     private func stop() {
         guard let server else { return }
         self.server = nil
         server.stop()
+        t3Code?.stop()
+        t3Code = nil
+        t3CodeEnvironmentID = nil
         for id in Array(waiters.keys) { finish(promptID: id, with: nil, decided: false) }
         for task in completionTasks.values { task.cancel() }
         completionTasks.removeAll()
@@ -111,6 +121,24 @@ final class AIAgentsCoordinator {
         if board.activePrompt == nil { core.notchCoordinator.agentPromptsCleared() }
     }
 
+    // MARK: - T3 Code
+
+    private func t3CodeDidRead(_ reading: T3CodeReading) {
+        guard server != nil else { return }
+        let threads: [T3CodeThread]?
+        if case .snapshot(let snapshot) = reading {
+            t3CodeEnvironmentID = snapshot.environmentID
+            threads = T3CodeThreadEngine.threads(from: snapshot.rows, now: .now)
+        } else {
+            threads = nil
+        }
+        let before = board
+        let completions = board.followT3Code(threads, now: .now)
+        guard board != before else { return }
+        core.notchCoordinator.agentsDidChange()
+        for completion in completions { announce(completion) }
+    }
+
     // MARK: - User actions
 
     func decide(_ prompt: AgentPermissionPrompt, _ decision: AgentPermissionDecision) {
@@ -133,6 +161,10 @@ final class AIAgentsCoordinator {
     /// Best effort: the nearest app in the hook's parent chain, else the one `TERM_PROGRAM` names.
     func openTerminal(for key: AgentSessionKey) {
         guard let session = board.sessions[key] else { return }
+        if let threadID = session.host.threadID {
+            openT3Code(threadID: threadID)
+            return
+        }
         let fromChain = session.ancestry.lazy
             .compactMap { NSRunningApplication(processIdentifier: $0) }
             .first { $0.activationPolicy == .regular }
@@ -146,6 +178,22 @@ final class AIAgentsCoordinator {
         NSWorkspace.shared.openApplication(at: url, configuration: configuration)
     }
 
+    /// Opens the thread through T3 Code's own link, or just brings T3 Code forward without one.
+    private func openT3Code(threadID: String) {
+        let bundleID = T3CodeThreadEngine.bundleIdentifier
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.bundleURL
+            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+        else { return }
+        core.notchCoordinator.collapseAfterAgentAction()
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        if let link = T3CodeThreadEngine.threadLink(environmentID: t3CodeEnvironmentID, threadID: threadID) {
+            NSWorkspace.shared.open([link], withApplicationAt: app, configuration: configuration)
+        } else {
+            NSWorkspace.shared.openApplication(at: app, configuration: configuration)
+        }
+    }
+
     // MARK: - Completion banner
 
     private func announce(_ completion: AgentCompletion) {
@@ -153,7 +201,7 @@ final class AIAgentsCoordinator {
         let home = homePath
         let project =
             board.sessions[completion.session]?.projectName(home: home)
-            ?? completion.session.agent.displayName
+            ?? completion.session.agentName
         completionTasks[completion.session] = Task { [weak self] in
             let diff = await Self.diffStat(cwd: completion.cwd, home: home)
             guard !Task.isCancelled, let self, self.isRunning else { return }
