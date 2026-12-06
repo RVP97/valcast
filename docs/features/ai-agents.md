@@ -36,7 +36,8 @@ read from T3 Code's own database.
   unavailable: no sessions, no log line, and the hooks carry on as before.
 - **Nothing watches T3 Code unless it runs.** `T3CodeMonitor` exists only while the socket does, and
   arms its file watchers only while an app with T3 Code's bundle ID runs; it learns of launches and
-  quits from `NSWorkspace` notifications, and of writes from the database's and WAL's vnode events.
+  quits by observing `NSWorkspace.runningApplications` (launch notifications miss a T3 Code that was
+  already running while our own launch was still filling that list in), and of writes from the database's and WAL's vnode events.
   No timer polls.
 - **The database owns T3 Code's threads.** While a read succeeds, hook events carrying a
   `T3CODE_THREAD_ID` are ignored and any session they made is dropped, so a thread never shows twice.
