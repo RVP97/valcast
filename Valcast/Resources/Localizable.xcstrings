@@ -27069,6 +27069,58 @@
         }
       }
     },
+    "A prompt you leave unanswered goes back to the terminal after 40 seconds; Valcast never allows anything on its own. Codex reports only finished turns. T3 Code needs no hooks: Valcast reads its threads directly and only follows them, as T3 Code keeps its own approvals.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine unbeantwortete Anfrage geht nach 40 Sekunden zurück an das Terminal; Valcast erlaubt nie etwas von selbst. Codex meldet nur abgeschlossene Runden. T3 Code braucht keine Hooks: Valcast liest seine Threads direkt und verfolgt sie nur, da T3 Code seine eigenen Freigaben behält."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una solicitud sin responder vuelve a la terminal después de 40 segundos; Valcast nunca permite nada por sí solo. Codex solo informa los turnos terminados. T3 Code no necesita hooks: Valcast lee sus hilos directamente y solo los sigue, ya que T3 Code conserva sus propias aprobaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une demande sans réponse revient au terminal après 40 secondes ; Valcast n'autorise jamais rien de lui-même. Codex signale uniquement les tours terminés. T3 Code n’a besoin d’aucun hook : Valcast lit directement ses fils et se contente de les suivre, car T3 Code garde ses propres approbations."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 秒以内に応答しなかったリクエストはターミナルに戻ります。Valcast が自動で許可することはありません。Codex は完了したターンのみを通知します。T3 Code にフックは不要です。Valcast がスレッドを直接読み取って表示するだけで、承認は T3 Code 自身が行います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40초 안에 응답하지 않은 요청은 터미널로 돌아갑니다. Valcast는 스스로 허용하지 않습니다. Codex는 완료된 턴만 알립니다. T3 Code에는 훅이 필요 없습니다. Valcast가 스레드를 직접 읽어 상태만 표시하며, 승인은 T3 Code가 직접 처리합니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um pedido sem resposta volta ao terminal após 40 segundos; o Valcast nunca permite nada sozinho. O Codex informa apenas os turnos concluídos. O T3 Code não precisa de hooks: o Valcast lê as threads dele diretamente e apenas as acompanha, pois o T3 Code mantém as próprias aprovações."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запрос без ответа через 40 секунд возвращается в терминал; Valcast никогда ничего не разрешает сам. Codex сообщает только о завершённых ходах. T3 Code не нужны хуки: Valcast читает его треды напрямую и лишь следит за ними, ведь T3 Code сам запрашивает разрешения."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未回复的请求会在 40 秒后交回终端；Valcast 绝不会自行允许任何操作。Codex 只报告已完成的回合。T3 Code 无需钩子：Valcast 直接读取其线程并只做跟踪，审批仍由 T3 Code 自己处理。"
+          }
+        }
+      }
+    },
     "A quicklink can’t open another quicklink": {
       "localizations": {
         "de": {
@@ -85855,6 +85907,58 @@
         }
       }
     },
+    "Couldn't read T3 Code's data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Daten von T3 Code konnten nicht gelesen werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer los datos de T3 Code"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire les données de T3 Code"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T3 Code のデータを読み取れませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T3 Code 데이터를 읽을 수 없음"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível ler os dados do T3 Code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать данные T3 Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取 T3 Code 的数据"
+          }
+        }
+      }
+    },
     "Couldn't read usage": {
       "localizations": {
         "de": {
@@ -118737,6 +118841,184 @@
         }
       }
     },
+    "Following %lld threads": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Folgt %lld Thread"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Folgt %lld Threads"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Following %lld thread"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Following %lld threads"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Siguiendo %lld hilos"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Siguiendo %lld hilo"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Siguiendo %lld hilos"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Suit %lld fils"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Suit %lld fil"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Suit %lld fils"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 件のスレッドを追跡中"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "스레드 %lld개 추적 중"
+                }
+              }
+            }
+          }
+        },
+        "pt": {
+          "variations": {
+            "plural": {
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Acompanhando %lld threads"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Acompanhando %lld thread"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Acompanhando %lld threads"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Отслеживается %lld треда"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Отслеживается %lld тредов"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Отслеживается %lld тред"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Отслеживается %lld треда"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "正在跟踪 %lld 个线程"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Font": {
       "localizations": {
         "de": {
@@ -123913,6 +124195,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "HEIC 图像"
+          }
+        }
+      }
+    },
+    "Has a question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat eine Frage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiene una pregunta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A une question"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問があります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "질문이 있음"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tem uma pergunta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Есть вопрос"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有问题要问"
           }
         }
       }
@@ -164468,6 +164802,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要完全磁盘访问权限，而 Valcast 不会请求该权限。请在“系统设置”›“隐私与安全性”中授予，以包含此项目。"
+          }
+        }
+      }
+    },
+    "Needs approval": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf Freigabe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita aprobación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approbation requise"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認が必要"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "승인 필요"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precisa de aprovação"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужно одобрение"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要批准"
           }
         }
       }

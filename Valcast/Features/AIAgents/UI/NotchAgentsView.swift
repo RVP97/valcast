@@ -11,7 +11,7 @@ struct NotchAgentsView: View {
                 NotchAgentPromptCard(
                     prompt: prompt,
                     projectName: board.sessions[prompt.session]?.projectName(home: coordinator.homePath)
-                        ?? prompt.session.agent.displayName,
+                        ?? prompt.session.agentName,
                     queuedCount: board.prompts.count - 1,
                     coordinator: coordinator)
                     .transition(.opacity)
@@ -64,7 +64,7 @@ private struct NotchAgentPromptCard: View {
                     .foregroundStyle(.orange)
                     .frame(width: 22, height: 22)
                     .background(.orange.opacity(0.16), in: Circle())
-                Text("\(prompt.session.agent.displayName) wants to use \(prompt.summary.displayToolName)")
+                Text("\(prompt.session.agentName) wants to use \(prompt.summary.displayToolName)")
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -118,7 +118,7 @@ private struct NotchAgentPromptCard: View {
                 .overlay(shape.strokeBorder(Color.orange.opacity(0.3), lineWidth: 0.5))
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Permission request from \(prompt.session.agent.displayName)"))
+        .accessibilityLabel(Text("Permission request from \(prompt.session.agentName)"))
     }
 }
 
@@ -229,15 +229,13 @@ private struct NotchAgentSessionRow: View {
     private var isInT3Code: Bool { session.host.ownsApprovals }
 
     private var agentLabel: String {
-        isInT3Code
-            ? String(localized: "\(session.key.agent.displayName) in T3 Code")
-            : session.key.agent.displayName
+        isInT3Code ? String(localized: "\(session.agentName) in T3 Code") : session.agentName
     }
 
     private var subtitle: String? {
         if case .needsYou(.terminal(let message?)) = session.phase { return message }
         if case .failed(let message?) = session.phase { return message }
-        guard let file = session.currentFile else { return nil }
+        guard let file = session.currentFile else { return session.title }
         return String(localized: "Editing \((file as NSString).lastPathComponent)")
     }
 
@@ -245,6 +243,8 @@ private struct NotchAgentSessionRow: View {
         switch session.phase {
         case .idle: String(localized: "Idle")
         case .working: String(localized: "Working")
+        case .needsYou(.t3Code(.approval)): String(localized: "Needs approval")
+        case .needsYou(.t3Code(.question)): String(localized: "Has a question")
         case .needsYou: String(localized: "Needs you")
         case .done: String(localized: "Done")
         case .failed: String(localized: "Stopped on an error")
