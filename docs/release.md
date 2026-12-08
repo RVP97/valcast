@@ -98,12 +98,14 @@ it also announces the release on Discord. A stable run also dispatches the Websi
 the site reads the latest version and the [changelog](https://valcast.vallepinto.com/changelog/) from GitHub at
 build time.
 
-`xcode-27` is GitHub's preview image, and GitHub warns it can queue for want of capacity; the
-`macos-26` image tops out at Xcode 26, and releases are built and tested against the Xcode 27 SDK,
-so the workflow stays on `xcode-27`. When a run sits queued for more than about 15 minutes, release from a
-Mac with `Scripts/release.sh` instead: it publishes the same assets, bumps the cask and rebuilds the
-website. A run that starts later fails at `gh release create`, because the tag already exists, so it
-cannot replace the published assets or bump the cask.
+`xcode-27` can run out of capacity, and GitHub then fails the job after about 15 minutes without
+starting it; the `macos-26` image tops out at Xcode 26, and releases are built and tested against the
+Xcode 27 SDK, so the workflow stays on `xcode-27`. The Release Retry workflow (free, on Linux) re-runs
+a release whose job never started, up to three times, and leaves one that ran and failed alone. When
+that is not enough, release from a Mac with `Scripts/release.sh`: it publishes the same assets, bumps
+the cask and rebuilds the website, with no runner registered, so nothing outside can reach the Mac. A
+run that starts later fails at `gh release create`, because the tag already exists, so it cannot
+replace the published assets or bump the cask.
 
 A stable run then fans out to a second job, `universal`, which rebuilds the same commit with
 `ARCHS="arm64 x86_64"` and attaches `Valcast-Universal-<version>.dmg` / `.zip` to the release the

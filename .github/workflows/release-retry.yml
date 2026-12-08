@@ -1,0 +1,49 @@
+name: Release Retry
+
+# GitHub's Xcode 27 pool sometimes has no machine free, and gives up on the job after 15 minutes.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    # Only the first attempt: this job retries the later ones itself.
+    if: >-
+      github.repository == 'RVP97/valcast' && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Re-run a release that never got a machine
+        run: |
+          # A job with no steps never started; one that ran and failed must stay failed.
+          started() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
+              --jq '[.jobs[] | select((.steps | length) > 0)] | length'
+          }
+          if [ "$(started)" != "0" ]; then
+            echo "The build ran and failed, so it is not retried."
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            echo "Retry $attempt: no runner picked the job up."
+            gh run rerun "$RUN_ID" --repo "$GITHUB_REPOSITORY"
+            sleep 30
+            until [ "$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json status --jq .status)" = "completed" ] \
+              || [ "$(started)" != "0" ]; do
+              sleep 60
+            done
+            if [ "$(started)" != "0" ]; then
+              echo "A runner picked the job up."
+              exit 0
+            fi
+          done
+          echo "::error::No Xcode 27 machine after 3 retries; release from the maintainer's Mac instead."
+          exit 1
