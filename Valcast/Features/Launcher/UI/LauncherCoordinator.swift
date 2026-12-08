@@ -226,6 +226,8 @@ final class LauncherCoordinator {
             core.screenCaptureCoordinator.captureScrolling()
         case .recordScreen:
             core.screenCaptureCoordinator.recordScreen()
+        case .captureAllInOne:
+            core.screenCaptureCoordinator.captureAllInOne()
         case .askAIAboutScreen:
             core.screenCaptureCoordinator.askAIAboutScreen()
         case .define:

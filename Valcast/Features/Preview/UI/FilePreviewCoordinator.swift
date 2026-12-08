@@ -123,9 +123,6 @@ final class FilePreviewCoordinator {
         let next = session.currentIndex + delta
         guard next >= 0, next < session.urls.count else { return }
         session.currentIndex = next
-        if let url = session.currentURL {
-            windowController?.updateTitle(url.lastPathComponent)
-        }
         loadCurrentFile()
     }
 

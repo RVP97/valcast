@@ -90,6 +90,7 @@ final class FilePreviewWindowController: NSObject, NSWindowDelegate {
         activation?.windowWillOpen()
         let hosting = NSHostingController(rootView: content().motionScope())
         hosting.sizingOptions = []
+        hosting.sceneBridgingOptions = [.toolbars, .title]
 
         let style: NSWindow.StyleMask = [
             .titled, .closable, .miniaturizable, .resizable, .fullSizeContentView
@@ -101,9 +102,8 @@ final class FilePreviewWindowController: NSObject, NSWindowDelegate {
             defer: false
         )
         window.title = title
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isMovableByWindowBackground = true
+        window.toolbarStyle = .unified
+        window.isMovableByWindowBackground = false
         window.isReleasedWhenClosed = false
         window.isRestorable = false
         window.contentMinSize = Self.minimumSize
@@ -125,10 +125,6 @@ final class FilePreviewWindowController: NSObject, NSWindowDelegate {
         self.window = window
         activation?.windowDidOpen(window)
         raise(window)
-    }
-
-    func updateTitle(_ title: String) {
-        window?.title = title
     }
 
     func close() {

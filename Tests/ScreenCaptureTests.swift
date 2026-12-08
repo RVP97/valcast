@@ -27,6 +27,7 @@ struct ScreenCaptureTests {
         annotateDocument()
         stitcher()
         recordingConfig()
+        allInOne()
         print("ScreenCaptureTests: \(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
     }
@@ -286,5 +287,44 @@ struct ScreenCaptureTests {
         let unique = ScreenCaptureRecordingFormatters.uniqueFilename(
             base: "Recording", ext: "mp4", existing: ["Recording.mp4", "Recording (2).mp4"])
         expect(unique == "Recording (3).mp4", "unique filename increments cleanly")
+    }
+
+    static func allInOne() {
+        typealias Layout = ScreenCaptureAllInOneLayout
+        let rect = CGRect(x: 100, y: 100, width: 200, height: 100)
+        expect(Layout.grip(at: CGPoint(x: 200, y: 150), in: rect) == .move, "the body moves")
+        expect(Layout.grip(at: CGPoint(x: 50, y: 150), in: rect) == nil, "outside starts a new one")
+        expect(Layout.grip(at: CGPoint(x: 96, y: 203), in: rect) == .init(left: true, top: true),
+            "just outside a corner still grabs both edges")
+        expect(Layout.grip(at: CGPoint(x: 300, y: 150), in: rect) == .init(right: true),
+            "the right edge resizes alone")
+
+        let desktop = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let grown = Layout.adjusted(rect, grip: .init(right: true), by: CGVector(dx: 50, dy: 30), within: desktop)
+        expect(grown == CGRect(x: 100, y: 100, width: 250, height: 100), "an edge ignores the other axis")
+        let flippedOver = Layout.adjusted(
+            rect, grip: .init(left: true), by: CGVector(dx: 260, dy: 0), within: desktop)
+        expect(flippedOver == CGRect(x: 300, y: 100, width: 60, height: 100), "dragging past the far edge flips")
+        let moved = Layout.adjusted(rect, grip: .move, by: CGVector(dx: -500, dy: 900), within: desktop)
+        expect(moved == CGRect(x: 0, y: 700, width: 200, height: 100), "a move stops at the desktop's edge")
+
+        let screen = CGSize(width: 1440, height: 900)
+        let bar = Layout.barSize
+        let below = Layout.barFrame(for: CGRect(x: 600, y: 100, width: 240, height: 200), screenSize: screen)
+        expect(below.minY == 300 + Layout.barGap && below.midX == 720, "the bar centres under the selection")
+        let above = Layout.barFrame(for: CGRect(x: 600, y: 600, width: 240, height: 280), screenSize: screen)
+        expect(above.maxY == 600 - Layout.barGap, "no room below puts it above")
+        let inside = Layout.barFrame(for: CGRect(x: 0, y: 0, width: 1440, height: 900), screenSize: screen)
+        expect(inside.maxY == 900 - Layout.barGap && inside.width == bar.width,
+            "a full-screen selection keeps the bar inside its bottom edge")
+        let edge = Layout.barFrame(for: CGRect(x: 0, y: 100, width: 40, height: 40), screenSize: screen)
+        expect(edge.minX == Layout.screenMargin, "the bar stays on screen")
+
+        expect(ScreenCaptureAllInOneAction(digit: "1") == .screenshot, "1 is Screenshot")
+        expect(ScreenCaptureAllInOneAction(digit: "5") == .recordGIF, "5 is GIF")
+        expect(ScreenCaptureAllInOneAction(digit: "6") == nil && ScreenCaptureAllInOneAction(digit: "a") == nil,
+            "other keys do nothing")
+        expect(ScreenCaptureAllInOneAction.allCases.map(\.digit) == ["1", "2", "3", "4", "5"],
+            "digits follow the bar's order")
     }
 }

@@ -64,6 +64,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case capturePreviousArea = "command:capture-previous-area"
     case captureScrolling = "command:capture-scrolling"
     case recordScreen = "command:record-screen"
+    case captureAllInOne = "command:capture-all-in-one"
     case askAIAboutScreen = "command:ask-ai-about-screen"
     case toggleKeepAwake = "command:toggle-keep-awake"
     case keepAwakeIndefinitely = "command:keep-awake-indefinitely"
@@ -227,6 +228,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .capturePreviousArea: return "Capture Previous Area"
         case .captureScrolling: return "Capture Scrolling Area"
         case .recordScreen: return "Record Screen"
+        case .captureAllInOne: return "All-in-One Capture"
         case .askAIAboutScreen: return "Ask AI About Screen"
         case .toggleKeepAwake: return "Toggle Keep Awake"
         case .keepAwakeIndefinitely: return "Keep Awake Indefinitely"
@@ -363,6 +365,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .capturePreviousArea: return "arrow.counterclockwise.circle"
         case .captureScrolling: return "arrow.up.and.down.text.horizontal"
         case .recordScreen: return "record.circle"
+        case .captureAllInOne: return "rectangle.dashed"
         case .askAIAboutScreen: return "sparkle.magnifyingglass"
         case .toggleKeepAwake, .keepAwakeIndefinitely, .keepAwakeFor15Minutes, .keepAwakeFor1Hour,
             .keepAwakeFor2Hours:
@@ -462,7 +465,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .showPerformance: return .green
         case .searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory: return .blue
         case .captureText, .captureScreenshot, .captureFullscreen,
-            .capturePreviousArea, .captureScrolling, .recordScreen, .askAIAboutScreen:
+            .capturePreviousArea, .captureScrolling, .recordScreen, .captureAllInOne, .askAIAboutScreen:
             return .cyan
         case .createScriptCommand: return .green
         case .toggleKeepAwake, .keepAwakeIndefinitely, .keepAwakeFor15Minutes, .keepAwakeFor1Hour,

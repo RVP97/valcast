@@ -48,7 +48,7 @@ enum DeepLinkConsentPolicy {
             .openCamera, .joinNextMeeting, .copyMeetingLink, .openInCalendar, .captureWindowLayout,
             .openInBrowser, .runShellCommand, .switchToPreviousRoom, .tidyCurrentRoom, .quit,
             .captureText, .captureScreenshot, .captureFullscreen, .capturePreviousArea,
-            .captureScrolling, .recordScreen, .askAIAboutScreen, .createScriptCommand,
+            .captureScrolling, .recordScreen, .captureAllInOne, .askAIAboutScreen, .createScriptCommand,
             .toggleKeepAwake, .keepAwakeIndefinitely, .keepAwakeFor15Minutes, .keepAwakeFor1Hour,
             .keepAwakeFor2Hours, .keepAwakeWhileDownloading, .toggleKeepAwakeClosedLid,
             .turnOffKeepAwake, .newShelfFromClipboard, .newShelfFromFinder, .closeAllShelves,

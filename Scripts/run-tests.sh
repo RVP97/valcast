@@ -513,7 +513,8 @@ run ScreenCaptureTests     Valcast/Features/ScreenCapture/Model/ScreenCaptureGeo
                            Valcast/Features/ScreenCapture/Model/ScreenCaptureLoupe.swift \
                            Valcast/Features/ScreenCapture/Model/AnnotateDocument.swift \
                            Valcast/Features/ScreenCapture/Model/ScreenCaptureStitcher.swift \
-                           Valcast/Features/ScreenCapture/Model/ScreenCaptureRecordingConfig.swift
+                           Valcast/Features/ScreenCapture/Model/ScreenCaptureRecordingConfig.swift \
+                           Valcast/Features/ScreenCapture/Model/ScreenCaptureAllInOne.swift
 run WindowCommandTests     Valcast/Features/WindowManagement/Model/WindowCommand.swift \
                            Valcast/Features/WindowManagement/Model/WindowCycle.swift \
                            Valcast/Features/WindowManagement/Model/WindowPlacementEngine.swift \

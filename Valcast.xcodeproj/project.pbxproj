@@ -1373,6 +1373,7 @@
 		EE35674585A6ABD7678DE490 /* KeyboardCleanSessionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4DCF9569C81EB852B38622 /* KeyboardCleanSessionState.swift */; };
 		EE54077D9687100E5B630428 /* CustomWindowSize+DeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71DD1BD03153173DB4010400 /* CustomWindowSize+DeepLink.swift */; };
 		EE6DCB52493D31A22DB96704 /* SettingsWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92645598E5C3B528368449A7 /* SettingsWire.swift */; };
+		EEA9B6DC6A30783D5E71B0BD /* ScreenCaptureAllInOne.swift in Sources */ = {isa = PBXBuildFile; fileRef = E93489BBC36972690D294979 /* ScreenCaptureAllInOne.swift */; };
 		EEB322FA4D59E8CE52D14122 /* WindowLayoutDisplayTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2570E10A5429A01D5F26C21 /* WindowLayoutDisplayTabs.swift */; };
 		EEBB249FDDFF4E0B6C2F9039 /* UninstallSearchRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDE4A43A33B42B7210B064FA /* UninstallSearchRoot.swift */; };
 		EEDF024FA4620082F461F32E /* FolderRuleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB663E8F8BEA3FB32079788D /* FolderRuleEngine.swift */; };
@@ -2910,6 +2911,7 @@
 		E8F1767FC46025192E89288A /* CustomCommandListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomCommandListView.swift; sourceTree = "<group>"; };
 		E9182D2B4DA6FFD37ADFBDC4 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		E93313C00765315A4841AA0D /* KeepAwakeSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAwakeSettingsView.swift; sourceTree = "<group>"; };
+		E93489BBC36972690D294979 /* ScreenCaptureAllInOne.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureAllInOne.swift; sourceTree = "<group>"; };
 		E94A97A9BB1F8F220C3A7E65 /* OnboardingFeatureCarousel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFeatureCarousel.swift; sourceTree = "<group>"; };
 		E9BFEECF120397CA84E37EF5 /* BluetoothDeviceCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothDeviceCategory.swift; sourceTree = "<group>"; };
 		E9BFF73983E990ABF371A998 /* LinkMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkMetadata.swift; sourceTree = "<group>"; };
@@ -6162,6 +6164,7 @@
 			isa = PBXGroup;
 			children = (
 				4DA067434CEA2376A3E0EFFB /* AnnotateDocument.swift */,
+				E93489BBC36972690D294979 /* ScreenCaptureAllInOne.swift */,
 				9993B2B91C349DE90817EF04 /* ScreenCaptureFileName.swift */,
 				984EA3114412AAC70E263BB6 /* ScreenCaptureGeometry.swift */,
 				0CEC7B29EE45E8A899EB990D /* ScreenCaptureLoupe.swift */,
@@ -8388,6 +8391,7 @@
 				87B265F03FF1AF7362F4A6AA /* ScratchpadSheetEngine.swift in Sources */,
 				3920359940C0B81134D27119 /* ScratchpadUnit.swift in Sources */,
 				8AB0FC28BAC587D104B1A198 /* ScratchpadValue.swift in Sources */,
+				EEA9B6DC6A30783D5E71B0BD /* ScreenCaptureAllInOne.swift in Sources */,
 				E7F3D0DBCEBA34DFB5B4CD2F /* ScreenCaptureCoordinator.swift in Sources */,
 				94EB16B57F7D654D781B5AFA /* ScreenCaptureFileName.swift in Sources */,
 				A7BFE5E3DCBB4345D4AA8F3E /* ScreenCaptureGeometry.swift in Sources */,

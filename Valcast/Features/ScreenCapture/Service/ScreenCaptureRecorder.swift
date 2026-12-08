@@ -28,6 +28,7 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
     private var paused = false
     private var pauseStart: CMTime?
     private var totalPauseOffset = CMTime.zero
+    private var lastScreenPTS: CMTime?
     private var gifFrames: [CGImage] = []
     private var lastGifTimestamp: Double = -1
     private let maxGifFrames = 360
@@ -101,9 +102,6 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
         queue.sync {
             guard self.paused != isPaused else { return }
             self.paused = isPaused
-            if !isPaused {
-                self.pauseStart = nil
-            }
         }
     }
 
@@ -134,12 +132,20 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
             return outputURL
         }
 
-        let activeWriter: AVAssetWriter? = queue.sync {
+        let (activeWriter, didStart): (AVAssetWriter?, Bool) = queue.sync {
+            guard self.started, let writer = self.writer else { return (self.writer, false) }
             self.videoInput?.markAsFinished()
             self.audioInput?.markAsFinished()
-            return self.writer
+            if let last = self.lastScreenPTS, !self.paused {
+                writer.endSession(atSourceTime: CMTimeSubtract(last, self.totalPauseOffset))
+            }
+            return (writer, true)
         }
-        guard let activeWriter, started else { throw Failure.noFrames }
+        guard let activeWriter, didStart else {
+            activeWriter?.cancelWriting()
+            try? FileManager.default.removeItem(at: outputURL)
+            throw Failure.noFrames
+        }
         await activeWriter.finishWriting()
         guard activeWriter.status == .completed else {
             throw activeWriter.error ?? Failure.writerSetupFailed
@@ -155,6 +161,7 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
     ) {
         guard sampleBuffer.isValid else { return }
         let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
+        if type == .screen { lastScreenPTS = pts }
 
         if paused {
             if pauseStart == nil { pauseStart = pts }
@@ -165,6 +172,8 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
             if gap.seconds > 0 { totalPauseOffset = CMTimeAdd(totalPauseOffset, gap) }
             self.pauseStart = nil
         }
+        // SCStream sends idle frames with no image while the screen is still; they fail the writer.
+        if type == .screen, !Self.isCompleteFrame(sampleBuffer) { return }
 
         if format == .gif {
             guard type == .screen, gifFrames.count < maxGifFrames else { return }
@@ -205,6 +214,15 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
     }
 
     // MARK: - Helpers
+
+    private static func isCompleteFrame(_ sample: CMSampleBuffer) -> Bool {
+        guard CMSampleBufferGetImageBuffer(sample) != nil,
+            let attachments = CMSampleBufferGetSampleAttachmentsArray(
+                sample, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],
+            let raw = attachments.first?[.status] as? Int
+        else { return false }
+        return SCFrameStatus(rawValue: raw) == .complete
+    }
 
     private func setupMP4Writer(width: Int, height: Int) throws {
         try? FileManager.default.removeItem(at: outputURL)

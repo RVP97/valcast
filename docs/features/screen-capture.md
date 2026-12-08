@@ -1,6 +1,6 @@
 # Screen Capture
 
-Seven launcher commands, each bindable to a global shortcut like any built-in command:
+Eight launcher commands, each bindable to a global shortcut like any built-in command:
 
 - **Capture Screenshot to Clipboard**: captures a region or window as a PNG, copies it, and opens
   Quick Access (or saves to a folder).
@@ -13,6 +13,8 @@ Seven launcher commands, each bindable to a global shortcut like any built-in co
 - **Record Screen**: records a region or window as a 60 fps H.264 MP4 (with optional system audio)
   or 15 fps animated GIF, with Pause/Resume controls.
 - **Ask AI About Screen**: opens a new AI Chat with a region or window attached.
+- **All-in-One Capture**: one selection, then a bar to pick Screenshot, Text, Scrolling, Video or
+  GIF; the command to bind to ⌘⇧5 in place of macOS's own toolbar.
 
 The feature is off by default and lives in `Valcast/Features/ScreenCapture/`.
 
@@ -103,11 +105,27 @@ edge without shifting the centre pixel, and where the loupe sits so it stays who
 ### Capture on release
 
 A region captures on mouse-up, as macOS's own tool and CleanShot X do by default. Adjusting a
-selection after the drag (handles, Enter to confirm) was left out on purpose: it would add a confirm
-step to every capture, and is better added later as an opt-in than as a change to the default.
+selection after the drag (handles, Enter to confirm) would add a confirm step to every capture, so it
+lives only in All-in-One, the opt-in command built around it.
 
 Coordinates: the session works in AppKit global space (bottom-left origin); `end(at:)` pixel-aligns the
 region on its screen's scale and flips it to the display space ScreenCaptureKit expects.
+
+### All-in-One
+
+All-in-One is the opt-in adjust step: `selectAllInOne` runs the same selector with an adjustable
+session, so a drag (or a window picked with Space) settles instead of capturing. A settled selection
+shows corner and edge handles; a press on one resizes, a press inside moves it, and a press outside
+starts over. A picked window stays a window capture until a handle reshapes it into a region.
+`ScreenCaptureAllInOneLayout` (in `Model/`) holds the grip, resize and bar-placement maths.
+
+The action bar is floating glass under the selection (above it, or inside its bottom edge, when the
+screen ends first), on the display holding the selection's centre. It is the overlay's one
+interactive SwiftUI view: the tracking view lets clicks inside the bar's frame through to its buttons
+and keeps every other event. Return runs the highlighted action, the last one used this run, and
+1–5 run the bar's actions in order. Screenshot honours the self-timer; Video and GIF override the
+pane's Recording Format; Scrolling takes a window as its rectangle. While a recording runs, the
+command stops it, as Record Screen's does.
 
 ## Recognition
 

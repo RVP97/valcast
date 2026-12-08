@@ -35,6 +35,15 @@ document, data, archive, notebook, image, PDF, audio/video, font, SQLite, and bi
 | `UI/`       | `FilePreviewSession`, `FilePreviewWindowController`, `FilePreviewCoordinator`, `FilePreviewRootView`, `FilePreviewInspectorView`, `CodePreviewView`, `MarkdownPreviewView`, `StructuredDataPreviewView`, `DelimitedTablePreviewView`, `ArchivePreviewView`, `JupyterNotebookPreviewView`, `ImagePreviewView`, `PDFPreviewView`, `MediaPreviewView`, `FontPreviewView`, `SQLitePreviewView`, `HexPreviewView` |
 | `Settings/` | `FilePreviewSettingsView`                                                                                                                                                                                                                                              |
 
+## Window
+
+A titled window with a unified toolbar: the file's name and its kind and size are the window's
+title and subtitle, and every control is a native toolbar item, which macOS 26 draws as Liquid Glass.
+The toolbar comes from SwiftUI's `.toolbar` through `NSHostingController.sceneBridgingOptions`, so
+there is no header row of our own. A segmented control switches Preview and Source where a file has
+both; the raw-bytes view is **Show Raw Bytes** in the More menu, never a primary mode, because most
+files are previewed by people who want the document, not its bytes.
+
 ## Supported Formats
 
 - **Source Code (35+ languages):** Swift, TypeScript/JavaScript/JSX/TSX, Python, Rust, Go,
@@ -43,7 +52,7 @@ document, data, archive, notebook, image, PDF, audio/video, font, SQLite, and bi
   with line numbers, word wrap toggle, `⌘F` find-in-file, and one-click copy.
 - **Markdown (`.md`, `.mdx`, `.markdown`):** Rendered headings, frontmatter badges, syntax-highlighted
   fenced code blocks, blockquotes, bullet/numbered/task lists, tables, and clickable links, with
-  instant toggle to Raw Source and Hex.
+  instant toggle to Raw Source.
 - **Structured Data (JSON, JSON5/JSONC, YAML, TOML, XML, binary & XML `.plist`):** Collapsible tree
   inspector with search/filter, type badges, copy JSON path, copy value, and pretty-printed source.
 - **Spreadsheets (`.csv`, `.tsv`):** RFC 4180 parser with delimiter auto-detection, sticky header,

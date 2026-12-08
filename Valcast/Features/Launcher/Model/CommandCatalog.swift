@@ -72,7 +72,8 @@ extension SettingsTab {
         case .browser: [.searchBrowserTabs, .searchBrowserBookmarks, .searchBrowserHistory]
         case .screenCapture:
             [.captureText, .captureScreenshot, .captureFullscreen,
-             .capturePreviousArea, .captureScrolling, .recordScreen, .askAIAboutScreen]
+             .capturePreviousArea, .captureScrolling, .recordScreen, .captureAllInOne,
+             .askAIAboutScreen]
         case .calendar:
             [.joinNextMeeting, .mySchedule, .createEvent, .copyMeetingLink, .openInCalendar]
         case .utilities:

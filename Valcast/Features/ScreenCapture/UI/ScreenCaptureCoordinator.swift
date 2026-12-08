@@ -13,6 +13,7 @@ final class ScreenCaptureCoordinator {
         case scrolling
         case record
         case askAI
+        case allInOne
 
         var command: CommandID {
             switch self {
@@ -23,6 +24,7 @@ final class ScreenCaptureCoordinator {
             case .scrolling: .captureScrolling
             case .record: .recordScreen
             case .askAI: .askAIAboutScreen
+            case .allInOne: .captureAllInOne
             }
         }
     }
@@ -47,6 +49,8 @@ final class ScreenCaptureCoordinator {
     @ObservationIgnored private var lastCapturedRegion: CGRect?
     @ObservationIgnored private var activeRecorder: ScreenCaptureRecorder?
     @ObservationIgnored private var activeScrollSession: ScreenCaptureScrollSession?
+    /// All-in-One's Return key repeats whatever it last did, for this run of the app.
+    @ObservationIgnored private var lastAllInOneAction = ScreenCaptureAllInOneAction.screenshot
 
     init(
         settings: AppSettings, appIndex: AppIndex, paletteCoordinator: PaletteCoordinator,
@@ -78,7 +82,7 @@ final class ScreenCaptureCoordinator {
     func applyEnabled() {
         appIndex.setCommandsVisible(
             [.captureText, .captureScreenshot, .captureFullscreen,
-             .capturePreviousArea, .captureScrolling, .recordScreen],
+             .capturePreviousArea, .captureScrolling, .recordScreen, .captureAllInOne],
             settings.screenCaptureEnabled)
         appIndex.setCommandsVisible(
             [.askAIAboutScreen], settings.screenCaptureEnabled && settings.aiEnabled)
@@ -106,6 +110,15 @@ final class ScreenCaptureCoordinator {
     func captureFullscreen() { start(.fullscreen) }
     func capturePreviousArea() { start(.previousArea) }
     func captureScrolling() { start(.scrolling) }
+
+    /// While a recording runs, the same shortcut stops it, as Record Screen's does.
+    func captureAllInOne() {
+        if activeRecorder != nil {
+            finishRecording(discard: false)
+            return
+        }
+        start(.allInOne)
+    }
     func recordScreen() {
         if activeRecorder != nil {
             finishRecording(discard: false)
@@ -166,6 +179,10 @@ final class ScreenCaptureCoordinator {
             return
         }
 
+        if kind == .allInOne {
+            return await runAllInOne()
+        }
+
         if kind == .fullscreen {
             let delay = settings.screenCaptureTimerDelay.rawValue
             if delay > 0 {
@@ -196,7 +213,7 @@ final class ScreenCaptureCoordinator {
 
         if kind == .record {
             try? await Task.sleep(for: Self.overlayClearance)
-            await beginRecording(target: target)
+            await beginRecording(target: target, format: settings.screenCaptureRecordingFormat)
             return
         }
 
@@ -243,12 +260,43 @@ final class ScreenCaptureCoordinator {
             try Task.checkCancellation()
             switch kind {
             case .text: try await recognize(png)
-            case .screenshot, .fullscreen, .previousArea, .scrolling, .record: await deliver(png)
+            case .screenshot, .fullscreen, .previousArea, .scrolling, .record, .allInOne:
+                await deliver(png)
             case .askAI: core.aiChatCoordinator.askAbout(screenshot: png)
             }
         } catch is CancellationError {
         } catch {
             core.showMessage(String(localized: "Couldn’t capture the screen"), tone: .danger)
+        }
+    }
+
+    // MARK: - All-in-One
+
+    private func runAllInOne() async {
+        let choice = await overlay.selectAllInOne(
+            highlighting: lastAllInOneAction, metrics: settings.interfaceSize.metrics)
+        guard let choice else { return }
+        lastAllInOneAction = choice.action
+        if case .region(let rect) = choice.target {
+            lastCapturedRegion = rect
+        }
+        switch choice.action {
+        case .screenshot:
+            let delay = settings.screenCaptureTimerDelay.rawValue
+            if delay > 0 {
+                guard await countdownHUD.run(seconds: delay) else { return }
+            }
+            await captureAndDeliver(choice.target, kind: .screenshot)
+        case .text:
+            await captureAndDeliver(choice.target, kind: .text)
+        case .scrolling:
+            guard case .region(let rect) = choice.target else { return }
+            try? await Task.sleep(for: Self.overlayClearance)
+            beginScrollingCapture(region: rect)
+        case .recordVideo, .recordGIF:
+            try? await Task.sleep(for: Self.overlayClearance)
+            await beginRecording(
+                target: choice.target, format: choice.action == .recordGIF ? .gif : .mp4)
         }
     }
 
@@ -282,8 +330,7 @@ final class ScreenCaptureCoordinator {
 
     // MARK: - Screen & GIF Recording
 
-    private func beginRecording(target: ScreenCaptureTarget) async {
-        let format = settings.screenCaptureRecordingFormat
+    private func beginRecording(target: ScreenCaptureTarget, format: ScreenCaptureRecordingFormat) async {
         let folder = screenshotFolder
         let stamp = ScreenCaptureFileName.stamp(for: .now, calendar: .current)
         let base = String(localized: "Recording \(stamp.day) at \(stamp.time)")

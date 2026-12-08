@@ -11,7 +11,7 @@ final class ScreenCaptureOverlayController {
     /// One display's snapshot at a time, so a wall of 5K displays never sits in memory at once.
     private var snapshotDisplay: CGDirectDisplayID?
     private var snapshotTask: Task<Void, Never>?
-    private var continuation: CheckedContinuation<ScreenCaptureTarget?, Never>?
+    private var continuation: CheckedContinuation<ScreenCaptureAllInOneChoice?, Never>?
     private lazy var precisionCrosshairCursor: NSCursor = Self.makeCrosshairCursor()
 
     var isPresenting: Bool { continuation != nil }
@@ -20,6 +20,22 @@ final class ScreenCaptureOverlayController {
     func select(
         allowsWindows: Bool, freezeScreen: Bool = false, metrics: InterfaceMetrics
     ) async -> ScreenCaptureTarget? {
+        await run(
+            allowsWindows: allowsWindows, freezeScreen: freezeScreen, metrics: metrics,
+            allInOne: nil)?.target
+    }
+
+    /// The selection stays up with handles and an action bar until one is picked; nil cancels.
+    func selectAllInOne(
+        highlighting action: ScreenCaptureAllInOneAction, metrics: InterfaceMetrics
+    ) async -> ScreenCaptureAllInOneChoice? {
+        await run(allowsWindows: true, freezeScreen: false, metrics: metrics, allInOne: action)
+    }
+
+    private func run(
+        allowsWindows: Bool, freezeScreen: Bool, metrics: InterfaceMetrics,
+        allInOne: ScreenCaptureAllInOneAction?
+    ) async -> ScreenCaptureAllInOneChoice? {
         guard continuation == nil, !Task.isCancelled, let primary = NSScreen.screens.first else {
             return nil
         }
@@ -41,7 +57,8 @@ final class ScreenCaptureOverlayController {
         let session = ScreenCaptureSelectionSession(
             screens: NSScreen.screens.map { .init(frame: $0.frame, scale: $0.backingScaleFactor) },
             primaryHeight: primaryHeight, pointer: NSEvent.mouseLocation,
-            windows: allowsWindows ? ScreenCaptureWindowScanner.windows(primaryHeight: primaryHeight) : [])
+            windows: allowsWindows ? ScreenCaptureWindowScanner.windows(primaryHeight: primaryHeight) : [],
+            isAdjustable: allInOne != nil, highlightedAction: allInOne ?? .screenshot)
         self.session = session
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -71,14 +88,22 @@ final class ScreenCaptureOverlayController {
             let frozen = displayID.flatMap { frozenImages[$0] }
             if let frozen { loupe.snapshot = frozen }
             let content = ScreenCaptureOverlayView(
-                session: session, screenFrame: screen.frame, safeTop: safeTop, frozenBackdrop: frozen)
+                session: session, screenFrame: screen.frame, safeTop: safeTop, frozenBackdrop: frozen,
+                onAction: { [weak self] action in self?.choose(action) },
+                onCancel: { [weak self] in self?.finish(nil) })
                 .environment(\.metrics, metrics)
                 .motionScope()
             let view = ScreenCaptureTrackingView(
                 content: content, accessory: loupe,
                 cursor: { [weak self, weak session] in
-                    guard session?.mode != .window else { return .pointingHand }
+                    guard let session, session.mode != .window else { return .pointingHand }
+                    if let grip = session.grip(at: session.pointer) {
+                        return Self.cursor(for: grip, dragging: session.isDragging)
+                    }
                     return self?.precisionCrosshairCursor ?? .crosshair
+                },
+                interactiveRect: { [weak session] in
+                    session.flatMap { ScreenCaptureOverlayView.barFrame(for: $0, on: screen.frame) }
                 },
                 onEvent: { [weak self] in self?.handle($0) })
             return ScreenCaptureOverlayPanel(screen: screen, content: view)
@@ -108,7 +133,9 @@ final class ScreenCaptureOverlayController {
         case .down(let point): session.begin(at: point)
         case .dragged(let point): session.drag(to: point)
         case .up(let point):
-            if let target = session.end(at: point) { finish(target) }
+            if let target = session.end(at: point) {
+                finish(ScreenCaptureAllInOneChoice(target: target, action: .screenshot))
+            }
         case .shape(let shape): session.reshape(shape)
         case .zoom(let zooming): session.setZooming(zooming)
         case .cancel: finish(nil)
@@ -117,6 +144,8 @@ final class ScreenCaptureOverlayController {
             session.toggleMode()
             (session.mode == .window ? NSCursor.pointingHand : precisionCrosshairCursor).set()
         case .spaceUp: session.setMoving(false)
+        case .confirm: choose(session.highlightedAction)
+        case .action(let action): choose(action)
         }
         refreshLoupes()
     }
@@ -125,7 +154,7 @@ final class ScreenCaptureOverlayController {
     private func refreshLoupes() {
         guard let session else { return }
         let region = session.mode == .region
-        let showCrosshair = region && !session.isDragging
+        let showCrosshair = region && !session.isDragging && !session.isSettled
         let showLoupe = region && session.isZooming
         for (index, screen) in screens.enumerated() where loupes.indices.contains(index) {
             let inside = screen.frame.contains(session.pointer)
@@ -135,6 +164,27 @@ final class ScreenCaptureOverlayController {
                 showsLoupe: showLoupe)
             if inside, region { requestSnapshot(of: screen, for: loupes[index]) }
         }
+    }
+
+    private func choose(_ action: ScreenCaptureAllInOneAction) {
+        guard let choice = session?.choose(action) else { return }
+        finish(choice)
+    }
+
+    private static func cursor(for grip: ScreenCaptureSelectionGrip, dragging: Bool) -> NSCursor {
+        if grip.isMove { return dragging ? .closedHand : .openHand }
+        let position: NSCursor.FrameResizePosition =
+            switch (grip.left, grip.right, grip.bottom, grip.top) {
+            case (true, _, _, true): .topLeft
+            case (_, true, _, true): .topRight
+            case (true, _, true, _): .bottomLeft
+            case (_, true, true, _): .bottomRight
+            case (true, _, _, _): .left
+            case (_, true, _, _): .right
+            case (_, _, _, true): .top
+            default: .bottom
+            }
+        return .frameResize(position: position, directions: .all)
     }
 
     /// CleanShot-style thin crosshair with an open center pixel aperture and dark outer halo.
@@ -204,7 +254,7 @@ final class ScreenCaptureOverlayController {
     }
 
     /// Resumes exactly once; the panels leave before the caller captures what was under them.
-    private func finish(_ target: ScreenCaptureTarget?) {
+    private func finish(_ choice: ScreenCaptureAllInOneChoice?) {
         for panel in panels {
             panel.orderOut(nil)
         }
@@ -216,7 +266,7 @@ final class ScreenCaptureOverlayController {
         screens = []
         session = nil
         NSCursor.arrow.set()
-        continuation?.resume(returning: target)
+        continuation?.resume(returning: choice)
         continuation = nil
     }
 }

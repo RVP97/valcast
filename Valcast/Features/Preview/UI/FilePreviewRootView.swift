@@ -10,9 +10,6 @@ struct FilePreviewRootView: View {
         @Bindable var session = session
 
         VStack(spacing: 0) {
-            headerToolbar(session: $session)
-            Divider()
-
             if let doc = session.document, doc.isTruncated {
                 truncationBanner(document: doc)
                 Divider()
@@ -42,133 +39,113 @@ struct FilePreviewRootView: View {
             .animation(.spring(duration: 0.24, bounce: 0), value: session.showInspector)
         }
         .background(.background)
+        .navigationTitle(session.currentURL?.lastPathComponent ?? String(localized: "Preview"))
+        .navigationSubtitle(windowSubtitle)
+        .toolbar { windowToolbar(session: $session) }
     }
 
-    private func headerToolbar(session: Bindable<FilePreviewSession>) -> some View {
-        HStack(spacing: Theme.Spacing.md) {
-            // Reserve space for the macOS traffic lights inside the transparent titlebar.
-            Color.clear.frame(width: 64, height: 1)
-
-            if let url = coordinator.session.currentURL {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                    .resizable()
-                    .frame(width: 20, height: 20)
-            }
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: coordinator.session.currentURL?.lastPathComponent ?? String(localized: "Preview"))
-                    .font(.callout.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if let doc = coordinator.session.document {
-                    let isFolder = doc.metadata.isDirectory && doc.payload != .quickLook
-                    HStack(spacing: Theme.Spacing.xs) {
-                        Text(verbatim: isFolder ? String(localized: "Folder") : doc.kind.formatBadge)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Color.accentColor)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(Capsule().fill(Color.accentColor.opacity(0.14)))
-                        if !isFolder {
-                            Text(verbatim: doc.metadata.formattedSize)
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-
-            Spacer(minLength: Theme.Spacing.sm)
-
-            if coordinator.session.urls.count > 1 {
-                HStack(spacing: Theme.Spacing.xs) {
-                    Button {
-                        coordinator.stepFile(by: -1)
-                    } label: {
-                        Image(systemName: "chevron.left")
-                    }
-                    .buttonStyle(.borderless)
-                    .disabled(!coordinator.session.canStepPrevious)
-                    .help("Previous File")
-
-                    Text(verbatim: "\(coordinator.session.currentIndex + 1) / \(coordinator.session.urls.count)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-
-                    Button {
-                        coordinator.stepFile(by: 1)
-                    } label: {
-                        Image(systemName: "chevron.right")
-                    }
-                    .buttonStyle(.borderless)
-                    .disabled(!coordinator.session.canStepNext)
-                    .help("Next File")
-                }
-            }
-
-            let modes = coordinator.session.availableViewModes
-            if modes.count > 1 {
-                Picker(selection: session.viewMode) {
-                    ForEach(modes, id: \.self) { mode in
-                        Text(mode.title).tag(mode)
-                    }
+    @ToolbarContentBuilder
+    private func windowToolbar(session: Bindable<FilePreviewSession>) -> some ToolbarContent {
+        if coordinator.session.urls.count > 1 {
+            ToolbarItemGroup(placement: .navigation) {
+                Button {
+                    coordinator.stepFile(by: -1)
                 } label: {
-                    EmptyView()
+                    Label("Previous File", systemImage: "chevron.left")
+                }
+                .disabled(!coordinator.session.canStepPrevious)
+                .help("Previous File")
+
+                Button {
+                    coordinator.stepFile(by: 1)
+                } label: {
+                    Label("Next File", systemImage: "chevron.right")
+                }
+                .disabled(!coordinator.session.canStepNext)
+                .help("Next File")
+            }
+        }
+
+        let modes = coordinator.session.availableViewModes.filter { $0 != .hex }
+        if modes.count > 1 {
+            ToolbarItem(placement: .principal) {
+                Picker("View", selection: visibleModeSelection(session.viewMode)) {
+                    ForEach(modes, id: \.self) { mode in
+                        Text(mode.title).tag(Optional(mode))
+                    }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: CGFloat(modes.count) * 68)
-                .onChange(of: coordinator.session.viewMode) { _, newMode in
-                    if newMode == .hex {
-                        coordinator.ensureHexPageLoaded(pageIndex: coordinator.session.hexPage)
-                    }
-                }
-            }
-
-            HStack(spacing: Theme.Spacing.sm) {
-                Button {
-                    coordinator.openCurrentInDefaultApp()
-                } label: {
-                    Image(systemName: "arrow.up.forward.app")
-                }
-                .buttonStyle(.borderless)
-                .help("Open in Default App")
-
-                Button {
-                    coordinator.revealCurrentInFinder()
-                } label: {
-                    Image(systemName: "folder")
-                }
-                .buttonStyle(.borderless)
-                .help("Reveal in Finder")
-
-                Button {
-                    coordinator.copyCurrentPath()
-                } label: {
-                    Image(systemName: "link")
-                }
-                .buttonStyle(.borderless)
-                .help("Copy Path")
-
-                if let url = coordinator.session.currentURL {
-                    ShareButton(url: url)
-                        .frame(width: 22, height: 22)
-                }
-
-                Button {
-                    coordinator.session.showInspector.toggle()
-                } label: {
-                    Image(systemName: "sidebar.right")
-                        .foregroundStyle(coordinator.session.showInspector ? Color.accentColor : Color.secondary)
-                }
-                .buttonStyle(.borderless)
-                .help("Toggle Inspector (⌘I)")
             }
         }
-        .padding(.horizontal, Theme.Spacing.xl)
-        .padding(.vertical, Theme.Spacing.md)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(.bar)
+
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button {
+                coordinator.openCurrentInDefaultApp()
+            } label: {
+                Label("Open in Default App", systemImage: "arrow.up.forward.app")
+            }
+            .help("Open in Default App")
+
+            if let url = coordinator.session.currentURL {
+                ShareLink(item: url) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+                .help("Share")
+            }
+
+            moreMenu(session: session)
+        }
+
+        ToolbarItem(placement: .primaryAction) {
+            Toggle(isOn: session.showInspector) {
+                Label("Inspector", systemImage: "info.circle")
+            }
+            .help("Toggle Inspector (⌘I)")
+        }
+    }
+
+    private func moreMenu(session: Bindable<FilePreviewSession>) -> some View {
+        Menu {
+            Button("Reveal in Finder", systemImage: "folder") {
+                coordinator.revealCurrentInFinder()
+            }
+            Button("Copy Path", systemImage: "link") {
+                coordinator.copyCurrentPath()
+            }
+            if coordinator.session.availableViewModes.contains(.hex) {
+                Divider()
+                Toggle("Show Raw Bytes", systemImage: "memorychip", isOn: rawBytesToggle(session.viewMode))
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+        .menuIndicator(.hidden)
+        .help("More")
+    }
+
+    /// Hex is reached from the More menu, so the segmented control shows nothing selected while it is.
+    private func visibleModeSelection(
+        _ mode: Binding<FilePreviewViewMode>
+    ) -> Binding<FilePreviewViewMode?> {
+        Binding(
+            get: { mode.wrappedValue == .hex ? nil : mode.wrappedValue },
+            set: { if let newValue = $0 { mode.wrappedValue = newValue } })
+    }
+
+    private func rawBytesToggle(_ mode: Binding<FilePreviewViewMode>) -> Binding<Bool> {
+        Binding(
+            get: { mode.wrappedValue == .hex },
+            set: { isOn in
+                mode.wrappedValue = isOn ? .hex : .rendered
+                if isOn { coordinator.ensureHexPageLoaded(pageIndex: coordinator.session.hexPage) }
+            })
+    }
+
+    private var windowSubtitle: String {
+        guard let doc = coordinator.session.document else { return "" }
+        if doc.metadata.isDirectory && doc.payload != .quickLook { return String(localized: "Folder") }
+        return "\(doc.kind.formatBadge) · \(doc.metadata.formattedSize)"
     }
 
     private func truncationBanner(document: FilePreviewDocument) -> some View {
@@ -404,44 +381,6 @@ struct FilePreviewRootView: View {
         case .jupyterNotebook: .json
         case .image(let isSVG, _): isSVG ? .xml : .plainText
         default: .plainText
-        }
-    }
-}
-
-private struct ShareButton: NSViewRepresentable {
-    let url: URL
-
-    func makeNSView(context: Context) -> NSButton {
-        let button = NSButton(
-            image: NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: "Share")
-                ?? NSImage(),
-            target: context.coordinator,
-            action: #selector(Coordinator.share(_:))
-        )
-        button.isBordered = false
-        button.toolTip = String(localized: "Share")
-        return button
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSButton, context: Context) -> CGSize? {
-        CGSize(width: 22, height: 22)
-    }
-
-    func updateNSView(_ nsView: NSButton, context: Context) {
-        context.coordinator.url = url
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator(url: url) }
-
-    @MainActor
-    final class Coordinator: NSObject {
-        var url: URL
-
-        init(url: URL) { self.url = url }
-
-        @objc func share(_ sender: NSButton) {
-            let picker = NSSharingServicePicker(items: [url])
-            picker.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
         }
     }
 }

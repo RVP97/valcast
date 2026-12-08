@@ -13,28 +13,38 @@ final class ScreenCaptureTrackingView: NSView {
         case cancel
         case spaceDown
         case spaceUp
+        case confirm
+        case action(ScreenCaptureAllInOneAction)
     }
 
     private enum KeyCode {
         static let escape: UInt16 = 53
         static let space: UInt16 = 49
+        static let returnKey: UInt16 = 36
+        static let keypadEnter: UInt16 = 76
     }
 
     private let onEvent: (Event) -> Void
     private let cursor: () -> NSCursor
+    /// The one SwiftUI control on this display, in top-left space; clicks there reach its buttons.
+    private let interactiveRect: () -> CGRect?
+    private let host: NSView
 
     init(
         content: some View, accessory: NSView, cursor: @escaping () -> NSCursor,
+        interactiveRect: @escaping () -> CGRect? = { nil },
         onEvent: @escaping (Event) -> Void
     ) {
         self.onEvent = onEvent
         self.cursor = cursor
+        self.interactiveRect = interactiveRect
+        let hosting = NSHostingView(rootView: content)
+        hosting.sizingOptions = []
+        hosting.safeAreaRegions = []
+        hosting.autoresizingMask = [.width, .height]
+        host = hosting
         super.init(frame: .zero)
-        let host = NSHostingView(rootView: content)
-        host.sizingOptions = []
-        host.safeAreaRegions = []
-        host.autoresizingMask = [.width, .height]
-        addSubview(host)
+        addSubview(hosting)
         addSubview(accessory)
     }
 
@@ -46,7 +56,23 @@ final class ScreenCaptureTrackingView: NSView {
 
     /// The hosted SwiftUI tree is drawing only, so every click lands here instead.
     override func hitTest(_ point: NSPoint) -> NSView? {
-        frame.contains(point) ? self : nil
+        guard frame.contains(point) else { return nil }
+        let local = convert(point, from: superview)
+        if isInteractive(local) {
+            return host.hitTest(local) ?? self
+        }
+        return self
+    }
+
+    private var isOverInteractive: Bool {
+        guard let window else { return false }
+        return isInteractive(convert(window.mouseLocationOutsideOfEventStream, from: nil))
+    }
+
+    private func isInteractive(_ local: NSPoint) -> Bool {
+        guard let rect = interactiveRect() else { return false }
+        let flipped = CGPoint(x: local.x, y: bounds.height - local.y)
+        return rect.contains(flipped)
     }
 
     override func layout() {
@@ -63,7 +89,7 @@ final class ScreenCaptureTrackingView: NSView {
                 owner: self))
     }
 
-    override func cursorUpdate(with event: NSEvent) { cursor().set() }
+    override func cursorUpdate(with event: NSEvent) { currentCursor.set() }
     override func mouseMoved(with event: NSEvent) { report(event, as: Event.moved) }
     override func mouseDown(with event: NSEvent) { report(event, as: Event.down) }
     override func mouseDragged(with event: NSEvent) { report(event, as: Event.dragged) }
@@ -78,7 +104,13 @@ final class ScreenCaptureTrackingView: NSView {
         switch event.keyCode {
         case KeyCode.escape: onEvent(.cancel)
         case KeyCode.space where !event.isARepeat: onEvent(.spaceDown)
-        default: break
+        case KeyCode.returnKey, KeyCode.keypadEnter: onEvent(.confirm)
+        default:
+            if let digit = event.charactersIgnoringModifiers?.first,
+                let action = ScreenCaptureAllInOneAction(digit: digit)
+            {
+                onEvent(.action(action))
+            }
         }
     }
 
@@ -91,11 +123,13 @@ final class ScreenCaptureTrackingView: NSView {
     /// A drag past this display keeps reporting here, so the point is taken in global space.
     private func report(_ event: NSEvent, as make: (CGPoint) -> Event) {
         guard let window else { return }
-        cursor().set()
+        currentCursor.set()
         onEvent(.shape(Self.shape(of: event)))
         onEvent(.zoom(event.modifierFlags.contains(.command)))
         onEvent(make(window.convertPoint(toScreen: event.locationInWindow)))
     }
+
+    private var currentCursor: NSCursor { isOverInteractive ? .arrow : cursor() }
 
     private static func shape(of event: NSEvent) -> ScreenCaptureGeometry.DragShape {
         let flags = event.modifierFlags
