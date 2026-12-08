@@ -48,6 +48,8 @@ final class ScreenCaptureCoordinator {
     @ObservationIgnored private var pinnedWindows: [ScreenCapturePinnedWindowController] = []
     @ObservationIgnored private var lastCapturedRegion: CGRect?
     @ObservationIgnored private var activeRecorder: ScreenCaptureRecorder?
+    /// What the running recording was started with, read again by Restart and when it finishes.
+    @ObservationIgnored private var activeRecordingSetup: RecordingSetup?
     @ObservationIgnored private var activeScrollSession: ScreenCaptureScrollSession?
     /// All-in-One's Return key repeats whatever it last did, for this run of the app.
     @ObservationIgnored private var lastAllInOneAction = ScreenCaptureAllInOneAction.screenshot
@@ -96,6 +98,7 @@ final class ScreenCaptureCoordinator {
         activeScrollSession = nil
         if let recorder = activeRecorder {
             activeRecorder = nil
+            activeRecordingSetup = nil
             recordingHUD.dismiss()
             Task { _ = try? await recorder.stop(discard: true) }
         }
@@ -113,6 +116,7 @@ final class ScreenCaptureCoordinator {
 
     /// While a recording runs, the same shortcut stops it, as Record Screen's does.
     func captureAllInOne() {
+        if countdownHUD.isRunning { return countdownHUD.cancel() }
         if activeRecorder != nil {
             finishRecording(discard: false)
             return
@@ -120,6 +124,7 @@ final class ScreenCaptureCoordinator {
         start(.allInOne)
     }
     func recordScreen() {
+        if countdownHUD.isRunning { return countdownHUD.cancel() }
         if activeRecorder != nil {
             finishRecording(discard: false)
             return
@@ -330,8 +335,23 @@ final class ScreenCaptureCoordinator {
 
     // MARK: - Screen & GIF Recording
 
+    private struct RecordingSetup {
+        let target: ScreenCaptureTarget
+        let format: ScreenCaptureRecordingFormat
+        /// Read at the start, so flipping the setting mid-recording can't strand the file.
+        let saves: Bool
+    }
+
     private func beginRecording(target: ScreenCaptureTarget, format: ScreenCaptureRecordingFormat) async {
-        let folder = screenshotFolder
+        let microphone = format == .mp4 ? await recordingMicrophone() : .off
+        let delay = settings.screenCaptureRecordingCountdown.rawValue
+        if delay > 0 {
+            guard await countdownHUD.run(seconds: delay) else { return }
+        }
+        guard !Task.isCancelled, activeRecorder == nil else { return }
+
+        let setup = RecordingSetup(target: target, format: format, saves: settings.screenCaptureSavesRecordings)
+        let folder = setup.saves ? screenshotFolder : Self.unsavedRecordingFolder()
         let stamp = ScreenCaptureFileName.stamp(for: .now, calendar: .current)
         let base = String(localized: "Recording \(stamp.day) at \(stamp.time)")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -342,14 +362,17 @@ final class ScreenCaptureCoordinator {
 
         let recorder = ScreenCaptureRecorder(
             format: format, outputURL: outputURL,
-            includeAudio: settings.screenCaptureRecordingAudio)
+            includeAudio: settings.screenCaptureRecordingAudio, microphone: microphone)
         do {
             try await recorder.start(target: target)
             ScreenCaptureSounds.play(.recordStart)
             activeRecorder = recorder
+            activeRecordingSetup = setup
             recordingHUD.show(
                 format: format,
+                hasMicrophone: microphone != .off,
                 onTogglePause: { [weak recorder] paused in recorder?.setPaused(paused) },
+                onRestart: { [weak self] in self?.restartRecording() },
                 onStop: { [weak self] in self?.finishRecording(discard: false) },
                 onCancel: { [weak self] in self?.finishRecording(discard: true) })
         } catch {
@@ -357,14 +380,56 @@ final class ScreenCaptureCoordinator {
         }
     }
 
+    /// Asked before the countdown, so the system prompt never lands in the first seconds of a take.
+    private func recordingMicrophone() async -> ScreenCaptureMicrophone {
+        let choice = settings.screenCaptureMicrophone
+        guard choice != .off else { return .off }
+        switch Permissions.microphoneAccess() {
+        case .authorized: return choice
+        case .notDetermined: if await Permissions.requestMicrophoneAccess() { return choice }
+        default: break
+        }
+        core.showMessage(
+            String(localized: "Recording without the microphone. Allow Valcast in Privacy & Security."),
+            tone: .neutral)
+        return .off
+    }
+
+    private func restartRecording() {
+        guard let recorder = activeRecorder, let setup = activeRecordingSetup else { return }
+        recordingHUD.dismiss()
+        activeRecorder = nil
+        activeRecordingSetup = nil
+        capture?.cancel()
+        capture = Task {
+            _ = try? await recorder.stop(discard: true)
+            await beginRecording(target: setup.target, format: setup.format)
+        }
+    }
+
+    /// In a folder of its own, so the copied file keeps the recording's real name when pasted.
+    private static func unsavedRecordingFolder() -> URL {
+        FileManager.default.temporaryDirectory
+            .appending(path: "recording-\(UUID().uuidString)", directoryHint: .isDirectory)
+    }
+
     private func finishRecording(discard: Bool) {
         recordingHUD.dismiss()
         guard let recorder = activeRecorder else { return }
         activeRecorder = nil
+        let saves = activeRecordingSetup?.saves ?? true
+        activeRecordingSetup = nil
         Task {
             do {
                 if let url = try await recorder.stop(discard: discard) {
                     ScreenCaptureSounds.play(.recordStop)
+                    let board = NSPasteboard.general
+                    board.clearContents()
+                    board.writeObjects([url as NSURL])
+                    guard saves else {
+                        return core.showMessage(
+                            String(localized: "Copied recording to the clipboard"), tone: .success)
+                    }
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                     let folderName = FileManager.default.displayName(
                         atPath: url.deletingLastPathComponent().path)

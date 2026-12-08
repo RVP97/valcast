@@ -287,6 +287,12 @@ struct ScreenCaptureTests {
         let unique = ScreenCaptureRecordingFormatters.uniqueFilename(
             base: "Recording", ext: "mp4", existing: ["Recording.mp4", "Recording (2).mp4"])
         expect(unique == "Recording (3).mp4", "unique filename increments cleanly")
+        for microphone in [ScreenCaptureMicrophone.off, .systemDefault, .device("BuiltInMicrophoneDevice")] {
+            expect(
+                ScreenCaptureMicrophone(rawValue: microphone.rawValue) == microphone,
+                "microphone \(microphone.rawValue) round-trips")
+        }
+        expect(ScreenCaptureMicrophone(rawValue: "") == .off, "an unset microphone is off")
     }
 
     static func allInOne() {

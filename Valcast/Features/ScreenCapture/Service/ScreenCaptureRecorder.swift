@@ -7,7 +7,7 @@ import ImageIO
 import ScreenCaptureKit
 import UniformTypeIdentifiers
 
-/// Native ScreenCaptureKit MP4 & animated GIF recorder; excludes Valcast's own HUD windows.
+/// Native ScreenCaptureKit MP4 & animated GIF recorder; leaves out Valcast's own windows and sounds.
 final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput {
     enum Failure: Error {
         case displayNotFound
@@ -18,12 +18,17 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
     private let format: ScreenCaptureRecordingFormat
     private let outputURL: URL
     private let includeAudio: Bool
+    private let includeMicrophone: Bool
+    private let microphoneID: String?
+    /// Two audio sources are written as two tracks here, then mixed into `outputURL` on stop.
+    private let stagingURL: URL?
     private let queue = DispatchQueue(label: "com.rovapin.valcast.screen-recorder", qos: .userInitiated)
 
     private var stream: SCStream?
     private var writer: AVAssetWriter?
     private var videoInput: AVAssetWriterInput?
     private var audioInput: AVAssetWriterInput?
+    private var microphoneInput: AVAssetWriterInput?
     private var started = false
     private var paused = false
     private var pauseStart: CMTime?
@@ -33,10 +38,24 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
     private var lastGifTimestamp: Double = -1
     private let maxGifFrames = 360
 
-    init(format: ScreenCaptureRecordingFormat, outputURL: URL, includeAudio: Bool) {
+    /// A `microphone` naming a device this Mac no longer has records the default input instead.
+    init(
+        format: ScreenCaptureRecordingFormat, outputURL: URL, includeAudio: Bool,
+        microphone: ScreenCaptureMicrophone
+    ) {
         self.format = format
         self.outputURL = outputURL
         self.includeAudio = includeAudio && format == .mp4
+        includeMicrophone = microphone != .off && format == .mp4
+        if case .device(let id) = microphone, AVCaptureDevice(uniqueID: id) != nil {
+            microphoneID = id
+        } else {
+            microphoneID = nil
+        }
+        stagingURL =
+            includeAudio && includeMicrophone
+            ? FileManager.default.temporaryDirectory.appending(path: "recording-\(UUID().uuidString).mp4")
+            : nil
         super.init()
     }
 
@@ -52,6 +71,9 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
         config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(format.targetFPS))
         config.pixelFormat = kCVPixelFormatType_32BGRA
         config.capturesAudio = includeAudio
+        config.excludesCurrentProcessAudio = true
+        config.captureMicrophone = includeMicrophone
+        config.microphoneCaptureDeviceID = microphoneID
 
         let pixelWidth: Int
         let pixelHeight: Int
@@ -94,6 +116,9 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
         if includeAudio {
             try? scStream.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue)
         }
+        if includeMicrophone {
+            try? scStream.addStreamOutput(self, type: .microphone, sampleHandlerQueue: queue)
+        }
         stream = scStream
         try await scStream.startCapture()
     }
@@ -118,6 +143,7 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
                 self.gifFrames.removeAll()
             }
             try? FileManager.default.removeItem(at: outputURL)
+            if let stagingURL { try? FileManager.default.removeItem(at: stagingURL) }
             return nil
         }
 
@@ -136,6 +162,7 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
             guard self.started, let writer = self.writer else { return (self.writer, false) }
             self.videoInput?.markAsFinished()
             self.audioInput?.markAsFinished()
+            self.microphoneInput?.markAsFinished()
             if let last = self.lastScreenPTS, !self.paused {
                 writer.endSession(atSourceTime: CMTimeSubtract(last, self.totalPauseOffset))
             }
@@ -143,12 +170,22 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
         }
         guard let activeWriter, didStart else {
             activeWriter?.cancelWriting()
-            try? FileManager.default.removeItem(at: outputURL)
+            try? FileManager.default.removeItem(at: activeWriter?.outputURL ?? outputURL)
             throw Failure.noFrames
         }
         await activeWriter.finishWriting()
         guard activeWriter.status == .completed else {
             throw activeWriter.error ?? Failure.writerSetupFailed
+        }
+        if let stagingURL {
+            defer { try? FileManager.default.removeItem(at: stagingURL) }
+            do {
+                try await ScreenCaptureAudioMixer.mix(stagingURL, into: outputURL)
+            } catch {
+                // Two unmixed tracks still beat losing the take.
+                try? FileManager.default.removeItem(at: outputURL)
+                try FileManager.default.moveItem(at: stagingURL, to: outputURL)
+            }
         }
         return outputURL
     }
@@ -208,6 +245,10 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
             if let input = audioInput, input.isReadyForMoreMediaData {
                 input.append(adjusted)
             }
+        case .microphone:
+            if let input = microphoneInput, input.isReadyForMoreMediaData {
+                input.append(adjusted)
+            }
         default:
             break
         }
@@ -225,8 +266,9 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
     }
 
     private func setupMP4Writer(width: Int, height: Int) throws {
-        try? FileManager.default.removeItem(at: outputURL)
-        let assetWriter = try AVAssetWriter(outputURL: outputURL, fileType: .mp4)
+        let url = stagingURL ?? outputURL
+        try? FileManager.default.removeItem(at: url)
+        let assetWriter = try AVAssetWriter(outputURL: url, fileType: .mp4)
         let videoSettings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: width,
@@ -243,22 +285,22 @@ final class ScreenCaptureRecorder: NSObject, @unchecked Sendable, SCStreamOutput
         assetWriter.add(vInput)
 
         if includeAudio {
-            let audioSettings: [String: Any] = [
-                AVFormatIDKey: kAudioFormatMPEG4AAC,
-                AVNumberOfChannelsKey: 2,
-                AVSampleRateKey: 48_000,
-                AVEncoderBitRateKey: 128_000
-            ]
-            let aInput = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
-            aInput.expectsMediaDataInRealTime = true
-            if assetWriter.canAdd(aInput) {
-                assetWriter.add(aInput)
-                audioInput = aInput
-            }
+            audioInput = Self.addAudioInput(to: assetWriter)
+        }
+        if includeMicrophone {
+            microphoneInput = Self.addAudioInput(to: assetWriter)
         }
 
         writer = assetWriter
         videoInput = vInput
+    }
+
+    private static func addAudioInput(to writer: AVAssetWriter) -> AVAssetWriterInput? {
+        let input = AVAssetWriterInput(mediaType: .audio, outputSettings: ScreenCaptureAudioMixer.aacSettings)
+        input.expectsMediaDataInRealTime = true
+        guard writer.canAdd(input) else { return nil }
+        writer.add(input)
+        return input
     }
 
     private func adjustedSampleBuffer(_ sample: CMSampleBuffer, offset: CMTime) -> CMSampleBuffer? {

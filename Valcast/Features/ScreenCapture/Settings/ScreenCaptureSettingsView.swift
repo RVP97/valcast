@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import SwiftUI
 
@@ -5,6 +6,7 @@ struct ScreenCaptureSettingsView: View {
     @Environment(ScreenCaptureCoordinator.self) private var coordinator
     @Environment(AppSettings.self) private var settings
     @State private var hasScreenRecording = Permissions.hasScreenRecording()
+    @State private var microphones: [ScreenCaptureMicrophoneOption] = []
 
     var body: some View {
         @Bindable var settings = settings
@@ -80,11 +82,40 @@ struct ScreenCaptureSettingsView: View {
                 } label: {
                     SettingsRowTitle(.screenCaptureOptions, "Recording Format")
                 }
+                Picker(selection: $settings.screenCaptureRecordingCountdown) {
+                    ForEach(ScreenCaptureTimerDelay.allCases) { delay in
+                        Text(delay.title).tag(delay)
+                    }
+                } label: {
+                    SettingsRowTitle(.screenCaptureOptions, "Recording Countdown")
+                    Text("Time to get ready before a recording starts.")
+                }
                 Toggle(isOn: $settings.screenCaptureRecordingAudio) {
                     SettingsRowTitle(.screenCaptureOptions, "Record system audio")
-                    Text("Captures macOS audio in MP4 screen recordings.")
+                    Text("Captures what your Mac plays in MP4 recordings, except Valcast’s own sounds.")
                 }
                 .settingsEnabled(settings.screenCaptureRecordingFormat == .mp4)
+                Picker(selection: $settings.screenCaptureMicrophone) {
+                    Text("Off").tag(ScreenCaptureMicrophone.off)
+                    Text("System Default").tag(ScreenCaptureMicrophone.systemDefault)
+                    if case .device(let id) = settings.screenCaptureMicrophone,
+                        !microphones.contains(where: { $0.id == id })
+                    {
+                        Text("Unavailable Microphone").tag(settings.screenCaptureMicrophone)
+                    }
+                    Divider()
+                    ForEach(microphones) { microphone in
+                        Text(verbatim: microphone.name).tag(ScreenCaptureMicrophone.device(microphone.id))
+                    }
+                } label: {
+                    SettingsRowTitle(.screenCaptureOptions, "Microphone")
+                    Text("Your voice and system audio are mixed into one track.")
+                }
+                .settingsEnabled(settings.screenCaptureRecordingFormat == .mp4)
+                Toggle(isOn: $settings.screenCaptureSavesRecordings) {
+                    SettingsRowTitle(.screenCaptureOptions, "Save recordings to a folder")
+                    Text("Recordings are always copied to the clipboard.")
+                }
             } header: {
                 SettingsSectionHeader(.screenCaptureOptions)
             }
@@ -95,6 +126,7 @@ struct ScreenCaptureSettingsView: View {
         }
         .formStyle(.grouped)
         .settingsScrollTarget(.screenCapture)
+        .task { microphones = ScreenCaptureMicrophoneOption.available() }
         .task {
             for await _ in NotificationCenter.default.notifications(
                 named: NSApplication.didBecomeActiveNotification)
@@ -133,6 +165,18 @@ extension ScreenCaptureQuickAccessCorner {
         case .topLeft: String(localized: "Top Left")
         case .topRight: String(localized: "Top Right")
         }
+    }
+}
+
+/// An audio input the Microphone picker lists by name.
+struct ScreenCaptureMicrophoneOption: Identifiable {
+    let id: String
+    let name: String
+
+    static func available() -> [Self] {
+        AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified
+        ).devices.map { Self(id: $0.uniqueID, name: $0.localizedName) }
     }
 }
 

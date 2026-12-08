@@ -54,7 +54,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>Valcast</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Valcast records audio only while you use Dictation, to transcribe it on your Mac.</string>
+	<string>Valcast records audio only while you use Dictation or record your screen with the microphone on.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Valcast lets extensions you run read and edit your reminders.</string>
 	<key>NSServices</key>

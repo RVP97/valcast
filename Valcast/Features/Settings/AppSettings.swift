@@ -826,6 +826,28 @@ final class AppSettings {
         }
     }
 
+    /// Off keeps a finished recording out of the folder; it is still copied to the clipboard.
+    var screenCaptureSavesRecordings: Bool {
+        didSet {
+            defaults.set(
+                screenCaptureSavesRecordings, forKey: Key.screenCaptureSavesRecordings.rawValue)
+        }
+    }
+
+    var screenCaptureMicrophone: ScreenCaptureMicrophone {
+        didSet {
+            defaults.set(screenCaptureMicrophone.rawValue, forKey: Key.screenCaptureMicrophone.rawValue)
+        }
+    }
+
+    var screenCaptureRecordingCountdown: ScreenCaptureTimerDelay {
+        didSet {
+            defaults.set(
+                screenCaptureRecordingCountdown.rawValue,
+                forKey: Key.screenCaptureRecordingCountdown.rawValue)
+        }
+    }
+
     /// Off means no script folder is read or watched, and a bound script runs nothing.
     var scriptCommandsEnabled: Bool {
         didSet { defaults.set(scriptCommandsEnabled, forKey: Key.scriptCommandsEnabled.rawValue) }
@@ -2007,6 +2029,9 @@ final class AppSettings {
         case .screenCaptureHideDesktopIcons: adopt(\.screenCaptureHideDesktopIcons, from: stored)
         case .screenCaptureRecordingFormat: adopt(\.screenCaptureRecordingFormat, from: stored)
         case .screenCaptureRecordingAudio: adopt(\.screenCaptureRecordingAudio, from: stored)
+        case .screenCaptureSavesRecordings: adopt(\.screenCaptureSavesRecordings, from: stored)
+        case .screenCaptureMicrophone: adopt(\.screenCaptureMicrophone, from: stored)
+        case .screenCaptureRecordingCountdown: adopt(\.screenCaptureRecordingCountdown, from: stored)
         case .scriptCommandsEnabled: adopt(\.scriptCommandsEnabled, from: stored)
         case .scriptCommandDirectories: adopt(\.scriptCommandDirectories, from: stored)
         case .keepAwakeEnabled: adopt(\.keepAwakeEnabled, from: stored)
@@ -2510,6 +2535,13 @@ final class AppSettings {
             .flatMap(ScreenCaptureRecordingFormat.init(rawValue:)) ?? .mp4
         screenCaptureRecordingAudio =
             defaults.object(forKey: Key.screenCaptureRecordingAudio.rawValue) as? Bool ?? true
+        screenCaptureSavesRecordings =
+            defaults.object(forKey: Key.screenCaptureSavesRecordings.rawValue) as? Bool ?? true
+        screenCaptureMicrophone = ScreenCaptureMicrophone(
+            rawValue: defaults.string(forKey: Key.screenCaptureMicrophone.rawValue) ?? "")
+        screenCaptureRecordingCountdown =
+            (defaults.object(forKey: Key.screenCaptureRecordingCountdown.rawValue) as? Int)
+            .flatMap(ScreenCaptureTimerDelay.init(rawValue:)) ?? .three
         scriptCommandsEnabled = defaults.bool(forKey: Key.scriptCommandsEnabled.rawValue)
         scriptCommandDirectories =
             defaults.stringArray(forKey: Key.scriptCommandDirectories.rawValue) ?? []

@@ -91,6 +91,8 @@ extension SettingsBackup {
             screenCaptureHideDesktopIcons: s.screenCaptureHideDesktopIcons,
             screenCaptureRecordingFormat: s.screenCaptureRecordingFormat.rawValue,
             screenCaptureRecordingAudio: s.screenCaptureRecordingAudio,
+            screenCaptureSavesRecordings: s.screenCaptureSavesRecordings,
+            screenCaptureRecordingCountdown: s.screenCaptureRecordingCountdown.rawValue,
             menuBarDisplayMode: s.menuBarDisplayMode.rawValue,
             menuBarAlwaysHiddenEnabled: s.menuBarAlwaysHiddenEnabled,
             menuBarToggleIcon: s.menuBarToggleIcon.rawValue,
@@ -553,6 +555,16 @@ extension SettingsBackup {
         }
         if let flag = s.screenCaptureRecordingAudio {
             settings.screenCaptureRecordingAudio = flag
+            count += 1
+        }
+        if let flag = s.screenCaptureSavesRecordings {
+            settings.screenCaptureSavesRecordings = flag
+            count += 1
+        }
+        if let raw = s.screenCaptureRecordingCountdown,
+            let delay = ScreenCaptureTimerDelay(rawValue: raw)
+        {
+            settings.screenCaptureRecordingCountdown = delay
             count += 1
         }
         if let raw = s.menuBarDisplayMode, let mode = MenuBarDisplayMode(rawValue: raw) {

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Floating Recording HUD (timer, MP4/GIF badge, pause/resume, stop, cancel).
+/// Floating Recording HUD (timer, MP4/GIF badge, pause/resume, restart, stop, cancel).
 @MainActor
 final class ScreenCaptureRecordingHUDController {
     @Observable
@@ -9,9 +9,11 @@ final class ScreenCaptureRecordingHUDController {
         var elapsed: TimeInterval = 0
         var isPaused = false
         let format: ScreenCaptureRecordingFormat
+        let hasMicrophone: Bool
 
-        init(format: ScreenCaptureRecordingFormat) {
+        init(format: ScreenCaptureRecordingFormat, hasMicrophone: Bool) {
             self.format = format
+            self.hasMicrophone = hasMicrophone
         }
     }
 
@@ -21,16 +23,18 @@ final class ScreenCaptureRecordingHUDController {
 
     func show(
         format: ScreenCaptureRecordingFormat,
+        hasMicrophone: Bool,
         onTogglePause: @escaping (Bool) -> Void,
+        onRestart: @escaping () -> Void,
         onStop: @escaping () -> Void,
         onCancel: @escaping () -> Void
     ) {
         dismiss()
-        let state = State(format: format)
+        let state = State(format: format, hasMicrophone: hasMicrophone)
         self.state = state
 
         let screen = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = CGSize(width: 280, height: 48)
+        let size = CGSize(width: hasMicrophone ? 340 : 316, height: 48)
         let origin = CGPoint(x: screen.midX - size.width / 2, y: screen.maxY - size.height - 20)
         let panel = makeFloatingPanel(rect: NSRect(origin: origin, size: size))
         let view = RecordingHUDView(
@@ -39,6 +43,7 @@ final class ScreenCaptureRecordingHUDController {
                 state.isPaused.toggle()
                 onTogglePause(state.isPaused)
             },
+            onRestart: onRestart,
             onStop: onStop,
             onCancel: onCancel)
         panel.contentView = NSHostingView(rootView: view)
@@ -108,6 +113,8 @@ final class ScreenCaptureCountdownHUDController {
     private var panel: NSPanel?
     private var cancelled = false
 
+    var isRunning: Bool { panel != nil }
+
     func run(seconds: Int) async -> Bool {
         guard seconds > 0 else { return true }
         cancelled = false
@@ -134,6 +141,11 @@ final class ScreenCaptureCountdownHUDController {
         panel?.orderOut(nil)
         panel = nil
     }
+
+    func cancel() {
+        cancelled = true
+        dismiss()
+    }
 }
 
 @MainActor
@@ -156,6 +168,7 @@ private func makeFloatingPanel(rect: NSRect) -> NSPanel {
 private struct RecordingHUDView: View {
     let state: ScreenCaptureRecordingHUDController.State
     let onTogglePause: () -> Void
+    let onRestart: () -> Void
     let onStop: () -> Void
     let onCancel: () -> Void
 
@@ -173,6 +186,12 @@ private struct RecordingHUDView: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(Capsule().fill(Color.white.opacity(0.12)))
+            if state.hasMicrophone {
+                Image(systemName: "mic.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.75))
+                    .help(String(localized: "Recording the microphone"))
+            }
             Spacer(minLength: 4)
             Button(action: onTogglePause) {
                 Image(systemName: state.isPaused ? "play.fill" : "pause.fill")
@@ -183,6 +202,16 @@ private struct RecordingHUDView: View {
             }
             .buttonStyle(.plain)
             .help(state.isPaused ? String(localized: "Resume") : String(localized: "Pause"))
+
+            Button(action: onRestart) {
+                Image(systemName: "arrow.counterclockwise")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Color.white.opacity(0.12)))
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "Restart Recording"))
 
             Button(action: onStop) {
                 Image(systemName: "stop.fill")

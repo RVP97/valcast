@@ -25,6 +25,29 @@ enum ScreenCaptureTimerDelay: Int, CaseIterable, Codable, Identifiable, Sendable
     var id: Int { rawValue }
 }
 
+/// The voice a recording takes, stored as a device's unique ID so a choice survives a restart.
+enum ScreenCaptureMicrophone: Hashable, Sendable, RawRepresentable {
+    case off
+    case systemDefault
+    case device(String)
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "", "off": self = .off
+        case "default": self = .systemDefault
+        default: self = .device(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .off: "off"
+        case .systemDefault: "default"
+        case .device(let id): id
+        }
+    }
+}
+
 enum ScreenCaptureRecordingFormatters {
     /// Monospaced `MM:SS` readout for the floating recording HUD.
     static func elapsed(_ seconds: TimeInterval) -> String {

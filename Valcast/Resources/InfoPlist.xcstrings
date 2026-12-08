@@ -361,55 +361,55 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valcast nimmt Audio nur auf, während du das Diktat verwendest, und wandelt es auf deinem Mac in Text um."
+            "value" : "Valcast nimmt Audio nur auf, während du das Diktat verwendest oder deinen Bildschirm mit eingeschaltetem Mikrofon aufnimmst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valcast records audio only while you use Dictation, to transcribe it on your Mac."
+            "value" : "Valcast records audio only while you use Dictation or record your screen with the microphone on."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valcast solo graba audio mientras usas Dictado para transcribirlo en tu Mac."
+            "value" : "Valcast solo graba audio mientras usas Dictado o grabas la pantalla con el micrófono activado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valcast enregistre l’audio uniquement lorsque vous utilisez la dictée, pour le transcrire sur votre Mac."
+            "value" : "Valcast enregistre l’audio uniquement lorsque vous utilisez la dictée ou enregistrez l’écran avec le micro activé."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valcastは音声入力の使用中のみ音声を録音し、Mac上で文字に起こします。"
+            "value" : "Valcastは、音声入力の使用中か、マイクをオンにして画面を収録している間のみ音声を録音します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valcast는 받아쓰기를 사용하는 동안에만 오디오를 녹음하여 Mac에서 텍스트로 변환합니다."
+            "value" : "Valcast는 받아쓰기를 사용하거나 마이크를 켠 채 화면을 녹화하는 동안에만 오디오를 녹음합니다."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Valcast grava áudio apenas enquanto você usa o Ditado, para transcrevê-lo no seu Mac."
+            "value" : "O Valcast grava áudio apenas enquanto você usa o Ditado ou grava a tela com o microfone ativado."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valcast записывает звук только во время диктовки и преобразует его в текст на вашем Mac."
+            "value" : "Valcast записывает звук только во время диктовки или записи экрана с включённым микрофоном."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valcast 仅在你使用听写时录制音频，并在你的 Mac 上将其转为文字。"
+            "value" : "Valcast 仅在你使用听写或开启麦克风录制屏幕时录制音频。"
           }
         }
       }

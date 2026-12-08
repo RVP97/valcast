@@ -189,6 +189,9 @@ enum SettingsFileSchema {
         case .screenCaptureHideDesktopIcons: return bind(settings, \.screenCaptureHideDesktopIcons)
         case .screenCaptureRecordingFormat: return bind(settings, \.screenCaptureRecordingFormat)
         case .screenCaptureRecordingAudio: return bind(settings, \.screenCaptureRecordingAudio)
+        case .screenCaptureSavesRecordings: return bind(settings, \.screenCaptureSavesRecordings)
+        case .screenCaptureMicrophone: return bind(settings, \.screenCaptureMicrophone)
+        case .screenCaptureRecordingCountdown: return bind(settings, \.screenCaptureRecordingCountdown)
         case .screenCaptureFolder: return bind(settings, \.screenCaptureFolder, accept: folder)
         case .screenCaptureCommands: return launcher.commandsBinding(for: key, owner: .screenCapture)
         case .timersPlaySound: return bind(settings, \.timersPlaySound)
@@ -458,6 +461,7 @@ extension CommandID: SettingsFileRawValue {}
 extension KeepAwakeMode: SettingsFileRawValue {}
 extension ScreenCaptureQuickAccessCorner: SettingsFileRawValue {}
 extension ScreenCaptureTimerDelay: SettingsFileRawValue {}
+extension ScreenCaptureMicrophone: SettingsFileRawValue {}
 extension ScreenCaptureRecordingFormat: SettingsFileRawValue {}
 extension NotchScreenMode: SettingsFileRawValue {}
 extension NotchNonNotchStyle: SettingsFileRawValue {}

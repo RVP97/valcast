@@ -182,7 +182,18 @@ scroll-wheel opacity control (`20 %–100 %`) and hover actions (**Close**, **An
 Auto-Scroll) and stitches vertical overlaps via pure grayscale strip matching
 (`ScreenCaptureStitcher.swift`). `ScreenCaptureRecorder` uses ScreenCaptureKit `SCStream` with
 `AVAssetWriter` for 60 fps H.264 MP4 (with optional system audio and pause/resume PTS adjustment) or
-ImageIO for 15 fps animated GIFs, controlled by `ScreenCaptureRecordingHUDController`.
+ImageIO for 15 fps animated GIFs, controlled by `ScreenCaptureRecordingHUDController`, whose bar
+pauses, restarts (discard, count down again, same target), stops or cancels. System audio leaves out
+Valcast's own sounds. The microphone is captured by the same `SCStream`; a device this Mac no longer
+has falls back to the default input. Microphone access is asked before the countdown, and a refusal
+records without it. With both sources on, the take is written as two AAC tracks to a temporary file
+and `ScreenCaptureAudioMixer` then copies the video untouched and mixes the audio into one track,
+since most players and chat apps play only the first; if mixing fails, the two-track file is kept.
+The countdown (**Recording Countdown**, 3 s by default) runs before every recording, and the
+recording shortcut pressed during it cancels it. A finished
+recording is copied to the clipboard as a file. With **Save recordings to a folder** on it lands in the
+screenshots folder and Finder reveals it; off, it is written to a temporary folder of its own, so a
+paste gets its real name, and macOS clears it later. The choice is read when recording starts.
 
 Each card's PNG sits on disk, never in memory: the saved file, or a scratch copy in its own temporary
 folder so a drag or Preview gets the screenshot's real name. The scratch folder is removed when the
@@ -210,7 +221,9 @@ The Screen Capture pane: the enable switch and a Screen Recording status row, **
 barcodes** (on by default), **Save screenshots to a folder** (off) with its folder row, **Show Quick
 Access after a screenshot** (on) with its **Quick Access Position** (bottom left), **Self-Timer**
 (`Off` / `3s` / `5s` / `10s`), **Freeze Screen During Selection** (off), **Hide Desktop Icons During
-Capture** (off), **Recording Format** (`MP4` / `GIF`), **Record System Audio** (off), and all
-commands. `settings.json` carries `screenCapture.detectsCodes`, `.savesScreenshots`, `.folder`,
+Capture** (off), **Recording Format** (`MP4` / `GIF`), **Recording Countdown** (`3s`), **Record
+System Audio** (on), **Microphone** (`Off` / `System Default` / a device), **Save recordings to a
+folder** (on), and all commands. `settings.json` carries `screenCapture.detectsCodes`, `.savesScreenshots`, `.folder`,
 `.quickAccess`, `.quickAccessCorner`, `.timerDelay`, `.freezeScreen`, `.hideDesktopIcons`,
-`.recordingFormat`, `.recordingAudio`, and `.commands`.
+`.recordingFormat`, `.recordingCountdown`, `.recordingAudio`, `.microphone`, `.savesRecordings`, and
+`.commands`. `.microphone` names a device, so like Dictation's it stays out of backups and iCloud sync.

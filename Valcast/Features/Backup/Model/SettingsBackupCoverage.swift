@@ -87,6 +87,8 @@ enum SettingsBackupCoverage {
         "screenCaptureHideDesktopIcons": .screenCaptureHideDesktopIcons,
         "screenCaptureRecordingFormat": .screenCaptureRecordingFormat,
         "screenCaptureRecordingAudio": .screenCaptureRecordingAudio,
+        "screenCaptureSavesRecordings": .screenCaptureSavesRecordings,
+        "screenCaptureRecordingCountdown": .screenCaptureRecordingCountdown,
         "menuBarDisplayMode": .menuBarDisplayMode,
         "menuBarAlwaysHiddenEnabled": .menuBarAlwaysHiddenEnabled,
         "menuBarToggleIcon": .menuBarToggleIcon,
@@ -111,6 +113,8 @@ enum SettingsBackupCoverage {
         AppSettingsKey.dictationLanguage.rawValue:
             "Dictation preferences stay local until backup supports them.",
         AppSettingsKey.dictationMicrophone.rawValue: "Names a microphone attached to this Mac.",
+        AppSettingsKey.screenCaptureMicrophone.rawValue:
+            "Names a microphone on this Mac, and a backup must not turn on microphone capture.",
         AppSettingsKey.dictationDestination.rawValue:
             "An import must not change where dictated text is sent.",
         AppSettingsKey.dictationAdaptsCapitalization.rawValue:

@@ -30,7 +30,7 @@ enum SyncSettingScope {
     static func category(of key: SettingsFileKey) -> SyncCategory? {
         switch key {
         // Hardware-specific audio device UID stays on each Mac.
-        case .dictationMicrophone:
+        case .dictationMicrophone, .screenCaptureMicrophone:
             nil
         // Agent hooks are installed per Mac, so the switch that answers them stays with them.
         case .notchAIAgentsEnabled:
@@ -93,7 +93,8 @@ enum SyncSettingScope {
             .screenCaptureDetectsCodes, .screenCaptureSavesScreenshots, .screenCaptureQuickAccess,
             .screenCaptureQuickAccessCorner, .screenCaptureTimerDelay, .screenCaptureFreezeScreen,
             .screenCaptureHideDesktopIcons, .screenCaptureRecordingFormat,
-            .screenCaptureRecordingAudio, .keepAwakeMode,
+            .screenCaptureRecordingAudio, .screenCaptureSavesRecordings,
+            .screenCaptureRecordingCountdown, .keepAwakeMode,
             .keepAwakeMenuBarVisibility, .keepAwakeShowsCountdown, .keepAwakeClickAction,
             .keepAwakeDefaultDuration, .keepAwakePresets, .keepAwakeStartAtLaunch,
             .keepAwakeNudgeUserActivity, .keepAwakeEndingWarningMinutes,
