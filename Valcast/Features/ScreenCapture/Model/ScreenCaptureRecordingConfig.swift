@@ -48,6 +48,16 @@ enum ScreenCaptureMicrophone: Hashable, Sendable, RawRepresentable {
     }
 }
 
+/// Recordings kept only on the clipboard live in Valcast's own folder, since Clipboard History
+/// skips temporary files, and are deleted once a week old.
+enum ScreenCaptureUnsavedRecordings {
+    static let lifetime: TimeInterval = 7 * 24 * 60 * 60
+
+    static func expired(_ folders: [(url: URL, created: Date)], now: Date) -> [URL] {
+        folders.filter { now.timeIntervalSince($0.created) > lifetime }.map(\.url)
+    }
+}
+
 enum ScreenCaptureRecordingFormatters {
     /// Monospaced `MM:SS` readout for the floating recording HUD.
     static func elapsed(_ seconds: TimeInterval) -> String {

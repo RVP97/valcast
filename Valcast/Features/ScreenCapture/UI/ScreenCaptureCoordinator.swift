@@ -409,8 +409,22 @@ final class ScreenCaptureCoordinator {
 
     /// In a folder of its own, so the copied file keeps the recording's real name when pasted.
     private static func unsavedRecordingFolder() -> URL {
-        FileManager.default.temporaryDirectory
-            .appending(path: "recording-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let root = AppPaths.applicationSupport().appending(path: "Recordings", directoryHint: .isDirectory)
+        removeExpiredRecordings(in: root)
+        return root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+    }
+
+    private static func removeExpiredRecordings(in root: URL) {
+        let fileManager = FileManager.default
+        let folders =
+            (try? fileManager.contentsOfDirectory(
+                at: root, includingPropertiesForKeys: [.creationDateKey], options: .skipsHiddenFiles)) ?? []
+        let dated = folders.compactMap { url in
+            (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate).map { (url: url, created: $0) }
+        }
+        for url in ScreenCaptureUnsavedRecordings.expired(dated, now: .now) {
+            try? fileManager.removeItem(at: url)
+        }
     }
 
     private func finishRecording(discard: Bool) {

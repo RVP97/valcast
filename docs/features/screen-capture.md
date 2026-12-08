@@ -192,8 +192,10 @@ since most players and chat apps play only the first; if mixing fails, the two-t
 The countdown (**Recording Countdown**, 3 s by default) runs before every recording, and the
 recording shortcut pressed during it cancels it. A finished
 recording is copied to the clipboard as a file. With **Save recordings to a folder** on it lands in the
-screenshots folder and Finder reveals it; off, it is written to a temporary folder of its own, so a
-paste gets its real name, and macOS clears it later. The choice is read when recording starts.
+screenshots folder and Finder reveals it; off, it is written to a folder of its own under Application
+Support's `Recordings`, so a paste gets its real name and Clipboard History, which skips temporary
+files, keeps it. Those folders are deleted a week after they were made, checked whenever another
+clipboard-only recording starts. The choice is read when recording starts.
 
 Each card's PNG sits on disk, never in memory: the saved file, or a scratch copy in its own temporary
 folder so a drag or Preview gets the screenshot's real name. The scratch folder is removed when the

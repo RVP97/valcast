@@ -293,6 +293,13 @@ struct ScreenCaptureTests {
                 "microphone \(microphone.rawValue) round-trips")
         }
         expect(ScreenCaptureMicrophone(rawValue: "") == .off, "an unset microphone is off")
+        let now = Date(timeIntervalSinceReferenceDate: 1_000_000)
+        let fresh = URL(filePath: "/r/fresh"), stale = URL(filePath: "/r/stale")
+        let expired = ScreenCaptureUnsavedRecordings.expired(
+            [(url: fresh, created: now.addingTimeInterval(-86_400)),
+             (url: stale, created: now.addingTimeInterval(-8 * 86_400))],
+            now: now)
+        expect(expired == [stale], "only a recording over a week old is deleted")
     }
 
     static func allInOne() {
