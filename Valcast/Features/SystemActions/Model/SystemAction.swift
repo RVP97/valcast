@@ -25,6 +25,7 @@ struct SystemAction: Identifiable, Hashable, Sendable {
         case showDesktop = "show-desktop"
         case toggleAppearance = "toggle-system-appearance"
         case toggleStageManager = "toggle-stage-manager"
+        case restartDock = "restart-dock"
         case openTrash = "open-trash"
         case emptyTrash = "empty-trash"
         case ejectAllDisks = "eject-all-disks"
@@ -102,6 +103,7 @@ enum SystemActionCatalog {
         case .showDesktop: return "Show Desktop"
         case .toggleAppearance: return "Toggle System Appearance"
         case .toggleStageManager: return "Toggle Stage Manager"
+        case .restartDock: return "Restart Dock"
         case .openTrash: return "Open Trash"
         case .emptyTrash: return "Empty Trash"
         case .ejectAllDisks: return "Eject All Disks"
@@ -137,6 +139,7 @@ enum SystemActionCatalog {
         case .showDesktop: return "macwindow.on.rectangle"
         case .toggleAppearance: return "circle.lefthalf.filled"
         case .toggleStageManager: return "squares.leading.rectangle.fill"
+        case .restartDock: return "dock.rectangle"
         case .openTrash: return "trash.fill"
         case .emptyTrash: return "trash.slash.fill"
         case .ejectAllDisks: return "eject.fill"
@@ -158,8 +161,8 @@ enum SystemActionCatalog {
         case .showScreenSaver: return .cyan
         case .playPause, .nextTrack, .previousTrack: return .pink
         case .logOut, .openTrash, .ejectAllDisks: return .gray
-        case .showDesktop, .toggleStageManager, .toggleHiddenFiles, .hideOtherApps, .unhideAllApps,
-            .toggleBluetooth:
+        case .showDesktop, .toggleStageManager, .restartDock, .toggleHiddenFiles, .hideOtherApps,
+            .unhideAllApps, .toggleBluetooth:
             return .blue
         case .shutDown, .toggleMute, .toggleMicrophoneMute, .volumeUp, .volumeDown, .setVolume, .volume0,
             .volume25, .volume50, .volume75, .volume100, .emptyTrash, .quitAllApps, .dismissNotifications:

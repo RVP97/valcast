@@ -114,6 +114,12 @@ enum SystemActionRunner {
                 domain: "com.apple.WindowManager", key: "GloballyEnabled")
             return SystemActionFeedback(
                 on ? String(localized: "Stage Manager On") : String(localized: "Stage Manager Off"))
+        case .restartDock:
+            let output = try await process("/usr/bin/killall", arguments: ["Dock"])
+            if output.status != 0 && output.status != 1 {
+                throw processFailure(output, executable: "killall")
+            }
+            return SystemActionFeedback(String(localized: "Dock Restarted"))
         case .openTrash:
             let trash = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash")
             guard NSWorkspace.shared.open(trash) else {

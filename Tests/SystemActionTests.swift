@@ -17,7 +17,7 @@ struct SystemActionTests {
 
     static func main() {
         let actions = SystemActionCatalog.all
-        expect(actions.count == 32, "catalog contains all 32 agreed actions")
+        expect(actions.count == 33, "catalog contains all 33 agreed actions")
         expect(actions.map(\.id) == SystemAction.ID.allCases, "catalog covers every ID once")
         expect(Set(actions.map { $0.name.lowercased() }).count == actions.count, "names are unique")
         expect(actions.allSatisfy { !$0.name.isEmpty }, "names are non-empty")
@@ -72,6 +72,12 @@ struct SystemActionTests {
             microphone.entryID == "system-action:toggle-microphone-mute",
             "microphone mute has a stable identity separate from output mute")
         expect(microphone.confirmation == .none, "microphone mute runs directly from a global hotkey")
+
+        let restartDock = SystemActionCatalog.action(id: .restartDock)
+        expect(restartDock.name == "Restart Dock", "restart dock has its own launcher row")
+        expect(restartDock.sfSymbol == "dock.rectangle", "restart dock uses the dock glyph")
+        expect(restartDock.entryID == "system-action:restart-dock", "restart dock has a stable identity")
+        expect(restartDock.confirmation == .none, "restart dock runs directly without confirmation")
 
         print("\(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
