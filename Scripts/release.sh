@@ -59,6 +59,8 @@ esac
 TAG="v${FULL_VERSION}"
 DMG_FILE="Valcast-${FULL_VERSION}.dmg"
 ZIP_FILE="Valcast-${FULL_VERSION}.zip"
+UNIVERSAL_DMG_FILE="Valcast-Universal-${FULL_VERSION}.dmg"
+UNIVERSAL_ZIP_FILE="Valcast-Universal-${FULL_VERSION}.zip"
 PROFILE_FILE="Config/Profiles/${PROFILE// /_}.provisionprofile"
 
 echo "▸ Valcast release ${FULL_VERSION} (${CHANNEL})"
@@ -124,33 +126,28 @@ fi
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-DERIVED="$WORK/DerivedData"
 DIST="dist"
 rm -rf "$DIST"
 mkdir -p "$DIST"
 
-echo "▸ Building ${DISPLAY_NAME}.app (${FULL_VERSION}, arm64)…"
-xcodebuild -project Valcast.xcodeproj -scheme Valcast -configuration Release \
-    -derivedDataPath "$DERIVED" \
-    ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-    CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-    OTHER_CODE_SIGN_FLAGS="--timestamp" \
-    PRODUCT_NAME="$DISPLAY_NAME" VALCAST_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
-    VALCAST_URL_SCHEME="$URL_SCHEME" \
-    VALCAST_ENTITLEMENTS=Valcast/ValcastCloud.entitlements VALCAST_PROVISIONING_PROFILE="$PROFILE" \
-    MARKETING_VERSION="$FULL_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-    build
+build_app() {
+    local ARCHS="$1" DERIVED="$2"
+    echo "▸ Building ${DISPLAY_NAME}.app (${FULL_VERSION}, ${ARCHS})…"
+    xcodebuild -project Valcast.xcodeproj -scheme Valcast -configuration Release \
+        -derivedDataPath "$DERIVED" \
+        ARCHS="$ARCHS" ONLY_ACTIVE_ARCH=NO \
+        CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+        OTHER_CODE_SIGN_FLAGS="--timestamp" \
+        PRODUCT_NAME="$DISPLAY_NAME" VALCAST_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+        VALCAST_URL_SCHEME="$URL_SCHEME" \
+        VALCAST_ENTITLEMENTS=Valcast/ValcastCloud.entitlements VALCAST_PROVISIONING_PROFILE="$PROFILE" \
+        MARKETING_VERSION="$FULL_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+        build
+}
 
-APP="$DERIVED/Build/Products/Release/${DISPLAY_NAME}.app"
-
-for BIN in "$APP/Contents/MacOS/${DISPLAY_NAME}" "$APP/Contents/Helpers/ClipboardTextHelper" "$APP/Contents/Helpers/FileIndexHelper" "$APP/Contents/Helpers/KeepAwakeHelper" "$APP/Contents/Helpers/Valcast Dictation.app/Contents/MacOS/Valcast Dictation"; do
-    SLICES="$(lipo -archs "$BIN")"
-    if [ "$SLICES" != "arm64" ]; then
-        echo "✗ ${BIN##*/}: expected arm64 alone, got '$SLICES'" >&2
-        exit 1
-    fi
-done
-
+build_app arm64 "$WORK/DerivedData"
+APP="$WORK/DerivedData/Build/Products/Release/${DISPLAY_NAME}.app"
+./Scripts/check-archs.sh "$APP" arm64
 ./Scripts/verify-signature.sh "$APP"
 ./Scripts/check-update-path.sh "$APP" "$CHANNEL"
 ./Scripts/package-release.sh "$APP" "${DIST}/${DMG_FILE}" "${DIST}/${ZIP_FILE}"
@@ -159,6 +156,19 @@ UPLOAD_FILES=("${DIST}/${DMG_FILE}" "${DIST}/${ZIP_FILE}" "${DIST}/${ZIP_FILE}.s
 if [ "$CHANNEL" = "stable" ]; then
     cp "${DIST}/${DMG_FILE}" "${DIST}/Valcast.dmg"
     UPLOAD_FILES+=("${DIST}/Valcast.dmg")
+fi
+
+# macOS 26 is the last release to boot on Intel, so stable also ships a universal build.
+UNIVERSAL_FILES=()
+if [ "$CHANNEL" = "stable" ]; then
+    build_app "arm64 x86_64" "$WORK/DerivedData-Universal"
+    UNIVERSAL_APP="$WORK/DerivedData-Universal/Build/Products/Release/${DISPLAY_NAME}.app"
+    ./Scripts/check-archs.sh "$UNIVERSAL_APP" arm64 x86_64
+    ./Scripts/verify-signature.sh "$UNIVERSAL_APP"
+    ./Scripts/package-release.sh "$UNIVERSAL_APP" \
+        "${DIST}/${UNIVERSAL_DMG_FILE}" "${DIST}/${UNIVERSAL_ZIP_FILE}"
+    UNIVERSAL_FILES=("${DIST}/${UNIVERSAL_DMG_FILE}" "${DIST}/${UNIVERSAL_ZIP_FILE}" \
+        "${DIST}/${UNIVERSAL_ZIP_FILE}.sig")
 fi
 
 echo "✓ Packaged release artifacts in ${DIST}/"
@@ -184,6 +194,12 @@ gh release create "$TAG" "${UPLOAD_FILES[@]}" \
     --title "${DISPLAY_NAME} ${FULL_VERSION}" \
     --notes-file "$WORK/notes.md" \
     $PRERELEASE_FLAG
+
+# Attached second, so clients predating arch-aware selection still take the thin zip first.
+if [ ${#UNIVERSAL_FILES[@]} -gt 0 ]; then
+    echo "▸ Attaching the universal build to ${TAG}…"
+    gh release upload "$TAG" "${UNIVERSAL_FILES[@]}" --repo "$REPO"
+fi
 
 echo "▸ Updating Homebrew cask ${CASK} in ${TAP_REPO}…"
 SHA="$(shasum -a 256 "${DIST}/${DMG_FILE}" | awk '{print $1}')"
