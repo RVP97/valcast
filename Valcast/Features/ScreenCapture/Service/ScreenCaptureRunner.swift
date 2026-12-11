@@ -12,22 +12,29 @@ enum ScreenCaptureRunner {
         case encoding
     }
 
+    /// `hideOwnWindows` keeps Valcast's bars and overlays out of the frame, even inside `rect`.
     @concurrent
-    static func capture(_ target: ScreenCaptureTarget, hideDesktopIcons: Bool = false) async throws -> CGImage {
+    static func capture(
+        _ target: ScreenCaptureTarget, hideDesktopIcons: Bool = false, hideOwnWindows: Bool = false
+    ) async throws -> CGImage {
         let configuration = SCScreenshotConfiguration()
         configuration.showsCursor = false
         let output: SCScreenshotOutput
         switch target {
         case .region(let rect):
-            if hideDesktopIcons {
+            if hideDesktopIcons || hideOwnWindows {
                 let content = try await SCShareableContent.excludingDesktopWindows(
                     false, onScreenWindowsOnly: true)
                 let center = CGPoint(x: rect.midX, y: rect.midY)
                 let display = content.displays.first(where: { $0.frame.contains(center) })
                     ?? content.displays.first(where: { $0.frame.intersects(rect) })
-                let iconWindows = desktopIconWindows(in: content)
-                if let display, !iconWindows.isEmpty, display.frame.contains(rect) {
-                    let filter = SCContentFilter(display: display, excludingWindows: iconWindows)
+                var excluded = hideDesktopIcons ? desktopIconWindows(in: content) : []
+                if hideOwnWindows {
+                    let ownPID = ProcessInfo.processInfo.processIdentifier
+                    excluded.append(contentsOf: content.windows.filter { $0.owningApplication?.processID == ownPID })
+                }
+                if let display, !excluded.isEmpty, display.frame.contains(rect) {
+                    let filter = SCContentFilter(display: display, excludingWindows: excluded)
                     let sourceRect = CGRect(
                         x: rect.minX - display.frame.minX,
                         y: rect.minY - display.frame.minY,

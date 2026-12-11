@@ -179,8 +179,13 @@ scroll-wheel opacity control (`20 %–100 %`) and hover actions (**Close**, **An
 ### Scrolling Capture & Screen Recording
 
 `ScreenCaptureScrollService` captures frames while the user scrolls (or with optional synthetic
-Auto-Scroll) and stitches vertical overlaps via pure grayscale strip matching
-(`ScreenCaptureStitcher.swift`). `ScreenCaptureRecorder` uses ScreenCaptureKit `SCStream` with
+Auto-Scroll) and stitches vertical overlaps via pure grayscale row matching
+(`ScreenCaptureStitcher.swift`). Each frame is captured with Valcast's own windows filtered out, so
+the Scrolling bar never lands in the image even when it sits inside the region. The matcher scores
+every offset by how many content rows agree across the whole overlap, skips frames that have not
+moved, and rejects a frame when several offsets fit equally (repeating table rows) unless the scroll
+distance seen in wheel events (or Auto-Scroll's own ticks) picks one clearly. Strips are copied
+opaque, never blended, so a seam never ghosts. `ScreenCaptureRecorder` uses ScreenCaptureKit `SCStream` with
 `AVAssetWriter` for 60 fps H.264 MP4 (with optional system audio and pause/resume PTS adjustment) or
 ImageIO for 15 fps animated GIFs, controlled by `ScreenCaptureRecordingHUDController`, whose bar
 pauses, restarts (discard, count down again, same target), stops or cancels. System audio leaves out
