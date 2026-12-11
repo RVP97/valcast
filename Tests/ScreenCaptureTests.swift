@@ -274,11 +274,74 @@ struct ScreenCaptureTests {
 
         let detected = ScreenCaptureStitcher.matchVerticalShift(
             previous: frame1, current: frame2, width: width, height: height)
-        expect(detected == shift, "stitcher recovers exact vertical scroll shift (got \(String(describing: detected)))")
+        expect(detected == .shifted(shift), "stitcher recovers exact vertical scroll shift (got \(detected))")
 
         let stationary = ScreenCaptureStitcher.matchVerticalShift(
             previous: frame1, current: frame1, width: width, height: height)
-        expect(stationary == nil, "identical frames return nil shift")
+        expect(stationary == .unchanged, "identical frames are reported unchanged (got \(stationary))")
+
+        let unrelated = ScreenCaptureStitcher.matchVerticalShift(
+            previous: frame1, current: frame1.map { 255 - $0 }, width: width, height: height)
+        expect(unrelated == .unmatched, "unrelated frames do not match (got \(unrelated))")
+
+        stitcherRepeatingRows()
+    }
+
+    /// A table whose rows repeat every 24 px, except for an ID cell when `uniqueIDs` is set.
+    private static func tablePage(width: Int, height: Int, uniqueIDs: Bool) -> [UInt8] {
+        var page = [UInt8](repeating: 245, count: width * height)
+        for y in 0..<height {
+            let row = y / 24
+            let line = y % 24
+            for x in 0..<width {
+                var value: UInt8 = 245
+                if line < 2 {
+                    value = 120
+                } else if (6..<18).contains(line) {
+                    if (10..<50).contains(x), (x / 3 + line) % 4 == 0 { value = 40 }
+                    if (60..<100).contains(x) {
+                        let seed = uniqueIDs ? row * 7919 : 0
+                        if (x * 31 + line * 17 + seed) % 5 == 0 { value = 30 }
+                    }
+                }
+                page[y * width + x] = value
+            }
+        }
+        return page
+    }
+
+    static func stitcherRepeatingRows() {
+        let width = 120
+        let height = 200
+        let shift = 70
+        func frames(_ page: [UInt8]) -> ([UInt8], [UInt8]) {
+            (Array(page[0..<(width * height)]), Array(page[(shift * width)..<((shift + height) * width)]))
+        }
+
+        let (nearOld, nearNew) = frames(tablePage(width: width, height: 400, uniqueIDs: true))
+        let near = ScreenCaptureStitcher.matchVerticalShift(
+            previous: nearOld, current: nearNew, width: width, height: height)
+        expect(near == .shifted(shift), "near-identical rows align on the true shift, not a row alias (got \(near))")
+        let stillRows = ScreenCaptureStitcher.matchVerticalShift(
+            previous: nearOld, current: nearOld, width: width, height: height, expectedShift: 48)
+        expect(stillRows == .unchanged, "unmoved repeating rows are unchanged despite a scroll hint (got \(stillRows))")
+
+        let (sameOld, sameNew) = frames(tablePage(width: width, height: 400, uniqueIDs: false))
+        let unhinted = ScreenCaptureStitcher.matchVerticalShift(
+            previous: sameOld, current: sameNew, width: width, height: height)
+        expect(unhinted == .ambiguous, "identical rows with no scroll hint are rejected (got \(unhinted))")
+        let hinted = ScreenCaptureStitcher.matchVerticalShift(
+            previous: sameOld, current: sameNew, width: width, height: height, expectedShift: 74)
+        expect(hinted == .shifted(shift), "a scroll hint picks the alias nearest the real travel (got \(hinted))")
+        let halfway = ScreenCaptureStitcher.matchVerticalShift(
+            previous: sameOld, current: sameNew, width: width, height: height, expectedShift: 82)
+        expect(halfway == .ambiguous, "a hint midway between two aliases is rejected (got \(halfway))")
+
+        var stickyNew = nearNew
+        stickyNew.replaceSubrange(0..<(10 * width), with: nearOld[0..<(10 * width)])
+        let sticky = ScreenCaptureStitcher.matchVerticalShift(
+            previous: nearOld, current: stickyNew, width: width, height: height)
+        expect(sticky == .shifted(shift), "a pinned header does not pull the match off (got \(sticky))")
     }
 
     static func recordingConfig() {
