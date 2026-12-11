@@ -170,6 +170,8 @@ final class AppCore {
         record("cleanup-end")
     }
 
+    func stopToolboxForTermination() async {}
+
     func stopKeepAwakeForTermination() async {}
 
     func flushNotesForTermination() async {
@@ -177,6 +179,8 @@ final class AppCore {
         try? await Task.sleep(for: .milliseconds(50))
         record("flush-end")
     }
+
+    func flushLauncherRankingForTermination() async {}
 
     func prepareForTermination() {
         record("teardown")

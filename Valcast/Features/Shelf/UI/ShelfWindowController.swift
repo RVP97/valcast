@@ -17,6 +17,8 @@ final class ShelfWindowState {
     var overlay: ShelfInlineOverlay?
     /// Where the card sits inside a panel temporarily grown to hold both ends of a resize.
     var cardInsets = EdgeInsets()
+    /// Keeps the compact card anchored horizontally when a wider Instant Actions tray clamps to a screen edge.
+    var cardLeadingOffset: CGFloat = 0
     var isPresented = false
     /// The stack fans in on the shelf's first show only, never again on each collapse.
     var hasFannedIn = false
@@ -246,12 +248,16 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
         let visible = (panel.screen ?? NSScreen.main)?.visibleFrame
             ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let cardBaseWidth = Self.cardSize(for: shelf, overlay: state.overlay).width
-        let centerHorizontally = showsInstantTray || abs(current.width - ShelfDropContainerView.instantTrayWidth) < 0.5
+        let currentCardMinX = current.minX + state.cardLeadingOffset
+        let closingTrayToCard =
+            !showsInstantTray && abs(current.width - ShelfDropContainerView.instantTrayWidth) < 0.5
             && abs(targetSize.width - cardBaseWidth) < 0.5
         let proposedX: Double
-        if centerHorizontally {
+        if showsInstantTray {
             // Keep the compact card anchored in place while the wider tray opens centered below it.
-            proposedX = Double(current.midX - targetSize.width / 2)
+            proposedX = Double(currentCardMinX + cardBaseWidth / 2 - targetSize.width / 2)
+        } else if closingTrayToCard {
+            proposedX = Double(currentCardMinX)
         } else {
             // Grow toward the roomier side, and remember that edge so collapsing lands back home.
             let growsLeft: Bool
@@ -279,11 +285,15 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
             threshold: 0
         )
         let target = NSRect(origin: NSPoint(x: clamped.x, y: clamped.y), size: targetSize)
+        let targetCardLeading: CGFloat =
+            showsInstantTray
+            ? max(0, min(targetSize.width - cardBaseWidth, currentCardMinX - CGFloat(clamped.x)))
+            : 0
         let hasFooter = showsInstantTrigger || showsInstantTray
         let footerOnlyChange = hasFooter || hadFooter
         hadFooter = hasFooter
         if footerOnlyChange {
-            settle(at: target)
+            settle(at: target, cardLeadingOffset: targetCardLeading)
             trackShadow(for: 0.35)
             return
         }
@@ -315,11 +325,14 @@ final class ShelfWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    private func settle(at frame: NSRect) {
+    private func settle(at frame: NSRect, cardLeadingOffset: CGFloat = 0) {
         settleTask?.cancel()
         settleTask = nil
         pendingMorph = nil
-        withTransaction(Transaction(animation: nil)) { state.cardInsets = EdgeInsets() }
+        withTransaction(Transaction(animation: nil)) {
+            state.cardInsets = EdgeInsets()
+            state.cardLeadingOffset = cardLeadingOffset
+        }
         if panel.frame != frame {
             panel.setFrame(frame, display: true)
         }

@@ -495,6 +495,11 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
             launchContext: launchContext)
     }
 
+    func flush() {
+        storage.flush()
+        commandMetadata.flush()
+    }
+
     func stop() async {
         guard let sessionID else {
             resetSessionState()

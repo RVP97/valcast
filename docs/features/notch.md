@@ -78,8 +78,9 @@ live activities, transient system HUDs, and a file Drop Tray to the top centre o
   or hidden name, and no in-progress sibling) and its size and date hold for a second; files there
   at start never flash. A screenshot is a file `screencapture` tagged `kMDItemIsScreenCapture`, or
   one Screen Capture reports saving. Each arrival flashes once and joins the Drop Tray through
-  `dropTarget`, never opening a Shelf window; a click opens it, ⌘-click reveals it, and a drag
-  carries it out.
+  `dropTarget` (persisted in `Application Support/<bundleID>/notch-drop-tray.json` and lazy-loaded
+  when the Notch starts), never opening a Shelf window; a click opens it, ⌘-click reveals it, and a
+  drag carries it out.
 - **Glass never shows the cutout.** `notchIslandMaterial` (default `.solid`) chooses the open
   island's fill. `.glass` mounts one `glassEffect(.regular)` in a `GlassEffectContainer` only while
   the open content is mounted, under a fixed black scrim for white type, and draws the closed notch's

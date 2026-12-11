@@ -5,6 +5,12 @@ import Observation
 @MainActor
 @Observable
 final class ToolboxCoordinator {
+    private struct PersistedPresentationMode: Codable {
+        var activatedKeepAwake: Bool
+    }
+
+    private static let presentationModeKey = "toolbox.presentationMode"
+
     var selectedTool: ToolboxTool = .jsonFormatter
     var presentationModeActive = false
     var speedHistory: [ToolboxDevEngine.NetworkSpeedResult] = []
@@ -14,8 +20,20 @@ final class ToolboxCoordinator {
     @ObservationIgnored private let deadPixelController = DeadPixelTestController()
     @ObservationIgnored private var presentationActivatedKeepAwake = false
 
+    static var hasPersistedPresentationMode: Bool {
+        UserDefaults.standard.data(forKey: presentationModeKey) != nil
+    }
+
     init(core: AppCore) {
         self.core = core
+    }
+
+    func start() {
+        guard let data = UserDefaults.standard.data(forKey: Self.presentationModeKey),
+            let saved = try? JSONDecoder().decode(PersistedPresentationMode.self, from: data)
+        else { return }
+        presentationModeActive = true
+        presentationActivatedKeepAwake = saved.activatedKeepAwake
     }
 
     func open(tool: ToolboxTool? = nil) {
@@ -50,12 +68,14 @@ final class ToolboxCoordinator {
                 core.keepAwakeCoordinator.toggle()
                 presentationActivatedKeepAwake = true
             }
+            persistPresentationMode()
             core.showMessage(String(localized: "Presentation Mode On — Desktop icons hidden"))
         } else {
             if presentationActivatedKeepAwake && core.keepAwakeCoordinator.session.isActive {
                 core.keepAwakeCoordinator.toggle()
             }
             presentationActivatedKeepAwake = false
+            clearPersistedPresentationMode()
             core.showMessage(String(localized: "Presentation Mode Off — Desktop icons restored"))
         }
     }
@@ -82,13 +102,32 @@ final class ToolboxCoordinator {
         core.showMessage(String(localized: "Copied image to clipboard"))
     }
 
+    func stopForTermination(isRelaunch: Bool = false) async {
+        guard presentationModeActive, !isRelaunch else { return }
+        let shouldStopKeepAwake = presentationActivatedKeepAwake
+        presentationModeActive = false
+        presentationActivatedKeepAwake = false
+        clearPersistedPresentationMode()
+        if shouldStopKeepAwake {
+            core.keepAwakeCoordinator.endSessionSilently()
+        }
+        _ = await ScreenCaptureRunner.setDesktopIconsHidden(false)
+    }
+
     func prepareForTermination() {
         deadPixelController.stop()
-        if presentationModeActive {
-            presentationModeActive = false
-            Task { await ScreenCaptureRunner.setDesktopIconsHidden(false) }
-        }
         windowController?.window.close()
         windowController = nil
+    }
+
+    private func persistPresentationMode() {
+        let state = PersistedPresentationMode(activatedKeepAwake: presentationActivatedKeepAwake)
+        if let data = try? JSONEncoder().encode(state) {
+            UserDefaults.standard.set(data, forKey: Self.presentationModeKey)
+        }
+    }
+
+    private func clearPersistedPresentationMode() {
+        UserDefaults.standard.removeObject(forKey: Self.presentationModeKey)
     }
 }

@@ -30,6 +30,11 @@ off.
 - **Manual sessions always win over triggers.** An active manual session is never replaced or stopped
   by a trigger. Manually turning off a trigger-started session suppresses that trigger until it stops
   matching, so it never bounces immediately back on.
+- **Active sessions survive updates and relaunches.** Manual sessions (`keepAwake.activeManualSession`)
+  and active trigger suppressions (`keepAwake.suppressedTriggerIDs`) stay persisted across updates and
+  relaunches until turned off, disabled, or expired; closed-lid mode still restores `disablesleep 0`
+  before exiting and re-enables automatically on an explicit relaunch only when the approved privileged
+  helper is installed.
 - **`Model/` stays Foundation-only** and takes `now`, `calendar`, and system snapshots as injected
   parameters; `KeepAwakeTests` and `TimerTests` compile the shipped sources verbatim.
 - **Starting or stopping always says so** with a HUD; ending on its own says why (or "Keep Awake

@@ -84,8 +84,28 @@ enum NotchDropThumbnailCache {
 final class NotchDropTrayStore: NotchDropTarget {
     private(set) var items: [NotchDropItem] = []
     @ObservationIgnored var onAcceptURLs: (([URL]) -> Void)?
+    @ObservationIgnored private let fileURL: URL
+    @ObservationIgnored private var isLoaded = false
+
+    init(
+        fileURL: URL = AppPaths.applicationSupport().appendingPathComponent("notch-drop-tray.json")
+    ) {
+        self.fileURL = fileURL
+    }
+
+    func loadIfNeeded() {
+        guard !isLoaded else { return }
+        isLoaded = true
+        guard let data = try? Data(contentsOf: fileURL),
+            let decoded = try? JSONDecoder().decode([NotchDropItem].self, from: data)
+        else { return }
+        let existing = decoded.filter { FileManager.default.fileExists(atPath: $0.url.path) }
+        items = existing
+        if existing.count != decoded.count { save() }
+    }
 
     func accept(urls: [URL]) {
+        loadIfNeeded()
         let existing = Set(items.map { $0.url.standardizedFileURL })
         var seen = existing
         var accepted: [URL] = []
@@ -104,19 +124,38 @@ final class NotchDropTrayStore: NotchDropTarget {
                 addedAt: .now)
             items.insert(item, at: 0)
         }
-        if !accepted.isEmpty { onAcceptURLs?(accepted) }
+        if !accepted.isEmpty {
+            save()
+            onAcceptURLs?(accepted)
+        }
     }
 
     func remove(id: UUID) {
+        loadIfNeeded()
+        let before = items.count
         if let removed = items.first(where: { $0.id == id }) {
             NotchDropThumbnailCache.remove(url: removed.url)
         }
         items.removeAll { $0.id == id }
+        if items.count != before { save() }
     }
 
     func clear() {
+        isLoaded = true
         items.removeAll()
         NotchDropThumbnailCache.purge()
+        save()
+    }
+
+    private func save() {
+        if items.isEmpty {
+            try? FileManager.default.removeItem(at: fileURL)
+            return
+        }
+        guard let data = try? JSONEncoder().encode(items) else { return }
+        try? FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: fileURL, options: .atomic)
     }
 
     func open(_ item: NotchDropItem) {

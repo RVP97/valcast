@@ -11,7 +11,8 @@ pairing. Code lives in `Valcast/Features/KeystrokeOverlay/`.
   zero timers, zero menu bar items, and hides its launcher commands (`Toggle Keystroke Overlay`,
   `Toggle Keystroke Shortcuts-Only Mode`). Even when enabled, **no event capture runs on standby** —
   `KeystrokeEventMonitor` only installs global and local monitors while the user actively toggles
-  Casting on. Disabling the feature or quitting performs complete teardown.
+  Casting on. Disabling the feature or quitting performs complete teardown (an active casting session
+  resumes only across an explicit in-app update/relaunch via a one-shot relaunch marker).
 - **Automatic Secure Input suppression on every key event.** `KeystrokeEventMonitor` checks
   `IsSecureEventInputEnabled()` (`Carbon.HIToolbox`) on every `.keyDown` event before reading any
   characters, ensuring passwords, passkeys, 1Password/Keychain prompts, and terminal `sudo` entries

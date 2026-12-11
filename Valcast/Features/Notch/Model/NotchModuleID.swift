@@ -16,7 +16,7 @@ enum NotchModuleID: String, CaseIterable, Identifiable, Hashable, Sendable {
     var id: String { rawValue }
 }
 
-struct NotchDropItem: Identifiable, Equatable, Hashable, Sendable {
+struct NotchDropItem: Identifiable, Codable, Equatable, Hashable, Sendable {
     let id: UUID
     let url: URL
     let displayName: String

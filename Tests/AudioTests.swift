@@ -200,6 +200,35 @@ struct AudioTests {
         check(
             "quit restore ignores externally muted mic",
             externalMachine.planQuitRestore(for: mic, unmuteOnQuit: true) == nil)
+
+        // Persisted mute state survives relaunch (both app ownership and saved fallback gain).
+        let usbMic = makeDevice(
+            uid: "usb-mic-persist", name: "USB Mic", transport: .usb,
+            hasOutput: false, hasInput: true, inputVolume: 0.62, isInputMuted: false,
+            hasInputMuteControl: false)
+        var beforeRelaunch = AudioMuteStateMachine()
+        _ = beforeRelaunch.planTransition(for: usbMic, targetMuted: true, byApp: true)
+        let encoded = try? JSONEncoder().encode(beforeRelaunch.persistedState)
+        let decoded = encoded.flatMap {
+            try? JSONDecoder().decode(AudioMuteStateMachine.PersistedState.self, from: $0)
+        }
+        check("persisted mute state round-trips through JSON", decoded == beforeRelaunch.persistedState)
+        var afterRelaunch = AudioMuteStateMachine()
+        if let decoded { afterRelaunch.restore(decoded) }
+        let mutedUSB = makeDevice(
+            uid: "usb-mic-persist", name: "USB Mic", transport: .usb,
+            hasOutput: false, hasInput: true, inputVolume: 0, isInputMuted: false,
+            hasInputMuteControl: false)
+        let unmuteAfterRelaunch = afterRelaunch.planToggle(for: mutedUSB, byApp: true)
+        check(
+            "restored fallback mute restores saved input gain",
+            unmuteAfterRelaunch == .setFallbackGain(deviceUID: "usb-mic-persist", gain: 0.62, isMuted: false))
+        var quitAfterRelaunch = AudioMuteStateMachine()
+        if let decoded { quitAfterRelaunch.restore(decoded) }
+        check(
+            "restored ownership still unmutes on a later quit",
+            quitAfterRelaunch.planQuitRestore(for: mutedUSB, unmuteOnQuit: true)
+                == .setFallbackGain(deviceUID: "usb-mic-persist", gain: 0.62, isMuted: false))
     }
 
     // MARK: - Priority & Auto-Switch Policy

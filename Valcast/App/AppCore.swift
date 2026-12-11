@@ -615,6 +615,9 @@ final class AppCore {
                 } else {
                     hiddenAtLaunch.formUnion(SettingsTab.onePassword.ownedCommands)
                 }
+                if ToolboxCoordinator.hasPersistedPresentationMode {
+                    toolboxCoordinator.start()
+                }
                 if !hiddenAtLaunch.isEmpty {
                     appIndex.setCommandsVisible(hiddenAtLaunch, false)
                 }
@@ -898,6 +901,10 @@ final class AppCore {
         await notesCoordinator.prepareForTermination()
     }
 
+    func flushLauncherRankingForTermination() async {
+        await launcherRanking.flush()
+    }
+
     func stopDictationForTermination() async {
         if settings.dictationEnabled { dictationCoordinator.prepareForTermination() }
         dictationAudioDucker.restoreImmediately()
@@ -907,7 +914,14 @@ final class AppCore {
 
     func stopKeepAwakeForTermination() async {
         guard ProcessRole.current == .main else { return }
-        await keepAwakeCoordinator.stopForTermination()
+        await keepAwakeCoordinator.stopForTermination(isRelaunch: relaunchRequested)
+    }
+
+    func stopToolboxForTermination() async {
+        guard ProcessRole.current == .main, ToolboxCoordinator.hasPersistedPresentationMode else {
+            return
+        }
+        await toolboxCoordinator.stopForTermination(isRelaunch: relaunchRequested)
     }
 
     /// Only the main app fetches; turning either switch off also empties the cache on disk.
@@ -967,6 +981,7 @@ final class AppCore {
         if settings.dictationEnabled { dictationCoordinator.prepareForTermination() }
         settingsFile?.flush()
         cloudSyncCoordinator.flush()
+        extensions.flush()
         clipboardTextIndexer?.stop()
         // Caps Lock first: its remap is the one teardown that outlives the process.
         hyperKey.prepareForTermination()
@@ -988,8 +1003,12 @@ final class AppCore {
             if settings.diskUsageEnabled { diskUsageCoordinator.prepareForTermination() }
             if settings.bluetoothEnabled { bluetoothCoordinator.prepareForTermination() }
             if settings.systemStatsEnabled { systemStatsCoordinator.prepareForTermination() }
-            if settings.audioEnabled { audioCoordinator.prepareForTermination() }
-            if settings.keystrokeOverlayEnabled { keystrokeOverlayCoordinator.prepareForTermination() }
+            if settings.audioEnabled {
+                audioCoordinator.prepareForTermination(isRelaunch: relaunchRequested)
+            }
+            if settings.keystrokeOverlayEnabled {
+                keystrokeOverlayCoordinator.prepareForTermination(isRelaunch: relaunchRequested)
+            }
             if settings.idleAppsEnabled { idleAppsCoordinator.prepareForTermination() }
             if settings.defaultAppsEnabled { defaultAppsCoordinator.prepareForTermination() }
             if settings.keyboardCleanEnabled { keyboardCleanCoordinator.prepareForTermination() }

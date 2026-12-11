@@ -4,7 +4,9 @@ import SwiftUI
 /// AppKit drag-in, drag-out and window-move host wrapping a shelf's SwiftUI content.
 @MainActor
 final class ShelfDropContainerView: NSView, NSDraggingSource {
-    static let instantTriggerHeight: CGFloat = 44
+    static let instantTriggerTopGap: CGFloat = 8
+    static let instantTriggerSize: CGFloat = 34
+    static let instantTriggerHeight: CGFloat = instantTriggerTopGap + instantTriggerSize
     static let instantTrayWidth: CGFloat = 300
     static let instantTrayTileHeight: CGFloat = 54
     static let instantTraySpacing: CGFloat = 6
@@ -12,7 +14,7 @@ final class ShelfDropContainerView: NSView, NSDraggingSource {
     static let instantTrayPadding: CGFloat = 8
 
     static func instantTrayColumns(for count: Int) -> Int {
-        min(max(count, 1), 3)
+        count == 4 ? 2 : min(max(count, 1), 3)
     }
 
     static func instantTrayHeight(for count: Int) -> CGFloat {
@@ -117,9 +119,9 @@ final class ShelfDropContainerView: NSView, NSDraggingSource {
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         if isInternalDrag, (sender.draggingSource as? NSView) === self { return [] }
-        let point = convert(sender.draggingLocation, from: nil)
-        let action = updateInstantHover(at: point)
-        onDragHoverChanged?(true, isInstantTrayExpanded, action)
+        // Let the floating ⚡ trigger appear first rather than expanding when entering the card's bottom edge.
+        isInstantTrayExpanded = false
+        onDragHoverChanged?(true, false, nil)
         return .copy
     }
 

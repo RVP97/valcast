@@ -13,6 +13,7 @@ struct NotchTests {
         testActivityPriorityAndQueueing()
         testNowPlayingParsingAndInterpolation()
         testBatteryParsingAndTransitions()
+        testDropItemPersistence()
 
         print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
@@ -300,6 +301,18 @@ struct NotchTests {
             NotchBatteryParser.didPowerConnectionChange(from: charging, to: discharging))
         check("percentage tick while charging is not a connection transition",
             !NotchBatteryParser.didPowerConnectionChange(from: charging, to: charging))
+    }
+
+    private static func testDropItemPersistence() {
+        let item = NotchDropItem(
+            url: URL(fileURLWithPath: "/tmp/report.pdf"),
+            displayName: "report.pdf",
+            fileSize: 4096,
+            isDirectory: false,
+            addedAt: Date(timeIntervalSinceReferenceDate: 12345))
+        let encoded = try? JSONEncoder().encode([item])
+        let decoded = encoded.flatMap { try? JSONDecoder().decode([NotchDropItem].self, from: $0) }
+        check("drop tray item round-trips through JSON", decoded == [item])
     }
 
     private static func check(_ name: String, _ condition: Bool) {

@@ -720,19 +720,19 @@ struct ShelfGlassCapsuleMenu<MenuContent: View>: View {
 struct ShelfInstantTriggerBadge: View {
     var body: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 8)
+            Spacer(minLength: ShelfDropContainerView.instantTriggerTopGap)
             ZStack {
-                Circle()
-                    .fill(ShelfChrome.cardScrim)
-                    .background(GlassEffectView().clipShape(Circle()))
-                Circle()
-                    .strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5)
                 SymbolImage(name: "bolt.fill", size: 14)
                     .foregroundStyle(Theme.Colors.textPrimary)
             }
-            .frame(width: 34, height: 34)
-            .shadow(color: Color.black.opacity(0.32), radius: 8, y: 3)
-            Spacer(minLength: 2)
+            .frame(
+                width: ShelfDropContainerView.instantTriggerSize,
+                height: ShelfDropContainerView.instantTriggerSize
+            )
+            .background(ShelfChrome.cardScrim)
+            .background(GlassEffectView())
+            .clipShape(Circle())
+            .overlay(Circle().strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
         }
         .allowsHitTesting(false)
     }
@@ -788,16 +788,15 @@ struct ShelfInstantActionsTray: View {
                             lineWidth: active ? 1 : 0.5
                         )
                     )
-                    .shadow(color: active ? accent.opacity(0.38) : .clear, radius: 6, y: 2)
                     .scaleEffect(active ? 1.03 : 1.0)
                     .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: active)
                 }
             }
             .padding(ShelfDropContainerView.instantTrayPadding)
-            .background(ShelfChrome.cardScrim, in: trayShape)
-            .background(GlassEffectView().clipShape(trayShape))
+            .background(ShelfChrome.cardScrim)
+            .background(GlassEffectView())
+            .clipShape(trayShape)
             .overlay(trayShape.strokeBorder(ShelfChrome.pillStroke, lineWidth: 0.5))
-            .shadow(color: Color.black.opacity(0.34), radius: 14, y: 6)
         }
         .allowsHitTesting(false)
     }

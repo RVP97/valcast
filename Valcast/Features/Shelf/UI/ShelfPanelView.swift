@@ -65,7 +65,7 @@ struct ShelfPanelView: View {
         let showsFooter = showsInstantTrigger || showsInstantTray
         let cardSize = ShelfWindowController.cardSize(for: shelf, overlay: windowState.overlay)
 
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             ZStack {
                 if let shelf {
                     ZStack(alignment: .top) {
@@ -120,12 +120,12 @@ struct ShelfPanelView: View {
                 }
             }
             .clipShape(panelShape)
-            .scaleEffect(showsDropHighlight && Motion.isEnabled && !reduceMotion ? 1.015 : 1.0)
+            .padding(.leading, showsInstantTray ? windowState.cardLeadingOffset : 0)
             .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: showsDropHighlight)
 
             if showsInstantTrigger {
                 ShelfInstantTriggerBadge()
-                    .frame(height: ShelfDropContainerView.instantTriggerHeight)
+                    .frame(width: cardSize.width, height: ShelfDropContainerView.instantTriggerHeight)
                     .transition(
                         Motion.isEnabled && !reduceMotion
                             ? .scale(scale: 0.72, anchor: .top).combined(with: .opacity)
@@ -137,6 +137,7 @@ struct ShelfPanelView: View {
                     hoveredAction: windowState.hoveredInstantAction
                 )
                 .frame(width: ShelfDropContainerView.instantTrayWidth)
+                .frame(maxWidth: .infinity)
                 .transition(
                     Motion.isEnabled && !reduceMotion
                         ? .scale(scale: 0.88, anchor: .top).combined(with: .opacity)
@@ -144,7 +145,7 @@ struct ShelfPanelView: View {
                 )
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: showsInstantTrigger)
         .animation(ShelfChrome.spring(reduceMotion: reduceMotion), value: showsInstantTray)
         .scaleEffect(windowState.isPresented ? 1 : 0.86, anchor: windowState.presentAnchor)

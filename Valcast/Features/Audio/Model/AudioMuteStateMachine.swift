@@ -2,6 +2,13 @@ import Foundation
 
 /// Pure state machine for hardware mic mute, gain-zero fallback mute, push modes and quit restore.
 struct AudioMuteStateMachine: Equatable, Sendable {
+    struct PersistedState: Codable, Equatable, Sendable {
+        var savedInputGains: [String: Double]
+        var mutedByAppUIDs: Set<String>
+
+        var isEmpty: Bool { savedInputGains.isEmpty && mutedByAppUIDs.isEmpty }
+    }
+
     enum Action: Equatable, Sendable {
         case setHardwareMute(deviceUID: String, muted: Bool)
         case setFallbackGain(deviceUID: String, gain: Double, isMuted: Bool)
@@ -97,6 +104,15 @@ struct AudioMuteStateMachine: Equatable, Sendable {
             effectiveInputMuted(for: device)
         else { return nil }
         return planTransition(for: device, targetMuted: false, byApp: false)
+    }
+
+    var persistedState: PersistedState {
+        PersistedState(savedInputGains: savedInputGains, mutedByAppUIDs: mutedByAppUIDs)
+    }
+
+    mutating func restore(_ state: PersistedState) {
+        savedInputGains = state.savedInputGains
+        mutedByAppUIDs = state.mutedByAppUIDs
     }
 
     mutating func reset() {

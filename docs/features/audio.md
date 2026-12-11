@@ -21,8 +21,10 @@ public CoreAudio and AudioToolbox APIs.
   microphones without software mute, it saves the current input gain, sets input volume scalar to
   `0`, and restores the saved gain on unmute.
 - **Quit safety only touches app-initiated mutes.** If `audioUnmuteMicOnQuit` is enabled,
-  `AudioCoordinator.prepareForTermination()` restores the microphone only when Valcast itself muted
-  it, leaving externally muted microphones untouched.
+  `AudioCoordinator.prepareForTermination(isRelaunch:)` restores the microphone on a normal quit only
+  when Valcast itself muted it, leaving externally muted microphones untouched. During an in-app
+  update/relaunch (`isRelaunch == true`), toggled mutes remain active and mute ownership plus saved
+  fallback gains persist across the restart (`audio.muteState`).
 - **Manual overrides are never fought.** `AudioPriorityPolicy` evaluates preferred output/input
   rankings and Bluetooth SCO mic-hijack prevention only when the hardware device list changes (or
   macOS hijacks input on Bluetooth connect). Choosing another device manually while the device list

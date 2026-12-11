@@ -5,6 +5,8 @@ import Foundation
 @MainActor
 @Observable
 final class KeystrokeOverlayCoordinator {
+    private static let resumeCastingOnRelaunchKey = "keystrokeOverlay.resumeCastingOnRelaunch"
+
     private(set) var isCasting = false
     private(set) var isPositionUnlocked = false
 
@@ -34,11 +36,15 @@ final class KeystrokeOverlayCoordinator {
     func applyEnabled() {
         let enabled = settings.keystrokeOverlayEnabled
         appIndex.setCommandsVisible(Set(SettingsTab.keystrokeOverlay.ownedCommands), enabled)
+        let shouldResume = consumeResumeCastingFlag()
         guard enabled else {
             teardownEverything()
             return
         }
         applyConfiguration()
+        if shouldResume, !isCasting, Self.hasInputAccess() {
+            startCasting(announce: false)
+        }
     }
 
     func applyConfiguration() {
@@ -61,8 +67,21 @@ final class KeystrokeOverlayCoordinator {
         }
     }
 
-    func prepareForTermination() {
+    func prepareForTermination(isRelaunch: Bool = false) {
+        if isRelaunch, isCasting {
+            UserDefaults.standard.set(true, forKey: Self.resumeCastingOnRelaunchKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.resumeCastingOnRelaunchKey)
+        }
         teardownEverything()
+    }
+
+    private func consumeResumeCastingFlag() -> Bool {
+        let shouldResume = UserDefaults.standard.bool(forKey: Self.resumeCastingOnRelaunchKey)
+        if shouldResume {
+            UserDefaults.standard.removeObject(forKey: Self.resumeCastingOnRelaunchKey)
+        }
+        return shouldResume
     }
 
     // MARK: - Commands & Actions

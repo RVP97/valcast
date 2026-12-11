@@ -47,9 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Task { @MainActor in
             await AppCore.shared.stopDictationForTermination()
+            await AppCore.shared.stopToolboxForTermination()
             await AppCore.shared.stopKeepAwakeForTermination()
             // A 300 ms-debounced draft still has to reach disk, but it can no longer veto the quit.
             await AppCore.shared.flushNotesForTermination()
+            await AppCore.shared.flushLauncherRankingForTermination()
             deadline.cancel()
             finish()
         }

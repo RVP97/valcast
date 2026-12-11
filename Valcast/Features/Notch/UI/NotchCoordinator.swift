@@ -166,6 +166,7 @@ final class NotchCoordinator {
             return
         }
         isRunning = true
+        defaultDropTray.loadIfNeeded()
 
         nowPlaying.onTrackChange = { [weak self] _ in
             self?.recomputePresentation()

@@ -6,6 +6,8 @@ import Foundation
 @MainActor
 @Observable
 final class AudioCoordinator {
+    private static let persistedMuteStateKey = "audio.muteState"
+
     private(set) var snapshot: AudioSnapshot = .empty
     private(set) var isMicMuted = false
     var activeFilter: AudioDeviceFilter = .all
@@ -52,10 +54,12 @@ final class AudioCoordinator {
     func applyEnabled() {
         appIndex.setCommandsVisible(Set(SettingsTab.audio.ownedCommands), settings.audioEnabled)
         guard settings.audioEnabled else {
-            restoreMicStateBeforeTeardown()
+            restoreMicStateBeforeTeardown(allowQuitRestore: true)
+            clearPersistedMuteState()
             tearDown()
             return
         }
+        restorePersistedMuteState()
         let initial = monitor.start()
         snapshot = initial
         syncMicMuteState(from: initial)
@@ -80,18 +84,20 @@ final class AudioCoordinator {
         updateMicBadge()
     }
 
-    func prepareForTermination() {
+    func prepareForTermination(isRelaunch: Bool = false) {
         guard settings.audioEnabled else { return }
-        restoreMicStateBeforeTeardown()
+        restoreMicStateBeforeTeardown(allowQuitRestore: !isRelaunch)
+        persistMuteState()
         tearDown()
     }
 
-    private func restoreMicStateBeforeTeardown() {
+    private func restoreMicStateBeforeTeardown(allowQuitRestore: Bool) {
         if activePushSession != nil {
             releaseActivePushSession(showHUD: false)
         }
-        if let restore = muteMachine.planQuitRestore(
-            for: snapshot.defaultInput, unmuteOnQuit: settings.audioUnmuteMicOnQuit)
+        if allowQuitRestore,
+            let restore = muteMachine.planQuitRestore(
+                for: snapshot.defaultInput, unmuteOnQuit: settings.audioUnmuteMicOnQuit)
         {
             executeMuteAction(restore, device: snapshot.defaultInput)
         }
@@ -372,6 +378,7 @@ final class AudioCoordinator {
                 muted ? String(localized: "Microphone Muted") : String(localized: "Microphone Live"),
                 tone: muted ? .danger : .success)
         }
+        persistMuteState()
         monitor.refreshNow()
         return true
     }
@@ -409,8 +416,32 @@ final class AudioCoordinator {
             isMicMuted = false
             return
         }
+        let before = muteMachine.persistedState
         muteMachine.observeExternalState(for: input)
+        if muteMachine.persistedState != before {
+            persistMuteState()
+        }
         isMicMuted = muteMachine.effectiveInputMuted(for: input)
+    }
+
+    private func persistMuteState() {
+        let state = muteMachine.persistedState
+        if state.isEmpty {
+            clearPersistedMuteState()
+        } else if let data = try? JSONEncoder().encode(state) {
+            UserDefaults.standard.set(data, forKey: Self.persistedMuteStateKey)
+        }
+    }
+
+    private func restorePersistedMuteState() {
+        guard let data = UserDefaults.standard.data(forKey: Self.persistedMuteStateKey),
+            let state = try? JSONDecoder().decode(AudioMuteStateMachine.PersistedState.self, from: data)
+        else { return }
+        muteMachine.restore(state)
+    }
+
+    private func clearPersistedMuteState() {
+        UserDefaults.standard.removeObject(forKey: Self.persistedMuteStateKey)
     }
 
     private func applyPriorityRules(

@@ -6,6 +6,8 @@ import Foundation
 @Observable
 final class KeepAwakeCoordinator {
     private static let persistedSessionKey = "keepAwake.activeManualSession"
+    private static let suppressedTriggersKey = "keepAwake.suppressedTriggerIDs"
+    private static let resumeClosedLidKey = "keepAwake.resumeClosedLidOnRelaunch"
 
     let session: KeepAwakeSession
     let closedLid = KeepAwakeClosedLidService()
@@ -54,7 +56,9 @@ final class KeepAwakeCoordinator {
     func start() {
         guard !hasStarted else { return }
         hasStarted = true
-        if closedLid.isOwnedByUs {
+        let resumeClosedLid = consumeResumeClosedLidFlag()
+        let needsCrashRecovery = closedLid.isOwnedByUs
+        if needsCrashRecovery {
             Task { [weak self] in
                 guard let self else { return }
                 let recovered = await self.closedLid.recoverAfterCrashIfNeeded()
@@ -68,7 +72,9 @@ final class KeepAwakeCoordinator {
             }
         }
         if settings.keepAwakeEnabled {
-            _ = restorePersistedSessionIfNeeded()
+            suppressedTriggerIDs = loadSuppressedTriggerIDs()
+            _ = restorePersistedSessionIfNeeded(
+                resumeClosedLid: resumeClosedLid && !needsCrashRecovery)
         }
         applyEnabled()
         if settings.keepAwakeEnabled, settings.keepAwakeStartAtLaunch, !session.isActive {
@@ -92,9 +98,14 @@ final class KeepAwakeCoordinator {
         evaluateState()
     }
 
-    func stopForTermination() async {
+    func stopForTermination(isRelaunch: Bool = false) async {
         let shouldRestoreClosedLid =
             isClosedLidActive || closedLid.isOwnedByUs || closedLid.hasPendingChange || desiredClosedLid
+        if isRelaunch, shouldRestoreClosedLid, closedLid.daemonStatus == .enabled {
+            UserDefaults.standard.set(true, forKey: Self.resumeClosedLidKey)
+        } else {
+            clearResumeClosedLidFlag()
+        }
         desiredClosedLid = false
         closedLidOperationID &+= 1
         teardownTimersAndMonitors()
@@ -112,7 +123,6 @@ final class KeepAwakeCoordinator {
         teardownTimersAndMonitors()
         session.stop()
         activeSource = nil
-        clearPersistedSession()
         menuBar?.remove()
         menuBar = nil
     }
@@ -194,8 +204,15 @@ final class KeepAwakeCoordinator {
             if case .trigger(let id) = activeSource { id } else { nil }
         if let hadTriggerID {
             suppressedTriggerIDs.insert(hadTriggerID)
+            persistSuppressedTriggerIDs()
         }
+        clearResumeClosedLidFlag()
         endCurrentSession(hudMessage: String(localized: "Keep Awake Off"))
+    }
+
+    func endSessionSilently() {
+        clearResumeClosedLidFlag()
+        endCurrentSession(hudMessage: nil)
     }
 
     func showOptions() {
@@ -492,9 +509,13 @@ final class KeepAwakeCoordinator {
         guard settings.keepAwakeEnabled else { return }
         let snapshot = currentSnapshot()
         let calendar = Calendar.current
-        suppressedTriggerIDs = KeepAwakePolicy.prunedSuppressed(
+        let prunedSuppressed = KeepAwakePolicy.prunedSuppressed(
             suppressedTriggerIDs, triggers: settings.keepAwakeTriggers, snapshot: snapshot,
             calendar: calendar)
+        if prunedSuppressed != suppressedTriggerIDs {
+            suppressedTriggerIDs = prunedSuppressed
+            persistSuppressedTriggerIDs()
+        }
 
         if isClosedLidActive,
             KeepAwakePolicy.shouldEndClosedLid(powerSource: snapshot.powerSource, policy: batteryPolicy)
@@ -704,6 +725,8 @@ final class KeepAwakeCoordinator {
         session.stop()
         activeSource = nil
         clearPersistedSession()
+        clearSuppressedTriggerIDs()
+        clearResumeClosedLidFlag()
         menuBar?.remove()
         menuBar = nil
         if shouldRestoreClosedLid {
@@ -768,8 +791,36 @@ final class KeepAwakeCoordinator {
         UserDefaults.standard.removeObject(forKey: Self.persistedSessionKey)
     }
 
-    /// Resumes an active manual session after an app update or relaunch without re-enabling closed-lid.
-    private func restorePersistedSessionIfNeeded() -> Bool {
+    private func persistSuppressedTriggerIDs() {
+        if suppressedTriggerIDs.isEmpty {
+            clearSuppressedTriggerIDs()
+        } else {
+            UserDefaults.standard.set(
+                suppressedTriggerIDs.map(\.uuidString), forKey: Self.suppressedTriggersKey)
+        }
+    }
+
+    private func loadSuppressedTriggerIDs() -> Set<UUID> {
+        let strings = UserDefaults.standard.stringArray(forKey: Self.suppressedTriggersKey) ?? []
+        return Set(strings.compactMap(UUID.init(uuidString:)))
+    }
+
+    private func clearSuppressedTriggerIDs() {
+        UserDefaults.standard.removeObject(forKey: Self.suppressedTriggersKey)
+    }
+
+    private func consumeResumeClosedLidFlag() -> Bool {
+        let shouldResume = UserDefaults.standard.bool(forKey: Self.resumeClosedLidKey)
+        clearResumeClosedLidFlag()
+        return shouldResume
+    }
+
+    private func clearResumeClosedLidFlag() {
+        UserDefaults.standard.removeObject(forKey: Self.resumeClosedLidKey)
+    }
+
+    /// Resumes an active manual session after an app update or relaunch.
+    private func restorePersistedSessionIfNeeded(resumeClosedLid: Bool) -> Bool {
         guard let data = UserDefaults.standard.data(forKey: Self.persistedSessionKey),
             let saved = try? JSONDecoder().decode(KeepAwakePersistedSession.self, from: data)
         else { return false }
@@ -781,7 +832,7 @@ final class KeepAwakeCoordinator {
         startSession(
             source: .manual(restored.reason),
             end: restored.end,
-            closedLid: false,
+            closedLid: resumeClosedLid && closedLid.daemonStatus == .enabled,
             announceHUD: false)
         return session.isActive
     }
