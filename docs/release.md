@@ -25,11 +25,14 @@ keychain profile, and CloudKit Production schema are in place (see [signing.md](
 ```
 
 `Scripts/release.sh` builds a Release arm64 `Valcast.app`, checks slices and signatures, notarizes
-and staples both the DMG and app, zips and signs with the Ed25519 update key in macOS Keychain
-(`com.rovapin.valcast.update-signing-key`), uploads `Valcast-<version>.dmg`, `Valcast.dmg` (so
-`https://valcast.vallepinto.com/download` always resolves to the latest DMG), `Valcast-<version>.zip`,
-and `Valcast-<version>.zip.sig` to GitHub Releases on `RVP97/valcast`, and bumps
-`RVP97/homebrew-valcast`.
+and staples both the DMG and app, zips and signs with the Ed25519 and ML-DSA-65 update keys in macOS
+Keychain (`com.rovapin.valcast.update-signing-key` / `…-pq-key`), uploads `Valcast-<version>.dmg`,
+`Valcast.dmg` (so `https://valcast.vallepinto.com/download` always resolves to the latest DMG),
+`Valcast-<version>.zip`, and `Valcast-<version>.zip.sig` to GitHub Releases on `RVP97/valcast`, and
+bumps `RVP97/homebrew-valcast`. A stable release also builds the universal variant the same way and
+attaches `Valcast-Universal-<version>.dmg`, `.zip` and `.zip.sig` with `gh release upload` once the
+release exists, mirroring the workflow's `universal` job below. `--skip-publish` builds, notarizes and
+verifies both variants without uploading either.
 
 The DMG opens as a styled install window: the Applications folder on the left, the app on the right
 and an arrow between them. `make-dmg.sh` mounts a writable image, and `Scripts/dmg-layout.swift`
@@ -53,10 +56,11 @@ by hand and which the cask installs, `Valcast-<version>.zip`, which the in-app u
 `ditto -c -k --keepParent --sequesterRsrc`, the only zip that leaves the code signature verifiable,
 which matters because the updater refuses any bundle it cannot prove is ours.
 
-A stable release publishes two more from the `universal` job, `Valcast-Universal-<version>.dmg` and
-`.zip`, built from the same commit at the same version and bundle id but with both slices. They are
-uploaded _after_ the thin pair, which keeps the thin zip first in the asset list so builds predating
-architecture-aware selection keep choosing it.
+A stable release publishes three more from the `universal` job, `Valcast-Universal-<version>.dmg`,
+`.zip` and `.zip.sig`, built from the same commit at the same version and bundle id but with both
+slices. They are uploaded _after_ the thin set, which keeps the thin zip first in the asset list so
+builds predating architecture-aware selection keep choosing it. `ReleaseFeed` hands an Intel Mac the
+zip whose name contains `-Universal-`, and nothing at all when a release lacks one.
 
 Three things a release must keep true, or the updater skips it:
 
@@ -108,14 +112,17 @@ run that starts later fails at `gh release create`, because the tag already exis
 replace the published assets or bump the cask.
 
 A stable run then fans out to a second job, `universal`, which rebuilds the same commit with
-`ARCHS="arm64 x86_64"` and attaches `Valcast-Universal-<version>.dmg` / `.zip` to the release the
-first job created, then bumps `valcast-universal`. macOS 26 is the last release that boots on Intel,
-and those Macs need both slices. Both jobs pin `ARCHS` explicitly and assert the slices on _every_
-shipping binary (the app, `ClipboardTextHelper`, `FileIndexHelper` and `Valcast Dictation`):
-trusting `ARCHS_STANDARD` is what shipped a thin arm64 build to Intel users once already, and it
-also keeps the Apple silicon download from silently gaining a slice it never needs. A thin helper
-inside a universal app is the quiet form of the same bug: the app boots on Intel and only clipboard
-OCR or dictation stops working.
+`ARCHS="arm64 x86_64"` and attaches `Valcast-Universal-<version>.dmg`, `.zip` and `.zip.sig` to the
+release the first job created with `gh release upload`, never `--clobber`, so it cannot replace the
+thin assets. No cask installs it; Homebrew users get the arm64 DMG. macOS 26 is the last release that
+boots on Intel, and those Macs need both slices. Both jobs, and both builds in `Scripts/release.sh`,
+pin `ARCHS` explicitly and run `Scripts/check-archs.sh`, which asserts the exact slice set, and a
+`minos` equal to `LSMinimumSystemVersion`, on _every_ Mach-O in the bundle (the app,
+`ClipboardTextHelper`, `FileIndexHelper`, `KeepAwakeHelper` and `Valcast Dictation`): trusting
+`ARCHS_STANDARD` is what shipped a thin arm64 build to Intel users once already, and it also keeps
+the Apple silicon download from silently gaining a slice it never needs. A thin helper inside a
+universal app is the quiet form of the same bug: the app boots on Intel and only clipboard OCR or
+dictation stops working.
 
 Both jobs run in the `release` environment, which holds the signing and notary secrets and deploys
 from `main` only ([signing.md](signing.md#2-the-release-secrets)). After `verify-signature.sh`,
