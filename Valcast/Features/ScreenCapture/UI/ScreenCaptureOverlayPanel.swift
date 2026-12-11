@@ -12,6 +12,8 @@ final class ScreenCaptureOverlayPanel: NSPanel {
         // A 1/255 alpha tint stays invisible while preventing WindowServer click-through.
         backgroundColor = NSColor(white: 0, alpha: 0.005)
         hasShadow = false
+        // AppKit's order-in pop would scale the frozen full-screen backdrop, so the screen jumps.
+        animationBehavior = .none
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         acceptsMouseMovedEvents = true
