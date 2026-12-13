@@ -120,6 +120,13 @@ enum SystemActionRunner {
                 throw processFailure(output, executable: "killall")
             }
             return SystemActionFeedback(String(localized: "Dock Restarted"))
+        case .restartNotificationCenter:
+            // A stuck banner can pin Notification Center at 100% CPU; macOS relaunches it at once.
+            let output = try await process("/usr/bin/killall", arguments: ["NotificationCenter"])
+            if output.status != 0 && output.status != 1 {
+                throw processFailure(output, executable: "killall")
+            }
+            return SystemActionFeedback(String(localized: "Notification Center Restarted"))
         case .openTrash:
             let trash = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash")
             guard NSWorkspace.shared.open(trash) else {

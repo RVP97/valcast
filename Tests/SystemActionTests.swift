@@ -17,7 +17,7 @@ struct SystemActionTests {
 
     static func main() {
         let actions = SystemActionCatalog.all
-        expect(actions.count == 33, "catalog contains all 33 agreed actions")
+        expect(actions.count == 34, "catalog contains all 34 agreed actions")
         expect(actions.map(\.id) == SystemAction.ID.allCases, "catalog covers every ID once")
         expect(Set(actions.map { $0.name.lowercased() }).count == actions.count, "names are unique")
         expect(actions.allSatisfy { !$0.name.isEmpty }, "names are non-empty")
@@ -78,6 +78,17 @@ struct SystemActionTests {
         expect(restartDock.sfSymbol == "dock.rectangle", "restart dock uses the dock glyph")
         expect(restartDock.entryID == "system-action:restart-dock", "restart dock has a stable identity")
         expect(restartDock.confirmation == .none, "restart dock runs directly without confirmation")
+
+        let restartNotifications = SystemActionCatalog.action(id: .restartNotificationCenter)
+        expect(
+            restartNotifications.name == "Restart Notification Center",
+            "restart notification center has its own launcher row")
+        expect(
+            restartNotifications.entryID == "system-action:restart-notification-center",
+            "restart notification center has a stable identity")
+        expect(
+            restartNotifications.confirmation == .none,
+            "restart notification center runs directly without confirmation")
 
         print("\(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
