@@ -575,7 +575,7 @@ final class ScreenCaptureCoordinator {
         case .code(let payload):
             Paster.copyPlainText(payload)
             ScreenCaptureSounds.play(.ocr)
-            hud.show(.code(payload: payload))
+            hud.show(.code(payload: payload, url: ScreenCaptureReading.actionableURL(in: payload)))
         case .text(let raw):
             let text = ScreenCaptureReading.cleaned(raw)
             guard !text.isEmpty else {
@@ -583,7 +583,7 @@ final class ScreenCaptureCoordinator {
             }
             Paster.copyPlainText(text)
             ScreenCaptureSounds.play(.ocr)
-            hud.show(.text(preview: text))
+            hud.show(.text(preview: text, url: ScreenCaptureReading.actionableURL(in: text)))
         }
     }
 

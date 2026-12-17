@@ -2,9 +2,16 @@ import SwiftUI
 
 /// The message pill's shape, leading with what was captured instead of a tone.
 struct ScreenCaptureHUDView: View {
+    struct Action {
+        let title: String
+        let symbol: String
+        let perform: () -> Void
+    }
+
     let title: String
     let detail: String?
     let thumbnail: CGImage?
+    var action: Action?
     @Environment(\.metrics) private var metrics
 
     var body: some View {
@@ -14,6 +21,7 @@ struct ScreenCaptureHUDView: View {
                 .font(metrics.typography.bar)
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
+                .layoutPriority(1)
             if let detail, !detail.isEmpty {
                 Text(verbatim: detail)
                     .font(metrics.typography.bar)
@@ -21,15 +29,20 @@ struct ScreenCaptureHUDView: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
+            if let action {
+                HUDActionButton(action: action)
+                    .layoutPriority(1)
+            }
         }
-        .padding(.horizontal, metrics.spacing.xl)
-        .padding(.vertical, metrics.spacing.lg)
+        .padding(.leading, metrics.spacing.xl)
+        .padding(.trailing, action == nil ? metrics.spacing.xl : metrics.spacing.sm)
+        .padding(.vertical, action == nil ? metrics.spacing.lg : metrics.spacing.sm)
         .frame(maxWidth: metrics.size.hudMaxWidth, alignment: .leading)
         .fixedSize()
         .background(Theme.Colors.panelScrim)
         .background(GlassEffectView())
         .clipShape(Capsule())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: action == nil ? .combine : .contain)
     }
 
     @ViewBuilder
@@ -54,5 +67,45 @@ struct ScreenCaptureHUDView: View {
                 .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+private struct HUDActionButton: View {
+    let action: ScreenCaptureHUDView.Action
+    @State private var hovered = false
+    @Environment(\.metrics) private var metrics
+
+    var body: some View {
+        Button(action: action.perform) {
+            HStack(spacing: metrics.spacing.xs) {
+                Text(action.title)
+                    .font(metrics.typography.bar)
+                    .lineLimit(1)
+                Image(systemName: action.symbol)
+                    .font(metrics.typography.disclosure)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, metrics.spacing.md)
+            .frame(height: metrics.size.barButtonHeight)
+        }
+        .buttonStyle(HUDActionButtonStyle(hovered: hovered))
+        .onHover { hovered = $0 }
+    }
+}
+
+private struct HUDActionButtonStyle: ButtonStyle {
+    let hovered: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        let fill =
+            configuration.isPressed
+            ? Theme.Colors.controlPressed
+            : hovered ? Theme.Colors.controlHover : Theme.Colors.controlSurface
+        configuration.label
+            .contentShape(Capsule())
+            .background(Capsule().fill(fill))
+            .overlay { Capsule().strokeBorder(Theme.Colors.cardStroke, lineWidth: Theme.Size.hairline) }
+            .pressScale(configuration.isPressed)
     }
 }

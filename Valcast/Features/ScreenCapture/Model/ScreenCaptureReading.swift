@@ -60,6 +60,54 @@ enum ScreenCaptureReading: Equatable, Sendable {
         return String(trimmed.prefix(limit - 1)) + "…"
     }
 
+    /// A safe link when the whole payload is an `http`/`https`, `mailto`, or `tel` URL.
+    static func actionableURL(in payload: String) -> URL? {
+        let trimmed = payload.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+            !trimmed.unicodeScalars.contains(where: {
+                CharacterSet.whitespacesAndNewlines.contains($0)
+                    || CharacterSet.controlCharacters.contains($0)
+            }),
+            let components = URLComponents(string: trimmed, encodingInvalidCharacters: true),
+            let scheme = components.scheme?.lowercased(),
+            let url = components.url
+        else { return nil }
+        switch scheme {
+        case "http", "https":
+            guard let host = components.host, !host.isEmpty else { return nil }
+            return url
+        case "mailto":
+            let address = components.path
+            guard let at = address.firstIndex(of: "@"),
+                at > address.startIndex, address.index(after: at) < address.endIndex
+            else { return nil }
+            return url
+        case "tel":
+            guard components.path.contains(where: \.isNumber) else { return nil }
+            return url
+        default:
+            return nil
+        }
+    }
+
+    /// Compact link label: omits `https://`, `mailto:`, `tel:`, and a bare trailing `/`.
+    static func linkPreview(for url: URL, limit: Int) -> String {
+        var display = url.absoluteString
+        if display.range(of: "https://", options: [.caseInsensitive, .anchored]) != nil {
+            display.removeFirst("https://".count)
+            if display.hasSuffix("/"),
+                display.firstIndex(of: "/") == display.index(before: display.endIndex)
+            {
+                display.removeLast()
+            }
+        } else if display.range(of: "mailto:", options: [.caseInsensitive, .anchored]) != nil {
+            display.removeFirst("mailto:".count)
+        } else if display.range(of: "tel:", options: [.caseInsensitive, .anchored]) != nil {
+            display.removeFirst("tel:".count)
+        }
+        return preview(of: display, limit: limit)
+    }
+
     private static func prefix(of text: String, bytes: Int) -> String {
         guard text.utf8.count > bytes else { return text }
         var end = text.utf8.index(text.utf8.startIndex, offsetBy: max(0, bytes))

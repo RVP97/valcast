@@ -132,6 +132,50 @@ struct ScreenCaptureTests {
         expect(ScreenCaptureReading.preview(of: "  First line  \nsecond", limit: 40) == "First line",
             "the preview is the first line")
         expect(ScreenCaptureReading.preview(of: "abcdefghij", limit: 5) == "abcd…", "a long preview is cut")
+
+        expect(ScreenCaptureReading.actionableURL(in: "https://example.com/path?q=1")?.host == "example.com",
+            "https URLs are openable")
+        expect(ScreenCaptureReading.actionableURL(in: "  HTTP://localhost:3000/test\n")?.scheme?.lowercased() == "http",
+            "http URLs with surrounding whitespace are openable")
+        expect(ScreenCaptureReading.actionableURL(in: "https://example.com/café") != nil,
+            "Unicode URLs in QR codes are percent-encoded and openable")
+        expect(ScreenCaptureReading.actionableURL(in: "mailto:hello@example.com")?.scheme?.lowercased() == "mailto",
+            "mailto links are openable")
+        expect(ScreenCaptureReading.actionableURL(in: "tel:+1-555-0100")?.scheme?.lowercased() == "tel",
+            "tel links with digits are openable")
+        expect(ScreenCaptureReading.actionableURL(in: "https://") == nil, "a bare scheme without host is refused")
+        expect(ScreenCaptureReading.actionableURL(in: "Check https://example.com") == nil,
+            "prose containing a URL is not treated as a standalone link")
+        expect(ScreenCaptureReading.actionableURL(in: "https://example.com/a\nsecond") == nil,
+            "multiline payloads are not treated as a standalone link")
+        expect(ScreenCaptureReading.actionableURL(in: "file:///etc/passwd") == nil, "file URLs are refused")
+        expect(ScreenCaptureReading.actionableURL(in: "javascript:alert(1)") == nil, "javascript URLs are refused")
+        expect(ScreenCaptureReading.actionableURL(in: "ssh://user@host") == nil, "non-allowlisted schemes are refused")
+        expect(ScreenCaptureReading.actionableURL(in: "WIFI:T:WPA;S:Net;P:Pass;;") == nil,
+            "Wi-Fi QR payloads are not openable URLs")
+        expect(ScreenCaptureReading.actionableURL(in: "012345678905") == nil, "plain barcodes are not URLs")
+        expect(ScreenCaptureReading.actionableURL(in: "mailto:@example.com") == nil,
+            "malformed mailto links are refused")
+        expect(ScreenCaptureReading.actionableURL(in: "tel:abc") == nil, "tel links without digits are refused")
+
+        expect(
+            ScreenCaptureReading.linkPreview(for: URL(string: "https://example.com/")!, limit: 28) == "example.com",
+            "https and a bare trailing slash are omitted from the link preview")
+        expect(
+            ScreenCaptureReading.linkPreview(for: URL(string: "https://example.com/docs/guide")!, limit: 28)
+                == "example.com/docs/guide",
+            "https link preview keeps host and path")
+        expect(
+            ScreenCaptureReading.linkPreview(for: URL(string: "http://example.com/login")!, limit: 28)
+                == "http://example.com/login",
+            "plain http scheme stays visible in the link preview")
+        expect(
+            ScreenCaptureReading.linkPreview(for: URL(string: "mailto:hello@example.com")!, limit: 28)
+                == "hello@example.com",
+            "mailto prefix is omitted from the link preview")
+        expect(
+            ScreenCaptureReading.linkPreview(for: URL(string: "tel:+15550100")!, limit: 28) == "+15550100",
+            "tel prefix is omitted from the link preview")
     }
 
     static func fileNames() {

@@ -14,18 +14,36 @@ final class HUDPresenter {
     private let screen: () -> NSScreen?
     private var panel: HUDPanel?
     private var dismissal: Task<Void, Never>?
+    private var activeDwell: TimeInterval
+    private var presentationID: UInt64 = 0
 
     init(anchor: Anchor, dwell: TimeInterval, screen: @escaping () -> NSScreen?) {
         self.anchor = anchor
         self.dwell = dwell
+        self.activeDwell = dwell
         self.screen = screen
     }
 
     /// A nil `size` lets SwiftUI measure; progress has no dwell, so it waits to be replaced.
-    func show(_ view: some View, size: CGSize? = nil, dwells: Bool = true, interactive: Bool = false) {
+    func show(
+        _ view: some View, size: CGSize? = nil, dwells: Bool = true,
+        dwell: TimeInterval? = nil, interactive: Bool = false
+    ) {
+        presentationID &+= 1
+        let token = presentationID
+        activeDwell = dwell ?? self.dwell
         let panel = panel ?? make(acceptsMouseEvents: interactive)
         panel.ignoresMouseEvents = !interactive
-        let host = NSHostingView(rootView: view.motionScope())
+        let root = Group {
+            if dwells && interactive {
+                view.onHover { [weak self] hovered in
+                    self?.setDismissalPaused(hovered, for: token)
+                }
+            } else {
+                view
+            }
+        }
+        let host = HUDHostingView(rootView: root.motionScope())
         // Never size from `host.frame` after attaching: AppKit resets it to the content rect.
         let content = size ?? host.fittingSize
         host.sizingOptions = []
@@ -41,10 +59,11 @@ final class HUDPresenter {
         } else {
             panel.fadeIn(duration: Theme.Duration.enter) { panel.orderFrontRegardless() }
         }
-        if dwells { scheduleDismissal() } else { dismissal?.cancel() }
+        if dwells { scheduleDismissal(after: activeDwell) } else { dismissal?.cancel() }
     }
 
     func dismiss() {
+        presentationID &+= 1
         dismissal?.cancel()
         guard let panel, panel.isVisible else { return }
         panel.fadeOut(duration: Theme.Duration.exit)
@@ -54,15 +73,25 @@ final class HUDPresenter {
     func extend() {
         guard let panel, panel.isVisible else { return }
         panel.cancelFade()
-        scheduleDismissal()
+        scheduleDismissal(after: activeDwell)
     }
 
     var isShowing: Bool { panel?.isVisible ?? false }
 
-    private func scheduleDismissal() {
+    private func setDismissalPaused(_ paused: Bool, for token: UInt64) {
+        guard token == presentationID, let panel, panel.isVisible else { return }
+        if paused {
+            dismissal?.cancel()
+            panel.cancelFade()
+        } else {
+            scheduleDismissal(after: dwell)
+        }
+    }
+
+    private func scheduleDismissal(after delay: TimeInterval) {
         dismissal?.cancel()
-        dismissal = Task { [weak self, dwell] in
-            try? await Task.sleep(for: .seconds(dwell))
+        dismissal = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
             self?.panel?.fadeOut(duration: Theme.Duration.exit)
         }
@@ -93,4 +122,9 @@ final class HUDPresenter {
         }
         panel.setFrameOrigin(NSPoint(x: visible.midX - panel.frame.width / 2, y: y))
     }
+}
+
+/// Delivers the first click to interactive HUD controls without activating the app.
+private final class HUDHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

@@ -214,7 +214,11 @@ sizing, stacking, swipe resistance and dismiss decision.
 `ScreenCaptureHUDController` shows its own pill on `AppCore.pillPresenter`, leading with a small
 thumbnail decoded from the PNG (never the full capture) or a checkmark; a screenshot uses it only
 while Quick Access is off, and a text preview or the
-folder a screenshot was saved in. Failures go through `showMessage` with a tone.
+folder a screenshot was saved in. When a scanned code or text reading is a standalone `http`/`https`,
+`mailto:`, or `tel:` URL (`ScreenCaptureReading.actionableURL`), the payload is still copied
+immediately and the pill becomes interactive with an inline **Open** button, a longer dwell
+(`Theme.Duration.actionableHUD`), and hover-paused dismissal so the link can be opened on the first
+click without stealing keyboard focus. Failures go through `showMessage` with a tone.
 
 Saving names the file `Screenshot <yyyy-MM-dd> at <HH.mm.ss>.png` (localized) and never overwrites:
 `ScreenCaptureFileName.unique` appends ` (2)` and up. Every save is reported to
