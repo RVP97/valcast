@@ -92,8 +92,9 @@ export function createHarness({ onRender, onFail, verbose = false, stubs = {} } 
   };
 
   function settle(callId, ok, value) {
+    const payload = ok ? (value === undefined ? "" : JSON.stringify(value)) : String(value ?? "");
     runInContext(
-      `__valcast.settle(${JSON.stringify(String(callId))}, ${ok}, ${JSON.stringify(value === undefined ? "" : JSON.stringify(value))})`,
+      `__valcast.settle(${JSON.stringify(String(callId))}, ${ok}, ${JSON.stringify(payload)})`,
       context,
     );
   }
@@ -481,11 +482,19 @@ function summarize(value) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, command] = process.argv.slice(2);
-  if (dir) {
-    await runExtension(dir, command);
-  } else {
-    await runFixtures();
-  }
+  queueMicrotask(async () => {
+    try {
+      if (dir) {
+        await runExtension(dir, command);
+      } else {
+        const failures = await runFixtures();
+        if (failures > 0) process.exit(1);
+      }
+    } catch (error) {
+      console.error(error);
+      process.exit(1);
+    }
+  });
 }
 
 /// Mirrors the Swift-side resolution: a manifest default can be platform-keyed

@@ -211,7 +211,7 @@ export class Surface {
 
   /// JSON-safe encoding of a prop value. Functions become dispatchable handles; Dates keep their
   /// type so Swift can round-trip a Form.DatePicker value.
-  encode(value, nodeId, key) {
+  encode(value, nodeId, key, seen = new Set()) {
     if (value === undefined || value === null) return value === null ? null : undefined;
     switch (typeof value) {
       case "function": {
@@ -230,19 +230,27 @@ export class Surface {
       default:
         break;
     }
-    if (value instanceof Date) return { $date: value.toISOString() };
-    if (Array.isArray(value)) {
-      return value.map((item, index) => this.encode(item, nodeId, `${key}.${index}`) ?? null);
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? null : { $date: value.toISOString() };
     }
     // A React element that reached us as a plain prop (rather than through a slot) can't be
     // rendered; drop it instead of serializing React internals.
     if (value.$$typeof) return undefined;
-    const out = {};
-    for (const name of Object.keys(value)) {
-      const encoded = this.encode(value[name], nodeId, `${key}.${name}`);
-      if (encoded !== undefined) out[name] = encoded;
+    if (seen.has(value)) return undefined;
+    seen.add(value);
+    try {
+      if (Array.isArray(value)) {
+        return value.map((item, index) => this.encode(item, nodeId, `${key}.${index}`, seen) ?? null);
+      }
+      const out = {};
+      for (const name of Object.keys(value)) {
+        const encoded = this.encode(value[name], nodeId, `${key}.${name}`, seen);
+        if (encoded !== undefined) out[name] = encoded;
+      }
+      return out;
+    } finally {
+      seen.delete(value);
     }
-    return out;
   }
 }
 

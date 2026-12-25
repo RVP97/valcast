@@ -97,8 +97,9 @@ function resolvePackage(request, fromDir, root) {
   const parts = request.split("/");
   const packageName = request.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
   const subpath = request.startsWith("@") ? parts.slice(2) : parts.slice(1);
+  const boundary = root === "/" ? "/" : root.replace(/\/+$/, "");
 
-  for (let dir = fromDir; dir === root || dir.startsWith(`${root}/`); dir = localPath.dirname(dir)) {
+  for (let dir = fromDir; dir === boundary || dir.startsWith(boundary === "/" ? "/" : `${boundary}/`); ) {
     const packageDir = localPath.join(dir, "node_modules", packageName);
     if (localFs.existsSync(packageDir)) {
       if (subpath.length === 0) return asDirectory(packageDir);
@@ -110,6 +111,10 @@ function resolvePackage(request, fromDir, root) {
       const target = localPath.join(packageDir, ...subpath);
       return asFile(target) ?? asDirectory(target);
     }
+    if (dir === boundary) break;
+    const parent = localPath.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
   }
   return null;
 }

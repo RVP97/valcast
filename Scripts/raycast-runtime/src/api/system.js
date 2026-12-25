@@ -2,14 +2,17 @@
 // window/feedback calls. Everything here is an async host call answered by Swift on the main actor.
 
 import { hostCall } from "../host.js";
+import { reportUncaught } from "../polyfills.js";
 import { nestedEnums } from "./enums.generated.js";
 
 const ToastStyle = nestedEnums.Toast.Style;
 
 let boot = { environment: {}, preferences: {}, launchProps: {} };
+const cacheSpaces = new Map();
 
 export function configureSystem(info) {
   boot = { ...boot, ...info };
+  if (info && Object.hasOwn(info, "caches")) cacheSpaces.clear();
 }
 
 export function unsupported(what) {
@@ -52,15 +55,25 @@ export const LocalStorage = {
 // Raycast's Cache is synchronous. Swift hands the whole namespace over at construction and every
 // mutation is fire-and-forget write-behind, so reads stay synchronous as the API promises.
 
-const cacheSubscribers = new Map();
-let nextCacheSubscription = 1;
+function cacheSpace(namespace) {
+  let space = cacheSpaces.get(namespace);
+  if (!space) {
+    space = {
+      entries: new Map(Object.entries(cacheSnapshot(namespace))),
+      subscribers: new Set(),
+    };
+    cacheSpaces.set(namespace, space);
+  }
+  return space;
+}
 
 export class Cache {
   constructor(options = {}) {
     this.namespace = options.namespace ?? "default";
     this.capacity = options.capacity ?? 10 * 1024 * 1024;
-    this._entries = new Map(Object.entries(cacheSnapshot(this.namespace)));
-    this._subscribers = new Set();
+    const space = cacheSpace(this.namespace);
+    this._entries = space.entries;
+    this._subscribers = space.subscribers;
     // `useCachedState` hands `cache.subscribe` straight to `useSyncExternalStore`, unbound — so every
     // method has to survive being detached from the instance.
     for (const method of ["has", "get", "set", "remove", "clear", "subscribe"]) {
@@ -102,12 +115,9 @@ export class Cache {
   }
 
   subscribe(subscriber) {
-    const id = nextCacheSubscription++;
     this._subscribers.add(subscriber);
-    cacheSubscribers.set(id, { namespace: this.namespace, subscriber });
     return () => {
       this._subscribers.delete(subscriber);
-      cacheSubscribers.delete(id);
     };
   }
 
@@ -116,7 +126,7 @@ export class Cache {
   }
 
   _notify(key, data) {
-    for (const subscriber of this._subscribers) {
+    for (const subscriber of [...this._subscribers]) {
       try {
         subscriber(key, data);
       } catch {
@@ -165,7 +175,12 @@ export const environment = new Proxy(
     },
     has: (_target, key) => key in (boot.environment ?? {}),
     ownKeys: () => Object.keys(boot.environment ?? {}),
-    getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+    getOwnPropertyDescriptor(_target, key) {
+      if (boot.environment && Object.hasOwn(boot.environment, key)) {
+        return { value: boot.environment[key], enumerable: true, configurable: true, writable: false };
+      }
+      return undefined;
+    },
   },
 );
 
@@ -304,8 +319,10 @@ export class Toast {
 
   async hide() {
     if (this._id === null) return;
-    await hostCall("feedback", "hideToast", [this._id]);
+    const id = this._id;
     this._id = null;
+    this._clearTokens();
+    await hostCall("feedback", "hideToast", [id]);
   }
 
   _sync() {
@@ -317,9 +334,12 @@ export class Toast {
   /// the titles plus a token Swift echoes back through `runToastAction`.
   _serialize() {
     const encode = (action, slotName) => {
-      if (!action) return null;
       const token = `${this._token()}:${slotName}`;
-      toastActions.set(token, action.onAction);
+      if (!action) {
+        toastActions.delete(token);
+        return null;
+      }
+      toastActions.set(token, { toast: this, onAction: action.onAction });
       return { title: action.title, shortcut: action.shortcut, token };
     };
     return {
@@ -329,6 +349,12 @@ export class Toast {
       primaryAction: encode(this._options.primaryAction, "primary"),
       secondaryAction: encode(this._options.secondaryAction, "secondary"),
     };
+  }
+
+  _clearTokens() {
+    if (!this._tokenBase) return;
+    toastActions.delete(`${this._tokenBase}:primary`);
+    toastActions.delete(`${this._tokenBase}:secondary`);
   }
 
   _token() {
@@ -343,10 +369,13 @@ let nextToastToken = 1;
 const toastActions = new Map();
 
 export function runToastAction(token) {
-  const handler = toastActions.get(token);
-  if (!handler) return;
-  // Raycast hands the live Toast to the callback; the shim passes the token holder's own toast.
-  handler({ hide: () => {} });
+  const entry = toastActions.get(token);
+  if (!entry || typeof entry.onAction !== "function") return;
+  try {
+    Promise.resolve(entry.onAction(entry.toast)).catch(reportUncaught);
+  } catch (error) {
+    reportUncaught(error);
+  }
 }
 
 export async function showToast(optionsOrStyle, title, message) {

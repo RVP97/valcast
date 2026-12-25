@@ -222,13 +222,25 @@ const process = {
     return process;
   },
   once(event, listener) {
-    return process.on(event, listener);
+    const wrapper = (...args) => {
+      process.off(event, wrapper);
+      listener(...args);
+    };
+    wrapper.listener = listener;
+    return process.on(event, wrapper);
   },
   addListener(event, listener) {
     return process.on(event, listener);
   },
   off(event, listener) {
-    processListeners.get(event)?.delete(listener);
+    const listeners = processListeners.get(event);
+    if (!listeners) return process;
+    for (const entry of listeners) {
+      if (entry === listener || entry.listener === listener) {
+        listeners.delete(entry);
+        break;
+      }
+    }
     return process;
   },
   removeListener(event, listener) {
@@ -243,7 +255,7 @@ const process = {
   emit(event, ...args) {
     const listeners = processListeners.get(event);
     if (!listeners?.size) return false;
-    for (const listener of listeners) {
+    for (const listener of [...listeners]) {
       try {
         listener(...args);
       } catch (error) {
