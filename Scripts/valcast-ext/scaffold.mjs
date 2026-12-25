@@ -46,6 +46,15 @@ let package = Package(
 `;
 }
 
+function swiftStringLiteral(value) {
+  return String(value)
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, "\\n")
+    .replace(/\r/g, "\\r")
+    .replace(/\t/g, "\\t");
+}
+
 function swiftMainTemplate(manifest) {
   const firstCommand = manifest.commands[0];
   return `import Foundation
@@ -74,7 +83,7 @@ private func readFrame() -> [String: Any]? {
 try writeFrame([
     "type": "ready",
     "apiVersion": 1,
-    "extensionVersion": "${manifest.version}",
+    "extensionVersion": "${swiftStringLiteral(manifest.version)}",
 ])
 
 while let message = readFrame() {
@@ -85,15 +94,15 @@ while let message = readFrame() {
         let root: [String: Any] = [
             "id": 1,
             "type": "List",
-            "props": ["searchBarPlaceholder": "Search ${manifest.name}…"],
+            "props": ["searchBarPlaceholder": "Search ${swiftStringLiteral(manifest.name)}…"],
             "children": [
                 [
                     "id": 2,
                     "type": "List.Item",
                     "props": [
                         "id": "welcome",
-                        "title": "${firstCommand.title}",
-                        "subtitle": "${manifest.id}",
+                        "title": "${swiftStringLiteral(firstCommand.title)}",
+                        "subtitle": "${swiftStringLiteral(manifest.id)}",
                     ],
                     "children": [],
                 ],

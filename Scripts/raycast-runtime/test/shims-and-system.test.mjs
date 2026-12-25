@@ -70,7 +70,7 @@ test("Cache synchronizes state and subscribers across instances sharing a namesp
     };
   `;
   harness.start("s1", code, "/test/cache.js", "/test", "no-view", {});
-  await wait();
+  await waitUntil(() => harness.state.finished);
   try {
     assert.deepEqual(harness.state.failures, []);
     const report = harness.call("globalThis.__cacheReport");
@@ -126,7 +126,7 @@ test("environment Proxy accurately reports own keys and preferences returns an i
     };
   `;
   harness.start("s1", code, "/test/env.js", "/test", "no-view", {});
-  await wait();
+  await waitUntil(() => harness.state.finished);
   try {
     assert.deepEqual(harness.state.failures, []);
     const report = harness.call("globalThis.__envReport");
@@ -325,7 +325,7 @@ test("unsupported namespaces reject with descriptive errors and confirmAlert inv
     };
   `;
   harness.start("s1", code, "/test/sys.js", "/test", "no-view", {});
-  await wait();
+  await waitUntil(() => harness.state.finished);
   try {
     assert.deepEqual(harness.state.failures, []);
     const report = harness.call("globalThis.__sysReport");

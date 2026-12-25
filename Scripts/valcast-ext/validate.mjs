@@ -167,22 +167,38 @@ function parseIntervalSeconds(text) {
   return amount * scale;
 }
 
-export function isLocalOrPrivateHost(hostname) {
-  const host = String(hostname).toLowerCase().replace(/^\[|\]$/g, "");
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return true;
-  if (host === "::1" || host === "::" || host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")) {
-    return true;
-  }
-  const ipv4 = IPV4_RE.exec(host);
-  if (!ipv4) return false;
-  const [a, b, c, d] = ipv4.slice(1).map(Number);
-  if ([a, b, c, d].some((octet) => octet > 255)) return true;
+function isPrivateIPv4Octets(a, b, c, d) {
+  if ([a, b, c, d].some((octet) => octet < 0 || octet > 255)) return true;
   if (a === 0 || a === 10 || a === 127) return true;
   if (a === 169 && b === 254) return true;
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
   if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
   return false;
+}
+
+export function isLocalOrPrivateHost(hostname) {
+  const host = String(hostname).toLowerCase().replace(/^\[|\]$/g, "").split("%")[0];
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return true;
+
+  if (host.includes(":")) {
+    if (host === "::" || host === "::1" || /^(?:0+:){6,7}0*[01]$/.test(host)) return true;
+    if (/^fe[89ab][0-9a-f]:/.test(host)) return true; // link-local fe80::/10
+    if (/^f[cd][0-9a-f]{2}:/.test(host)) return true; // ULA fc00::/7
+    const mappedDotted = /^(?:::|(?:0+:){5})ffff:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+    if (mappedDotted) return isPrivateIPv4Octets(...mappedDotted.slice(1).map(Number));
+    const mappedHex = /^(?:::|(?:0+:){5})ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
+    if (mappedHex) {
+      const hi = parseInt(mappedHex[1], 16);
+      const lo = parseInt(mappedHex[2], 16);
+      return isPrivateIPv4Octets(hi >> 8, hi & 0xff, lo >> 8, lo & 0xff);
+    }
+    return false;
+  }
+
+  const ipv4 = IPV4_RE.exec(host);
+  if (!ipv4) return false;
+  return isPrivateIPv4Octets(...ipv4.slice(1).map(Number));
 }
 
 function isValidNetworkHost(host, allowLocalNetwork) {
@@ -924,17 +940,21 @@ export function isHostAllowed(targetUrl, networkCapability, method = "GET") {
     return { allowed: false, reason: `Invalid URL '${targetUrl}'.` };
   }
   const allowLocal = networkCapability.allowLocalNetwork === true;
-  if (parsed.protocol !== "https:" && !(allowLocal && parsed.protocol === "http:")) {
-    return { allowed: false, reason: `Disallowed URL scheme '${parsed.protocol}'; only https: is permitted.` };
+  const host = parsed.hostname.toLowerCase();
+  const isPrivate = isLocalOrPrivateHost(host);
+  if (isPrivate && !allowLocal) {
+    return { allowed: false, reason: `Host '${host}' is blocked as private/loopback/local network.` };
+  }
+  if (parsed.protocol !== "https:" && !(allowLocal && isPrivate && parsed.protocol === "http:")) {
+    return {
+      allowed: false,
+      reason: `Disallowed URL scheme '${parsed.protocol}'; only https: is permitted for public hosts.`,
+    };
   }
   const upperMethod = String(method).toUpperCase();
   const allowedMethods = new Set(networkCapability.methods ?? []);
   if (!allowedMethods.has(upperMethod)) {
     return { allowed: false, reason: `HTTP method '${upperMethod}' is not in declared allowlist.` };
-  }
-  const host = parsed.hostname.toLowerCase();
-  if (isLocalOrPrivateHost(host) && !allowLocal) {
-    return { allowed: false, reason: `Host '${host}' is blocked as private/loopback/local network.` };
   }
   const allowedHosts = new Set((networkCapability.hosts ?? []).map((h) => h.toLowerCase()));
   if (!allowedHosts.has(host)) {

@@ -2,7 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bootConfig, createHarness } from "../test.mjs";
 
-const wait = (ms = 35) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms = 10) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitUntil(predicate, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate()) {
+    if (Date.now() >= deadline) break;
+    await wait(10);
+  }
+}
 
 function findNode(tree, type) {
   const stack = [...(tree?.children ?? [])];
@@ -57,7 +65,7 @@ test("reconciler folds __slot props, merges same-typed fragments, and drops raw 
     };
   `;
   const harness = startCommand(code);
-  await wait();
+  await waitUntil(() => harness.state.trees.length > 0);
   try {
     assert.deepEqual(harness.state.failures, []);
     const tree = harness.state.trees.at(-1);
@@ -102,7 +110,7 @@ test("reconciler encodes Invalid Date as null and guards circular prop reference
     };
   `;
   const harness = startCommand(code);
-  await wait();
+  await waitUntil(() => harness.state.trees.length > 0);
   try {
     assert.deepEqual(harness.state.failures, []);
     const item = findNode(harness.state.trees.at(-1), "List.Item");
@@ -146,7 +154,7 @@ test("dispatch refreshes handler table across commits, revives $date args, and h
     };
   `;
   const harness = startCommand(code);
-  await wait();
+  await waitUntil(() => Boolean(findNode(harness.state.trees.at(-1), "Action")));
   try {
     const firstAction = findNode(harness.state.trees.at(-1), "Action");
     const firstHandler = firstAction.props.onAction.$fn;
@@ -154,7 +162,7 @@ test("dispatch refreshes handler table across commits, revives $date args, and h
       `__valcast.dispatch("s1", ${JSON.stringify(firstHandler)}, '[{"$date":"2026-12-25T10:00:00.000Z"}]', true)`,
     );
     assert.equal(dispatched, "1");
-    await wait();
+    await waitUntil(() => findNode(harness.state.trees.at(-1), "List.Item")?.props.title === "Step 1");
     assert.equal(harness.call("globalThis.__receivedDate"), "2026-12-25T10:00:00.000Z");
     assert.equal(harness.state.finished, true);
     assert.equal(findNode(harness.state.trees.at(-1), "List.Item").props.title, "Step 1");

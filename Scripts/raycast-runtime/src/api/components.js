@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -91,7 +92,7 @@ function useFormRegistration(id, value, setValue, storeValue) {
   const form = useContext(FormContext);
   const owner = useRef({});
   if (form && id) form.fields.set(id, { value, setValue, storeValue, owner: owner.current });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!form || !id) return;
     return () => {
       if (form.fields.get(id)?.owner === owner.current) form.fields.delete(id);

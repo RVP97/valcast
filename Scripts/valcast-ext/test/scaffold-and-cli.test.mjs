@@ -106,6 +106,24 @@ test("scaffold refuses to overwrite non-empty directory unless --force is passed
   }
 });
 
+test("scaffold escapes quotes and backslashes in Swift string literals", () => {
+  const root = makeTempDir();
+  try {
+    const dir = join(root, "escaped");
+    scaffoldExtension({
+      template: "swift-process",
+      outputDir: dir,
+      id: "com.example.quote-test",
+      name: 'Quote "Test" \\ Slash',
+    });
+    const swiftMain = readFileSync(join(dir, "Sources/main.swift"), "utf8");
+    assert.ok(swiftMain.includes('"Search Quote \\"Test\\" \\\\ Slash…"'));
+    assert.ok(swiftMain.includes('"title": "Quote \\"Test\\" \\\\ Slash"'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("CLI supports list-templates, scaffold, validate, validate-wire, and diff-capabilities", () => {
   const root = makeTempDir();
   try {

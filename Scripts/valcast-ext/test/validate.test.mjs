@@ -7,6 +7,7 @@ import {
   diffCapabilities,
   encodeWireFrame,
   isHostAllowed,
+  isLocalOrPrivateHost,
   validateManifest,
   validateWireMessage,
 } from "../validate.mjs";
@@ -76,10 +77,10 @@ test("enforces default-deny capabilities and rejects disallowed capabilities, wi
   assert.ok(codes.has("DISALLOWED_VALCAST_CAPABILITY"));
 });
 
-test("allows private/local network host ONLY when allowLocalNetwork is explicitly true", () => {
+test("allows private/local network host ONLY when allowLocalNetwork is explicitly true and still enforces https: for public hosts", () => {
   const local = clone(REFERENCE_MANIFESTS.banxico);
   local.capabilities.network = {
-    hosts: ["localhost", "192.168.1.20"],
+    hosts: ["localhost", "192.168.1.20", "fcm.googleapis.com", "fdic.gov"],
     methods: ["GET"],
     allowLocalNetwork: true,
   };
@@ -87,16 +88,51 @@ test("allows private/local network host ONLY when allowLocalNetwork is explicitl
   assert.equal(result.ok, true, JSON.stringify(result.errors));
 
   assert.equal(isHostAllowed("http://localhost:8080/ping", local.capabilities.network, "GET").allowed, true);
-  assert.equal(isHostAllowed("https://192.168.1.20/api", local.capabilities.network, "GET").allowed, true);
+  assert.equal(isHostAllowed("http://192.168.1.20/api", local.capabilities.network, "GET").allowed, true);
+  assert.equal(isHostAllowed("https://fcm.googleapis.com/v1/send", local.capabilities.network, "GET").allowed, true);
+  // Plaintext http: must remain blocked for public hosts even when allowLocalNetwork is true.
+  assert.equal(isHostAllowed("http://fcm.googleapis.com/v1/send", local.capabilities.network, "GET").allowed, false);
+  assert.equal(isHostAllowed("http://fdic.gov/", local.capabilities.network, "GET").allowed, false);
   assert.equal(isHostAllowed("https://evil.example/steal", local.capabilities.network, "GET").allowed, false);
   assert.equal(isHostAllowed("http://localhost:8080/ping", local.capabilities.network, "POST").allowed, false);
 
-  // Without allowLocalNetwork, HTTP and loopback are strictly blocked.
-  const strictNet = REFERENCE_MANIFESTS.banxico.capabilities.network;
+  // Without allowLocalNetwork, HTTP and loopback are strictly blocked, while public fc*/fd* domains pass.
+  const strictManifest = clone(REFERENCE_MANIFESTS.banxico);
+  strictManifest.capabilities.network = {
+    hosts: ["www.banxico.org.mx", "fcm.googleapis.com", "fdic.gov"],
+    methods: ["GET"],
+    allowLocalNetwork: false,
+  };
+  assert.equal(validateManifest(strictManifest).ok, true);
+  const strictNet = strictManifest.capabilities.network;
   assert.equal(isHostAllowed("https://www.banxico.org.mx/SieAPIRest", strictNet, "GET").allowed, true);
+  assert.equal(isHostAllowed("https://fcm.googleapis.com/v1", strictNet, "GET").allowed, true);
+  assert.equal(isHostAllowed("https://fdic.gov/", strictNet, "GET").allowed, true);
   assert.equal(isHostAllowed("http://www.banxico.org.mx/SieAPIRest", strictNet, "GET").allowed, false);
   assert.equal(isHostAllowed("https://127.0.0.1/", strictNet, "GET").allowed, false);
   assert.equal(isHostAllowed("https://sub.www.banxico.org.mx/", strictNet, "GET").allowed, false);
+});
+
+test("isLocalOrPrivateHost distinguishes public fc*/fd* domains from IPv6 ULA, link-local, and IPv4-mapped loopback/private addresses", () => {
+  assert.equal(isLocalOrPrivateHost("fcm.googleapis.com"), false);
+  assert.equal(isLocalOrPrivateHost("fdic.gov"), false);
+  assert.equal(isLocalOrPrivateHost("fe80.example.com"), false);
+  assert.equal(isLocalOrPrivateHost("2606:4700:4700::1111"), false);
+  assert.equal(isLocalOrPrivateHost("::ffff:8.8.8.8"), false);
+  assert.equal(isLocalOrPrivateHost("::ffff:808:808"), false);
+
+  assert.equal(isLocalOrPrivateHost("::1"), true);
+  assert.equal(isLocalOrPrivateHost("[::1]"), true);
+  assert.equal(isLocalOrPrivateHost("fe80::1"), true);
+  assert.equal(isLocalOrPrivateHost("fe80::1%en0"), true);
+  assert.equal(isLocalOrPrivateHost("fc00::1"), true);
+  assert.equal(isLocalOrPrivateHost("fd12:3456:789a::1"), true);
+  assert.equal(isLocalOrPrivateHost("::ffff:127.0.0.1"), true);
+  assert.equal(isLocalOrPrivateHost("::ffff:7f00:1"), true);
+  assert.equal(isLocalOrPrivateHost("[::ffff:7f00:1]"), true);
+  assert.equal(isLocalOrPrivateHost("::ffff:192.168.1.10"), true);
+  assert.equal(isLocalOrPrivateHost("::ffff:c0a8:10a"), true);
+  assert.equal(isLocalOrPrivateHost("::ffff:10.0.0.1"), true);
 });
 
 test("enforces secret preference rules and rejects legacy password preferences and hardcoded defaults", () => {

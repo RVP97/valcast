@@ -2,7 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bootConfig, createHarness } from "../test.mjs";
 
-const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms = 10) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitUntil(predicate, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate()) {
+    if (Date.now() >= deadline) break;
+    await wait(10);
+  }
+}
 
 function findNode(tree, type) {
   const stack = [...(tree?.children ?? [])];
@@ -46,7 +54,7 @@ test("React error boundary catches child render throws and renders fallback clea
   const harness = createHarness();
   harness.boot(bootConfig());
   harness.start("s1", code, "/test/boundary.js", "/test", "view", {});
-  await wait();
+  await waitUntil(() => Boolean(findNode(harness.state.trees.at(-1), "Detail")));
   try {
     const detail = findNode(harness.state.trees.at(-1), "Detail");
     assert.equal(detail?.props.markdown, "Caught: render-boom");
@@ -60,7 +68,7 @@ test("invalid exports and async no-view rejections report descriptive failures",
     const harness = createHarness();
     harness.boot(bootConfig());
     harness.start("s1", "module.exports = { notAFunction: true };", "/test/bad-view.js", "/test", "view", {});
-    await wait();
+    await waitUntil(() => harness.state.failures.length > 0);
     assert.ok(harness.state.failures.some((m) => m.includes("must default-export a React component")));
     harness.stop("s1");
   }
@@ -76,7 +84,7 @@ test("invalid exports and async no-view rejections report descriptive failures",
       "no-view",
       {},
     );
-    await wait();
+    await waitUntil(() => harness.state.failures.length > 0);
     assert.equal(harness.state.finished, false);
     assert.ok(harness.state.failures.some((m) => m.includes("async-noview-boom")));
     harness.stop("s1");
@@ -113,7 +121,11 @@ test("timers support setTimeout, setInterval, clearInterval, Timeout.close(), an
   const harness = createHarness();
   harness.boot(bootConfig());
   harness.start("s1", code, "/test/timers.js", "/test", "view", {});
-  await wait(120);
+  await waitUntil(
+    () =>
+      findNode(harness.state.trees.at(-1), "Detail")?.props.markdown === "Ticks: 2" &&
+      harness.state.failures.some((m) => m.includes("timer-boom")),
+  );
   try {
     assert.equal(harness.call("globalThis.__shouldNotRun"), undefined);
     assert.equal(findNode(harness.state.trees.at(-1), "Detail")?.props.markdown, "Ticks: 2");
@@ -144,7 +156,7 @@ test("host call rejections reject caller promises cleanly instead of hanging", a
     };
   `;
   harness.start("s1", code, "/test/reject.js", "/test", "no-view", {});
-  await wait();
+  await waitUntil(() => harness.state.finished);
   try {
     assert.deepEqual(harness.state.failures, []);
     assert.equal(harness.state.finished, true);
