@@ -83,7 +83,7 @@ const telemetry = [
   {
     value: `${(FULL_STACK_TOTALS.totalSizeMB / 1000).toFixed(2)} GB → ${VALCAST_STATS.installedMB} MB`,
     label: 'Installed app footprint',
-    sub: `${FULL_STACK_TOTALS.sizeRatio.toFixed(0)}× smaller · ${VALCAST_STATS.downloadMB} MB DMG`,
+    sub: `${FULL_STACK_TOTALS.sizeRatio.toFixed(0)}× smaller · ${VALCAST_STATS.downloadMB} MB arm64 DMG`,
   },
   {
     value: `${VALCAST_STATS.replacedAppCount}+ → 1`,
@@ -107,7 +107,7 @@ const telemetry = [
           <span class="h-1.5 w-1.5 rounded-full bg-[#3DF2B0]" aria-hidden="true"></span>
           <span>
             <span data-release-version-inline>{VALCAST_STATS.version}</span>
-            · {VALCAST_STATS.installedMB} MB installed · macOS 26+ · Apple Silicon · Signed &amp; notarized
+            · {VALCAST_STATS.installedMB} MB installed · macOS 26+ · Apple Silicon &amp; Intel · Signed &amp; notarized
           </span>
         </div>
 
@@ -133,8 +133,9 @@ const telemetry = [
             <span>Download Valcast</span>
             <span data-release-version class="hidden font-mono text-[12px] opacity-70"></span>
           </a>
-          <a href="#replace" class="btn btn--secondary">
-            See the ${FULL_STACK_TOTALS.year1USD} comparison ↓
+          <a href="#palette" data-focus-palette class="btn btn--secondary">
+            <span>Try Palette</span>
+            <kbd class="kbd !h-[20px] !min-w-[20px] !text-[10.5px]">⌘K</kbd>
           </a>
         </div>
 

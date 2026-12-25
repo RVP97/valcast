@@ -15,11 +15,11 @@ interface SuiteModule {
 const fullDirectory: SuiteModule[] = [
   {
     category: 'Capture',
-    name: 'Screen Capture & Annotate Studio',
+    name: 'All-in-One Capture, Scrolling & Annotate',
     replaces: 'CleanShot X',
     summary:
-      'Unobstructed crosshair region capture, Quick Access floating card with hover controls and swipe-to-dismiss, unified Annotate editor with 224pt Background Studio (15 gradients + padding/corners/shadow/aspect), irreversible Core Image redactions, Scrolling Capture, MP4/GIF recording, Self-Timer, Hide Desktop Icons, and Pinned floating windows with scroll-wheel opacity fade.',
-    specs: ['Annotate + 15 Gradients', 'Scrolling & MP4/GIF', 'Pinned + OCR'],
+      'All-in-One Capture (⌘⇧5 adjustable frame with Screenshot, Text OCR, Scrolling, Video & GIF), Quick Access floating card, unified Annotate editor with 224pt Background Studio (15 gradients) and irreversible Core Image redactions, row-aligned Scrolling Capture, Vision OCR with inline Open link HUD, recording countdown + mic/system audio mixing, and Pinned windows.',
+    specs: ['All-in-One ⌘⇧5', 'Scrolling + OCR Open', 'Annotate + MP4/GIF'],
   },
   {
     category: 'Automation',
@@ -58,16 +58,16 @@ const fullDirectory: SuiteModule[] = [
     name: 'Menu Bar Manager',
     replaces: 'Bartender 7',
     summary:
-      'Organize cluttered status items into Visible, Hidden, and opt-in Always-Hidden sections with live ⌘-drag arrangement, hover/click reveal, multi-display hit detection, and zero focus stealing.',
-    specs: ['⌘-Drag Arrange', 'Multi-Display', 'Zero Bloat'],
+      'Visual Bartender/Ice-style layout editor in Settings, native in-place expansion (default) or floating panel for notched Macs, single-item temporary move with real app right-clicks, Always-Hidden section, and Search Menu Bar Icons.',
+    specs: ['Visual Layout Board', 'Native In-Place Expand', 'Search Icons'],
   },
   {
     category: 'System',
-    name: 'Keep Awake (Caffeine Cup)',
-    replaces: 'Caffeine / Lungo',
+    name: 'Keep Awake (Caffeine & Closed-Lid)',
+    replaces: 'Caffeine / Amphetamine',
     summary:
-      'Single persistent menu bar coffee cup silhouette that fills with coffee and three steam waves in-place on click, with timed sessions, low-battery floor protection, and display/system sleep control.',
-    specs: ['In-Place Fill Icon', 'Battery Guard', 'Timed Sessions'],
+      'Persistent sessions that survive updates & relaunches, menu bar cup with live countdown, closed-lid clamshell mode via privileged SMAppService XPC helper, app/power/display/download/weekly triggers, and low-battery floor protection.',
+    specs: ['Persists Across Relaunch', 'Closed-Lid Helper', 'Auto Triggers'],
   },
   {
     category: 'Automation',
@@ -79,35 +79,35 @@ const fullDirectory: SuiteModule[] = [
   },
   {
     category: 'Automation',
-    name: 'Floating File Shelf & File Preview',
+    name: 'Floating Shelf, Instant Actions & File Preview',
     replaces: 'Dropover Pro',
     summary:
-      'Shake or drag files into a floating shelf that stays accessible across Spaces and full-screen windows for batch drag, AirDrop, and Share—paired with an animated file inspector.',
-    specs: ['Shake to Summon', 'Cross-Space', 'Batch Share'],
+      'Shake or drag files into a cross-Space floating shelf with fan-out Instant Actions (AirDrop, ZIP, Resize, Remove Background, Vision OCR, Combine PDF) and pinned shelves—paired with a Liquid Glass File Preview window supporting Office & iWork.',
+    specs: ['Fan-Out Instant Actions', 'Pinned Shelves', 'Liquid Glass Preview'],
   },
   {
     category: 'Core',
     name: 'Launcher, File Search & Quick Look',
     replaces: 'Raycast Pro',
     summary:
-      'Sub-30ms fuzzy app launcher, FSEvents + Spotlight content search with excerpts, native ⌘Y QLPreviewPanel Quick Look, Tab-into-folder scoping, Shift+Arrow batch actions, ⌘1–⌘9 quick-open, and Raycast Store extensions running natively in JavaScriptCore.',
+      'Sub-30ms fuzzy app launcher, FSEvents + async Spotlight content search with excerpts, native ⌘Y QLPreviewPanel Quick Look, Tab-into-folder scoping, Shift+Arrow batch actions, ⌘1–⌘9 quick-open, and Raycast Store extensions in native JavaScriptCore.',
     specs: ['⌘Y Quick Look', 'JSC Extensions', '1-Click .rayconfig'],
   },
   {
     category: 'Core',
-    name: 'AI Chat, Quick Actions & MCP',
+    name: 'AI Chat, Local Agent MCP & Quick Actions',
     replaces: 'Raycast AI',
     summary:
-      'Run Apple Intelligence locally for free, or connect Claude, Codex, Cursor, Grok, OpenCode, your own API keys, and Model Context Protocol (MCP) tools with zero markup.',
-    specs: ['Apple Intelligence', 'BYOK + MCP', 'Select-Text Actions'],
+      'Run Apple Intelligence locally for free or connect BYOK providers and outgoing MCP servers—plus a built-in Local Agent MCP Server (20 tools, stdio --role=mcp or Bearer HTTP) so Claude Code, Codex, Cursor, T3 Code & Windsurf can control Valcast.',
+    specs: ['Apple Intelligence', 'Local MCP (20 Tools)', 'BYOK · Zero Markup'],
   },
   {
     category: 'Core',
-    name: 'Clipboard History & Snippets',
+    name: 'Clipboard History, Paste as Typing & Snippets',
     replaces: 'Paste + TextExpander',
     summary:
-      'Local text, image, and file clipboard history with ⌘P source-app filters, JSON/case/trim transforms, and Keychain exclusions—plus dynamic Markdown keyword snippets synced over private iCloud.',
-    specs: ['⌘P App Filter', 'JSON & Case Transforms', 'Dynamic Snippets'],
+      'Local SQLite + FTS5 history with Paste as Typing (for fields that block paste events), Paste Sequentially, ⌘P filters, ⌘Y Quick Look, Vision OCR search, JSON/case transforms & Keychain exclusions—plus iCloud-synced Markdown snippets.',
+    specs: ['Paste as Typing', 'Vision OCR Search', 'Dynamic Snippets'],
   },
   {
     category: 'Core',
@@ -127,19 +127,19 @@ const fullDirectory: SuiteModule[] = [
   },
   {
     category: 'System',
-    name: 'Notch HUD, Audio, Bluetooth & Stats',
+    name: 'Notch Island, AI Agents, Sound Mixer & DDC',
     replaces: 'Alcove + SoundSource + AirBuddy + iStat Menus',
     summary:
-      'MacBook Notch Dynamic HUD (Now Playing, timers, drop shelf), instant Audio switcher & floating Mic Mute badge, Bluetooth panel with circular battery rings, and menu bar CPU/RAM/Net/Battery telemetry.',
-    specs: ['Notch Pill', 'Mic Mute HUD', 'Battery Rings + Stats'],
+      'MacBook Notch Dynamic Island with live Claude Code/Codex permission prompts, zero-hook T3 Code thread tracking, Core Audio per-app volume mixer, synced LRCLIB lyrics, DDC/CI external monitor controls, mic call indicator, Bluetooth rings & System Stats.',
+    specs: ['Claude · Codex · T3 Code', 'Per-App Sound Mixer', 'DDC/CI Displays'],
   },
   {
     category: 'System',
-    name: 'Keyboard Clean, Scroll, Browser & Uninstaller',
+    name: 'Keyboard Clean, Scroll, Browser & System Actions',
     replaces: 'KeyboardCleanTool + LinearMouse + Velja + AppCleaner',
     summary:
-      'Pure-black multi-display Keyboard Clean wipe mode, per-device smooth/natural mouse scroll tuning, smart default-browser URL rules, idle-app auto-quitter, Hyper key, Calendar join, Floating Note, Timers, Text Diff, Menu Search & App Uninstaller.',
-    specs: ['Black Screen Wipe', 'Per-Device Scroll', 'Deep Uninstaller'],
+      'Pure-black multi-display Keyboard Clean wipe mode, per-device smooth/natural mouse scroll tuning, smart default-browser URL rules, idle-app auto-quitter, 1Password search, App Uninstaller & 30+ system actions (including Restart Dock & Restart Notification Center).',
+    specs: ['Restart Dock & NC', '1Password Search', 'Deep Uninstaller'],
   },
 ];
 
@@ -158,7 +158,7 @@ const filters = [
     <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
       <div class="lg:col-span-7">
         <div class="section-index text-[#3DF2B0]">
-          <span>01 / THE COMPLETE SUITE</span>
+          <span>02 / THE COMPLETE SUITE</span>
         </div>
         <h2 class="mt-4 text-[clamp(2.2rem,4vw,3.5rem)] font-medium leading-[1.03] tracking-[-0.044em] text-[#F4F5F7]">
           Everything we built.<br />
@@ -167,9 +167,9 @@ const filters = [
       </div>
       <div class="lg:col-span-5">
         <p class="text-[15.5px] leading-[1.65] text-[#9EA4B0]">
-          Not watered-down mini-widgets. Every flagship module in Valcast 0.6.0 was audited
+          Not watered-down mini-widgets. Every flagship module in Valcast was audited
           pixel-for-pixel against the best paid macOS apps—built directly on Apple’s native
-          Vision, Core Image, PDFKit, AVFoundation, FSEvents, and AppKit frameworks.
+          Vision, Core Image, PDFKit, AVFoundation, FSEvents, Core Audio, and AppKit frameworks.
         </p>
       </div>
     </div>
@@ -181,31 +181,31 @@ const filters = [
         <div>
           <div class="flex items-center justify-between gap-4">
             <span class="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[#3DF2B0]">
-              A · Capture &amp; Annotate Studio
+              A · All-in-One Capture &amp; Annotate
             </span>
             <span class="rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-[#B4BAC5]">
               Replaces CleanShot X ($35 + $19/yr)
             </span>
           </div>
           <h3 class="mt-4 text-[clamp(1.5rem,2.4vw,2rem)] font-medium leading-[1.12] tracking-[-0.03em] text-[#F4F5F7]">
-            Crosshair capture, Background Studio, redactions, scrolling &amp; recording.
+            All-in-One ⌘⇧5 capture, Scrolling, OCR link Open &amp; Annotate Studio.
           </h3>
           <p class="mt-3 max-w-[54ch] text-[15px] leading-[1.62] text-[#A4AAB6]">
-            Capture any region with an unobstructed crosshair, act instantly on the floating Quick
-            Access hover card (Pin, Annotate, OCR, Copy, Save, or swipe-to-dismiss), and style
-            screenshots inside a single-row Annotate studio with 15 gradients, shadow/corner
-            sliders, Retina-scaled callouts, and irreversible Core Image pixelation.
+            Draw one adjustable selection and pick Screenshot, OCR Text (with an inline Open
+            button in the HUD pill for scanned links), Scrolling Capture, MP4 Video, or GIF—with
+            countdown, microphone + system audio mixing, Quick Access hover cards, and an Annotate
+            studio with 15 gradients and irreversible Core Image redactions.
           </p>
         </div>
 
         <!-- Tactile capability instrumentation strip -->
         <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {[
-            ['Quick Access Card', 'Hover Copy / Save / Pin / Swipe'],
+            ['All-in-One (⌘⇧5)', 'Adjustable frame · 1–5 actions'],
             ['224pt Background Studio', '15 gradients · 16:9 / 4:3 / 1:1'],
-            ['Irreversible Redact', 'True Core Image blur & pixelate'],
-            ['Scrolling Capture', 'Auto-stitched tall pages & docs'],
-            ['Screen Recorder', 'Native MP4 & GIF + Self-Timer'],
+            ['Vision OCR + Link HUD', 'Instant Copy + 1-click Open'],
+            ['Scrolling Capture', 'Row-aligned · excludes HUD'],
+            ['Screen Recorder', '60fps MP4 / GIF · Mic + Audio'],
             ['Pinned Windows', 'Float on top · scroll to fade'],
           ].map(([title, desc]) => (
             <div class="rounded-[12px] border border-white/[0.08] bg-[#181A20] p-3.5">
@@ -328,7 +328,7 @@ const filters = [
           </h3>
           <p class="mt-3 text-[15px] leading-[1.65] text-[#A4AAB6]">
             Never upload sensitive JSON, JWTs, personal photos, or contracts to sketchy web tools
-            again. Every single utility runs locally on Apple Silicon using Vision, PDFKit,
+            again. Every single utility runs locally on your Mac using Vision, PDFKit,
             CoreImage, AVFoundation, CryptoKit, Speech, and Apple’s native
             <code class="font-mono text-[13px] text-[#F4F5F7]">networkQuality</code>.
           </p>

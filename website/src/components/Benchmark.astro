@@ -7,11 +7,11 @@ const stats = [
   { value: `${VALCAST_STATS.idleRamMB} MB`, label: 'Memory, idle after launch', detail: 'phys_footprint, 15 s after cold launch' },
   { value: `${VALCAST_STATS.paletteOpenMs} ms`, label: 'Palette open, median', detail: 'p95 36 ms over 20 opens' },
   { value: '0.97 s', label: 'Launch to idle', detail: 'median of 5 cold launches' },
-  { value: `${VALCAST_STATS.installedMB} MB`, label: 'Full app bundle (v0.6.0)', detail: `${VALCAST_STATS.downloadMB} MB DMG · all 20+ modules & helpers` },
+  { value: `${VALCAST_STATS.installedMB} MB`, label: 'Full app bundle (arm64)', detail: `${VALCAST_STATS.downloadMB} MB arm64 · ${VALCAST_STATS.universalDownloadMB} MB Universal DMG` },
 ];
 
 const launchers = [
-  { name: `Valcast ${VALCAST_STATS.version}`, memory: '35.2 MB', launch: '968 ms', bundle: '31.0 MB', measured: true },
+  { name: `Valcast`, memory: '35.2 MB', launch: '968 ms', bundle: '31.0 MB', measured: true },
   { name: 'Raycast', measured: false, note: 'Not measured on this Mac. Run the benchmark script locally to compare.' },
   { name: 'Alfred', measured: false, note: 'Not measured on this Mac. Run the benchmark script locally to compare.' },
   { name: 'Spotlight', measured: false, note: 'Part of macOS with no idle process of its own. Script reports system footprint.' },
@@ -21,7 +21,7 @@ const method = [
   'Memory is phys_footprint (what Activity Monitor shows) summed across every helper inside Valcast.app.',
   'Launch to idle runs until the main process stops using CPU for 0.5 s; disk caches remain warm.',
   'Palette open measures from hotkey trigger to next display refresh inside the built-in Performance window.',
-  'Bundle size is measured directly via du -sh /Applications/Valcast.app on the notarized v0.6.0 Release build.',
+  'Bundle size (31.0 MB arm64) was measured via du -sh /Applications/Valcast.app; v0.18.1 ships as 17.3 MB arm64 and 31.7 MB Universal DMGs.',
 ];
 ---
 
@@ -30,7 +30,7 @@ const method = [
     <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
       <div class="lg:col-span-7">
         <div class="section-index text-[#3DF2B0]">
-          <span>04 / MEASURED PERFORMANCE</span>
+          <span>05 / MEASURED PERFORMANCE</span>
         </div>
         <h2 class="mt-4 text-[clamp(2.1rem,3.8vw,3.25rem)] font-medium leading-[1.04] tracking-[-0.042em] text-[#F4F5F7]">
           Measured, <span class="font-editorial text-[1.06em] text-[#A4AAB6]">never claimed.</span>

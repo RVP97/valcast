@@ -1,6 +1,8 @@
 ---
+import { VALCAST_STATS } from '../data/valcastSuite';
+
 const links = [
-  { href: '#showcase', label: 'Showcase' },
+  { href: '#palette', label: 'Try Palette' },
   { href: '#suite', label: 'All 20+ Tools' },
   { href: '#replace', label: 'Cost & Size' },
   { href: '#compare', label: 'vs Raycast' },
@@ -25,7 +27,7 @@ const links = [
         data-release-version-inline
         class="hidden rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-[#9CA1AC] sm:inline-block"
       >
-        v0.6.0
+        {VALCAST_STATS.version}
       </span>
     </a>
 
