@@ -529,12 +529,25 @@ if (!g.AbortController) {
     }
     static any(signals) {
       const merged = new AbortSignal();
-      for (const source of signals) {
-        if (source?.aborted) {
+      const list = Array.from(signals ?? []).filter(Boolean);
+      for (const source of list) {
+        if (source.aborted) {
           merged._fire(source.reason);
-          break;
+          return merged;
         }
-        source?.addEventListener("abort", () => merged._fire(source.reason));
+      }
+      const subscriptions = [];
+      const cleanup = () => {
+        for (const [source, listener] of subscriptions) source.removeEventListener("abort", listener);
+        subscriptions.length = 0;
+      };
+      for (const source of list) {
+        const listener = () => {
+          cleanup();
+          merged._fire(source.reason);
+        };
+        subscriptions.push([source, listener]);
+        source.addEventListener("abort", listener);
       }
       return merged;
     }
@@ -543,8 +556,16 @@ if (!g.AbortController) {
       this.aborted = true;
       this.reason = reason ?? abortError();
       const event = { type: "abort", target: this };
-      if (typeof this.onabort === "function") this.onabort(event);
-      for (const listener of this._listeners) {
+      const listeners = [...this._listeners];
+      this._listeners.clear();
+      if (typeof this.onabort === "function") {
+        try {
+          this.onabort(event);
+        } catch (error) {
+          reportUncaught(error);
+        }
+      }
+      for (const listener of listeners) {
         try {
           listener(event);
         } catch (error) {
