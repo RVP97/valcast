@@ -1,0 +1,867 @@
+---
+import { PALETTE_COMMANDS, type PaletteCategory } from '../data/valcastSuite';
+
+const categories: Array<{ id: 'All' | PaletteCategory; label: string }> = [
+  { id: 'All', label: 'All' },
+  { id: 'Capture', label: 'Capture' },
+  { id: 'AI & MCP', label: 'AI & MCP' },
+  { id: 'Productivity', label: 'Productivity' },
+  { id: 'Utilities', label: 'Utilities' },
+  { id: 'System', label: 'System' },
+];
+
+const quickPrompts = [
+  { label: 'all-in-one', query: 'all-in-one' },
+  { label: 't3 code', query: 't3 code' },
+  { label: 'mcp', query: 'mcp' },
+  { label: 'paste as typing', query: 'paste as typing' },
+  { label: '42 * 18', query: '42 * 18' },
+  { label: '#3DF2B0', query: '#3DF2B0' },
+  { label: 'restart dock', query: 'restart dock' },
+];
+
+const firstCommand = PALETTE_COMMANDS[0];
+---
+
+<section
+  id="palette"
+  class="scroll-mt-[72px] border-t border-white/[0.08] bg-[#0A0B0E] py-[96px] sm:py-[124px]"
+>
+  <div class="wrap">
+    <!-- Section Header -->
+    <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <div class="section-index text-[#3DF2B0]">
+          <span>01 / INTERACTIVE PALETTE PREVIEW</span>
+        </div>
+        <h2 class="mt-4 text-[clamp(2.1rem,3.8vw,3.35rem)] font-medium leading-[1.03] tracking-[-0.043em] text-[#F4F5F7]">
+          Try the keyboard-first <span class="font-editorial text-[1.06em] text-[#3DF2B0]">command palette.</span>
+        </h2>
+      </div>
+      <div class="lg:col-span-5">
+        <p class="text-[15.5px] leading-[1.64] text-[#9EA4B0]">
+          Press <kbd class="kbd">⌘K</kbd> from anywhere on this page to jump in. Filter real
+          Valcast commands with <kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> or{' '}
+          <kbd class="kbd">⌃N</kbd> <kbd class="kbd">⌃P</kbd>, evaluate math like{' '}
+          <code class="font-mono text-[13px] text-[#E6E8EC]">42 * 18</code>, or paste a hex color
+          like <code class="font-mono text-[13px] text-[#3DF2B0]">#3DF2B0</code>.
+        </p>
+      </div>
+    </div>
+
+    <!-- Quick-Try Prompt Rail -->
+    <div class="mt-8 flex flex-wrap items-center gap-2">
+      <span class="mr-1 font-mono text-[11.5px] uppercase tracking-[0.1em] text-[#7D8390]">
+        Try typing:
+      </span>
+      {quickPrompts.map((chip) => (
+        <button
+          type="button"
+          data-palette-prompt={chip.query}
+          class="rounded-full border border-white/[0.1] bg-[#12141A] px-3 py-1 font-mono text-[12px] text-[#C8CDD6] transition-colors hover:border-[#3DF2B0]/45 hover:text-[#3DF2B0] cursor-pointer"
+        >
+          {chip.label}
+        </button>
+      ))}
+    </div>
+
+    <!-- Valcast Liquid Glass Command Palette Surface -->
+    <div
+      class="palette-glass relative mt-5 overflow-hidden rounded-[22px] border border-white/[0.14] bg-[#101218]/95 shadow-[0_32px_90px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.12)]"
+      data-palette-root
+    >
+      <!-- Search Input Bar -->
+      <div class="flex items-center gap-3 border-b border-white/[0.09] bg-white/[0.02] px-4 py-3.5 sm:px-6 sm:py-4">
+        <svg
+          class="h-[18px] w-[18px] shrink-0 text-[#3DF2B0]"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="9" r="5.75" />
+          <path stroke-linecap="round" d="M13.5 13.5L17 17" />
+        </svg>
+
+        <label for="valcast-palette-input" class="sr-only">
+          Search Valcast commands, enter math, or paste a hex color
+        </label>
+        <input
+          id="valcast-palette-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="valcast-palette-listbox"
+          aria-autocomplete="list"
+          aria-activedescendant={`palette-opt-${firstCommand.id}`}
+          placeholder="Search commands, type math (42 * 18), or paste #3DF2B0…"
+          class="w-full min-w-0 bg-transparent text-[16px] text-[#F4F5F7] placeholder:text-[#6E7482] focus:outline-none sm:text-[17px]"
+        />
+
+        <button
+          type="button"
+          id="valcast-palette-clear"
+          aria-label="Clear search query"
+          class="hidden shrink-0 rounded-full border border-white/[0.12] px-2.5 py-1 font-mono text-[11px] text-[#9EA4B0] transition-colors hover:border-white/30 hover:text-[#F4F5F7] cursor-pointer"
+        >
+          Clear
+        </button>
+
+        <span class="hidden shrink-0 items-center gap-1 sm:inline-flex" aria-hidden="true">
+          <kbd class="kbd">⌘</kbd>
+          <kbd class="kbd">K</kbd>
+        </span>
+      </div>
+
+      <!-- Category Filter Rail -->
+      <div
+        class="flex items-center justify-between gap-3 overflow-x-auto border-b border-white/[0.07] bg-[#0C0E13]/80 px-4 py-2.5 sm:px-6"
+      >
+        <div class="flex items-center gap-1.5" role="tablist" aria-label="Filter palette commands">
+          {categories.map((cat, idx) => (
+            <button
+              type="button"
+              role="tab"
+              data-palette-cat={cat.id}
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              class:list={[
+                'palette-cat-btn shrink-0 rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors cursor-pointer',
+                idx === 0
+                  ? 'bg-[#F4F5F7] text-[#09090B]'
+                  : 'text-[#8C919C] hover:bg-white/[0.06] hover:text-[#F4F5F7]',
+              ]}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+
+        <span
+          id="valcast-palette-count"
+          class="shrink-0 font-mono text-[11.5px] text-[#7D8390] tabular-nums"
+        >
+          {PALETTE_COMMANDS.length} commands
+        </span>
+      </div>
+
+      <!-- Inline Lead Card Slot (Calculator / Color Swatch — matches real Valcast lead cards) -->
+      <div
+        id="valcast-lead-card"
+        class="hidden border-b border-white/[0.08] bg-[#13161F] px-4 py-4 sm:px-6"
+        aria-live="polite"
+      >
+        <!-- Calculator Lead Card -->
+        <div id="valcast-calc-card" class="hidden items-center justify-between gap-4 sm:flex">
+          <div class="min-w-0">
+            <div class="font-mono text-[11px] uppercase tracking-[0.11em] text-[#3DF2B0]">
+              Inline Calculator · Scratchpad Engine
+            </div>
+            <div
+              id="valcast-calc-expr"
+              class="mt-1 truncate font-mono text-[14px] text-[#9EA4B0]"
+            ></div>
+          </div>
+          <div class="mt-2 flex items-center gap-3 sm:mt-0">
+            <span
+              id="valcast-calc-result"
+              class="font-mono text-[clamp(1.6rem,3vw,2.15rem)] font-medium tracking-[-0.03em] text-[#F4F5F7] tabular-nums"
+            ></span>
+            <button
+              type="button"
+              id="valcast-calc-copy"
+              class="rounded-full border border-[#3DF2B0]/35 bg-[#3DF2B0]/12 px-3 py-1.5 font-mono text-[12px] text-[#3DF2B0] transition-colors hover:bg-[#3DF2B0]/20 cursor-pointer"
+            >
+              Copy ↵
+            </button>
+          </div>
+        </div>
+
+        <!-- Color Swatch Lead Card -->
+        <div id="valcast-color-card" class="hidden flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-3.5">
+            <div
+              id="valcast-color-swatch"
+              class="h-12 w-12 shrink-0 rounded-[12px] border border-white/20 shadow-inner"
+            ></div>
+            <div>
+              <div class="font-mono text-[11px] uppercase tracking-[0.11em] text-[#3DF2B0]">
+                Color Swatch · Shared ColorValue Parser
+              </div>
+              <div
+                id="valcast-color-hex"
+                class="mt-0.5 font-mono text-[18px] font-medium text-[#F4F5F7]"
+              ></div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="valcast-color-formats"></div>
+        </div>
+      </div>
+
+      <!-- Main Split Workspace: Left Command List + Right Inspector -->
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <!-- Left: Scrollable Command Listbox -->
+        <div class="border-b border-white/[0.08] lg:col-span-7 lg:border-r lg:border-b-0">
+          <div
+            id="valcast-palette-listbox"
+            role="listbox"
+            aria-label="Valcast built-in commands"
+            class="max-h-[380px] overflow-y-auto p-2.5 sm:max-h-[430px] sm:p-3"
+          >
+            {PALETTE_COMMANDS.map((cmd, idx) => (
+              <div
+                id={`palette-opt-${cmd.id}`}
+                role="option"
+                aria-selected={idx === 0 ? 'true' : 'false'}
+                data-palette-row={cmd.id}
+                data-category={cmd.category}
+                data-search={`${cmd.title} ${cmd.owner} ${cmd.category} ${cmd.kind} ${cmd.keywords.join(' ')} ${cmd.summary}`.toLowerCase()}
+                class:list={[
+                  'palette-row group flex items-center justify-between gap-3 rounded-[11px] px-3 py-2.5 transition-colors cursor-pointer select-none',
+                  idx === 0
+                    ? 'bg-white/[0.09] text-[#F4F5F7]'
+                    : 'text-[#C8CDD6] hover:bg-white/[0.045]',
+                ]}
+              >
+                <div class="flex min-w-0 items-center gap-3">
+                  <span
+                    class:list={[
+                      'palette-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border font-mono text-[10px] font-semibold tracking-[0.04em]',
+                      idx === 0
+                        ? 'border-[#3DF2B0]/40 bg-[#3DF2B0]/14 text-[#3DF2B0]'
+                        : 'border-white/[0.1] bg-[#181B23] text-[#9EA4B0]',
+                    ]}
+                  >
+                    {cmd.badge}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="truncate text-[14px] font-medium leading-[1.3]">
+                      {cmd.title}
+                    </div>
+                    <div class="truncate text-[12px] text-[#7D8390]">
+                      {cmd.owner} · {cmd.kind}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex shrink-0 items-center gap-2">
+                  <span class="hidden rounded-[6px] border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[10.5px] text-[#8C919C] sm:inline-block">
+                    {cmd.category}
+                  </span>
+                  <kbd class="kbd !h-[22px] !min-w-[22px] !text-[11px]">{cmd.shortcut}</kbd>
+                </div>
+              </div>
+            ))}
+
+            <div
+              id="valcast-palette-empty"
+              class="hidden px-4 py-12 text-center text-[14px] text-[#8C919C]"
+            >
+              No matching built-in commands. Try <span class="font-mono text-[#E6E8EC]">capture</span>,{' '}
+              <span class="font-mono text-[#E6E8EC]">mcp</span>,{' '}
+              <span class="font-mono text-[#E6E8EC]">42 * 18</span>, or{' '}
+              <span class="font-mono text-[#3DF2B0]">#3DF2B0</span>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Live Command Inspector -->
+        <div class="flex flex-col justify-between bg-[#0C0E13]/65 p-5 sm:p-6 lg:col-span-5">
+          <div>
+            <div class="flex items-center justify-between gap-3">
+              <span
+                id="inspector-owner"
+                class="font-mono text-[11px] uppercase tracking-[0.11em] text-[#3DF2B0]"
+              >
+                {firstCommand.owner} · {firstCommand.kind}
+              </span>
+              <span
+                id="inspector-id"
+                class="truncate font-mono text-[11px] text-[#6E7482]"
+              >
+                {firstCommand.id}
+              </span>
+            </div>
+
+            <h3
+              id="inspector-title"
+              class="mt-3 text-[20px] font-medium leading-[1.2] tracking-[-0.025em] text-[#F4F5F7]"
+            >
+              {firstCommand.title}
+            </h3>
+
+            <p
+              id="inspector-summary"
+              class="mt-3 text-[14px] leading-[1.62] text-[#A8AEBA]"
+            >
+              {firstCommand.summary}
+            </p>
+
+            <div class="mt-5 border-t border-white/[0.08] pt-4">
+              <div class="font-mono text-[11px] uppercase tracking-[0.1em] text-[#7D8390]">
+                Shipped in Valcast
+              </div>
+              <ul id="inspector-highlights" class="mt-3 space-y-2 text-[13.5px] leading-[1.5] text-[#D4D7DD]">
+                {firstCommand.highlights.map((item) => (
+                  <li class="flex items-start gap-2.5">
+                    <span class="mt-[0.52em] h-1.5 w-1.5 shrink-0 rounded-full bg-[#3DF2B0]" aria-hidden="true"></span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-4">
+            <button
+              type="button"
+              id="inspector-run-btn"
+              class="inline-flex h-[36px] items-center gap-2 rounded-full bg-[#F4F5F7] px-4 text-[13px] font-medium text-[#09090B] transition-colors hover:bg-white cursor-pointer"
+            >
+              <span>Preview Action</span>
+              <kbd class="kbd kbd--light !h-[20px] !min-w-[20px] !text-[10.5px]">↵</kbd>
+            </button>
+
+            <button
+              type="button"
+              id="inspector-copy-btn"
+              class="hidden h-[36px] items-center gap-2 rounded-full border border-[#3DF2B0]/35 bg-[#3DF2B0]/10 px-3.5 font-mono text-[12px] text-[#3DF2B0] transition-colors hover:bg-[#3DF2B0]/18 cursor-pointer"
+            >
+              <span id="inspector-copy-label">Copy snippet</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Valcast Glass HUD Pill (appears on Enter / Copy) -->
+      <div
+        id="valcast-hud-pill"
+        role="status"
+        aria-live="polite"
+        class="pointer-events-none absolute bottom-14 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-full border border-[#3DF2B0]/40 bg-[#11151C]/95 px-4 py-2 font-mono text-[12px] text-[#F4F5F7] opacity-0 shadow-[0_14px_36px_rgba(0,0,0,0.6)] backdrop-blur-md transition-opacity duration-150"
+      >
+        <span class="h-2 w-2 shrink-0 rounded-full bg-[#3DF2B0]" aria-hidden="true"></span>
+        <span id="valcast-hud-text" class="truncate"></span>
+      </div>
+
+      <!-- Palette Bottom Key-Hint Footer -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] bg-[#0B0D12] px-4 py-2.5 text-[12px] text-[#7D8390] sm:px-6">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="kbd !h-[20px] !min-w-[20px] !text-[10.5px]">↑</kbd>
+            <kbd class="kbd !h-[20px] !min-w-[20px] !text-[10.5px]">↓</kbd>
+            <span>Navigate</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="kbd !h-[20px] !min-w-[20px] !text-[10.5px]">↵</kbd>
+            <span>Run / Copy</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="kbd !h-[20px] !min-w-[20px] !text-[10.5px]">Esc</kbd>
+            <span>Clear</span>
+          </span>
+        </div>
+        <div class="font-mono text-[11px] text-[#6E7482]">
+          Real commands from Valcast’s CommandID &amp; SystemAction catalogs
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script
+  id="valcast-palette-data"
+  type="application/json"
+  set:html={JSON.stringify(PALETTE_COMMANDS)}
+></script>
+
+<script>
+  interface PaletteCmd {
+    id: string;
+    title: string;
+    owner: string;
+    category: string;
+    kind: string;
+    badge: string;
+    shortcut: string;
+    keywords: string[];
+    summary: string;
+    highlights: string[];
+    hudMessage: string;
+    copySnippet?: string;
+    copyLabel?: string;
+  }
+
+  const dataEl = document.getElementById('valcast-palette-data');
+  const commands: PaletteCmd[] = dataEl?.textContent ? JSON.parse(dataEl.textContent) : [];
+  const commandById = new Map<string, PaletteCmd>(commands.map((c) => [c.id, c]));
+
+  const section = document.getElementById('palette');
+  const input = document.getElementById('valcast-palette-input') as HTMLInputElement | null;
+  const clearBtn = document.getElementById('valcast-palette-clear') as HTMLButtonElement | null;
+  const countEl = document.getElementById('valcast-palette-count');
+  const emptyEl = document.getElementById('valcast-palette-empty');
+  const catBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-palette-cat]'));
+  const promptBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-palette-prompt]'));
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-palette-row]'));
+
+  const leadCard = document.getElementById('valcast-lead-card');
+  const calcCard = document.getElementById('valcast-calc-card');
+  const calcExprEl = document.getElementById('valcast-calc-expr');
+  const calcResultEl = document.getElementById('valcast-calc-result');
+  const calcCopyBtn = document.getElementById('valcast-calc-copy') as HTMLButtonElement | null;
+
+  const colorCard = document.getElementById('valcast-color-card');
+  const colorSwatch = document.getElementById('valcast-color-swatch');
+  const colorHexEl = document.getElementById('valcast-color-hex');
+  const colorFormatsEl = document.getElementById('valcast-color-formats');
+
+  const inspectorOwner = document.getElementById('inspector-owner');
+  const inspectorId = document.getElementById('inspector-id');
+  const inspectorTitle = document.getElementById('inspector-title');
+  const inspectorSummary = document.getElementById('inspector-summary');
+  const inspectorHighlights = document.getElementById('inspector-highlights');
+  const inspectorRunBtn = document.getElementById('inspector-run-btn') as HTMLButtonElement | null;
+  const inspectorCopyBtn = document.getElementById('inspector-copy-btn') as HTMLButtonElement | null;
+  const inspectorCopyLabel = document.getElementById('inspector-copy-label');
+
+  const hudPill = document.getElementById('valcast-hud-pill');
+  const hudText = document.getElementById('valcast-hud-text');
+
+  let activeCategory = 'All';
+  let visibleRows: HTMLElement[] = [...rows];
+  let activeIndex = 0;
+  let activeLeadCopyValue: string | null = null;
+  let hudTimer: number | undefined;
+
+  function showHud(message: string) {
+    if (!hudPill || !hudText) return;
+    hudText.textContent = message;
+    hudPill.classList.remove('opacity-0');
+    hudPill.classList.add('opacity-100');
+    window.clearTimeout(hudTimer);
+    hudTimer = window.setTimeout(() => {
+      hudPill.classList.remove('opacity-100');
+      hudPill.classList.add('opacity-0');
+    }, 2400);
+  }
+
+  async function copyText(text: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showHud(label);
+    } catch {
+      showHud(label);
+    }
+  }
+
+  // Safe recursive-descent arithmetic evaluator (no eval/Function)
+  function evaluateArithmetic(raw: string): string | null {
+    const trimmed = raw.trim();
+    if (!trimmed || !/[0-9]/.test(trimmed) || !/[+\-*/^%()]/.test(trimmed)) return null;
+    if (!/^[0-9+\-*/^%().\s]+$/.test(trimmed)) return null;
+
+    // Expand trailing percent shorthand like "120 + 15%" -> "120 + (120 * 0.15)"
+    const expanded = trimmed.replace(
+      /^(\d+(?:\.\d+)?)\s*([+-])\s*(\d+(?:\.\d+)?)%$/,
+      '$1 $2 ($1 * $3 / 100)'
+    );
+
+    const tokens = expanded.match(/\d+(?:\.\d+)?|[+\-*/^%()]/g);
+    if (!tokens || tokens.length === 0) return null;
+
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const consume = () => tokens[pos++];
+
+    function parseExpr(): number {
+      let left = parseTerm();
+      while (peek() === '+' || peek() === '-') {
+        const op = consume();
+        const right = parseTerm();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    }
+
+    function parseTerm(): number {
+      let left = parsePower();
+      while (peek() === '*' || peek() === '/' || peek() === '%') {
+        const op = consume();
+        const right = parsePower();
+        if (op === '*') left *= right;
+        else if (op === '/') left = right === 0 ? NaN : left / right;
+        else left = left % right;
+      }
+      return left;
+    }
+
+    function parsePower(): number {
+      const base = parseUnary();
+      if (peek() === '^') {
+        consume();
+        return Math.pow(base, parsePower());
+      }
+      return base;
+    }
+
+    function parseUnary(): number {
+      if (peek() === '-') {
+        consume();
+        return -parseUnary();
+      }
+      if (peek() === '+') {
+        consume();
+        return parseUnary();
+      }
+      return parsePrimary();
+    }
+
+    function parsePrimary(): number {
+      const tok = peek();
+      if (tok === '(') {
+        consume();
+        const val = parseExpr();
+        if (peek() !== ')') return NaN;
+        consume();
+        return val;
+      }
+      if (tok && /^\d+(?:\.\d+)?$/.test(tok)) {
+        consume();
+        return Number(tok);
+      }
+      return NaN;
+    }
+
+    const value = parseExpr();
+    if (pos !== tokens.length || !Number.isFinite(value)) return null;
+    if (Math.abs(value - Math.round(value)) < 1e-10) {
+      return Math.round(value).toLocaleString('en-US');
+    }
+    return Number(value.toFixed(6)).toLocaleString('en-US', { maximumFractionDigits: 6 });
+  }
+
+  function parseHexColor(raw: string): { hex: string; rgb: string; hsl: string; swiftui: string } | null {
+    const clean = raw.trim();
+    const match = clean.match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+    if (!match) return null;
+    let hexDigits = match[1];
+    if (hexDigits.length === 3) {
+      hexDigits = hexDigits
+        .split('')
+        .map((ch) => ch + ch)
+        .join('');
+    }
+    const r = parseInt(hexDigits.slice(0, 2), 16);
+    const g = parseInt(hexDigits.slice(2, 4), 16);
+    const b = parseInt(hexDigits.slice(4, 6), 16);
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const l = (max + min) / 2;
+    let h = 0;
+    let s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+      else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+      else h = ((rn - gn) / d + 4) * 60;
+    }
+    const fullHex = `#${hexDigits.toUpperCase()}`;
+    return {
+      hex: fullHex,
+      rgb: `rgb(${r}, ${g}, ${b})`,
+      hsl: `hsl(${h.toFixed(1)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`,
+      swiftui: `Color(red: ${rn.toFixed(3)}, green: ${gn.toFixed(3)}, blue: ${bn.toFixed(3)})`,
+    };
+  }
+
+  function updateLeadCard(query: string) {
+    activeLeadCopyValue = null;
+    if (!leadCard || !calcCard || !colorCard) return;
+
+    const color = parseHexColor(query);
+    if (color) {
+      activeLeadCopyValue = color.hex;
+      leadCard.classList.remove('hidden');
+      calcCard.classList.add('hidden');
+      colorCard.classList.remove('hidden');
+      colorCard.classList.add('flex');
+      if (colorSwatch) colorSwatch.style.backgroundColor = color.hex;
+      if (colorHexEl) colorHexEl.textContent = color.hex;
+      if (colorFormatsEl) {
+        colorFormatsEl.replaceChildren();
+        const formats: Array<[string, string]> = [
+          ['Hex', color.hex],
+          ['RGB', color.rgb],
+          ['HSL', color.hsl],
+          ['SwiftUI', color.swiftui],
+        ];
+        for (const [label, val] of formats) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'rounded-[8px] border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 font-mono text-[11.5px] text-[#D4D7DD] transition-colors hover:border-[#3DF2B0]/45 hover:text-[#3DF2B0] cursor-pointer';
+          btn.textContent = `${label}: ${val}`;
+          btn.addEventListener('click', () => copyText(val, `Copied ${label}: ${val}`));
+          colorFormatsEl.appendChild(btn);
+        }
+      }
+      return;
+    }
+
+    const calcResult = evaluateArithmetic(query);
+    if (calcResult) {
+      activeLeadCopyValue = calcResult;
+      leadCard.classList.remove('hidden');
+      colorCard.classList.add('hidden');
+      colorCard.classList.remove('flex');
+      calcCard.classList.remove('hidden');
+      if (calcExprEl) calcExprEl.textContent = query.trim();
+      if (calcResultEl) calcResultEl.textContent = `= ${calcResult}`;
+      return;
+    }
+
+    leadCard.classList.add('hidden');
+    calcCard.classList.add('hidden');
+    colorCard.classList.add('hidden');
+    colorCard.classList.remove('flex');
+  }
+
+  function renderInspector(cmd: PaletteCmd | undefined) {
+    if (!cmd) return;
+    if (inspectorOwner) inspectorOwner.textContent = `${cmd.owner} · ${cmd.kind}`;
+    if (inspectorId) inspectorId.textContent = cmd.id;
+    if (inspectorTitle) inspectorTitle.textContent = cmd.title;
+    if (inspectorSummary) inspectorSummary.textContent = cmd.summary;
+
+    if (inspectorHighlights) {
+      inspectorHighlights.replaceChildren();
+      for (const h of cmd.highlights) {
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-2.5';
+        const dot = document.createElement('span');
+        dot.className = 'mt-[0.52em] h-1.5 w-1.5 shrink-0 rounded-full bg-[#3DF2B0]';
+        dot.setAttribute('aria-hidden', 'true');
+        const span = document.createElement('span');
+        span.textContent = h;
+        li.append(dot, span);
+        inspectorHighlights.appendChild(li);
+      }
+    }
+
+    if (inspectorCopyBtn && inspectorCopyLabel) {
+      if (cmd.copySnippet) {
+        inspectorCopyBtn.classList.remove('hidden');
+        inspectorCopyBtn.classList.add('inline-flex');
+        inspectorCopyLabel.textContent = cmd.copyLabel ?? 'Copy snippet';
+      } else {
+        inspectorCopyBtn.classList.add('hidden');
+        inspectorCopyBtn.classList.remove('inline-flex');
+      }
+    }
+  }
+
+  function setActiveIndex(nextIndex: number, scrollRow = true) {
+    if (visibleRows.length === 0) {
+      activeIndex = -1;
+      input?.removeAttribute('aria-activedescendant');
+      return;
+    }
+    activeIndex = (nextIndex + visibleRows.length) % visibleRows.length;
+
+    visibleRows.forEach((row, idx) => {
+      const selected = idx === activeIndex;
+      row.setAttribute('aria-selected', String(selected));
+      row.classList.toggle('bg-white/[0.09]', selected);
+      row.classList.toggle('text-[#F4F5F7]', selected);
+      row.classList.toggle('text-[#C8CDD6]', !selected);
+      const badge = row.querySelector<HTMLElement>('.palette-badge');
+      if (badge) {
+        badge.classList.toggle('border-[#3DF2B0]/40', selected);
+        badge.classList.toggle('bg-[#3DF2B0]/14', selected);
+        badge.classList.toggle('text-[#3DF2B0]', selected);
+        badge.classList.toggle('border-white/[0.1]', !selected);
+        badge.classList.toggle('bg-[#181B23]', !selected);
+        badge.classList.toggle('text-[#9EA4B0]', !selected);
+      }
+      if (selected) {
+        input?.setAttribute('aria-activedescendant', row.id);
+        if (scrollRow) {
+          row.scrollIntoView({ block: 'nearest' });
+        }
+        const id = row.dataset.paletteRow;
+        if (id) renderInspector(commandById.get(id));
+      }
+    });
+  }
+
+  function applyFilter() {
+    const rawQuery = input?.value ?? '';
+    const terms = rawQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+    if (clearBtn) {
+      clearBtn.classList.toggle('hidden', rawQuery.length === 0);
+    }
+
+    updateLeadCard(rawQuery);
+
+    visibleRows = [];
+    for (const row of rows) {
+      const catMatch = activeCategory === 'All' || row.dataset.category === activeCategory;
+      const haystack = row.dataset.search ?? '';
+      const textMatch = terms.length === 0 || terms.every((t) => haystack.includes(t));
+      const show = catMatch && textMatch;
+      row.classList.toggle('hidden', !show);
+      if (show) visibleRows.push(row);
+    }
+
+    if (countEl) {
+      countEl.textContent = `${visibleRows.length} command${visibleRows.length === 1 ? '' : 's'}`;
+    }
+
+    if (emptyEl) {
+      emptyEl.classList.toggle('hidden', visibleRows.length > 0 || activeLeadCopyValue !== null);
+    }
+
+    setActiveIndex(0, false);
+  }
+
+  function triggerActiveAction() {
+    if (activeLeadCopyValue) {
+      copyText(activeLeadCopyValue, `Copied ${activeLeadCopyValue}`);
+      return;
+    }
+    const row = visibleRows[activeIndex];
+    const id = row?.dataset.paletteRow;
+    const cmd = id ? commandById.get(id) : undefined;
+    if (!cmd) return;
+    if (cmd.copySnippet) {
+      copyText(cmd.copySnippet, cmd.hudMessage);
+    } else {
+      showHud(cmd.hudMessage);
+    }
+  }
+
+  input?.addEventListener('input', applyFilter);
+
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || (e.ctrlKey && e.key.toLowerCase() === 'n')) {
+      e.preventDefault();
+      setActiveIndex(activeIndex + 1);
+    } else if (e.key === 'ArrowUp' || (e.ctrlKey && e.key.toLowerCase() === 'p')) {
+      e.preventDefault();
+      setActiveIndex(activeIndex - 1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      triggerActiveAction();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (input.value.length > 0) {
+        input.value = '';
+        applyFilter();
+      } else if (activeCategory !== 'All') {
+        setCategory('All');
+      } else {
+        input.blur();
+      }
+    }
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    if (!input) return;
+    input.value = '';
+    applyFilter();
+    input.focus();
+  });
+
+  calcCopyBtn?.addEventListener('click', () => {
+    if (activeLeadCopyValue) {
+      copyText(activeLeadCopyValue, `Copied ${activeLeadCopyValue}`);
+    }
+  });
+
+  inspectorRunBtn?.addEventListener('click', triggerActiveAction);
+
+  inspectorCopyBtn?.addEventListener('click', () => {
+    const row = visibleRows[activeIndex];
+    const id = row?.dataset.paletteRow;
+    const cmd = id ? commandById.get(id) : undefined;
+    if (cmd?.copySnippet) {
+      copyText(cmd.copySnippet, cmd.hudMessage);
+    }
+  });
+
+  function setCategory(cat: string) {
+    activeCategory = cat;
+    for (const btn of catBtns) {
+      const active = btn.dataset.paletteCat === cat;
+      btn.setAttribute('aria-selected', String(active));
+      btn.classList.toggle('bg-[#F4F5F7]', active);
+      btn.classList.toggle('text-[#09090B]', active);
+      btn.classList.toggle('text-[#8C919C]', !active);
+      btn.classList.toggle('hover:bg-white/[0.06]', !active);
+      btn.classList.toggle('hover:text-[#F4F5F7]', !active);
+    }
+    applyFilter();
+  }
+
+  for (const btn of catBtns) {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.paletteCat;
+      if (cat) setCategory(cat);
+    });
+  }
+
+  for (const chip of promptBtns) {
+    chip.addEventListener('click', () => {
+      if (!input) return;
+      if (activeCategory !== 'All') setCategory('All');
+      input.value = chip.dataset.palettePrompt ?? '';
+      applyFilter();
+      input.focus();
+    });
+  }
+
+  rows.forEach((row) => {
+    row.addEventListener('click', () => {
+      const idx = visibleRows.indexOf(row);
+      if (idx !== -1) {
+        setActiveIndex(idx, false);
+      }
+    });
+    row.addEventListener('dblclick', () => {
+      triggerActiveAction();
+    });
+  });
+
+  // Global Cmd+K / Ctrl+K shortcut to jump straight into the palette
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      const tag = (document.activeElement?.tagName ?? '').toLowerCase();
+      if (document.activeElement !== input && (tag === 'input' || tag === 'textarea')) return;
+      e.preventDefault();
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      section?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      input?.focus({ preventScroll: true });
+      input?.select();
+    }
+  });
+
+  // Allow any button on the page with [data-focus-palette] to jump right into the search bar
+  for (const trigger of document.querySelectorAll<HTMLElement>('[data-focus-palette]')) {
+    trigger.addEventListener('click', (e) => {
+      e.preventDefault();
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      section?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      window.setTimeout(() => {
+        input?.focus({ preventScroll: true });
+      }, reduceMotion ? 0 : 180);
+    });
+  }
+</script>

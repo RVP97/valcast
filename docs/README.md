@@ -15,6 +15,7 @@ contradicts the code is a defect, so fix it in the commit that made it wrong.
 | [release.md](release.md)           | How a build reaches a user: packaging, PR review, releases, the Homebrew casks                          | the pipeline changes                            |
 | [signing.md](signing.md)           | The local self-signed identity, the release Developer ID and notary secrets                             | the signing setup changes                       |
 | [ui.md](ui.md)                     | The design system: tokens, panel chrome, row grammar, glass, dialogs and HUDs                           | a token or a presentation rule changes          |
+| [native-extensions-rfc.md](native-extensions-rfc.md) | Architectural RFC for Native Valcast Extensions (manifest, IPC runtime, capabilities, first-party specs) | the native extension architecture evolves       |
 
 ## Features
 
@@ -25,7 +26,11 @@ open with an `## Invariants` section; read it before changing anything in that a
 [palette](features/palette.md) ·
 [launcher](features/launcher.md) ·
 [AI providers and chat](features/ai.md) ·
+[AI agents](features/ai-agents.md) ·
+[local Agent MCP](features/agent-mcp.md) ·
+[MCP servers](features/mcp.md) ·
 [quick actions](features/quick-actions.md) ·
+[dictation](features/dictation.md) ·
 [clipboard](features/clipboard.md) ·
 [calculator](features/calculator.md) ·
 [calendar](features/calendar.md) ·
@@ -53,6 +58,7 @@ open with an `## Invariants` section; read it before changing anything in that a
 [timers](features/timers.md) ·
 [processes and ports](features/processes.md) ·
 [contacts](features/contacts.md) ·
+[1Password](features/one-password.md) ·
 [notch](features/notch.md) ·
 [shelf](features/shelf.md) ·
 [folder rules](features/folder-rules.md) ·

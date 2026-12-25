@@ -43,15 +43,17 @@ Measured on an Apple M5 Pro (64 GB, macOS 27.0.1) on 1 December 2026, from a Rel
 
 Raycast and Alfred weren't installed on the test Mac, so they aren't in the table. Measure them yourself with `./Scripts/bench-launchers.sh --launch` (see [docs/development.md](docs/development.md#benchmarking-launchers)). Type **Show Performance** in Valcast to see its live memory, CPU, uptime and palette-open latencies on your own Mac.
 
-Valcast is an open-source fork of [Valcast](https://github.com/RVP97/valcast) (Copyright © 2026 Abue Ammar), published under the same [GNU Affero General Public License v3.0](LICENSE).
+Valcast is an open-source fork of [Tinycast](https://github.com/abue-ammar/tinycast) (Copyright © 2026 Abue Ammar), published under the same [GNU Affero General Public License v3.0](LICENSE).
 
 ## What Valcast Adds
 
-- **Refined File Search:** Instant local `FSEvents` filename index merged asynchronously with Spotlight content matches (`Matches in Content`) and highlighted excerpts, `⇥` tab-into-folder scoping, `⇧↑`/`⇧↓` & `⌘`-click multi-file batch actions (Open, Copy, Compress `.zip`, Share, Move to Trash), live Finder selection actions, Open in Terminal, Copy Relative Path, selectable & copyable side previews, and `Space` `Space` instant launch from the palette.
-- **Built-in macOS `⌘Y` Quick Look:** Native `QLPreviewPanel.shared()` with macOS toolbar, Live Text, Markup, Share, spring zoom, and live `↑`/`↓` result stepping across both File Search and Clipboard History.
-- **Native Color Picker & History:** System-wide `NSColorSampler` screen eyedropper (`Pick Color`), two-column `Color Picker History` (`Hex`, `RGBA`, `HSL`, `Oklch`, `SwiftUI`), and a dedicated **Settings ▸ Color Picker** toggle and format selector.
-- **Smarter Clipboard History:** Native `⌘Y` Quick Look on images and files, `⌘P` filtering by source app, and inline text transforms (Trim, Format/Minify JSON, `UPPERCASE`, `lowercase`, `Title Case`).
-- **Zero-Friction Keyboard Ergonomics:** `⌘1`–`⌘9` quick-open on any result list, `↑` query history recall on an empty search bar, and Smart Paste for file paths, formatted JSON cards, and live color swatches.
+- **All-in-One Screen Capture, Scrolling Capture & Annotate Studio:** Crosshair region/window capture, All-in-One Capture (`⌘⇧5` adjustable frame with Screenshot, OCR Text, Scrolling, MP4 Video, and GIF), row-aligned Scrolling Capture, 60 fps MP4 & 15 fps GIF recording with countdown + microphone/system audio mixing, Vision OCR with an inline **Open** HUD action for scanned URLs/QR codes, Quick Access hover cards, Annotate with 15-gradient Background Studio & irreversible Core Image redactions, and standalone Pinned floating windows.
+- **Notch Dynamic Island, AI Agents & Per-App Sound:** Live MacBook notch pill for Now Playing (with LRCLIB synced lyrics), **AI Agents** (Claude Code & Codex hooks with in-notch permission prompts, plus zero-hook read-only **T3 Code** thread tracking across Claude, Codex, Antigravity, and DeepSeek), Core Audio per-app volume mixer, DDC/CI external display brightness/contrast/input, microphone call indicator, download/screenshot flashes, and optional Liquid Glass material.
+- **Local Agent MCP Server:** Built-in stdio (`--role=mcp`) and opt-in authenticated loopback HTTP Model Context Protocol server with 20 tools and 4 resources so Claude Code, Codex, Cursor, T3 Code, and Windsurf can inspect, configure, and run Valcast.
+- **Refined File Search & Native `⌘Y` Quick Look:** Instant local `FSEvents` filename index merged asynchronously with Spotlight content matches (`Matches in Content`) and highlighted excerpts, `⇥` tab-into-folder scoping, `⇧↑`/`⇧↓` & `⌘`-click multi-file batch actions, native `QLPreviewPanel.shared()` Quick Look across File Search and Clipboard History, and a Liquid Glass **File Preview** window supporting Office/iWork documents.
+- **Floating File Shelf, Folder Rules & 22-Tool Offline Toolbox:** Shake-to-summon cross-space drag-and-drop Shelf with fan-out **Instant Actions** (AirDrop, ZIP, Resize, Remove Background, Vision OCR, Combine PDF), Hazel-grade automated Folder Rules with dwell delays, dry-run preview & Undo, plus a 22-tool on-device Dev, Vision Image, PDF, and Media Toolbox.
+- **Scratchpad Calc, Window Gestures & System Suite:** Natural-language monospace Scratchpad Calculator with live fiat/crypto rates, Swish-style trackpad Window Gestures + Workspace Rooms, Bartender-style Menu Bar Manager with visual layout editor, persistent Keep Awake (with closed-lid `SMAppService` helper), Disk Usage sunburst/treemap, System Stats, Audio/Bluetooth switchers, 1Password search, and system actions including **Restart Dock** and **Restart Notification Center**.
+- **Smarter Clipboard History & Color Picker:** Native `⌘Y` Quick Look, `⌘P` type/app filters, inline text transforms, **Paste as Typing** for fields that block paste events, Paste Sequentially, out-of-process Vision OCR search, and a system `NSColorSampler` Color Picker & History (`Hex`, `RGBA`, `HSL`, `Oklch`, `SwiftUI`).
 - **Apple Liquid Glass Identity:** Multi-layer `.icon` bundle following Apple's Liquid Glass HIG (Default, Dark, Clear, and Tinted appearances).
 
 <p align="center">
@@ -60,11 +62,11 @@ Valcast is an open-source fork of [Valcast](https://github.com/RVP97/valcast) (C
 
 ## Install
 
-Requires **Apple Silicon** and **macOS 26 (Tahoe) or later**.
+Requires **macOS 26 (Tahoe) or later** on **Apple Silicon or Intel** — every stable release ships both a thin Apple Silicon build and a Universal (`arm64` + `x86_64`) build.
 
 ### Direct Download
 
-Download the latest signed and notarized `.dmg` from **[valcast.vallepinto.com/download](https://valcast.vallepinto.com/download)** (or from [GitHub Releases](https://github.com/RVP97/valcast/releases/latest)), open it, and drag **Valcast** to Applications.
+Download the latest signed and notarized `.dmg` from **[valcast.vallepinto.com/download](https://valcast.vallepinto.com/download)** (Apple Silicon), or grab either the Apple Silicon or Universal (Intel + Apple Silicon) `.dmg` from [GitHub Releases](https://github.com/RVP97/valcast/releases/latest), open it, and drag **Valcast** to Applications.
 
 ### Homebrew
 
@@ -72,7 +74,7 @@ Download the latest signed and notarized `.dmg` from **[valcast.vallepinto.com/d
 brew install --cask rvp97/valcast/valcast
 ```
 
-Once installed, Valcast checks GitHub Releases and updates itself automatically.
+Once installed, Valcast checks GitHub Releases and updates itself automatically (selecting the Universal package on Intel Macs).
 
 ## Build from Source
 
@@ -103,5 +105,5 @@ bun run build
 
 Valcast is free and open-source software licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
 
-- **Upstream project:** [RVP97/valcast](https://github.com/RVP97/valcast) — Copyright © 2026 Abue Ammar.
+- **Upstream project:** [abue-ammar/tinycast](https://github.com/abue-ammar/tinycast) — Copyright © 2026 Abue Ammar.
 - **Valcast repository:** [RVP97/valcast](https://github.com/RVP97/valcast) — Homepage: [https://valcast.vallepinto.com](https://valcast.vallepinto.com).

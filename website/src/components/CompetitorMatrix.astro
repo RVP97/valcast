@@ -19,7 +19,7 @@ const presets = [
     <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
       <div class="lg:col-span-7">
         <div class="section-index text-[#0B8A5B]">
-          <span>02 / COMPETITOR COST, SIZE &amp; PARITY LEDGER</span>
+          <span>03 / COMPETITOR COST, SIZE &amp; PARITY LEDGER</span>
         </div>
         <h2 class="mt-4 text-[clamp(2.3rem,4.4vw,3.9rem)] font-medium leading-[1.01] tracking-[-0.045em] text-[#111215]">
           Replace <span class="font-editorial text-[1.07em] text-[#0B8A5B]">${FULL_STACK_TOTALS.year1USD}</span> of Mac apps.<br />
@@ -131,7 +131,7 @@ const presets = [
             <span class="font-mono text-[13px] text-[#3DF2B0]">→ 1 app</span>
           </div>
           <div class="mt-1.5 font-mono text-[12px] text-[#8C919C]">
-            16 MB notarized DMG · 0 Electron
+            {VALCAST_STATS.downloadMB} MB notarized DMG · 0 Electron
           </div>
         </div>
       </div>
@@ -286,7 +286,7 @@ const presets = [
     <!-- Transparent Methodology Footnote + CTA -->
     <div class="mt-6 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
       <p class="max-w-[78ch] font-mono text-[11.5px] leading-[1.6] text-[#606572]">
-        * Installed sizes marked with an asterisk were measured directly via <code class="text-[#111215]">du -sh /Applications/*.app</code> on macOS (Valcast 0.6.0 = 31 MB installed, 16 MB DMG). Other sizes reflect published Mac App Store / vendor release packages and 2026 direct single-user list prices (Setapp bundle pricing excluded; optional CleanShot X Year-2+ update renewal $19/yr included in 3-year total).
+        * Installed sizes marked with an asterisk were measured directly via <code class="text-[#111215]">du -sh /Applications/*.app</code> on macOS (Valcast arm64 = 31 MB installed; {VALCAST_STATS.version} ships as {VALCAST_STATS.downloadMB} MB arm64 and {VALCAST_STATS.universalDownloadMB} MB Universal DMGs). Other sizes reflect published Mac App Store / vendor release packages and 2026 direct single-user list prices (Setapp bundle pricing excluded; optional CleanShot X Year-2+ update renewal $19/yr included in 3-year total).
       </p>
       <a href="/download" class="btn btn--stone shrink-0" data-download-cta>
         Download Valcast Free
