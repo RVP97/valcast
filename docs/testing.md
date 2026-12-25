@@ -33,18 +33,20 @@ VALCAST_TEST_APPLE_INTELLIGENCE=1 ./Scripts/run-tests.sh AppleIntelligenceTests
 
 The opt-in check still skips with a reason if the Mac cannot run the on-device model.
 
-Two runtime areas also have standalone checks:
+The extension runtime also has standalone checks:
 
 ```sh
 node Scripts/raycast-runtime/modules-fixtures.mjs
 node Scripts/raycast-runtime/oauth-fixtures.mjs
+node --test Scripts/raycast-runtime/test/*.test.mjs
 ```
 
 `modules-fixtures` covers shipped CommonJS packages, exports maps, relative directories, nested
 dependencies, cycles, failed-load retries and the extension-root boundary. `oauth-fixtures` signs in
 through a stand-in for the hosted redirect page and confirms that a callback whose `state` is absent,
 repeated, stale or wrong is refused, for each redirect method and for custom `{ url }` requests. The
-runtime fixture suite runs both as well.
+runtime fixture suite runs both as well. The `node --test` files cover the reconciler, forms, `Cache`,
+toasts, abort signals and the `process` shim, and need no dependencies.
 
 `ExtensionTests` exercises `SharedArrayBuffer` allocation at command load and finite waits in JavaScriptCore
 through the shipped synchronous host bridge.
