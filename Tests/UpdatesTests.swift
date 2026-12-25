@@ -431,7 +431,7 @@ struct UpdatesTests {
     // MARK: - ReleaseNotes
 
     static func parsesAndMergesReleaseNotes() {
-        let future = AppVersion("0.10.0")!
+        let future = AppVersion("999.0.0")!
         let markdown = """
             ## Native What's New & Swish Polish
             A cleaner release built directly into Valcast.
@@ -447,8 +447,8 @@ struct UpdatesTests {
 
         let live = AvailableRelease(
             version: future,
-            tag: "v0.10.0",
-            assetURL: URL(string: "https://example.com/Valcast-0.10.0.zip")!,
+            tag: "v999.0.0",
+            assetURL: URL(string: "https://example.com/Valcast-999.0.0.zip")!,
             assetSize: 1000,
             signatureURL: nil,
             publishedAt: nil,
