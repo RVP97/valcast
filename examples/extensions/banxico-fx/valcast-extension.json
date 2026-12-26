@@ -1,0 +1,87 @@
+{
+  "$schema": "https://valcast.vallepinto.com/schemas/extension-v1.json",
+  "apiVersion": 1,
+  "id": "com.vallepinto.banxico",
+  "name": "Banxico FX & UDI",
+  "version": "1.0.0",
+  "minValcastVersion": "0.19.0",
+  "author": {
+    "name": "Rodrigo Valle",
+    "url": "https://vallepinto.com"
+  },
+  "license": "MIT",
+  "icon": {
+    "symbol": "banknote",
+    "tint": "emerald",
+    "asset": "assets/icon.svg"
+  },
+  "runtime": {
+    "kind": "js-worker",
+    "entrypoint": "src/index.mjs",
+    "idleTimeoutSeconds": 15
+  },
+  "capabilities": {
+    "network": {
+      "hosts": ["www.banxico.org.mx"],
+      "methods": ["GET"],
+      "allowLocalNetwork": false
+    },
+    "keychain": {
+      "keys": ["sie_api_token"]
+    },
+    "clipboard": "write-only",
+    "filesystem": "none",
+    "shell": "none",
+    "notifications": false,
+    "valcast": {
+      "readCurrencyRates": false
+    }
+  },
+  "preferences": [
+    {
+      "name": "sie_api_token",
+      "title": "Banxico SIE Token",
+      "description": "Free API token from www.banxico.org.mx/SieAPIRest stored exclusively in Valcast's Keychain.",
+      "type": "secret",
+      "required": true
+    },
+    {
+      "name": "series",
+      "title": "Default Series",
+      "type": "dropdown",
+      "default": "SF43718",
+      "options": [
+        { "title": "USD / MXN FIX (SF43718)", "value": "SF43718" },
+        { "title": "USD / MXN DOF (SF60653)", "value": "SF60653" },
+        { "title": "UDI Value (SP68257)", "value": "SP68257" },
+        { "title": "TIIE 28 Days (SF43783)", "value": "SF43783" }
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "name": "rates",
+      "title": "Banxico Exchange Rates & UDI",
+      "subtitle": "FIX · DOF · UDI · TIIE · CETES",
+      "mode": "view",
+      "keywords": ["banxico", "mxn", "usd", "fix", "dof", "udi", "tiie", "cetes", "sat"],
+      "arguments": [
+        { "name": "amount", "type": "text", "placeholder": "Amount (optional, e.g. 1500)", "required": false }
+      ]
+    },
+    {
+      "name": "copy-fix",
+      "title": "Copy Official USD/MXN FIX",
+      "subtitle": "Copies latest Banxico SF43718 rate to clipboard",
+      "mode": "no-view",
+      "keywords": ["fix", "usd", "mxn", "banxico", "copy"]
+    },
+    {
+      "name": "menu-ticker",
+      "title": "USD/MXN FIX Ticker",
+      "mode": "menu-bar",
+      "interval": "30m",
+      "disabledByDefault": true
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://valcast.vallepinto.com/schemas/extension-v1.json",
+  "apiVersion": 1,
+  "id": "com.vallepinto.fiscalisto",
+  "name": "Fiscalisto SAT",
+  "version": "1.0.0",
+  "minValcastVersion": "0.19.0",
+  "author": {
+    "name": "Rodrigo Valle",
+    "url": "https://vallepinto.com"
+  },
+  "license": "MIT",
+  "icon": {
+    "symbol": "doc.text.magnifyingglass",
+    "tint": "emerald",
+    "asset": "assets/icon.svg"
+  },
+  "runtime": {
+    "kind": "js-worker",
+    "entrypoint": "src/index.mjs",
+    "idleTimeoutSeconds": 15
+  },
+  "capabilities": {
+    "network": {
+      "hosts": ["api.fiscalisto.mx"],
+      "methods": ["GET", "POST"],
+      "allowLocalNetwork": false
+    },
+    "keychain": {
+      "keys": ["api_token"]
+    },
+    "clipboard": "write-only",
+    "filesystem": "picker",
+    "shell": "none",
+    "notifications": false,
+    "valcast": {
+      "quickLook": true,
+      "sendToShelf": true
+    }
+  },
+  "preferences": [
+    {
+      "name": "api_token",
+      "title": "Fiscalisto API Token",
+      "description": "Personal API token stored exclusively in Valcast's extension-scoped macOS Keychain.",
+      "type": "secret",
+      "required": true
+    },
+    {
+      "name": "workspace_rfc",
+      "title": "Default Workspace RFC",
+      "description": "Optional Mexican RFC used to scope quick status and CFDI queries.",
+      "type": "textfield",
+      "required": false
+    }
+  ],
+  "commands": [
+    {
+      "name": "sat-status",
+      "title": "Fiscalisto SAT Quick Status",
+      "subtitle": "32-D · 69-B · e.firma · Sync Health",
+      "mode": "view",
+      "keywords": ["sat", "fiscalisto", "32-d", "efos", "69-b", "efirma", "impuestos"],
+      "arguments": [
+        { "name": "rfc", "type": "text", "placeholder": "RFC (optional)", "required": false }
+      ]
+    },
+    {
+      "name": "validate-rfc",
+      "title": "Validate Mexican RFC",
+      "subtitle": "Offline SAT syntax & mod-11 check digit",
+      "mode": "no-view",
+      "keywords": ["rfc", "sat", "homoclave", "persona moral", "persona fisica", "cfdi"],
+      "arguments": [
+        { "name": "rfc", "type": "text", "placeholder": "e.g. SAT970701NN3", "required": true }
+      ]
+    },
+    {
+      "name": "search-cfdi",
+      "title": "Search SAT CFDIs",
+      "subtitle": "Recibidos · Emitidos · Sin conciliar",
+      "mode": "view",
+      "keywords": ["cfdi", "factura", "uuid", "iva", "isr", "xml", "pdf"],
+      "arguments": [
+        { "name": "query", "type": "text", "placeholder": "Emisor, RFC, or UUID", "required": false }
+      ]
+    }
+  ]
+}
