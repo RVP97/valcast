@@ -39,6 +39,7 @@ The extension runtime also has standalone checks:
 node Scripts/raycast-runtime/modules-fixtures.mjs
 node Scripts/raycast-runtime/oauth-fixtures.mjs
 node --test Scripts/raycast-runtime/test/*.test.mjs
+node --test Scripts/test-repo-scripts.mjs
 ```
 
 `modules-fixtures` covers shipped CommonJS packages, exports maps, relative directories, nested

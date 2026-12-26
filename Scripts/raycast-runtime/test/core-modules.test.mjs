@@ -1,6 +1,6 @@
 // Unit test suite for the core Raycast runtime modules under Scripts/raycast-runtime/src/.
 // Runs directly under Node's built-in test runner with zero external dependencies:
-//   node --test Scripts/raycast-runtime/test-core-modules.mjs
+//   node --test Scripts/raycast-runtime/test/core-modules.test.mjs
 
 import assert from "node:assert/strict";
 import nodeCrypto from "node:crypto";
@@ -70,22 +70,22 @@ globalThis.__valcastHost = {
   },
 };
 
-const hostMod = await import("./src/host.js");
-const polyfillsMod = await import("./src/polyfills.js");
+const hostMod = await import("../src/host.js");
+const polyfillsMod = await import("../src/polyfills.js");
 fireRuntimeTimer = polyfillsMod.fireTimer;
 // Restore Node's console so node:test diagnostics continue printing normally.
 Object.assign(globalThis.console, origConsole);
 
-const { EventEmitter } = await import("./src/events.js");
-const punycodeMod = await import("./src/punycode.js");
-const urlMod = await import("./src/url.js");
-const webStreamsMod = await import("./src/web-streams.js");
-const { Buffer, bufferModule } = await import("./src/buffer.js");
-const streamsMod = await import("./src/streams.js");
-const { dgram } = await import("./src/dgram.js");
-const wsMod = await import("./src/websocket.js");
-const enumsMod = await import("./src/api/enums.generated.js");
-const { OAuth } = await import("./src/api/oauth.js");
+const { EventEmitter } = await import("../src/events.js");
+const punycodeMod = await import("../src/punycode.js");
+const urlMod = await import("../src/url.js");
+const webStreamsMod = await import("../src/web-streams.js");
+const { Buffer, bufferModule } = await import("../src/buffer.js");
+const streamsMod = await import("../src/streams.js");
+const { dgram } = await import("../src/dgram.js");
+const wsMod = await import("../src/websocket.js");
+const enumsMod = await import("../src/api/enums.generated.js");
+const { OAuth } = await import("../src/api/oauth.js");
 
 function withHostInvoke(handler, fn) {
   const prev = invokeHandler;
