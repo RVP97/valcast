@@ -151,6 +151,20 @@ struct RootPaletteView: View {
                 select: { vm.selection = $0 })
         case .freePort:
             return FreePortScreen(coordinator: core.processesCoordinator, query: vm.query)
+        case .localServers:
+            return LocalServersScreen(coordinator: core.processesCoordinator, query: vm.query)
+        case .devCacheCleaner:
+            return DevCleanerScreen(coordinator: core.devCleanerCoordinator, query: vm.query)
+        case .batteryHealth:
+            return BatteryHealthScreen(coordinator: core.batteryCoordinator)
+        case .volumes:
+            return VolumesScreen(coordinator: core.volumesCoordinator, query: vm.query)
+        case .displays:
+            return DisplaysScreen(coordinator: core.displaysCoordinator, query: vm.query)
+        case .translator:
+            return TranslateScreen(coordinator: core.translateCoordinator, target: vm.pasteTarget)
+        case .weather:
+            return WeatherScreen(coordinator: core.weatherCoordinator, query: vm.query)
         case .contacts:
             return ContactsScreen(coordinator: core.contactsCoordinator, query: vm.query)
         case .menuBarItems:

@@ -445,6 +445,21 @@ enum SettingsFileSchema {
             return bind(settings, \.onePasswordClipboardClearDelay)
         case .onePasswordCommands:
             return launcher.commandsBinding(for: key, owner: .onePassword)
+        case .utilitiesAutoOptimizeClipboard:
+            return bind(settings, \.autoOptimizeClipboardEnabled)
+        case .utilitiesBatteryChargeGuardTarget:
+            return bind(settings, \.batteryChargeGuardTarget)
+        case .utilitiesWindowDimmerEnabled:
+            return bind(settings, \.windowDimmerEnabled)
+        case .utilitiesWindowDimmerOpacity:
+            return bind(settings, \.windowDimmerOpacity) {
+                (WindowDimmerPolicy.minOpacity...WindowDimmerPolicy.maxOpacity).contains($0)
+                    ? $0 : nil
+            }
+        case .utilitiesVolumesAutoEjectOnSleep:
+            return bind(settings, \.volumesAutoEjectOnSleep)
+        case .utilitiesWeatherUnit:
+            return bind(settings, \.weatherUnit)
         }
     }
 
@@ -463,6 +478,8 @@ extension ScreenCaptureQuickAccessCorner: SettingsFileRawValue {}
 extension ScreenCaptureTimerDelay: SettingsFileRawValue {}
 extension ScreenCaptureMicrophone: SettingsFileRawValue {}
 extension ScreenCaptureRecordingFormat: SettingsFileRawValue {}
+extension WeatherUnit: SettingsFileRawValue {}
+extension BatteryChargeGuardTarget: SettingsFileRawValue {}
 extension NotchScreenMode: SettingsFileRawValue {}
 extension NotchNonNotchStyle: SettingsFileRawValue {}
 extension NotchIslandMaterial: SettingsFileRawValue {}

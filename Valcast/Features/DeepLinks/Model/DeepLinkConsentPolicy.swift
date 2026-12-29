@@ -59,7 +59,9 @@ enum DeepLinkConsentPolicy {
             .cycleAudioOutput, .toggleKeystrokeOverlay, .toggleKeystrokeShortcutsOnly,
             .toggleIdleAppsPause, .hideIdleAppsNow, .reopenLastAutoQuitApp, .cleanKeyboard,
             .cleanKeyboardAndTrackpad, .toggleWindowGestures, .pauseWindowGesturesForFrontmostApp,
-            .presentationMode, .generateOnePassword:
+            .presentationMode, .generateOnePassword, .optimizeClipboard, .toggleAutoOptimize,
+            .toggleSelectionBar, .toggleWindowDimmer, .increaseWindowDimmer, .decreaseWindowDimmer,
+            .ejectAllVolumes:
             true
         case .quickAI, .aiChat, .calculatorHistory, .clipboardHistory, .searchEmoji, .searchFiles,
             .pickColor, .colorHistory,
@@ -69,7 +71,9 @@ enum DeepLinkConsentPolicy {
             .searchQuicklinks, .importQuicklinks, .exportQuicklinks, .searchSnippets, .createSnippet,
             .exportSettings, .importSettings, .importFromRaycast, .checkForUpdates, .settings, .about,
             .support, .showPerformance, .keepAwakeUntil, .startTimer, .showTimers, .searchProcesses,
-            .freePort, .searchContacts, .openNotch, .newShelf, .showShelves, .deduplicateFolder,
+            .freePort, .localServers, .devCacheCleaner, .shortcutCheatSheet, .batteryHealth,
+            .ejectVolumes, .displayModes, .openTranslator, .weather, .searchContacts, .openNotch,
+            .newShelf, .showShelves, .deduplicateFolder,
             .folderRulesActivity, .diskUsageMap, .scanHomeDiskUsage, .scanDownloadsDiskUsage,
             .bluetoothDevices, .audioDevices, .switchAudioOutput, .switchAudioInput,
             .idleAppRules, .scratchpadCalc, .newCalculationSheet:

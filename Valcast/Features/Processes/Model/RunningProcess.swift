@@ -115,4 +115,15 @@ enum PortNumber {
         else { return nil }
         return UInt16(value)
     }
+
+    /// Root-search syntax requires a leading colon (":3000") so plain numbers stay calculator input.
+    static func parseInlineQuery(_ text: String) -> UInt16? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard trimmed.hasPrefix(":") else { return nil }
+        let digits = trimmed.dropFirst()
+        guard !digits.isEmpty, digits.allSatisfy({ $0.isASCII && $0.isNumber }),
+            let value = Int(digits), (1...65535).contains(value)
+        else { return nil }
+        return UInt16(value)
+    }
 }

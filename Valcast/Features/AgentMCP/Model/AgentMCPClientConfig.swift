@@ -13,6 +13,11 @@ enum AgentMCPClientConfig {
         return "claude mcp add valcast -- \(escaped) \(ProcessRole.mcp.argument) --launch"
     }
 
+    static func ctlAlias(executablePath: String) -> String {
+        // Double-quote so the alias value retains quotes when expanded on paths containing spaces.
+        "alias valcast=\(shellQuoted(shellQuoted(executablePath)))"
+    }
+
     static func mcpServersJSON(executablePath: String) -> String {
         let payload: [String: Any] = [
             "mcpServers": [

@@ -69,6 +69,16 @@ struct ClipboardScreen: PaletteScreen {
             guard let item = item(at: selection), item.kind == .text else { return false }
             Task { await core.clipboardCoordinator.editClip(item) }
             return true
+        case .duplicate:
+            guard let item = item(at: selection) else { return false }
+            core.clipboardCoordinator.togglePasteDeck(item)
+            return true
+        case .pasteFile:
+            guard core.clipboardCoordinator.pasteDeck.renderedText(from: store.items) != nil else {
+                return false
+            }
+            core.clipboardCoordinator.pasteDeckToFrontmost()
+            return true
         default: return false
         }
     }
@@ -109,6 +119,7 @@ struct ClipboardScreen: PaletteScreen {
     /// ⌘⌫ / ⌃X — the screen owns the chord whether or not a row sits under the selection.
     private func delete(at selection: Int) {
         guard let item = item(at: selection) else { return }
+        core.clipboardCoordinator.pasteDeck.remove(item.id)
         store.remove(item)
     }
 
@@ -149,10 +160,16 @@ struct ClipboardScreen: PaletteScreen {
             EmptyResults(text: vm.clipboardFilter.emptyMessage)
         } else {
             let selected = item(at: selection)
+            let deckSession = core.clipboardCoordinator.pasteDeck
+            let deckItems = deckSession.resolvedItems(from: store.items)
+            let deckPositions = Dictionary(
+                uniqueKeysWithValues: deckItems.enumerated().map { ($0.element.id, $0.offset + 1) })
+            let deckText = deckSession.renderedText(from: store.items)
             HStack(spacing: 0) {
                 ClipboardList(
                     results: rows,
                     selectedID: selected?.id,
+                    deckPosition: { deckPositions[$0] },
                     scroll: scroll,
                     onSelect: { item in vm.selection = rows.firstIndex(of: item) ?? 0 },
                     onActivate: { activate(at: vm.selection) },
@@ -167,9 +184,57 @@ struct ClipboardScreen: PaletteScreen {
                 Rectangle()
                     .fill(Theme.Colors.separator)
                     .frame(width: 1)
-                ClipboardPreview(item: selected, searchQuery: vm.query)
+                if !deckItems.isEmpty, let deckText {
+                    VStack(spacing: 0) {
+                        HStack(spacing: metrics.spacing.xs) {
+                            deckModeTab(
+                                title: String(localized: "Paste Deck (\(deckItems.count))"),
+                                active: deckSession.showsPreview
+                            ) { deckSession.showsPreview = true }
+                            deckModeTab(
+                                title: String(localized: "Selected Entry"),
+                                active: !deckSession.showsPreview
+                            ) { deckSession.showsPreview = false }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, metrics.spacing.lg)
+                        .padding(.vertical, metrics.spacing.sm)
+                        Divider().overlay(Theme.Colors.separator)
+                        if deckSession.showsPreview {
+                            PasteDeckPreview(
+                                items: deckItems,
+                                renderedText: deckText,
+                                format: deckSession.format,
+                                pasteTitle: vm.pasteTarget?.pasteTitle ?? String(localized: "Paste Deck"),
+                                onSelectFormat: { deckSession.setFormat($0) },
+                                onRemove: { deckSession.remove($0) },
+                                onClear: { core.clipboardCoordinator.clearPasteDeck() },
+                                onPaste: { core.clipboardCoordinator.pasteDeckToFrontmost() },
+                                onCopy: { core.clipboardCoordinator.copyPasteDeck() }
+                            )
+                        } else {
+                            ClipboardPreview(item: selected, searchQuery: vm.query)
+                        }
+                    }
+                } else {
+                    ClipboardPreview(item: selected, searchQuery: vm.query)
+                }
             }
         }
+    }
+
+    private func deckModeTab(
+        title: String, active: Bool, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(metrics.typography.keyCap)
+                .foregroundStyle(active ? .primary : .secondary)
+                .padding(.horizontal, metrics.spacing.sm)
+                .padding(.vertical, 3)
+                .background(active ? Theme.Colors.selection : Color.clear, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -210,6 +275,56 @@ enum ClipboardActionsMenu {
                     title: String(localized: "Paste as Typing"), systemImage: "keyboard.badge.ellipsis"
                 ) {
                     core.clipboardCoordinator.pasteAsTyping(item)
+                })
+        }
+        let deckSession = core.clipboardCoordinator.pasteDeck
+        let queuedCount = deckSession.resolvedItems(from: store.items).count
+        let inDeck = deckSession.position(of: item.id) != nil
+        if item.plainText != nil {
+            items.append(
+                PopoverMenuItem(
+                    title: inDeck
+                        ? String(localized: "Remove from Paste Deck")
+                        : String(localized: "Add to Paste Deck"),
+                    systemImage: inDeck ? "square.stack.3d.up.slash" : "square.stack.3d.up",
+                    sectionTitle: String(localized: "Paste Deck"),
+                    startsSection: true,
+                    shortcut: "⌘D"
+                ) {
+                    core.clipboardCoordinator.togglePasteDeck(item)
+                })
+        }
+        if queuedCount > 0 {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Paste Deck (\(queuedCount))"),
+                    icon: .paste(target, fallback: "doc.on.clipboard"),
+                    sectionTitle: item.plainText == nil ? String(localized: "Paste Deck") : nil,
+                    startsSection: item.plainText == nil,
+                    shortcut: "⇧⌘V"
+                ) {
+                    core.clipboardCoordinator.pasteDeckToFrontmost()
+                })
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Copy Paste Deck"),
+                    systemImage: "doc.on.doc"
+                ) {
+                    core.clipboardCoordinator.copyPasteDeck()
+                })
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Paste Deck Format: \(deckSession.format.title)"),
+                    systemImage: "list.bullet"
+                ) {
+                    deckSession.cycleFormat()
+                })
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Clear Paste Deck"),
+                    systemImage: "xmark.circle"
+                ) {
+                    core.clipboardCoordinator.clearPasteDeck()
                 })
         }
         if item.kind == .text {

@@ -58,6 +58,11 @@ struct AgentMCPSettingsSection: View {
                                 AgentMCPClientConfig.codexTOML(executablePath: executablePath),
                                 label: "Codex TOML")
                         }
+                        Button("CLI Alias") {
+                            copy(
+                                AgentMCPClientConfig.ctlAlias(executablePath: executablePath),
+                                label: "CLI Alias")
+                        }
                     }
                 } label: {
                     Text("Copy Setup")

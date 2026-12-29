@@ -336,6 +336,36 @@ final class LauncherCoordinator {
             core.processesCoordinator.show()
         case .freePort:
             core.processesCoordinator.showFreePort()
+        case .localServers:
+            core.processesCoordinator.showLocalServers()
+        case .devCacheCleaner:
+            core.devCleanerCoordinator.show()
+        case .shortcutCheatSheet:
+            core.cheatSheetCoordinator.toggle()
+        case .batteryHealth:
+            core.batteryCoordinator.show()
+        case .optimizeClipboard:
+            core.autoOptimizeCoordinator.optimizeClipboardNow()
+        case .toggleAutoOptimize:
+            core.autoOptimizeCoordinator.toggleAutoOptimize()
+        case .toggleSelectionBar:
+            core.selectionBarCoordinator.toggle()
+        case .toggleWindowDimmer:
+            core.windowDimmerCoordinator.toggle()
+        case .increaseWindowDimmer:
+            core.windowDimmerCoordinator.adjustOpacity(delta: 1)
+        case .decreaseWindowDimmer:
+            core.windowDimmerCoordinator.adjustOpacity(delta: -1)
+        case .ejectVolumes:
+            core.volumesCoordinator.show()
+        case .ejectAllVolumes:
+            core.volumesCoordinator.ejectAll()
+        case .displayModes:
+            core.displaysCoordinator.show()
+        case .openTranslator:
+            core.translateCoordinator.show()
+        case .weather:
+            core.weatherCoordinator.show()
         case .searchContacts:
             core.contactsCoordinator.show()
         case .openNotch:

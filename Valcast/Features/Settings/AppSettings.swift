@@ -1891,6 +1891,46 @@ final class AppSettings {
         didSet { defaults.set(onePasswordCLIPath, forKey: Key.onePasswordCLIPath.rawValue) }
     }
 
+    var autoOptimizeClipboardEnabled: Bool {
+        didSet {
+            defaults.set(
+                autoOptimizeClipboardEnabled, forKey: Key.autoOptimizeClipboardEnabled.rawValue)
+        }
+    }
+
+    var batteryChargeGuardTarget: BatteryChargeGuardTarget {
+        didSet {
+            defaults.set(
+                batteryChargeGuardTarget.rawValue, forKey: Key.batteryChargeGuardTarget.rawValue)
+        }
+    }
+
+    var selectionBarEnabled: Bool {
+        didSet { defaults.set(selectionBarEnabled, forKey: Key.selectionBarEnabled.rawValue) }
+    }
+
+    var windowDimmerEnabled: Bool {
+        didSet { defaults.set(windowDimmerEnabled, forKey: Key.windowDimmerEnabled.rawValue) }
+    }
+
+    var windowDimmerOpacity: Double {
+        didSet { defaults.set(windowDimmerOpacity, forKey: Key.windowDimmerOpacity.rawValue) }
+    }
+
+    var volumesAutoEjectOnSleep: Bool {
+        didSet {
+            defaults.set(volumesAutoEjectOnSleep, forKey: Key.volumesAutoEjectOnSleep.rawValue)
+        }
+    }
+
+    var weatherUnit: WeatherUnit {
+        didSet { defaults.set(weatherUnit.rawValue, forKey: Key.weatherUnit.rawValue) }
+    }
+
+    var weatherLocationJSON: String? {
+        didSet { defaults.set(weatherLocationJSON, forKey: Key.weatherLocationJSON.rawValue) }
+    }
+
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -2224,6 +2264,14 @@ final class AppSettings {
         case .onePasswordDefaultAction: adopt(\.onePasswordDefaultAction, from: stored)
         case .onePasswordClipboardClearDelay: adopt(\.onePasswordClipboardClearDelay, from: stored)
         case .onePasswordCLIPath: adopt(\.onePasswordCLIPath, from: stored)
+        case .autoOptimizeClipboardEnabled: adopt(\.autoOptimizeClipboardEnabled, from: stored)
+        case .batteryChargeGuardTarget: adopt(\.batteryChargeGuardTarget, from: stored)
+        case .selectionBarEnabled: adopt(\.selectionBarEnabled, from: stored)
+        case .windowDimmerEnabled: adopt(\.windowDimmerEnabled, from: stored)
+        case .windowDimmerOpacity: adopt(\.windowDimmerOpacity, from: stored)
+        case .volumesAutoEjectOnSleep: adopt(\.volumesAutoEjectOnSleep, from: stored)
+        case .weatherUnit: adopt(\.weatherUnit, from: stored)
+        case .weatherLocationJSON: adopt(\.weatherLocationJSON, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -2984,5 +3032,21 @@ final class AppSettings {
             defaults.string(forKey: Key.onePasswordClipboardClearDelay.rawValue)
             .flatMap(OnePasswordClipboardClearDelay.init(rawValue:)) ?? .seconds30
         onePasswordCLIPath = defaults.string(forKey: Key.onePasswordCLIPath.rawValue)
+        autoOptimizeClipboardEnabled =
+            defaults.bool(forKey: Key.autoOptimizeClipboardEnabled.rawValue)
+        batteryChargeGuardTarget =
+            BatteryChargeGuardTarget(
+                rawValue: defaults.integer(forKey: Key.batteryChargeGuardTarget.rawValue)) ?? .off
+        selectionBarEnabled = defaults.bool(forKey: Key.selectionBarEnabled.rawValue)
+        windowDimmerEnabled = defaults.bool(forKey: Key.windowDimmerEnabled.rawValue)
+        let savedDimmerOpacity = defaults.double(forKey: Key.windowDimmerOpacity.rawValue)
+        windowDimmerOpacity =
+            savedDimmerOpacity > 0
+            ? WindowDimmerPolicy.clamp(savedDimmerOpacity) : WindowDimmerPolicy.defaultOpacity
+        volumesAutoEjectOnSleep = defaults.bool(forKey: Key.volumesAutoEjectOnSleep.rawValue)
+        weatherUnit =
+            defaults.string(forKey: Key.weatherUnit.rawValue)
+            .flatMap(WeatherUnit.init(rawValue:)) ?? .systemDefault()
+        weatherLocationJSON = defaults.string(forKey: Key.weatherLocationJSON.rawValue)
     }
 }

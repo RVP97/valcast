@@ -13,6 +13,19 @@ enum ProcessScanner {
         allPIDs().filter { listens(pid: $0, port: port) }.compactMap(sample(pid:))
     }
 
+    /// Every listening TCP port across readable processes, for the Local Servers dashboard.
+    nonisolated static func allListeningTCPPorts() -> [ListeningPortSample] {
+        var results: [ListeningPortSample] = []
+        for pid in allPIDs() {
+            let ports = listeningTCPPorts(pid: pid)
+            guard !ports.isEmpty, let info = sample(pid: pid) else { continue }
+            for port in ports {
+                results.append(ListeningPortSample(port: port, sample: info))
+            }
+        }
+        return results
+    }
+
     nonisolated private static func allPIDs() -> [Int32] {
         let estimate = proc_listallpids(nil, 0)
         guard estimate > 0 else { return [] }
@@ -81,6 +94,33 @@ enum ProcessScanner {
             if socket(pid: pid, fd: fd.proc_fd, listensOn: port) { return true }
         }
         return false
+    }
+
+    nonisolated private static func listeningTCPPorts(pid: Int32) -> [UInt16] {
+        let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
+        guard size > 0 else { return [] }
+        let stride = MemoryLayout<proc_fdinfo>.stride
+        var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(size) / stride + 16)
+        let filled = fds.withUnsafeMutableBytes { buffer in
+            proc_pidinfo(pid, PROC_PIDLISTFDS, 0, buffer.baseAddress, Int32(buffer.count))
+        }
+        guard filled > 0 else { return [] }
+        var ports: [UInt16] = []
+        for fd in fds.prefix(Int(filled) / stride) where fd.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) {
+            var info = socket_fdinfo()
+            let infoSize = Int32(MemoryLayout<socket_fdinfo>.size)
+            guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDSOCKETINFO, &info, infoSize) == infoSize
+            else { continue }
+            let socket = info.psi
+            guard socket.soi_family == AF_INET || socket.soi_family == AF_INET6,
+                Int(socket.soi_kind) == Int(SOCKINFO_TCP),
+                socket.soi_proto.pri_tcp.tcpsi_state == TSI_S_LISTEN
+            else { continue }
+            let port = UInt16(
+                bigEndian: UInt16(truncatingIfNeeded: socket.soi_proto.pri_tcp.tcpsi_ini.insi_lport))
+            if port > 0, !ports.contains(port) { ports.append(port) }
+        }
+        return ports
     }
 
     nonisolated private static func socket(pid: Int32, fd: Int32, listensOn port: UInt16) -> Bool {

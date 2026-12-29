@@ -77,7 +77,13 @@ extension SettingsTab {
         case .calendar:
             [.joinNextMeeting, .mySchedule, .createEvent, .copyMeetingLink, .openInCalendar]
         case .utilities:
-            [.startTimer, .showTimers, .searchProcesses, .freePort]
+            [
+                .startTimer, .showTimers, .searchProcesses, .freePort, .localServers,
+                .devCacheCleaner, .shortcutCheatSheet, .batteryHealth, .optimizeClipboard,
+                .toggleAutoOptimize, .toggleSelectionBar, .toggleWindowDimmer,
+                .increaseWindowDimmer, .decreaseWindowDimmer, .ejectVolumes, .ejectAllVolumes,
+                .displayModes, .openTranslator, .weather
+            ]
         case .contacts: [.searchContacts]
         case .notch: [.openNotch]
         case .menuBar:

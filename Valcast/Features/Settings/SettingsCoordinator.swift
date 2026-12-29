@@ -21,7 +21,7 @@ final class SettingsCoordinator {
                         core.mainApp?.beginClosing()
                         core.terminate()
                     }))
-        case .main, .mcp, .agentHook:
+        case .main, .mcp, .ctl, .agentHook:
             surface = .process(SettingsProcessController(core: core))
         }
     }

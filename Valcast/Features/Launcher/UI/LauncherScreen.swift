@@ -19,6 +19,7 @@ struct LauncherScreen: PaletteScreen {
 
     private let results: [AppEntry]
     private let calc: CalcResult?
+    private let portLookup: LauncherPortCard?
     private let color: ColorValue?
     private let formattedJSON: String?
     /// Only the empty query pins favorites — a category shows its sections without one of its own.
@@ -74,13 +75,22 @@ struct LauncherScreen: PaletteScreen {
             matchCount += 1
         }
         // No card over a pinned row: its fields hang off the selection, which must start on it.
+        let inlinePort = pinned == nil ? PortNumber.parseInlineQuery(vm.query) : nil
+        let portLookup: LauncherPortCard? = inlinePort.map { port in
+            let session = core.processesCoordinator.launcherPorts
+            let isCurrent = session.listenersPort == port
+            return LauncherPortCard(
+                port: port,
+                listeners: isCurrent ? session.listeners : [],
+                isSearching: !isCurrent || session.isSearching)
+        }
         let calc =
-            pinned == nil
+            pinned == nil && portLookup == nil
             ? CalcMemo.evaluate(vm.query, rates: currencyRates.rates, format: core.calcNumberFormat) : nil
         // After the calculator: `#FF5733` is never arithmetic, so the two can't both answer.
-        let color = calc == nil && pinned == nil ? ColorValue.parse(vm.query) : nil
+        let color = calc == nil && portLookup == nil && pinned == nil ? ColorValue.parse(vm.query) : nil
         let trimmedQuery = vm.query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let formattedJSON = calc == nil && color == nil && pinned == nil
+        let formattedJSON = calc == nil && portLookup == nil && color == nil && pinned == nil
             ? ClipboardTextTransform.prettyJSON(from: trimmedQuery) : nil
         let files = pinned == nil ? core.fileSearchCoordinator.launcherFiles(for: vm.query) : []
         let contacts = pinned == nil ? core.contactsCoordinator.launcherContacts(for: vm.query) : []
@@ -100,6 +110,7 @@ struct LauncherScreen: PaletteScreen {
         self.meeting = meeting
         self.results = results
         self.calc = calc
+        self.portLookup = portLookup
         self.files = files
         self.contacts = contacts
         self.tabs = tabs
@@ -111,7 +122,9 @@ struct LauncherScreen: PaletteScreen {
         self.meetingCount = pinsFavorites ? ordered.meetingCount : 0
         self.suggestionCount = pinsFavorites ? ordered.suggestionCount : 0
         self.matchCount = matchCount
-        if let calc {
+        if let portLookup {
+            self.rows = [.port(portLookup)] + entries
+        } else if let calc {
             self.rows = [.calc(calc)] + entries
         } else if let color {
             self.rows = [.color(color)] + entries
@@ -127,6 +140,7 @@ struct LauncherScreen: PaletteScreen {
     /// The card is a row like any other, so the flat selection indexes `rows` with no offset.
     enum Row: Equatable, Identifiable {
         case calc(CalcResult)
+        case port(LauncherPortCard)
         case meeting(MeetingEvent)
         case color(ColorValue)
         case json(String)
@@ -157,6 +171,7 @@ struct LauncherScreen: PaletteScreen {
         var id: String {
             switch self {
             case .calc: return "calc-card"
+            case .port: return "port-card"
             case .meeting: return "meeting-card"
             case .color: return "color-card"
             case .json: return "json-card"
@@ -178,6 +193,9 @@ struct LauncherScreen: PaletteScreen {
     var primaryActionTitle: String {
         switch row(at: clampedSelection) {
         case .calc: return String(localized: "Copy Answer")
+        case .port(let card):
+            return card.actionableListener != nil
+                ? String(localized: "Free Port") : String(localized: "Open Free Port")
         case .color: return String(localized: "Copy Color")
         case .json: return String(localized: "Copy Formatted JSON")
         case .meeting(let meeting):
@@ -251,12 +269,13 @@ struct LauncherScreen: PaletteScreen {
 
     private func isCardSelected(_ selection: Int) -> Bool {
         switch row(at: selection) {
-        case .calc, .meeting, .color, .json: return true
+        case .calc, .port, .meeting, .color, .json: return true
         case .entry, .file, .contact, .tab, .fallback, nil: return false
         }
     }
 
     private var leadCard: LauncherList.LeadCard? {
+        if let portLookup { return .port(portLookup) }
         if let calc { return .calc(calc) }
         if let color { return .color(color) }
         if let formattedJSON { return .json(formattedJSON) }
@@ -279,6 +298,8 @@ struct LauncherScreen: PaletteScreen {
         switch row(at: selection) {
         case .calc(let result):
             return result.isActionable ? CalcActionsMenu.content(result: result, core: core) : nil
+        case .port(let card):
+            return portActions(for: card)
         case .color(let color):
             return ColorActionsMenu.content(color: color, core: core)
         case .json(let pretty):
@@ -336,6 +357,12 @@ struct LauncherScreen: PaletteScreen {
         switch row(at: selection) {
         // Error cards no-op — copyCalculatorResult only acts on value payloads.
         case .calc(let result): core.calculatorCoordinator.copyCalculatorResult(result)
+        case .port(let card):
+            if let listener = card.actionableListener {
+                core.processesCoordinator.freePort(listener, port: card.port)
+            } else {
+                core.processesCoordinator.showFreePort(port: card.port)
+            }
         case .color(let color):
             core.clipboardCoordinator.copyColor(color, as: ColorFormat.primary(for: color))
         case .json(let pretty):
@@ -372,6 +399,10 @@ struct LauncherScreen: PaletteScreen {
         }
         if case .calc(let result) = row(at: selection) {
             return core.calculatorCoordinator.putAnswerInSearchBar(result)
+        }
+        if case .port(let card) = row(at: selection) {
+            core.processesCoordinator.showFreePort(port: card.port)
+            return true
         }
         if let file = file(at: selection) {
             core.fileSearchCoordinator.showInFinder(file)
@@ -593,7 +624,51 @@ struct LauncherScreen: PaletteScreen {
     }
 
     func body(selection: Int, scroll: ScrollIntent) -> AnyView {
-        AnyView(content(selection: selection, scroll: scroll))
+        let port = portLookup?.port
+        return AnyView(
+            content(selection: selection, scroll: scroll)
+                .task(id: port) {
+                    if let port {
+                        await core.processesCoordinator.launcherPorts.lookUp(String(port))
+                    } else {
+                        core.processesCoordinator.launcherPorts.reset()
+                    }
+                })
+    }
+
+    private func portActions(for card: LauncherPortCard) -> PopoverMenuContent {
+        var items: [PopoverMenuItem] = []
+        for listener in card.listeners where !listener.isProtected {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Quit \(listener.name) (PID \(String(listener.pid)))"),
+                    systemImage: "bolt.horizontal",
+                    shortcut: items.isEmpty ? "↵" : nil
+                ) {
+                    core.processesCoordinator.freePort(listener, port: card.port)
+                })
+        }
+        if let first = card.listeners.first {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Show in Finder"), systemImage: "folder",
+                    isEnabled: first.path != nil, startsSection: !items.isEmpty
+                ) {
+                    core.processesCoordinator.reveal(first)
+                })
+            items.append(
+                PopoverMenuItem(title: String(localized: "Copy PID"), systemImage: "number") {
+                    core.processesCoordinator.copyPID(first)
+                })
+        }
+        items.append(
+            PopoverMenuItem(
+                title: String(localized: "Open in Free Port"), systemImage: CommandID.freePort.sfSymbol,
+                startsSection: !items.isEmpty, shortcut: "⌘↵"
+            ) {
+                core.processesCoordinator.showFreePort(port: card.port)
+            })
+        return PopoverMenuContent(header: ":\(card.port)", items: items)
     }
 
     @ViewBuilder

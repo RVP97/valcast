@@ -96,5 +96,12 @@ struct ProcessTests {
         for refused in ["", "0", "65536", "http", "80a", "-1", ":"] {
             expect(PortNumber.parse(refused) == nil, "\"\(refused)\" is not a port")
         }
+        expect(PortNumber.parseInlineQuery(":3000") == 3000, "inline leading colon")
+        expect(PortNumber.parseInlineQuery(" :8080 ") == 8080, "inline trimmed leading colon")
+        for nonInline in ["3000", "localhost:3000", "10:30", ":0", ":65536", ":", ":abc", ""] {
+            expect(
+                PortNumber.parseInlineQuery(nonInline) == nil,
+                "\"\(nonInline)\" must not trigger inline port lookup")
+        }
     }
 }

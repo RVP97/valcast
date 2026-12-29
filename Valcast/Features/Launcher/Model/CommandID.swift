@@ -79,6 +79,21 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case showTimers = "command:show-timers"
     case searchProcesses = "command:search-processes"
     case freePort = "command:free-port"
+    case localServers = "command:local-servers"
+    case devCacheCleaner = "command:dev-cache-cleaner"
+    case shortcutCheatSheet = "command:shortcut-cheatsheet"
+    case batteryHealth = "command:battery-health"
+    case optimizeClipboard = "command:optimize-clipboard"
+    case toggleAutoOptimize = "command:toggle-auto-optimize"
+    case toggleSelectionBar = "command:toggle-selection-bar"
+    case toggleWindowDimmer = "command:toggle-window-dimmer"
+    case increaseWindowDimmer = "command:increase-window-dimmer"
+    case decreaseWindowDimmer = "command:decrease-window-dimmer"
+    case ejectVolumes = "command:eject-volumes"
+    case ejectAllVolumes = "command:eject-all-volumes"
+    case displayModes = "command:display-modes"
+    case openTranslator = "command:open-translator"
+    case weather = "command:weather"
     case searchContacts = "command:search-contacts"
     case openNotch = "command:open-notch"
     case toggleHiddenMenuBarItems = "command:toggle-hidden-menu-bar-items"
@@ -243,6 +258,21 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .showTimers: return "Show Timers"
         case .searchProcesses: return "Search Processes"
         case .freePort: return "Free Port"
+        case .localServers: return "Active Local Servers"
+        case .devCacheCleaner: return "Clean Developer Caches"
+        case .shortcutCheatSheet: return "Show Shortcut CheatSheet"
+        case .batteryHealth: return "Battery Health"
+        case .optimizeClipboard: return "Optimize Clipboard Image"
+        case .toggleAutoOptimize: return "Toggle Auto-Optimize Clipboard"
+        case .toggleSelectionBar: return "Toggle Text Selection Bar"
+        case .toggleWindowDimmer: return "Toggle Window Dimmer"
+        case .increaseWindowDimmer: return "Increase Window Dimming"
+        case .decreaseWindowDimmer: return "Decrease Window Dimming"
+        case .ejectVolumes: return "Mounted Volumes"
+        case .ejectAllVolumes: return "Eject All Volumes"
+        case .displayModes: return "Display Resolutions"
+        case .openTranslator: return "Translate Text"
+        case .weather: return "Weather"
         case .searchContacts: return "Search Contacts"
         case .openNotch: return "Toggle Notch"
         case .toggleHiddenMenuBarItems: return "Toggle Hidden Menu Bar Items"
@@ -378,6 +408,21 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .showTimers: return "hourglass"
         case .searchProcesses: return "cpu.fill"
         case .freePort: return "network"
+        case .localServers: return "server.rack"
+        case .devCacheCleaner: return "sparkles.rectangle.stack.fill"
+        case .shortcutCheatSheet: return "command.square.fill"
+        case .batteryHealth: return "battery.100percent.bolt"
+        case .optimizeClipboard: return "arrow.down.right.and.arrow.up.left.circle.fill"
+        case .toggleAutoOptimize: return "wand.and.rays"
+        case .toggleSelectionBar: return "text.cursor"
+        case .toggleWindowDimmer: return "circle.lefthalf.filled"
+        case .increaseWindowDimmer: return "sun.min.fill"
+        case .decreaseWindowDimmer: return "sun.max.fill"
+        case .ejectVolumes: return "externaldrive.fill"
+        case .ejectAllVolumes: return "eject.circle.fill"
+        case .displayModes: return "display"
+        case .openTranslator: return "translate"
+        case .weather: return "cloud.sun.fill"
         case .searchContacts: return "person.crop.circle.fill"
         case .openNotch: return "macbook"
         case .toggleHiddenMenuBarItems: return "menubar.arrow.up.rectangle"
@@ -472,7 +517,17 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             .keepAwakeFor2Hours, .keepAwakeUntil, .keepAwakeWhileDownloading,
             .toggleKeepAwakeClosedLid, .turnOffKeepAwake, .startTimer, .showTimers:
             return .orange
-        case .searchProcesses, .freePort: return .graphite
+        case .searchProcesses, .freePort, .localServers, .toggleWindowDimmer,
+            .increaseWindowDimmer, .decreaseWindowDimmer:
+            return .graphite
+        case .devCacheCleaner: return .orange
+        case .shortcutCheatSheet: return .blue
+        case .batteryHealth: return .green
+        case .optimizeClipboard, .toggleAutoOptimize: return .indigo
+        case .toggleSelectionBar: return .purple
+        case .ejectVolumes, .ejectAllVolumes: return .gray
+        case .displayModes, .weather: return .cyan
+        case .openTranslator: return .indigo
         case .searchContacts: return .gray
         case .openNotch: return .graphite
         case .toggleHiddenMenuBarItems, .showAlwaysHiddenMenuBarItems, .searchMenuBarIcons:

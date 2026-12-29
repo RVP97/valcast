@@ -211,6 +211,7 @@ Valcast is the main app and the processes it starts, and each of those links to 
 | Main app              | every engine and every long-lived store                           | launch to quit                         |
 | Settings              | this executable again, `--role=settings`                          | while its window is open               |
 | Agent MCP bridge      | this executable again, `--role=mcp` (stdio → local UNIX socket)   | while an MCP client session is open    |
+| CLI companion         | this executable again, `--role=ctl` / `ctl` (one-shot JSON CLI)   | one CLI invocation                     |
 | Agent hook relay      | this executable again, `--role=agent-hook` (hook → UNIX socket)   | one hook call; exits if Valcast is off |
 | `ClipboardTextHelper` | text recognition and the thumbnail for one clipboard item         | one item                               |
 | `FileIndexHelper`     | the File Search crawl                                             | one crawl                              |

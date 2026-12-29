@@ -44,12 +44,25 @@ enum TextTranslator {
 
     /// Installed pairs only: a missing language is downloaded in System Settings, never from here.
     static func translate(_ text: String, to target: Locale.Language) async throws -> String {
-        guard let source = sourceLanguage(of: text) else { throw Failure.undetectableSource }
-        guard !isSameLanguage(source, target) else { return text }
+        try await translate(text, from: nil, to: target).text
+    }
+
+    /// Translates using an explicit source language or auto-detection, returning the resolved source.
+    static func translate(
+        _ text: String, from explicitSource: Locale.Language?, to target: Locale.Language
+    ) async throws -> (text: String, detectedSource: Locale.Language) {
+        let source: Locale.Language
+        if let explicitSource {
+            source = explicitSource
+        } else {
+            guard let detected = sourceLanguage(of: text) else { throw Failure.undetectableSource }
+            source = detected
+        }
+        guard !isSameLanguage(source, target) else { return (text, source) }
         let availability = LanguageAvailability()
         switch await availability.status(from: source, to: target) {
         case .installed:
-            return try await translate(text, from: source, to: target)
+            return (try await translate(text, from: source, to: target), source)
         case .supported:
             break
         case .unsupported:
@@ -61,7 +74,7 @@ enum TextTranslator {
         let sources = variants(of: source, among: supported)
         let targets = variants(of: target, among: supported)
         if let pair = await installedPair(sources, targets, availability) {
-            return try await translate(text, from: pair.source, to: pair.target)
+            return (try await translate(text, from: pair.source, to: pair.target), source)
         }
         // Every source spelling already failed, so only a third language can prove the target.
         let partners = supported.filter {

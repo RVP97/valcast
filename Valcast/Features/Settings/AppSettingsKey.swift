@@ -335,4 +335,12 @@ enum AppSettingsKey: String, CaseIterable {
     case onePasswordDefaultAction = "onePasswordDefaultAction"
     case onePasswordClipboardClearDelay = "onePasswordClipboardClearDelay"
     case onePasswordCLIPath = "onePasswordCLIPath"
+    case autoOptimizeClipboardEnabled = "autoOptimizeClipboardEnabled"
+    case batteryChargeGuardTarget = "batteryChargeGuardTarget"
+    case selectionBarEnabled = "selectionBarEnabled"
+    case windowDimmerEnabled = "windowDimmerEnabled"
+    case windowDimmerOpacity = "windowDimmerOpacity"
+    case volumesAutoEjectOnSleep = "volumesAutoEjectOnSleep"
+    case weatherUnit = "weatherUnit"
+    case weatherLocationJSON = "weatherLocationJSON"
 }

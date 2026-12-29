@@ -26,7 +26,12 @@ footprint Activity Monitor shows. ⌘K sorts by CPU or memory and lists Quit (�
 Show in Finder (⌘↵) and Copy PID (⌃⌘C); ↵ opens that menu, so quitting is never one keystroke.
 
 Free Port's search field is the port. It lists every process with a TCP socket listening, or a UDP
-socket bound, on it; ↵ quits the selected one after asking.
+socket bound, on it; ↵ quits the selected one after asking. Typing a leading colon and port number
+(such as `:3000`) directly in the root launcher also shows an inline Port lead card backed by the
+same `libproc` lookup, with ↵ freeing the first unprotected listener (after confirmation) and ⌘↵
+opening the full Free Port screen. **Active Local Servers** (`localServers`) lists every listening
+TCP port across local processes, letting ↵ open `http://localhost:<port>`, ⌘↵ copy its URL, and
+⌃⇧Q free the port.
 
 ## Layout
 

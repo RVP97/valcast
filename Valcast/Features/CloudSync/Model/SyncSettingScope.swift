@@ -151,8 +151,11 @@ enum SyncSettingScope {
             .filePreviewReplacesFinderSpace,
             .filePreviewCodeFontSize, .filePreviewWordWrap, .filePreviewShowInspector,
             .filePreviewImageBackdrop,
-            .onePasswordDefaultAction, .onePasswordClipboardClearDelay:
+            .onePasswordDefaultAction, .onePasswordClipboardClearDelay,
+            .utilitiesAutoOptimizeClipboard, .utilitiesBatteryChargeGuardTarget,
+            .utilitiesWindowDimmerEnabled, .utilitiesWindowDimmerOpacity, .utilitiesWeatherUnit:
             .otherSettings
+        case .utilitiesVolumesAutoEjectOnSleep: nil
         case .browserApps: nil
         case .browserCommands: .hotkeysAndAliases
         }

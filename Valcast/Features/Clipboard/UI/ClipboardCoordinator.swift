@@ -14,6 +14,7 @@ final class ClipboardCoordinator {
     /// One Copy Text at a time: a newer trigger cancels the helper an older one is waiting on.
     private var textTask: Task<Void, Never>?
     private var pasteSequence: PasteSequence?
+    let pasteDeck = PasteDeckSession()
 
     init(
         clipboardStore: ClipboardStore,
@@ -197,6 +198,35 @@ final class ClipboardCoordinator {
         }
     }
 
+    func togglePasteDeck(_ item: ClipboardItem) {
+        guard let text = item.plainText, !text.isEmpty else {
+            core.showMessage(
+                String(localized: "Only text and file entries can join Paste Deck"), tone: .neutral)
+            return
+        }
+        pasteDeck.toggle(item.id)
+    }
+
+    func pasteDeckToFrontmost() {
+        guard let text = pasteDeck.renderedText(from: clipboardStore.items) else { return }
+        let previous = windowController.previousApp
+        pasteDeck.clear()
+        paletteCoordinator.hidePalette(restoreFocus: false)
+        Paster.pasteString(text, previousApp: previous)
+    }
+
+    func copyPasteDeck() {
+        guard let text = pasteDeck.renderedText(from: clipboardStore.items) else { return }
+        guard Paster.copyPlainText(text) else { return }
+        pasteDeck.clear()
+        paletteCoordinator.hidePalette(restoreFocus: true)
+        core.showMessage(String(localized: "Copied Paste Deck"))
+    }
+
+    func clearPasteDeck() {
+        pasteDeck.clear()
+    }
+
     /// Each press pastes the next older entry into the app in front, never promoting it.
     func pasteNextInSequence() {
         let now = Date()
@@ -278,6 +308,7 @@ final class ClipboardCoordinator {
 
     /// Reachable with the feature off, so what was kept before can still be erased afterwards.
     func clearHistory() {
+        pasteDeck.clear()
         clipboardStore.open()
         clipboardStore.clearAll()
         core.linkPreviews.clear()

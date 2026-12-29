@@ -9,6 +9,7 @@ enum ValcastLaunch {
         case .main: ValcastApp.main()
         case .settings: SettingsApp.main()
         case .mcp: AgentMCPBridge.main()
+        case .ctl: AgentCTLBridge.main()
         case .agentHook: AgentHookRelay.main()
         }
     }

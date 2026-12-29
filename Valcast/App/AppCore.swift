@@ -287,6 +287,27 @@ final class AppCore {
         settings: settings, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var processesCoordinator = ProcessesCoordinator(
         paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var devCleanerCoordinator = DevCleanerCoordinator(
+        paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var cheatSheetCoordinator = CheatSheetCoordinator(
+        paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var batteryCoordinator = BatteryCoordinator(
+        settings: settings, paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var autoOptimizeCoordinator = AutoOptimizeCoordinator(
+        settings: settings, clipboardManager: clipboardManager,
+        paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var selectionBarCoordinator = SelectionBarCoordinator(
+        settings: settings, paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var windowDimmerCoordinator = WindowDimmerCoordinator(
+        settings: settings, paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var volumesCoordinator = VolumesCoordinator(
+        settings: settings, paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var displaysCoordinator = DisplaysCoordinator(
+        paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var translateCoordinator = TranslateCoordinator(
+        paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private(set) lazy var weatherCoordinator = WeatherCoordinator(
+        settings: settings, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var contactsCoordinator = ContactsCoordinator(
         settings: settings, appIndex: appIndex, paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var notchCoordinator = NotchCoordinator(
@@ -623,6 +644,11 @@ final class AppCore {
                 }
             }
             currencyRates.start()
+            batteryCoordinator.start()
+            autoOptimizeCoordinator.start()
+            selectionBarCoordinator.start()
+            windowDimmerCoordinator.start()
+            volumesCoordinator.start()
             updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
             updateCoordinator.applyAutomaticChecking()
 
@@ -1513,7 +1539,7 @@ final class AppCore {
                 NSApp.setActivationPolicy(policy)
                 _ = settingsCoordinator.focusExisting()
             }
-        case .mcp, .agentHook:
+        case .mcp, .ctl, .agentHook:
             break
         }
     }
@@ -1725,6 +1751,14 @@ final class AppCore {
     /// The transient success/info pill, so `messageHUD` stays single-owned alongside `dialogs`.
     func showMessage(_ message: String, tone: DialogTone = .success) {
         messageHUD.show(message: message, tone: tone)
+    }
+
+    func showMessage(
+        _ message: String, tone: DialogTone = .success, actionTitle: String,
+        onAction: @escaping () -> Void
+    ) {
+        messageHUD.showActionable(
+            message: message, tone: tone, actionTitle: actionTitle, onAction: onAction)
     }
 
     /// The same pill with a spinner, for work the reader started and cannot otherwise see running.

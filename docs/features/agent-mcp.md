@@ -52,6 +52,20 @@ claude mcp add valcast -- '/Applications/Valcast.app/Contents/MacOS/Valcast' --r
 
 Pass `--launch` to automatically start Valcast in the background if it isn't running yet.
 
+### CLI Companion (`--role=ctl` / `valcast ctl`)
+
+The same local UNIX socket powers a one-shot JSON CLI (`AgentCTLBridge`) for shell scripts and
+terminals:
+
+```bash
+alias valcast='/Applications/Valcast.app/Contents/MacOS/Valcast'
+valcast ctl search "safari" --limit 5
+valcast ctl run "safari"
+valcast ctl run --command command:weather
+valcast ctl status --launch
+valcast ctl commands
+```
+
 ### Streamable HTTP (optional)
 
 Enable **HTTP Endpoint** in **Settings → General → Agent MCP Server**, then send JSON-RPC 2.0

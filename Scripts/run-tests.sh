@@ -209,6 +209,7 @@ run ClipboardSyncTests     Valcast/Features/Clipboard/Service/ClipboardSyncSourc
                            Valcast/Features/Clipboard/Model/ColorFormat.swift \
                            Valcast/Features/Clipboard/Model/ColorSpaces.swift $SYNC
 run ClipboardCoordinatorTests Valcast/Features/Clipboard/UI/ClipboardCoordinator.swift \
+                           Valcast/Features/Clipboard/UI/PasteDeckSession.swift \
                            Valcast/Features/Clipboard/Model/*.swift \
                            Valcast/Platform/Images/ImageDerivative.swift \
                            Valcast/Palette/PaletteState.swift Valcast/Palette/PaletteMode.swift \
@@ -234,6 +235,7 @@ run ClipboardThumbnailTests Valcast/Features/Clipboard/Model/ClipboardStore.swif
 Q=Valcast/Features/Quicklinks/Model/QuicklinkDestination.swift
 run ClipboardSearchTests   Valcast/Features/Clipboard/Model/*.swift Valcast/Platform/Images/ImageDerivative.swift $Q
 run PasteSequenceTests     Valcast/Features/Clipboard/Model/*.swift Valcast/Platform/Images/ImageDerivative.swift $Q
+run PasteDeckTests         Valcast/Features/Clipboard/Model/*.swift Valcast/Platform/Images/ImageDerivative.swift $Q
 run ClipboardTextTests     Valcast/Features/Clipboard/Model/*.swift Valcast/Platform/Images/ImageDerivative.swift $Q \
                            Valcast/Features/Clipboard/Service/ClipboardTextExtractor.swift \
                            Valcast/Features/Clipboard/Service/ClipboardImageHighlighter.swift \
@@ -1002,6 +1004,10 @@ run AgentMCPTests          Valcast/App/ProcessRole.swift \
                            Valcast/Features/Settings/Model/SettingsFileJSON.swift \
                            Valcast/Features/AgentMCP/Model/*.swift \
                            Valcast/Features/AgentMCP/Service/AgentMCPSocketServer.swift
+run AgentCTLTests          Valcast/App/ProcessRole.swift \
+                           Valcast/Features/AI/Model/JSONValue.swift \
+                           Valcast/Features/Settings/Model/SettingsFileJSON.swift \
+                           Valcast/Features/AgentMCP/Model/*.swift
 run AIAgentsTests          Valcast/App/ProcessRole.swift \
                            Valcast/Platform/AppPaths.swift \
                            Valcast/Features/AI/Model/JSONValue.swift \
@@ -1071,6 +1077,20 @@ run TimerTests             Valcast/Features/Timers/Model/*.swift \
 run KeepAwakeTests         Valcast/Features/KeepAwake/Model/*.swift \
                            Valcast/Features/Timers/Model/TimerRequest.swift
 run ProcessTests           Valcast/Features/Processes/Model/*.swift
+run TranslateTests         Valcast/Features/Translate/Model/*.swift
+run WeatherTests           Valcast/Features/Weather/Model/*.swift
+run PowerUtilitiesTests    Valcast/Features/Processes/Model/*.swift \
+                           Valcast/Features/DevCleaner/Model/*.swift \
+                           Valcast/Features/MenuSearch/Model/MenuTreeNode.swift \
+                           Valcast/Features/MenuSearch/Model/MenuSearchShortcut.swift \
+                           Valcast/Features/CheatSheet/Model/*.swift \
+                           Valcast/Features/SystemStats/Model/SystemStatsBatteryMath.swift \
+                           Valcast/Features/Battery/Model/*.swift \
+                           Valcast/Features/AutoOptimize/Model/*.swift \
+                           Valcast/Features/SelectionBar/Model/*.swift \
+                           Valcast/Features/WindowDimmer/Model/*.swift \
+                           Valcast/Features/Volumes/Model/*.swift \
+                           Valcast/Features/Displays/Model/*.swift
 run ContactsTests          Valcast/Features/Contacts/Model/*.swift
 run NotchTests             Valcast/Features/Notch/Model/*.swift
 run NotchMediaTests        Valcast/Features/Notch/Model/*.swift

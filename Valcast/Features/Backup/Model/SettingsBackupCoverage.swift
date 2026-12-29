@@ -597,6 +597,22 @@ enum SettingsBackupCoverage {
         AppSettingsKey.onePasswordClipboardClearDelay.rawValue:
             "1Password preferences stay local until backup supports them.",
         AppSettingsKey.onePasswordCLIPath.rawValue:
-            "Machine-local executable path; a backup must never redirect the op binary."
+            "Machine-local executable path; a backup must never redirect the op binary.",
+        AppSettingsKey.selectionBarEnabled.rawValue:
+            "Global pointer/accessibility monitoring is opt-in per Mac; a backup must never enable it.",
+        AppSettingsKey.autoOptimizeClipboardEnabled.rawValue:
+            "Utilities preferences stay local until backup supports them.",
+        AppSettingsKey.batteryChargeGuardTarget.rawValue:
+            "Utilities preferences stay local until backup supports them.",
+        AppSettingsKey.windowDimmerEnabled.rawValue:
+            "Utilities preferences stay local until backup supports them.",
+        AppSettingsKey.windowDimmerOpacity.rawValue:
+            "Utilities preferences stay local until backup supports them.",
+        AppSettingsKey.volumesAutoEjectOnSleep.rawValue:
+            "Hardware sleep-eject behavior stays local to this Mac.",
+        AppSettingsKey.weatherUnit.rawValue:
+            "Utilities preferences stay local until backup supports them.",
+        AppSettingsKey.weatherLocationJSON.rawValue:
+            "Utilities preferences stay local until backup supports them."
     ]
 }

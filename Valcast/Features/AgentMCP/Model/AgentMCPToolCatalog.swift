@@ -133,13 +133,13 @@ enum AgentMCPToolCatalog {
                 properties: [
                     "action": enumProp(
                         [
-                            "list", "configure", "list_hotkeys", "set_hotkey", "clear_hotkey",
-                            "hyperkey_status", "hyperkey_restart", "list_fallbacks",
-                            "set_fallbacks", "reset_ranking"
+                            "list", "search", "configure", "list_hotkeys", "set_hotkey",
+                            "clear_hotkey", "hyperkey_status", "hyperkey_restart",
+                            "list_fallbacks", "set_fallbacks", "reset_ranking"
                         ],
                         "Launcher/hotkey action to execute."),
-                    "query": prop("string", "Optional search filter for list."),
-                    "kind": prop("string", "Optional AppEntry.Kind filter for list."),
+                    "query": prop("string", "Search query for list or ranked search."),
+                    "kind": prop("string", "Optional AppEntry.Kind filter for list or search."),
                     "limit": prop("integer", "Maximum items to return (default 100)."),
                     "entryID": prop("string", "Target launcher entry ID."),
                     "shortcut": prop(
@@ -165,6 +165,10 @@ enum AgentMCPToolCatalog {
                 + "tab, or launcher entry immediately.",
             inputSchema: schema(
                 properties: [
+                    "query": prop(
+                        "string",
+                        "Fuzzy launcher query whose top match is launched immediately."),
+                    "kind": prop("string", "Optional AppEntry.Kind filter when running by query."),
                     "commandID": prop("string", "Built-in CommandID rawValue (e.g. clipboard-history)."),
                     "systemActionID": prop("string", "SystemAction.ID rawValue (e.g. lockScreen)."),
                     "bundleID": prop("string", "Application bundle ID to open/activate."),

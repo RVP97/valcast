@@ -19,6 +19,8 @@ final class ClipboardManager {
     private var lastChangeCount = 0
     private var isCapturing = false
     private var isCapturePaused = false
+    /// Optional hook for Auto-Optimize Clipboard to shrink freshly copied images in the background.
+    var onImageCaptured: ((Data, Int) -> Void)?
 
     init(store: ClipboardStore, settings: AppSettings) {
         self.store = store
@@ -176,6 +178,8 @@ final class ClipboardManager {
             let isPNG = type == .png
             let store = store
             let capture = store.captureGeneration
+            let capturedChangeCount = lastChangeCount
+            onImageCaptured?(data, capturedChangeCount)
             // A big TIFF→PNG re-encode can take 100ms+, so keep the poll off that path.
             Task.detached(priority: .utility) {
                 let png =

@@ -12,7 +12,9 @@ struct MessageHUDView: View {
 
     let message: String
     let accessory: Accessory
-    var onCancel: (() -> Void)? = nil
+    var onCancel: (() -> Void)?
+    var actionTitle: String?
+    var onAction: (() -> Void)?
     @State private var hovered = false
     @Environment(\.metrics) private var metrics
 
@@ -51,6 +53,15 @@ struct MessageHUDView: View {
                 .font(metrics.typography.bar)
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
+            if let actionTitle, let onAction {
+                Button(actionTitle, action: onAction)
+                    .font(metrics.typography.keyCap.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, metrics.spacing.sm)
+                    .padding(.vertical, 3)
+                    .background(Theme.Colors.selection, in: Capsule())
+                    .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, metrics.spacing.xl)
         .padding(.vertical, metrics.spacing.lg)

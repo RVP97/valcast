@@ -6,6 +6,7 @@ struct ClipboardList: View {
     @Environment(\.metrics) private var metrics
     let results: [ClipboardItem]
     let selectedID: ClipboardItem.ID?
+    let deckPosition: (UUID) -> Int?
     /// Changes only when the list should scroll, so mouse selection never yanks it.
     let scroll: ScrollIntent
     let onSelect: (ClipboardItem) -> Void
@@ -63,7 +64,8 @@ struct ClipboardList: View {
                             ClipboardRow(
                                 item: item, selected: item.id == selectedID,
                                 imageURL: store.imageURL(for: item),
-                                ownsImage: store.ownsImage(of: item), slot: slot
+                                ownsImage: store.ownsImage(of: item), slot: slot,
+                                deckPosition: deckPosition(item.id)
                             )
                             .selectionFrame(item.id == selectedID)
                             .contentShape(Rectangle())
@@ -133,6 +135,7 @@ private struct ClipboardRow: View {
     let ownsImage: Bool
     /// This row's ⌘-digit, or nil when it is not among the first ten visible pins.
     let slot: Character?
+    let deckPosition: Int?
     @State private var hovered = false
     @Environment(LinkPreviewStore.self) private var linkPreviews
     @Environment(AppSettings.self) private var settings
@@ -163,6 +166,15 @@ private struct ClipboardRow: View {
                     .truncationMode(.tail)
             }
             Spacer(minLength: 0)
+            if let deckPosition {
+                Text(verbatim: "\(deckPosition)")
+                    .font(metrics.typography.keyCap.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(Color.accentColor, in: Capsule())
+                    .accessibilityLabel(String(localized: "Paste Deck position \(deckPosition)"))
+            }
             SlotChordReveal(slot: slot)
         }
         .padding(.horizontal, metrics.spacing.md)

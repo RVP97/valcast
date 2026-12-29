@@ -5,6 +5,8 @@ import AppKit
 final class ProcessesCoordinator {
     let session = ProcessSession()
     let ports = PortSession()
+    let launcherPorts = PortSession()
+    let localServers = LocalServersSession()
     private let paletteCoordinator: PaletteCoordinator
     private unowned let core: AppCore
 
@@ -19,6 +21,26 @@ final class ProcessesCoordinator {
 
     func showFreePort() {
         paletteCoordinator.togglePalette(mode: .freePort)
+    }
+
+    func showFreePort(port: UInt16) {
+        paletteCoordinator.showPalette(mode: .freePort, seeding: String(port))
+    }
+
+    func showLocalServers() {
+        paletteCoordinator.togglePalette(mode: .localServers)
+    }
+
+    func openLocalServer(_ entry: LocalServerEntry) {
+        guard let url = URL(string: entry.urlString) else { return }
+        paletteCoordinator.hidePalette(restoreFocus: false)
+        AppLauncher.open(url)
+    }
+
+    func copyLocalServerURL(_ entry: LocalServerEntry) {
+        guard Paster.copyPlainText(entry.urlString) else { return }
+        paletteCoordinator.hidePalette(restoreFocus: true)
+        core.showMessage(String(localized: "Copied \(entry.urlString)"))
     }
 
     func quit(_ process: RunningProcess) {
@@ -59,6 +81,8 @@ final class ProcessesCoordinator {
             }
             core.showMessage(String(localized: "Port \(String(port)) Freed"))
             await ports.refresh()
+            await launcherPorts.refresh()
+            await localServers.refresh()
         }
     }
 

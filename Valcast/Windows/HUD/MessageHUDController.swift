@@ -16,6 +16,23 @@ final class MessageHUDController {
             MessageHUDView(message: message, accessory: .tone(tone)).environment(\.metrics, metrics))
     }
 
+    func showActionable(
+        message: String, tone: DialogTone = .success, actionTitle: String,
+        onAction: @escaping () -> Void
+    ) {
+        presenter.show(
+            MessageHUDView(
+                message: message, accessory: .tone(tone), actionTitle: actionTitle,
+                onAction: { [weak self] in
+                    self?.presenter.dismiss()
+                    onAction()
+                }
+            )
+            .environment(\.metrics, metrics),
+            dwell: Theme.Duration.actionableHUD,
+            interactive: true)
+    }
+
     /// Stays up until the work it reports ends and something replaces it, or `dismiss()` runs.
     func showProgress(message: String, onCancel: (() -> Void)? = nil) {
         presenter.show(

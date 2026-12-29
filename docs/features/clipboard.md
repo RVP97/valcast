@@ -565,6 +565,14 @@ any other Valcast paste.
 pasteboard only when it handles that ⌘V. A press inside that gap would swap the pasteboard first:
 one entry pasted twice, another skipped. A queue would replay a held shortcut as a burst.
 
+## Paste Deck
+
+Queues multiple text or file-path entries inside Clipboard History (`⌘D` toggles the highlighted
+row, showing a numbered badge on queued rows), previews the combined output live in the right pane
+with selectable join formats (Lines, Blank Lines, Markdown List, Numbered List, Comma-Separated),
+and pastes (`⇧⌘V`) or copies the combined text in one shot before clearing the deck. `PasteDeck`
+and `PasteDeckFormat` live in `Model/` and are tested by `PasteDeckTests`.
+
 ## Paste as Typing
 
 A command for fields that block pasting. It reads the plain text on the system pasteboard (not

@@ -34,6 +34,13 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case timers
     case processes
     case freePort
+    case localServers
+    case devCacheCleaner
+    case batteryHealth
+    case volumes
+    case displays
+    case translator
+    case weather
     case contacts
     case menuBarItems
     case shelves
@@ -83,6 +90,13 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .timers: return "timer"
         case .processes: return "cpu.fill"
         case .freePort: return "network"
+        case .localServers: return "server.rack"
+        case .devCacheCleaner: return "sparkles.rectangle.stack.fill"
+        case .batteryHealth: return "battery.100percent.bolt"
+        case .volumes: return "externaldrive.fill"
+        case .displays: return "display"
+        case .translator: return "translate"
+        case .weather: return "cloud.sun.fill"
         case .contacts: return "person.crop.circle.fill"
         case .menuBarItems: return "menubar.arrow.up.rectangle"
         case .shelves: return "tray.2.fill"
@@ -131,6 +145,13 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .timers: return String(localized: "Start a timer, like 25m or 5 min tea…")
         case .processes: return String(localized: "Search processes…")
         case .freePort: return String(localized: "Type a port number…")
+        case .localServers: return String(localized: "Filter local servers…")
+        case .devCacheCleaner: return String(localized: "Filter developer caches…")
+        case .batteryHealth: return String(localized: "Battery health")
+        case .volumes: return String(localized: "Search mounted volumes…")
+        case .displays: return String(localized: "Filter display resolutions…")
+        case .translator: return String(localized: "Translate text")
+        case .weather: return String(localized: "Search for a city…")
         case .contacts: return String(localized: "Search contacts…")
         case .menuBarItems: return String(localized: "Search menu bar icons…")
         case .shelves: return String(localized: "Search shelves…")

@@ -403,6 +403,7 @@ final class AgentMCPDispatcher {
         }
         switch action {
         case "list": return listLauncherItems(args)
+        case "search": return searchLauncherItems(args)
         case "configure": return configureLauncherItem(args)
         case "list_hotkeys": return listHotKeys()
         case "set_hotkey": return setHotKey(args)
@@ -448,6 +449,51 @@ final class AgentMCPDispatcher {
         default:
             return fail("Unknown launcher_items action: \(action)")
         }
+    }
+
+    private func searchLauncherItems(_ args: [String: JSONValue]) -> JSONValue {
+        let query = AgentMCPCodec.string("query", in: args) ?? ""
+        let kindFilter: AppEntry.Kind?
+        if let rawKind = AgentMCPCodec.string("kind", in: args), !rawKind.isEmpty {
+            guard let parsed = AppEntry.Kind(rawValue: rawKind) else {
+                let valid = AppEntry.Kind.allCases.map(\.rawValue).joined(separator: ", ")
+                return fail("Unknown kind '\(rawKind)'. Valid kinds: \(valid)")
+            }
+            kindFilter = parsed
+        } else {
+            kindFilter = nil
+        }
+        let limit = max(1, min(AgentMCPCodec.int("limit", in: args) ?? 20, 200))
+        let ordered = core.appIndex.orderedResults(
+            query: query, visibility: core.visibility, favorites: core.favorites,
+            hotKeys: core.hotKeys)
+        let filtered = ordered.entries.filter { entry in
+            kindFilter == nil || entry.kind == kindFilter
+        }
+        let spelling = hotKeySpelling()
+        let sliced = filtered.prefix(limit).map { entry -> JSONValue in
+            let hkAction = hotKeyAction(for: entry)
+            let shortcut = hkAction.flatMap { core.hotKeys.binding(for: $0) }.map(spelling.text(for:))
+            var obj: [String: JSONValue] = [
+                "id": .string(entry.id),
+                "name": .string(entry.name),
+                "kind": .string(entry.kind.rawValue),
+                "favorite": .bool(core.favorites.isFavorite(entry))
+            ]
+            if let subtitle = entry.subtitle { obj["subtitle"] = .string(subtitle) }
+            if let bundleID = entry.bundleID { obj["bundleID"] = .string(bundleID) }
+            if let alias = core.aliases.alias(for: entry.preferenceKey) {
+                obj["alias"] = .string(alias)
+            }
+            if let shortcut { obj["shortcut"] = .string(shortcut) }
+            return .object(obj)
+        }
+        return ok(.object([
+            "query": .string(query),
+            "total": .number(Double(filtered.count)),
+            "returned": .number(Double(sliced.count)),
+            "items": .array(Array(sliced))
+        ]))
     }
 
     private func listLauncherItems(_ args: [String: JSONValue]) -> JSONValue {
@@ -627,7 +673,39 @@ final class AgentMCPDispatcher {
             core.launcherCoordinator.launch(entry)
             return ok(.object(["ranEntry": .string(entry.id), "name": .string(entry.name)]))
         }
-        return fail("Provide one of: commandID, systemActionID, settingsTab, bundleID, deepLink, or entryID.")
+        if let query = AgentMCPCodec.string("query", in: args) {
+            let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return fail("Query must not be empty.") }
+            let kindFilter: AppEntry.Kind?
+            if let rawKind = AgentMCPCodec.string("kind", in: args), !rawKind.isEmpty {
+                guard let parsed = AppEntry.Kind(rawValue: rawKind) else {
+                    let valid = AppEntry.Kind.allCases.map(\.rawValue).joined(separator: ", ")
+                    return fail("Unknown kind '\(rawKind)'. Valid kinds: \(valid)")
+                }
+                kindFilter = parsed
+            } else {
+                kindFilter = nil
+            }
+            let ordered = core.appIndex.orderedResults(
+                query: trimmed, visibility: core.visibility, favorites: core.favorites,
+                hotKeys: core.hotKeys)
+            guard let match = ordered.entries.first(where: {
+                kindFilter == nil || $0.kind == kindFilter
+            }) else {
+                return fail("No launcher item matched '\(trimmed)'.")
+            }
+            core.launcherCoordinator.launch(match, searchQuery: trimmed)
+            return ok(.object([
+                "ran": .string("query"),
+                "query": .string(trimmed),
+                "entryID": .string(match.id),
+                "name": .string(match.name),
+                "kind": .string(match.kind.rawValue)
+            ]))
+        }
+        return fail(
+            "Provide one of: query, commandID, systemActionID, settingsTab, bundleID, deepLink, or entryID."
+        )
     }
 
     func hotKeyAction(for entry: AppEntry) -> HotKeyAction? {

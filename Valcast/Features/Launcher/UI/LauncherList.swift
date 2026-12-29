@@ -60,6 +60,7 @@ struct LauncherList: View {
     /// Calc answers a typed query and the card an empty one, so only one ever leads.
     enum LeadCard: Equatable {
         case calc(CalcResult)
+        case port(LauncherPortCard)
         case meeting(MeetingEvent, now: Date)
         case color(ColorValue)
         case json(String)
@@ -67,6 +68,7 @@ struct LauncherList: View {
         var sectionTitle: String {
             switch self {
             case .calc: return String(localized: "Calculator")
+            case .port: return String(localized: "Port")
             case .meeting: return String(localized: "Meeting")
             case .color: return String(localized: "Color")
             case .json: return String(localized: "JSON")
@@ -76,6 +78,7 @@ struct LauncherList: View {
         var rowID: String {
             switch self {
             case .calc: return "calc-card"
+            case .port: return "port-card"
             case .meeting: return "meeting-card"
             case .color: return "color-card"
             case .json: return "json-card"
@@ -331,6 +334,8 @@ private struct LeadCardView: View {
         switch card {
         case .calc(let result):
             CalculatorCard(result: result, selected: selected)
+        case .port(let portCard):
+            PortPreviewCard(card: portCard, selected: selected)
         case .meeting(let meeting, let now):
             MeetingCard(meeting: meeting, now: now, selected: selected)
         case .color(let color):
