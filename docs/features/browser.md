@@ -78,7 +78,7 @@ the main actor. The feature ships **off** and is turned on in Settings › Brows
 
 ## In the launcher
 
-With **Show open tabs in launcher** on (`browserTabsShowInLauncher`, off by default), every launcher
+With **Show open tabs in launcher** on (`browserTabsShowInLauncher`, on by default), every launcher
 summon reads the tabs of running browsers that Automation already allows, never prompting
 (`BrowserTabAccess.listAuthorized`), and a query of two
 characters or more adds an **Open Tabs** section of up to three hits after Files and Contacts. The

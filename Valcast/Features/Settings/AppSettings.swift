@@ -2560,7 +2560,8 @@ final class AppSettings {
         browserApps =
             defaults.stringArray(forKey: Key.browserApps.rawValue)
             ?? BrowserApp.allCases.map(\.rawValue)
-        browserTabsShowInLauncher = defaults.bool(forKey: Key.browserTabsShowInLauncher.rawValue)
+        browserTabsShowInLauncher =
+            defaults.object(forKey: Key.browserTabsShowInLauncher.rawValue) as? Bool ?? true
         screenCaptureEnabled = defaults.bool(forKey: Key.screenCaptureEnabled.rawValue)
         screenCaptureDetectsCodes =
             defaults.object(forKey: Key.screenCaptureDetectsCodes.rawValue) == nil
@@ -2645,7 +2646,8 @@ final class AppSettings {
         }
         timersPlaySound = defaults.object(forKey: Key.timersPlaySound.rawValue) as? Bool ?? true
         contactsEnabled = defaults.bool(forKey: Key.contactsEnabled.rawValue)
-        contactsShowInLauncher = defaults.bool(forKey: Key.contactsShowInLauncher.rawValue)
+        contactsShowInLauncher =
+            defaults.object(forKey: Key.contactsShowInLauncher.rawValue) as? Bool ?? true
         notchEnabled = defaults.bool(forKey: Key.notchEnabled.rawValue)
         notchScreenMode =
             defaults.string(forKey: Key.notchScreenMode.rawValue)
